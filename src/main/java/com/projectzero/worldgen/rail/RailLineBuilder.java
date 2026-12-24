@@ -1,136 +1,228 @@
 package com.projectzero.worldgen.rail;
 
+import com.projectzero.city.transit.CattleGuardBlock;
+import com.projectzero.registry.ModTransit;
 import com.projectzero.worldgen.civ.CivilizationStructure;
 import com.projectzero.worldgen.civ.SettlementPlanner;
 import com.projectzero.worldgen.town.FrontierTownStructure;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.BaseRailBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.RailBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Builds the part of a {@link RailLine} inside one chunk (DESIGN-DOCUMENT §16f): a gravel bed with two rails,
- * raised on an embankment with grassy slopes, sunk into a cutting, carried over water and deep valleys on a stone
- * viaduct with piers, or bored through high ground in a lined tunnel. Each end runs into a portal in a grassy
- * mound at the town's edge, where the line goes underground to the station. Only this chunk's blocks are written,
- * and every decision comes from the line's cached height profile and the noise terrain, so neighbouring chunks
- * always agree.
+ * Builds the part of a {@link RailLine} inside one chunk (DESIGN-DOCUMENT §16f), as its {@link RailPlan} sets out:
+ * a gravel bed on a bank or in a cutting with walled sides, lined tunnels with stone portals and open galleries
+ * where the hill falls away, and bridges: stone arches in one or more tiers, steel trusses over water, timber
+ * trestles, suspension bridges and concrete viaducts. Streams under a bank keep their way through it. Bridges are
+ * lit so nothing spawns on them, and cattle guards at their ends keep animals and monsters from walking on.
+ * Only this chunk's blocks are written, and every decision comes from the line's cached plan, so neighbouring
+ * chunks always agree.
  */
 public final class RailLineBuilder {
-    private RailLineBuilder() {}
-
     /** Widest reach of the bed and its slopes from the centre line. */
     public static final int REACH = 10;
 
-    private static final byte NORMAL = 1, BRIDGE = 2, TUNNEL = 3, PORTAL = 4;
+    private final WorldGenLevel level;
+    private final RailLine line;
+    private final RailPlan plan;
+    private final int[] ys;
+    private final int n, x0, z0;
+    private final boolean live;
+    /** Rail level of another line's bed at each column of the chunk (MIN_VALUE for none). */
+    private final int[] other = new int[256];
+    /** Walls and railings set here, joined up at the end. */
+    private final List<BlockPos> joints = new ArrayList<>();
+
+    // the column being built
+    private int x, z, i, k, y, g;
+    /** Which side of the track: -1 or 1 (0 on the centre line). */
+    private int side;
+    private RailPlan.Section sec;
+    private RailStyle st;
+
+    private RailLineBuilder(WorldGenLevel level, ServerLevel server, RailLine line, int x0, int z0, boolean live) {
+        this.level = level;
+        this.line = line;
+        this.plan = line.plan(server);
+        this.ys = plan.y;
+        this.n = line.length();
+        this.x0 = x0;
+        this.z0 = z0;
+        this.live = live;
+        java.util.Arrays.fill(other, Integer.MIN_VALUE);
+        List<RailLine> near = new ArrayList<>(RailNetwork.known(server, x0 >> 4, z0 >> 4));
+        if (line.joins != null && !near.contains(line.joins)) near.add(line.joins);
+        for (RailLine o : near) {
+            if (o == line || !o.touches(x0 - 4, z0 - 4, x0 + 19, z0 + 19)) continue;
+            int[] oy = null;
+            for (int j = 0; j < o.length(); j++) {
+                int dx = o.cx[j] - x0, dz = o.cz[j] - z0;
+                if (dx < -3 || dx > 18 || dz < -3 || dz > 18) continue;
+                if (oy == null) oy = o.heights(server);
+                for (int c = 0; c < 256; c++) {
+                    if (Math.max(Math.abs((c & 15) - dx), Math.abs((c >> 4) - dz)) <= 3) other[c] = oy[j];
+                }
+            }
+        }
+    }
 
     public static void build(WorldGenLevel level, ServerLevel server, RailLine line, int x0, int z0, boolean live) {
-        int[] ys = line.heights(server);
-        int n = line.length();
         // A chunk of a town is left alone, but for the station's run out: that leaves the town's "_line" station
         // lot straight onto the line, and the town's plan keeps its buildings off it.
-        int townCut = inTown(level, x0, z0, live) ? (line.stationStart() ? RailLine.STATION_RUN + 24 : 0) : n;
+        int townCut = inTown(level, x0, z0, live) ? (line.stationStart() ? RailLine.STATION_RUN + 24 : 0) : line.length();
         if (townCut == 0) return;
-        ChunkGenerator gen = server.getChunkSource().getGenerator();
-        RandomState rs = server.getChunkSource().randomState();
-        // nearest centre cell for every column of the chunk (Chebyshev distance = distance across the bed)
-        int[] bestI = new int[256];
-        int[] bestK = new int[256];
-        java.util.Arrays.fill(bestK, Integer.MAX_VALUE);
+        new RailLineBuilder(level, server, line, x0, z0, live).run(townCut);
+    }
+
+    private void run(int townCut) {
+        // nearest centre cell for every column of the chunk
+        int[] bestI = new int[256], bestD = new int[256];
+        int far = REACH * REACH + REACH;                   // rounds to REACH
+        java.util.Arrays.fill(bestD, Integer.MAX_VALUE);
         int lo = -1, hi = -1;
-        for (int i = 0; i < n; i++) {
-            if (i >= townCut) break;
-            int x = line.cx[i], z = line.cz[i];
-            if (x < x0 - REACH || x > x0 + 15 + REACH || z < z0 - REACH || z > z0 + 15 + REACH) continue;
-            if (lo < 0) lo = i;
-            hi = i;
-            for (int dz = -REACH; dz <= REACH; dz++) {
-                int wz = z + dz - z0;
-                if (wz < 0 || wz > 15) continue;
-                for (int dx = -REACH; dx <= REACH; dx++) {
-                    int wx = x + dx - x0;
-                    if (wx < 0 || wx > 15) continue;
-                    int k = Math.max(Math.abs(dx), Math.abs(dz));
-                    int c = wz * 16 + wx;
-                    if (k < bestK[c]) {
-                        bestK[c] = k;
-                        bestI[c] = i;
+        for (int j = 0; j < Math.min(n, townCut); j++) {
+            int cx = line.cx[j] - x0, cz = line.cz[j] - z0;
+            if (cx < -REACH || cx > 15 + REACH || cz < -REACH || cz > 15 + REACH) continue;
+            if (lo < 0) lo = j;
+            hi = j;
+            for (int wz = Math.max(0, cz - REACH); wz <= Math.min(15, cz + REACH); wz++) {
+                for (int wx = Math.max(0, cx - REACH); wx <= Math.min(15, cx + REACH); wx++) {
+                    int d = (wx - cx) * (wx - cx) + (wz - cz) * (wz - cz), c = wz * 16 + wx;
+                    if (d <= far && d < bestD[c]) {
+                        bestD[c] = d;
+                        bestI[c] = j;
                     }
                 }
             }
         }
         if (lo < 0) return;
-        // one decision per centre cell (the noise lookups are the slow part)
-        byte[] modes = new byte[hi - lo + 1];
         for (int c = 0; c < 256; c++) {
-            if (bestK[c] == Integer.MAX_VALUE) continue;
-            int i = bestI[c];
+            if (bestD[c] == Integer.MAX_VALUE) continue;
+            x = x0 + (c & 15);
+            z = z0 + (c >> 4);
+            i = bestI[c];
+            k = (int) Math.round(Math.sqrt(bestD[c]));
+            int bx = x - line.cx[i], bz = z - line.cz[i];
             // a station on the line: the columns behind the first cell are the station's own lot, leave them
-            if (i == 0 && line.stationStart()) {
-                int bx = x0 + (c & 15) - line.cx[0], bz = z0 + (c >> 4) - line.cz[0];
-                if (bx * line.dirX(0) + bz * line.dirZ(0) < 0) continue;
-            }
+            if (i == 0 && line.stationStart() && bx * line.dirX(0) + bz * line.dirZ(0) < 0) continue;
             // a line running into the parent's line: past its last cell is that line's bed, leave it
-            if (i == n - 1 && line.joinsLine()) {
-                int bx = x0 + (c & 15) - line.cx[n - 1], bz = z0 + (c >> 4) - line.cz[n - 1];
-                if (bx * line.dirX(n - 1) + bz * line.dirZ(n - 1) > 0) continue;
+            if (i == n - 1 && line.joinsLine() && bx * line.dirX(n - 1) + bz * line.dirZ(n - 1) > 0) continue;
+            side = Integer.signum(bz * line.dirX(i) - bx * line.dirZ(i));
+            y = ys[i];
+            sec = plan.section(i);
+            st = sec.style;
+            g = ground(level, x, z, live);
+            switch (sec.kind) {
+                case RailPlan.BRIDGE -> bridge();
+                case RailPlan.TUNNEL -> tunnel();
+                case RailPlan.PORTAL -> townPortal();
+                default -> bed();
             }
-            if (modes[i - lo] == 0) modes[i - lo] = mode(line, ys, gen, server, rs, i, n);
-            byte mode = modes[i - lo];
-            buildColumn(level, line, ys, x0 + (c & 15), z0 + (c >> 4), i, bestK[c], mode, live, n);
         }
         placeRails(level, line.railA, ys, x0, z0, townCut, line.stationStart());
         placeRails(level, line.railB, ys, x0, z0, townCut, line.stationStart());
-        // telegraph poles along the open line
-        for (int i = Math.max(lo, 0); i <= hi; i++) {
-            if (i % 32 != 16 || i < RailLine.PORTAL_LEN + 4 || i > n - RailLine.PORTAL_LEN - 4) continue;
-            if (i >= line.arcStart && i <= line.arcEnd) continue;
-            byte m = modes[i - lo] != 0 ? modes[i - lo] : mode(line, ys, gen, server, rs, i, n);
-            if (m != NORMAL) continue;
-            int px = line.cx[i] - line.dirZ[i] * 5, pz = line.cz[i] + line.dirX[i] * 5;
+        poles(lo, hi);
+        for (BlockPos p : joints) join(p, true);
+    }
+
+    /** Telegraph poles along the open line. */
+    private void poles(int lo, int hi) {
+        for (int j = lo; j <= hi; j++) {
+            if (j % 32 != 16 || j >= line.arcStart && j <= line.arcEnd) continue;
+            RailPlan.Section s = plan.section(j);
+            if (s.kind != RailPlan.FILL || j - s.start < 3 || s.end - j < 3 || plan.ground[j] - ys[j] > 4) continue;
+            int px = line.cx[j] - line.dirZ[j] * 5, pz = line.cz[j] + line.dirX[j] * 5;
             if (px < x0 || px > x0 + 15 || pz < z0 || pz > z0 + 15) continue;
-            int g = ground(level, px, pz, live);
-            int base = Math.max(g, ys[i] - 3);
-            for (int y = base + 1; y <= base + 6; y++) level.setBlock(new BlockPos(px, y, pz), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
+            if (other[(pz - z0) * 16 + px - x0] != Integer.MIN_VALUE) continue;
+            int base = Math.max(ground(level, px, pz, live), ys[j] - 3);
+            for (int yy = base + 1; yy <= base + 6; yy++) level.setBlock(new BlockPos(px, yy, pz), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
             level.setBlock(new BlockPos(px, base + 7, pz), Blocks.SPRUCE_SLAB.defaultBlockState(), 2);
         }
     }
 
-    // ------------------------------------------------------------------ what kind of bed
+    // ------------------------------------------------------------------ writing
 
-    private static byte mode(RailLine line, int[] ys, ChunkGenerator gen, ServerLevel server, RandomState rs, int i, int n) {
-        if ((i < RailLine.PORTAL_LEN && !line.stationStart()) || (i >= n - RailLine.PORTAL_LEN && !line.joinsLine())) return PORTAL;
-        // a short look either side, so the bed doesn't flicker between kinds from block to block
-        int tunnel = 0, bridge = 0, samples = 0;
-        for (int k = -6; k <= 6; k += 3) {
-            int j = Math.max(0, Math.min(n - 1, i + k));
-            int[] g = RailNetwork.noiseGround(gen, server, rs, line.cx[j], line.cz[j]);
-            int surface = g[0], floor = g[1];
-            samples++;
-            if (surface > floor + 1 || ys[j] - floor > 8) bridge++;
-            else if (surface - ys[j] > 10) tunnel++;
+    /** Sets a block of the column, but never into another line's bed or the room its trains need. */
+    private void set(int yy, BlockState s) {
+        int oy = other[(z - z0) * 16 + x - x0];
+        if (oy != Integer.MIN_VALUE && yy >= oy - 2 && yy <= oy + 7 && (k > 3 || Math.abs(oy - y) > 1)) return;
+        BlockPos p = new BlockPos(x, yy, z);
+        // another line's rails (where two lines meet) stay
+        if (oy != Integer.MIN_VALUE && level.getBlockState(p).getBlock() instanceof BaseRailBlock) return;
+        level.setBlock(p, s, 2);
+        if (joins(s)) joints.add(p);
+    }
+
+    private void body(int yy) {
+        set(yy, st.body(x, yy, z));
+    }
+
+    /** Masonry from {@code to} down to {@code from}. */
+    private void mass(int from, int to) {
+        for (int yy = from; yy <= to; yy++) body(yy);
+    }
+
+    private void air(int from, int to) {
+        for (int yy = from; yy <= to; yy++) {
+            BlockState s = level.getBlockState(new BlockPos(x, yy, z));
+            if (!s.isAir() && !(s.getBlock() instanceof BaseRailBlock)) set(yy, Blocks.AIR.defaultBlockState());
         }
-        if (bridge * 2 > samples) return BRIDGE;
-        if (tunnel * 2 > samples) return TUNNEL;
-        return NORMAL;
     }
 
-    // ------------------------------------------------------------------ one column
-
-    private static void set(WorldGenLevel level, int x, int y, int z, BlockState s) {
-        level.setBlock(new BlockPos(x, y, z), s, 2);
+    /** Trunks cut through by the line don't hang in the air over it. */
+    private void hangingTrunk(int from) {
+        for (int yy = from; yy < from + 60 && level.getBlockState(new BlockPos(x, yy, z)).is(BlockTags.LOGS); yy++) {
+            set(yy, Blocks.AIR.defaultBlockState());
+        }
     }
+
+    private void lantern(int yy, boolean hanging) {
+        set(yy, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, hanging));
+    }
+
+    /** A beam or log lying along the track, or across it. */
+    private BlockState lying(BlockState s, boolean along) {
+        boolean ew = line.dirX(i) != 0;
+        return s.setValue(RotatedPillarBlock.AXIS, ew == along ? Direction.Axis.X : Direction.Axis.Z);
+    }
+
+    private static boolean joins(BlockState s) {
+        return s.getBlock() instanceof WallBlock || s.getBlock() instanceof IronBarsBlock;
+    }
+
+    /** Joins a wall or railing to its neighbours; at the chunk's edge also the one next door to it. */
+    private void join(BlockPos p, boolean first) {
+        BlockState s = level.getBlockState(p);
+        if (!joins(s)) return;
+        BlockState now = Block.updateFromNeighbourShapes(s, level, p);
+        if (now != s) level.setBlock(p, now, 2 | 16);
+        if (!first) return;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos q = p.relative(d);
+            if (q.getX() < x0 || q.getX() > x0 + 15 || q.getZ() < z0 || q.getZ() > z0 + 15) join(q, false);
+        }
+    }
+
+    // ------------------------------------------------------------------ the ground
 
     private static boolean softOrPlant(BlockState s) {
         return s.isAir() || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.canBeReplaced()
@@ -149,98 +241,422 @@ public final class RailLineBuilder {
         return y;
     }
 
-    private static void clearAbove(WorldGenLevel level, int x, int z, int from, int to) {
-        for (int y = from; y <= to; y++) {
-            BlockPos p = new BlockPos(x, y, z);
-            BlockState s = level.getBlockState(p);
-            // another line's rails (where two lines meet) stay
-            if (!s.isAir() && !(s.getBlock() instanceof net.minecraft.world.level.block.BaseRailBlock))
-                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
-        }
+    /** Top of the water standing on this column's ground, or the ground itself when it is dry. */
+    private int waterTop() {
+        int w = g;
+        while (w - g < 60 && !level.getBlockState(new BlockPos(x, w + 1, z)).getFluidState().isEmpty()) w++;
+        return w;
     }
 
-    private static void buildColumn(WorldGenLevel level, RailLine line, int[] ys, int x, int z, int i, int k,
-                                    byte mode, boolean live, int n) {
-        int y = ys[i];
-        int g = ground(level, x, z, live);
-        BlockState gravel = Blocks.GRAVEL.defaultBlockState();
-        BlockState stone = Blocks.STONE.defaultBlockState();
-        BlockState dirt = Blocks.DIRT.defaultBlockState();
-        BlockState bricks = Blocks.STONE_BRICKS.defaultBlockState();
-        switch (mode) {
-            case NORMAL -> {
-                if (k <= 3) {
-                    for (int yy = g + 1; yy <= y - 2; yy++) set(level, x, yy, z, y - 2 - yy > 2 ? stone : dirt);
-                    set(level, x, y - 2, z, stone);
-                    set(level, x, y - 1, z, k <= 2 ? gravel : Blocks.COARSE_DIRT.defaultBlockState());
-                    clearAbove(level, x, z, y, Math.max(g, y + 5) + (g > y ? 0 : 6));
-                } else {
-                    int top = y - 1 - (k - 3);            // embankment slope
-                    if (top > g) {
-                        for (int yy = g + 1; yy < top; yy++) set(level, x, yy, z, dirt);
-                        set(level, x, top, z, Blocks.GRASS_BLOCK.defaultBlockState());
-                    }
-                    int bottom = y + (k - 4);             // cutting slope
-                    if (g >= bottom) {
-                        clearAbove(level, x, z, bottom, g + 8);
-                        set(level, x, bottom - 1, z, Blocks.GRASS_BLOCK.defaultBlockState());
-                    } else if (k <= 5) {
-                        clearAbove(level, x, z, Math.max(g + 1, y), y + 7);   // trees off the line side
-                    }
-                }
-            }
-            case BRIDGE -> {
-                if (k > 3) return;
-                set(level, x, y - 2, z, bricks);
-                set(level, x, y - 1, z, k <= 2 ? gravel : bricks);
-                clearAbove(level, x, z, y, y + 6);
-                if (k == 3 && !(level.getBlockState(new BlockPos(x, y, z)).getBlock() instanceof net.minecraft.world.level.block.BaseRailBlock))
-                    set(level, x, y, z, Blocks.STONE_BRICK_WALL.defaultBlockState());
-                if (i % 16 == 0 && k <= 2) {               // a pier down to the ground or the river bed
-                    int floor = g;
-                    for (int yy = y - 3; yy > floor && yy > level.getMinBuildHeight(); yy--) set(level, x, yy, z, bricks);
-                }
-            }
-            case TUNNEL -> tunnelColumn(level, x, z, y, k, i, false, 0);
-            case PORTAL -> {
-                int e = Math.min(i, n - 1 - i);        // 0 at the very end of the line
-                tunnelColumn(level, x, z, y, k, i, true, e);
-                if (k <= 9) {                           // the mound the portal is cut into
-                    int top = y + 9 - Math.max(0, k - 4) - Math.max(0, e - (RailLine.PORTAL_LEN - 3)) * 2;
-                    for (int yy = Math.max(g + 1, k <= 4 ? y + 7 : y - 1); yy < top; yy++) set(level, x, yy, z, dirt);
-                    if (top > g && (k > 4 || top > y + 7)) set(level, x, top, z, Blocks.GRASS_BLOCK.defaultBlockState());
-                    if (k > 4) for (int yy = g + 1; yy < Math.min(top, y - 1); yy++) set(level, x, yy, z, dirt);
-                }
-                if (e == RailLine.PORTAL_LEN - 1 && k <= 6) {     // portal face
-                    for (int yy = y - 1; yy <= y + 8; yy++) {
-                        boolean bore = k <= 3 && yy >= y && yy <= y + 5;
-                        if (!bore) set(level, x, yy, z, bricks);
-                    }
-                    if (k == 0) set(level, x, y + 6, z, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
-                }
-            }
-            default -> { }
-        }
+    /** The land's own top block, for the sides of banks and cuttings: grass, sand, snow, whatever lies here. */
+    private BlockState turf() {
+        BlockState s = level.getBlockState(new BlockPos(x, g, z));
+        if (s.is(Blocks.DIRT) || s.isAir() || s.is(BlockTags.LEAVES)) return Blocks.GRASS_BLOCK.defaultBlockState();
+        return s;
     }
 
-    private static void tunnelColumn(WorldGenLevel level, int x, int z, int y, int k, int i, boolean portal, int e) {
-        BlockState bricks = Blocks.STONE_BRICKS.defaultBlockState();
-        if (k > 4) return;
-        if (k == 4) {
-            for (int yy = y - 1; yy <= y + 6; yy++) set(level, x, yy, z, bricks);
+    /** What a bank is filled with under its turf: never something that falls. */
+    private static BlockState filling(BlockState turf) {
+        if (turf.is(Blocks.SAND) || turf.is(Blocks.SANDSTONE)) return Blocks.SANDSTONE.defaultBlockState();
+        if (turf.is(Blocks.RED_SAND) || turf.is(Blocks.RED_SANDSTONE)) return Blocks.RED_SANDSTONE.defaultBlockState();
+        if (turf.is(Blocks.GRASS_BLOCK) || turf.is(BlockTags.DIRT)) return Blocks.DIRT.defaultBlockState();
+        return turf.getBlock() instanceof FallingBlock ? Blocks.STONE.defaultBlockState() : turf;
+    }
+
+    private void ballast() {
+        set(y - 1, (k <= 2 ? Blocks.GRAVEL : Blocks.COARSE_DIRT).defaultBlockState());
+    }
+
+    // ------------------------------------------------------------------ bank and cutting
+
+    /** Cells between two walkways under a bank high enough for one. */
+    private static final int WALKWAY = 72;
+
+    private void bed() {
+        BlockState turf = turf(), fill = filling(turf);
+        int wet = waterTop();
+        if (k <= 3) {
+            if (wet > g) {
+                // a stream or a pond's edge: the water keeps its way under a stone deck
+                if (wet >= y - 1) {
+                    for (int yy = g + 1; yy <= y - 3; yy++) set(yy, Blocks.STONE.defaultBlockState());
+                } else if (k == 0 && (i & 3) == 0) {
+                    mass(g + 1, y - 4);
+                }
+                if (y - 3 > g) body(y - 3);
+            } else if (!walkway()) {
+                for (int yy = g + 1; yy <= y - 2; yy++) set(yy, y - 2 - yy > 2 ? Blocks.STONE.defaultBlockState() : fill);
+            }
+            set(y - 2, Blocks.STONE.defaultBlockState());
+            ballast();
+            int clear = Math.max(g, y + 7) + (g > y ? 2 : 4);
+            air(y, clear);
+            hangingTrunk(clear + 1);
             return;
         }
-        set(level, x, y - 2, z, Blocks.STONE.defaultBlockState());
-        set(level, x, y - 1, z, k <= 2 ? Blocks.GRAVEL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState());
-        boolean plug = portal && e <= 1;          // the dark at the back: the line goes on underground
-        for (int yy = y; yy <= y + 5; yy++) {
-            set(level, x, yy, z, plug ? (e == 1 ? Blocks.BLACK_CONCRETE : Blocks.STONE).defaultBlockState()
-                    : Blocks.AIR.defaultBlockState());
+        if (wet > g) {
+            // below water level the line runs in a walled trough
+            if (k == 4 && wet >= y - 1) mass(Math.max(g + 1, y - 3), wet + 1);
+            return;
         }
-        set(level, x, y + 6, z, bricks);
-        if (!portal && k == 0 && i % 20 == 0) {
-            set(level, x, y + 5, z, Blocks.LANTERN.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
+        int top = y - 1 - (k - 3);                          // the bank's slope
+        if (top > g) {
+            if (walkway()) return;
+            for (int yy = g + 1; yy < top; yy++) set(yy, fill);
+            set(top, turf);
+            return;
+        }
+        // the cutting: a foot wall where it is deep, then a slope
+        boolean deep = plan.ground[i] - y >= 5;
+        if (deep && k == 4 && g >= y) {
+            int up = Math.min(g, y + 3);
+            mass(y - 1, up);
+            air(up + 1, g + 8);
+            return;
+        }
+        int bottom = deep ? y + 4 + (k - 5) : y + (k - 4);
+        if (g >= bottom) {
+            air(bottom, g + 8);
+            set(bottom - 1, turf);
+        } else if (k <= 5) {
+            air(Math.max(g + 1, y), y + 7);                 // trees off the line side
+        }
+    }
+
+    /** A stone archway through a high bank, so nobody has to climb over the line. True when it built this column. */
+    private boolean walkway() {
+        int c = Math.floorDiv(i, WALKWAY) * WALKWAY + WALKWAY / 2, d = Math.abs(i - c);
+        if (d > 2 || c < sec.start + 4 || c > sec.end - 4 || c >= line.arcStart - 3 && c <= line.arcEnd + 3) return false;
+        int floor = (int) Math.round(plan.ground[c]) - 1, crown = ys[c] - 3;
+        if (crown - floor != 3 || ys[c - 3] != ys[c] || ys[c + 3] != ys[c]) return false;
+        int top = k <= 3 ? y - 3 : y - 1 - (k - 3);
+        if (d == 2) {
+            mass(Math.min(g + 1, floor), Math.max(top, k <= 5 ? crown : 0));
+            return true;
+        }
+        if (floor > g) mass(g + 1, floor);
+        else set(floor, st.trim());
+        air(floor + 1, floor + 2);
+        if (k <= 6) set(crown, k == 6 ? st.trim() : st.body(x, crown, z));
+        if (k == 0 && d == 0) lantern(crown - 1, true);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ tunnels
+
+    /** Highest free block over the bed at this distance from the middle: an arched roof over the tallest chimney. */
+    private int crown() {
+        return y + (k <= 1 ? 7 : k == 2 ? 6 : 5);
+    }
+
+    /** A block of the tunnel's lining: the country line leaves sound rock bare. */
+    private void lining(int yy, boolean rib) {
+        if (rib) {
+            set(yy, st.trim());
+            return;
+        }
+        if (st.timber()) {
+            BlockState s = level.getBlockState(new BlockPos(x, yy, z));
+            if (s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.TERRACOTTA)) return;
+        }
+        body(yy);
+    }
+
+    private void tunnel() {
+        int t = i - sec.start, e = Math.min(t, sec.end - i);
+        boolean mouth = e == 0;
+        if (k > 4) {
+            if (mouth && k <= 7) {                          // the portal's face, stepped down into the hill
+                int top = y + 11 - (k - 5) * 2;
+                mass(Math.min(g + 1, y - 1), top - 1);
+                set(top, st.trim());
+                air(top + 1, Math.max(g, top) + 3);
+            }
+            return;
+        }
+        boolean rib = mouth || t % 8 == 0 && !st.timber();
+        // where the hillside falls away the wall opens in a row of pillars
+        boolean open = g < y + 1 && !mouth;
+        if (k == 4) {
+            for (int yy = y - 2; yy <= y + 6; yy++) {
+                if (open && t % 5 != 0 && yy >= y && yy <= y + 4) {
+                    if (yy == y) set(yy, st.parapet());
+                    else set(yy, Blocks.AIR.defaultBlockState());
+                } else if (open) body(yy);
+                else lining(yy, rib && yy >= y);
+            }
+            if (open) mass(g + 1, y - 3);
+            if (st.modern() && t % 8 == 4 && !open) set(y + 4, Blocks.SEA_LANTERN.defaultBlockState());
+        } else {
+            if (g < y - 2) mass(g + 1, y - 3);
+            set(y - 2, Blocks.STONE.defaultBlockState());
+            ballast();
+            int crown = crown();
+            air(y, crown);
+            for (int yy = crown + 1; yy <= y + 8; yy++) if (yy == crown + 1 || k == 3) lining(yy, rib && yy == crown + 1);
+            if (st.timber() && !mouth && t % 6 == 3) {      // pit props
+                if (k == 3) for (int yy = y; yy <= y + 4; yy++) set(yy, st.log());
+                set(k == 3 ? y + 5 : crown + 1, lying(st.log(), false));
+            }
+            if (!st.modern() && k == 3 && t % 12 == 6 && side == ((t / 12 & 1) == 0 ? 1 : -1)) lantern(y + 5, true);
+        }
+        if (mouth) {
+            int from = k == 4 ? y + 7 : crown() + 2, top = y + 11;
+            mass(from, top - 1);
+            if (k == 0) for (int yy = y + 8; yy <= y + 9; yy++) set(yy, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+            set(top, st.trim());
+            if (k == 4 || k == 0) set(top + 1, st.trim());
+            else set(top + 1, st.cap());
+            air(top + 2, Math.max(g, top) + 3);
+        }
+    }
+
+    /** The end of a line at a town's edge with no station on it: a mound with a mouth where the line goes under. */
+    private void townPortal() {
+        int e = Math.min(i, n - 1 - i);                      // 0 at the very end of the line
+        if (k <= 4) {
+            if (k == 4) {
+                for (int yy = y - 1; yy <= y + 6; yy++) body(yy);
+            } else {
+                mass(g + 1, y - 3);
+                set(y - 2, Blocks.STONE.defaultBlockState());
+                ballast();
+                int crown = crown();
+                for (int yy = y; yy <= crown; yy++) {        // the dark at the back: the line goes on underground
+                    set(yy, e > 1 ? Blocks.AIR.defaultBlockState() : (e == 1 ? Blocks.BLACK_CONCRETE : Blocks.STONE).defaultBlockState());
+                }
+                for (int yy = crown + 1; yy <= y + 8; yy++) body(yy);
+            }
+        }
+        if (k <= 9) {
+            int top = y + 11 - Math.max(0, k - 4) - Math.max(0, e - (RailLine.PORTAL_LEN - 3)) * 2;
+            int from = k <= 4 ? y + (k == 4 ? 7 : 9) : g + 1;
+            for (int yy = Math.max(g + 1, from); yy < top; yy++) set(yy, Blocks.DIRT.defaultBlockState());
+            if (top > g && (k > 4 || top > y + 8)) set(top, Blocks.GRASS_BLOCK.defaultBlockState());
+        }
+        if (e == RailLine.PORTAL_LEN - 1 && k <= 6) {        // portal face
+            for (int yy = y - 1; yy <= y + 10; yy++) if (k > 3 || yy < y || yy > crown()) set(yy, yy == y + 10 ? st.trim() : st.body(x, yy, z));
+        }
+    }
+
+    // ------------------------------------------------------------------ bridges
+
+    /** Distance from the nearest pier's middle, and which pier, when a bridge is cut into equal spans. */
+    private double pier(double pitch) {
+        double t = i - sec.start;
+        return Math.abs(t - Math.round(t / pitch) * pitch);
+    }
+
+    private double pitch(int wanted) {
+        double len = sec.length() - 1;
+        return len / Math.max(1, Math.round(len / wanted));
+    }
+
+    private void bridge() {
+        // trees off the line, and the deck every kind shares
+        if (k <= 6) {
+            air(Math.max(g + 1, k <= 4 ? y : y - 3), y + 10);
+            hangingTrunk(y + 11);
+        }
+        if (k <= 3) {
+            set(y - 2, sec.type == RailPlan.TRESTLE ? Blocks.SPRUCE_PLANKS.defaultBlockState() : st.body(x, y - 2, z));
+            ballast();
+            guard();
+        }
+        // where it meets the land: a solid block of masonry, with wings that hold the bank behind it
+        int e = Math.min(sec.landStart ? i - sec.start : 99, sec.landEnd ? sec.end - i : 99);
+        if (e <= 1) {
+            int top = k <= 4 ? y - 1 : y - 1 - (k - 5);
+            if (k > 3 && top > g) {
+                mass(g + 1, top - 1);
+                set(top, st.trim());
+            } else if (k <= 3) mass(g + 1, y - 3);
+        }
+        switch (sec.type) {
+            case RailPlan.TRUSS -> truss();
+            case RailPlan.TRESTLE -> trestle();
+            case RailPlan.SUSPENSION -> suspension();
+            case RailPlan.CONCRETE -> concrete();
+            default -> arches();
+        }
+    }
+
+    /** Cattle guard: bars over a pit where a bridge leaves the land. Trains and people cross, beasts turn back. */
+    private void guard() {
+        if (sec.landStart && i - sec.start >= 2 && i - sec.start <= 4 || sec.landEnd && sec.end - i >= 2 && sec.end - i <= 4) {
+            set(y - 1, ModTransit.CATTLE_GUARD.get().defaultBlockState()
+                    .setValue(CattleGuardBlock.AXIS, line.dirX(i) != 0 ? Direction.Axis.X : Direction.Axis.Z));
+        }
+    }
+
+    private void pierBlock(int from, int to) {
+        // a wider foot, and a course of trim at its top
+        for (int yy = from; yy <= to; yy++) set(yy, yy == to ? st.trim() : st.body(x, yy, z));
+    }
+
+    private void lamp(double pitch) {
+        double q = pier(pitch);
+        if (k != 4 || q > 0.5) return;
+        set(y, st.trim());
+        set(y + 1, st.parapet());
+        lantern(y + 2, false);
+    }
+
+    private void arches() {
+        double pitch = pitch(sec.drop > 16 ? 17 : 13), q = pier(pitch), m = pitch / 2 - q, half = pitch / 2 - 1.5;
+        if (k > 5) return;
+        if (k == 5) {                                       // buttresses up the piers
+            if (q <= 1) {
+                pierBlock(g + 1, y - 4);
+            } else if (q <= 2) mass(g + 1, Math.min(g + 2, y - 5));
+            return;
+        }
+        if (q <= 1.5) {
+            mass(g + 1, y - 3);
+        } else {
+            if (q <= 2.5) mass(g + 1, Math.min(g + 2, y - 5));
+            double rise = Math.min(half, Math.max(2, sec.drop - 4));
+            int fall = (int) Math.round(rise * (1 - Math.sqrt(Math.max(0, 1 - (m / half) * (m / half)))));
+            for (int yy = y - 3 - fall; yy <= y - 3; yy++) {
+                if (yy <= g) continue;
+                set(yy, k == 4 && yy == y - 3 - fall ? st.trim() : st.body(x, yy, z));
+            }
+            // tall ones stand in tiers, like an aqueduct
+            for (int crown = y - 21; crown - fall > g + 7; crown -= 18) {
+                if (k <= 3) for (int yy = crown - fall; yy <= crown + 1; yy++) set(yy, yy == crown - fall && k == 3 ? st.trim() : st.body(x, yy, z));
+            }
+        }
+        if (k == 4) {
+            set(y - 2, st.trim());
+            body(y - 1);
+            set(y, st.parapet());
+            lamp(pitch);
+        }
+    }
+
+    private void truss() {
+        double pitch = pitch(44), q = pier(pitch);
+        int t = i - sec.start, len = sec.length();
+        if (q <= 1.5 && k <= 5) pierBlock(g + 1, y - 3);
+        else if (q <= 2.5 && k <= 5) mass(g + 1, Math.min(waterTop() + 1, y - 4));
+        if (k > 4) return;
+        // panels of eight, so both ends close on a post
+        int panel = Math.max(1, Math.round((len - 1) / 8f));
+        double p = (len - 1) / (double) panel, u = t - Math.floor(t / p + 1e-6) * p;
+        boolean post = Math.round(Math.round(t / p) * p) == t;
+        BlockState along = lying(st.steel(), true);
+        if (k == 4) {
+            set(y - 2, along);
+            set(y - 1, along);
+            int h = (int) Math.round(Math.abs(u - p / 2) / (p / 2) * 7);
+            for (int yy = y; yy <= y + 7; yy++) {
+                boolean brace = yy - y == h || yy - y == h - 1;
+                if (post || brace) set(yy, st.steel());
+                else if (yy == y) set(yy, Blocks.IRON_BARS.defaultBlockState());
+            }
+            set(y + 8, along);
+        } else if (post) {
+            set(y + 8, lying(st.steel(), false));
+            if (k == 3) lantern(y + 7, true);
+        }
+        if (k <= 3 && post) set(y - 3, lying(st.steel(), false));
+    }
+
+    private void trestle() {
+        double pitch = pitch(6), q = pier(pitch);
+        int from = y - 4;
+        BlockState along = lying(st.log(), true), across = lying(st.log(), false);
+        if (k == 1 || k == 3) set(y - 3, along);
+        if (k == 4) {
+            set(y - 2, Blocks.SPRUCE_PLANKS.defaultBlockState());
+            set(y - 1, along);
+            set(y, Blocks.COBBLESTONE_WALL.defaultBlockState());
+            lamp(pitch * 2);
+        }
+        if (q <= 0.5) {
+            if (k <= 4) set(y - 3, across);
+            for (int yy = from; yy > g; yy--) {
+                int down = from - yy, leg = 3 + down / 5;       // the outer legs rake outward
+                if (k == 1 || k == leg) set(yy, yy <= g + 1 ? st.body(x, yy, z) : st.log());
+                else if (k < leg && down % 6 == 5) set(yy, across);
+            }
+        } else if (k == 3) {
+            for (int yy = from - 5; yy > g; yy -= 6) set(yy, along);
+        }
+    }
+
+    private void suspension() {
+        int len = sec.length(), t = i - sec.start, a = (int) Math.round(len * 0.22), b = len - 1 - a;
+        int tower = Math.min(a, b), tall = Math.min(34, 10 + len / 7);
+        int d = Math.min(Math.abs(t - a), Math.abs(t - b));
+        BlockState along = lying(st.steel(), true), across = lying(st.steel(), false);
+        if (k <= 4) set(y - 3, k == 4 || t % 4 == 0 ? along : st.body(x, y - 3, z));
+        if (k == 4) {
+            set(y - 2, along);
+            set(y - 1, along);
+            set(y, st.modern() ? st.parapet() : Blocks.IRON_BARS.defaultBlockState());
+            if (t % 14 == 7) {
+                set(y, st.steel());
+                lantern(y + 1, false);
+            }
+        }
+        // the towers: two legs outside the deck, tied together over and under it
+        if (d <= 1) {
+            int yt = ys[sec.start + (Math.abs(t - a) <= 1 ? a : b)];
+            if (k == 5 || k == 6) {
+                for (int yy = g + 1; yy <= yt + tall; yy++) set(yy, yy > yt + tall - 2 || yy == yt + 10 ? st.trim() : st.body(x, yy, z));
+                if (d == 0 && k == 5) lantern(yt + tall + 1, false);
+            } else {
+                for (int yy : new int[]{yt - 5, yt - 4, yt + 10, yt + 11, yt + (tall + 11) / 2, yt + tall - 2, yt + tall - 1}) {
+                    if (yy < y - 3 || yy > y + 8) set(yy, st.body(x, yy, z));
+                }
+                if (k == 4) for (int yy = y + 1; yy <= yt + 9; yy++) set(yy, st.body(x, yy, z));
+                mass(g + 1, Math.min(yt - 6, waterTop() + 3));
+            }
+            return;
+        }
+        if (d <= 3 && k <= 7) mass(g + 1, Math.min(waterTop() + 1, y - 5));
+        if (k == 5) {
+            // the main cable hangs between the towers and runs down to the ends
+            double here = cable(t, a, b, len, tall), next = Math.max(cable(t - 1, a, b, len, tall), cable(t + 1, a, b, len, tall));
+            int lo = y + (int) Math.round(here), hi = Math.max(lo, y + (int) Math.round(next) - 1);
+            for (int yy = lo; yy <= hi; yy++) set(yy, along);
+            if (t % 4 == 0) {
+                for (int yy = y; yy < lo; yy++) set(yy, Blocks.CHAIN.defaultBlockState());
+                set(y - 1, across);
+            }
+        }
+    }
+
+    /** Height of the main cable over the rails at cell {@code t}. */
+    private static double cable(int t, int a, int b, int len, int tall) {
+        if (t < a) return 1 + (tall - 1) * Math.pow(Math.max(0, t) / (double) a, 1.25);
+        if (t > b) return 1 + (tall - 1) * Math.pow(Math.max(0, len - 1 - t) / (double) (len - 1 - b), 1.25);
+        double u = (t - (a + b) / 2.0) / ((b - a) / 2.0);
+        return 3 + (tall - 3) * u * u;
+    }
+
+    private void concrete() {
+        double pitch = pitch(20), q = pier(pitch);
+        if (q <= 1.5 && k <= 4) {                           // a column with a hammer head
+            if (k <= 1) mass(g + 1, y - 4);
+            for (int j = 0; j < 3; j++) if (k <= 4 - j && y - 4 - j > g) body(y - 4 - j);
+        }
+        if (q <= 2.5 && k <= 2) mass(g + 1, Math.min(waterTop() + 1, y - 5));
+        if (k <= 3) body(y - 3);
+        if (k == 4) {
+            set(y - 2, st.trim());
+            body(y - 1);
+            body(y);
+            set(y + 1, st.parapet());
+            if (q <= 0.5) {                                 // masts that carry the wires
+                for (int yy = y + 1; yy <= y + 9; yy++) set(yy, st.steel());
+                lantern(y + 10, false);
+            }
+        } else if (q <= 0.5 && k <= 3) {
+            set(y + 9, lying(st.steel(), false));
+            if (k == 1) set(y + 8, Blocks.CHAIN.defaultBlockState());
+            if (k == 3) lantern(y + 8, true);
         }
     }
 

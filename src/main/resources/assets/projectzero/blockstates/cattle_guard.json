@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "projectzero:block/cattle_guard"
+    },
+    "axis=z": {
+      "model": "projectzero:block/cattle_guard",
+      "y": 90
+    }
+  }
+}

@@ -333,6 +333,17 @@ public final class RailNetwork {
         return lineBetween(level, ax, az, bx, bz, true);
     }
 
+    /** The line out of the town near (x, z), wherever it leads. */
+    public static Optional<RailLine> lineOut(ServerLevel level, int x, int z) {
+        List<Grid> grids = grids(level);
+        for (Town t : net(level).extra) if (Math.hypot(t.x() - x, t.z() - z) < 400) return parentLine(level, grids, t);
+        for (int tier = 1; tier <= 3; tier++) {
+            Town t = nearest(level, grids, tier, x, z, 400);
+            if (t != null) return parentLine(level, grids, t);
+        }
+        return Optional.empty();
+    }
+
     /** With {@code compute} false only lines already worked out are used (safe on the server thread). */
     public static @Nullable Match lineBetween(ServerLevel level, int ax, int az, int bx, int bz, boolean compute) {
         Net rail = net(level);
@@ -406,6 +417,12 @@ public final class RailNetwork {
             }, net.minecraft.Util.backgroundExecutor());
         }
         return null;
+    }
+
+    /** The lines of a chunk's region when they are worked out already, else none; never starts any work. */
+    static List<RailLine> known(ServerLevel level, int chunkX, int chunkZ) {
+        List<RailLine> r = net(level).regions.get(ChunkPos.asLong(Math.floorDiv(chunkX, REGION_CHUNKS), Math.floorDiv(chunkZ, REGION_CHUNKS)));
+        return r == null ? List.of() : r;
     }
 
     public static List<RailLine> linesNear(ServerLevel level, ChunkPos chunk) {
