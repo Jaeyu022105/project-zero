@@ -8486,3 +8486,10 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 **Remaining Recommendations**
 1. Owner look, and frame rate in a full gate: bodies have 200 to 1400 boxes now. If it is slow, a simpler body at a distance is the next step.
 2. Give `OrcModel`, `DuskElfModel` and the beasts the same joints: call `joints.rig(root)` in their generators and `WaveJoints` in the model.
+
+---
+
+### Session Log — 2026-12-24 (Claude: smooth sun, §15c)
+- Owner, after the moon remodel: "wasnt the sun still blocky?". It was: a round disc on a 64-pixel picture, so its rim showed steps next to the smooth moon.
+- `tools/textures/sun.py` (new) redraws `sun.png` at 384 px with about the same size and colours, with smooth filtering through its `.mcmeta`.
+- `gradlew build` passes in the cloud. Seen in the real client by day, at sunset, and in a red gate world by day. Not checked: shader packs.
