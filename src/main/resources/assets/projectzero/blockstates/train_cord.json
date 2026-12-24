@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "facing=north,handle=false": {
+   "model": "projectzero:block/train_cord"
+  },
+  "facing=north,handle=true": {
+   "model": "projectzero:block/train_cord_handle"
+  },
+  "facing=east,handle=false": {
+   "model": "projectzero:block/train_cord",
+   "y": 90
+  },
+  "facing=east,handle=true": {
+   "model": "projectzero:block/train_cord_handle",
+   "y": 90
+  },
+  "facing=south,handle=false": {
+   "model": "projectzero:block/train_cord",
+   "y": 180
+  },
+  "facing=south,handle=true": {
+   "model": "projectzero:block/train_cord_handle",
+   "y": 180
+  },
+  "facing=west,handle=false": {
+   "model": "projectzero:block/train_cord",
+   "y": 270
+  },
+  "facing=west,handle=true": {
+   "model": "projectzero:block/train_cord_handle",
+   "y": 270
+  }
+ }
+}

@@ -468,6 +468,8 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.COACH_TABLE.get(), new Item.Properties()));
     public static final RegistryObject<Item> LUGGAGE_RACK = ITEMS.register("luggage_rack",
             () -> new BlockItem(ModBlocks.LUGGAGE_RACK.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TRAIN_CORD = ITEMS.register("train_cord",
+            () -> new BlockItem(ModBlocks.TRAIN_CORD.get(), new Item.Properties()));
     public static final RegistryObject<Item> TRAIN_CEILING_LIGHT = ITEMS.register("train_ceiling_light",
             () -> new BlockItem(ModBlocks.TRAIN_CEILING_LIGHT.get(), new Item.Properties()));
     public static final RegistryObject<Item> TRAIN_BOGIE = ITEMS.register("train_bogie",

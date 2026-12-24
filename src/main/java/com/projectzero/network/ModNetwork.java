@@ -68,7 +68,8 @@ public final class ModNetwork {
     // 70: The Daily Rite (SyncRitePacket, §24c).
     // 71: The Reckoning Ground is a desert of its own (SyncRitePacket without outside, §24c).
     // 72: The people aboard the trains (new entity, synced crew seeds, §16f).
-    private static final int PROTOCOL_VERSION = 72;
+    // 73: Walking about in a moving train and its bell cord (TrainWalkPacket, TrainUsePacket, LineTrainPathPacket keep, §16f).
+    private static final int PROTOCOL_VERSION = 73;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -344,6 +345,16 @@ public final class ModNetwork {
                 .encoder(LineTrainPathPacket::encode)
                 .decoder(LineTrainPathPacket::decode)
                 .consumerMainThread(LineTrainPathPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(TrainWalkPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(TrainWalkPacket::encode)
+                .decoder(TrainWalkPacket::decode)
+                .consumerMainThread(TrainWalkPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(TrainUsePacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(TrainUsePacket::encode)
+                .decoder(TrainUsePacket::decode)
+                .consumerMainThread(TrainUsePacket::handle)
                 .add();
         CHANNEL.messageBuilder(TrainFadePacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(TrainFadePacket::encode)

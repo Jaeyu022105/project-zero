@@ -50,8 +50,26 @@ CREW = {
 }
 
 
+def bell_cord(t, seats):
+    """The red cord along both walls over the seats: pull it and the bell rings (TrainCordBlock)."""
+    for z, into in ((1, "south"), (3, "north")):
+        xs = sorted({s[0] for s in seats if s[2] == z})
+        run = []
+        for x in range(xs[0], xs[-1] + 2):
+            # over a table between two seats it carries on; a grab pole, a door or a wall ends it
+            on = any(abs(x - s) <= 1 for s in xs) and t.get(x, 2, z) in (None, AIR) and \
+                (x in xs or (x - 1 in xs and x + 1 in xs))
+            if on:
+                run.append(x)
+                continue
+            for i, cx in enumerate(run):
+                t.set(cx, 2, z, pz("train_cord", facing=into, handle="true" if i % 3 == 1 else "false"))
+            run = []
+
+
 def finish(t, seats):
     strip_unrenderable(t)
+    bell_cord(t, seats)
     t.mark("crew", CREW[t.id])
     t.mark("seats", seats)
     t.mark("length", t.w)

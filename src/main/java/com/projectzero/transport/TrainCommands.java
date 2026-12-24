@@ -82,8 +82,8 @@ public final class TrainCommands {
         }
         LineTrainEntity.debug = true;
         BlockPos dc = st.upLink().destTownCenter();
-        com.projectzero.worldgen.rail.RailNetwork.lineBetween(level, st.townCenter().getX(), st.townCenter().getZ(), dc.getX(), dc.getZ(), true);
-        boolean ok = LineRide.start(level, st.lot(), "up", st.townCenter(), st.upLink(), java.util.List.of());
+        var route = com.projectzero.worldgen.rail.RailNetwork.route(level, st.townCenter().getX(), st.townCenter().getZ(), dc.getX(), dc.getZ());
+        boolean ok = LineRide.start(level, LineRide.consistFor(st.lot(), "up"), route, st.upLink(), java.util.List.of(), false);
         TrainSavedData.TrainLink l = st.upLink();
         src.sendSuccess(() -> Component.literal(ok ? "Line train running to " + l.destTownName() : "No line between these towns"), false);
         return ok ? 1 : 0;

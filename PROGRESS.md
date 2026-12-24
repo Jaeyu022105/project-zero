@@ -215,7 +215,7 @@ In roughly this order (see `ROADMAP.md` for the full list):
 3. First Souls-style boss (§10, roadmap 12), plus Claude's visual polish for parry/guard/riposte poses per weapon class, sparks/clang, client hitstop hook, and mob stagger animations.
 4. Civilizations: lowest-tier **Frontier Town** is **[Built]** (shabby-shed spawn, waypoint stones, plaza Awakening Stone, Association Frontier Office, ambient townsfolk); next are higher civilization tiers, real NPC daily schedules, and dedicated NPC roles (§16a–§16d, §22i).
 5. Expand quest content with escorts, civilization discovery and subway routing; test location markers and completed quest rewards in game (§11, §16c).
-6. Subways inside Tier 2+ towns, plus riding-out trains (`TODO(train-ride)`); skip-ride trains between civilization tiers are now **[Built]** (§16f).
+6. Subways inside Tier 2+ towns; trains between civilization tiers are **[Built]**, ridden for real or skipped with the bell cord (§16f).
 7. Skill point progression and level-gated skill upgrades, then the skill workbench and chosen-and-stacking skill retention on reroll (§4, §6); crafting stations like the Synthesizer.
 8. Build out 3D portal motion and use the same dimensional VFX approach for skills and other magic effects (§9, §17); finish the cinematic art passes and review block, item, FX, and reshaped-block work in game.
 9. Later: land and apartments, builder schematics with holograms and worker NPCs (§16e), auctions, arenas, magic stores, civilization-locked NPCs, continents as dimensions with airports and planes, 5 mythical bosses per continent (§16g).
@@ -363,3 +363,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-24 (Jaime): "i want the daily quest with penalty to stop at some point like in solo leveling it doesnt appear anymore". At level 50 it ends for good (§24c).
 - 2026-12-23 (Jaime): "we dont have npc in the cart or a train conductor". Passengers, a conductor who checks tickets and an engine crew on every live train (§16f). Not looked at by the owner yet.
 - 2026-12-24 (Jaime): the track over water and through mountains needs real bridges, tunnels and waterways, with some stretches raised for a view where mobs cannot get to. Five kinds of bridge, tunnels, viaducts and cattle guards (§16f). Needs a new world. Not looked at by the owner yet.
+- 2026-12-24 (Jaime): "they use shift to get off their seats but if they want to skip the train ride they press a line on the wall that triggers a bell and all passengers will skip the train ride". Walk the moving train; a red bell cord skips for everyone; no cutscene, the same train runs in to a random free platform and leaves once everyone is off (§16f). Not playtested by the owner yet.

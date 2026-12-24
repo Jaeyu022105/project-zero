@@ -8,6 +8,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -25,12 +26,12 @@ import java.util.UUID;
  *
  * <p>The entity itself never moves: it stands at the train's stopping place and both sides work out how far
  * along the track the train is from the game time ({@link #offsetAt}), so the motion is perfectly smooth and costs
- * no position packets. Passengers ride it seated (one per consist seat) and are carried with it. A train that has
+ * no position packets. Passengers ride it in its seats or on their feet ({@link TrainRiders}). A train that has
  * stopped is swapped for real blocks by {@link StationTraffic}, so people walk through it like any building; while
  * it moves it is this entity. It is only drawn between its two clip columns, the black back walls of the station's
  * tunnels, which is where trains appear and disappear: nobody ever sees one spawn.
  */
-public class TrainEntity extends Entity {
+public class TrainEntity extends Entity implements WalkableTrain {
     public static final byte ARRIVE = 0, DEPART = 1, PASS = 2;
     /** Line speed in blocks per tick (14 blocks a second, the same as the journey). */
     public static final double SPEED = 0.7;
@@ -47,19 +48,20 @@ public class TrainEntity extends Entity {
     private static final EntityDataAccessor<Integer> MERGE_A0 = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MERGE_A1 = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MERGE_LAT = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.INT);
-    /** Consist seat index of each passenger, in passenger order ("3,4,10"); missing entries sit in order. */
     /** The server's game time, written every tick: the client never runs the train ahead of the last one it saw. */
     private static final EntityDataAccessor<Long> SERVER_NOW = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.LONG);
+    /** Where each passenger is ({@link TrainRiders#encode}). */
     private static final EntityDataAccessor<String> SEATS = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.STRING);
 
     /** Seed of the people aboard ({@link TrainCrew}); 0: nobody. */
     private static final EntityDataAccessor<Long> CREW = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.LONG);
 
-    /** Set by the station while it lets passengers off on purpose (otherwise a rider who gets up is sat back down). */
+    /** Set by the station while it lets passengers off on purpose (otherwise a rider who comes off is put back). */
     boolean releasing;
     private final List<UUID> remount = new ArrayList<>();
-    /** Server side: the consist seat of each rider, kept across a stand-up-and-remount. */
-    private final java.util.Map<UUID, Integer> seatOf = new java.util.HashMap<>();
+    private final TrainRiders places = new TrainRiders();
+    /** A passenger pulled the cord while the train was still pulling out: the ride along the line skips at once. */
+    boolean cordPulled;
 
     public TrainEntity(EntityType<? extends TrainEntity> type, Level level) {
         super(type, level);
@@ -125,14 +127,22 @@ public class TrainEntity extends Entity {
     public void setCrew(long seed) { entityData.set(CREW, seed); }
     public long crew() { return entityData.get(CREW); }
 
-    /** Consist seats with a rider in them. */
+    /** Consist seats the riders sit in or have booked: nobody else is put there. */
     public java.util.Set<Integer> takenSeats() {
         java.util.Set<Integer> out = new java.util.TreeSet<>();
         TrainConsist c = consist();
         if (c == null || c.seats.isEmpty()) return out;
-        for (Entity p : getPassengers()) out.add(Math.floorMod(seatIndexOf(p), c.seats.size()));
+        for (Entity p : getPassengers()) {
+            TrainRiders.Place at = places.get(p);
+            if (at == null) continue;
+            out.add(Math.floorMod(at.home, c.seats.size()));
+            if (!at.standing()) out.add(Math.floorMod(at.seat, c.seats.size()));
+        }
         return out;
     }
+
+    @Override
+    public java.util.Set<Integer> ticketSeats() { return takenSeats(); }
 
     public boolean merges() { return entityData.get(MERGE_LAT) != 0 && !entityData.get(MERGE_A0).equals(entityData.get(MERGE_A1)); }
 
@@ -230,79 +240,99 @@ public class TrainEntity extends Entity {
         return TrainConsist.rotationFor(forward()).rotate(local);
     }
 
-    /** Seats a passenger in consist seat {@code seatIndex} (0-based) and records it for both sides. */
+    /** Seats a passenger in consist seat {@code seatIndex} (0-based). */
     public boolean board(Entity passenger, int seatIndex) {
-        seatOf.put(passenger.getUUID(), Math.max(0, seatIndex));
+        places.seat(passenger, seatIndex);
         if (!passenger.startRiding(this, true)) {
-            seatOf.remove(passenger.getUUID());
+            places.forget(passenger);
             return false;
         }
-        syncSeats();
+        syncPlaces();
         return true;
     }
 
-    /** Rewrites the synced seat list in passenger order. */
-    private void syncSeats() {
-        if (level().isClientSide()) return;
-        StringBuilder b = new StringBuilder();
-        List<Entity> riders = getPassengers();
-        for (int k = 0; k < riders.size(); k++) {
-            if (k > 0) b.append(',');
-            b.append(seatOf.getOrDefault(riders.get(k).getUUID(), k));
-        }
-        entityData.set(SEATS, b.toString());
+    /** Lets one rider off without putting them back. */
+    void letGo(Entity passenger) {
+        boolean was = releasing;
+        releasing = true;
+        passenger.stopRiding();
+        releasing = was;
+    }
+
+    @Override
+    public TrainRiders riders() { return places; }
+
+    @Override
+    public boolean holdsRiders() { return !releasing && !isRemoved(); }
+
+    @Override
+    public boolean shouldRiderSit() { return !TrainRiders.drawnStanding; }
+
+    @Override
+    public void syncPlaces() {
+        if (!level().isClientSide()) entityData.set(SEATS, places.encode(getPassengers()));
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (SEATS.equals(key) && level().isClientSide()) places.decode(entityData.get(SEATS));
     }
 
     @Override
     protected void addPassenger(Entity passenger) {
         super.addPassenger(passenger);
-        syncSeats();
+        syncPlaces();
     }
 
     public int seatIndexOf(Entity passenger) {
-        int i = getPassengers().indexOf(passenger);
-        if (i < 0) return 0;
-        String[] parts = entityData.get(SEATS).split(",");
-        if (i < parts.length) {
-            try {
-                return Integer.parseInt(parts[i].trim());
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        return i;
+        TrainRiders.Place p = places.get(passenger);
+        return p == null ? 0 : p.standing() ? p.home : p.seat;
+    }
+
+    @Override
+    public double @Nullable [] world(double x, double y, double z) {
+        if (consist() == null) return null;
+        // the client draws the rider one tick behind its position (it lerps from the last one), so place them a
+        // tick ahead there: otherwise a seated rider visibly slid back through the carriage at speed
+        double o = offsetAt(level().isClientSide() ? 1.0F : 0.0F);
+        Direction f = forward(), p = f.getClockWise();
+        Vec3 at = TrainCrewLive.at(anchor(), f, x - 0.5, y, z - 0.5);
+        double along = f.getStepX() * (at.x - 0.5) + f.getStepZ() * (at.z - 0.5) + o;
+        double lat = lateralAt(along), slope = lateralSlopeAt(along);
+        double tx = f.getStepX() + p.getStepX() * slope, tz = f.getStepZ() + p.getStepZ() * slope;
+        return new double[]{at.x + f.getStepX() * o + p.getStepX() * lat, at.y, at.z + f.getStepZ() * o + p.getStepZ() * lat,
+                Math.atan2(tz, -tx)};
     }
 
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction move) {
-        BlockPos seat = seatBlock(seatIndexOf(passenger));
-        if (seat == null) {
-            super.positionRider(passenger, move);
-            return;
+        if (!places.position(this, passenger, move)) super.positionRider(passenger, move);
+    }
+
+    @Override
+    public void pullCord(ServerPlayer by) {
+        TrainService.ringCord((ServerLevel) level(), by);
+        boolean leaving = phase() == DEPART;
+        if (leaving && cordPulled) return;
+        cordPulled = leaving;
+        for (Entity e : getPassengers()) {
+            if (e instanceof ServerPlayer sp) TrainService.cordNotice(sp, leaving ? "cord_pulled" : "cord_nearly_there", by);
         }
-        // the client draws the rider one tick behind its position (it lerps from the last one), so place them a
-        // tick ahead there: otherwise a seated rider visibly slid back through the carriage at speed
-        double o = offsetAt(level().isClientSide() ? 1.0F : 0.0F);
-        Direction f = forward();
-        Direction p = f.getClockWise();
-        double lat = lateralAt(along(f, seat.getX(), seat.getZ()) + o);
-        Vec3 att = passenger.getVehicleAttachmentPoint(this);
-        move.accept(passenger,
-                seat.getX() + 0.5 + f.getStepX() * o + p.getStepX() * lat - att.x,
-                seat.getY() + 0.43 - att.y,
-                seat.getZ() + 0.5 + f.getStepZ() * o + p.getStepZ() * lat - att.z);
     }
 
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
-        syncSeats();
-        // a passenger who stands up while the train moves is sat back down: there is nowhere to step off to
-        if (!level().isClientSide() && !releasing && !isRemoved() && passenger instanceof Player
+        if (level().isClientSide()) return;
+        // whoever comes off a moving train is put back where they were: there is nowhere to step off to
+        if (holdsRiders() && passenger instanceof Player
                 && passenger.level() == level() && passenger.distanceToSqr(this) < 160 * 160) {
             remount.add(passenger.getUUID());
         } else {
-            seatOf.remove(passenger.getUUID());
+            places.forget(passenger);
         }
+        syncPlaces();
     }
 
     @Override
@@ -310,6 +340,7 @@ public class TrainEntity extends Entity {
         super.tick();
         if (level().isClientSide()) return;
         entityData.set(SERVER_NOW, level().getGameTime());
+        if (!getPassengers().isEmpty()) goAlong();
         if (!remount.isEmpty()) {
             for (UUID id : remount) {
                 Player p = level().getPlayerByUUID(id);
@@ -323,6 +354,18 @@ public class TrainEntity extends Entity {
         if (elapsed(0) > duration(phase(), dist()) + 200 && getPassengers().isEmpty()) {
             discard();
         }
+    }
+
+    /**
+     * With passengers the entity itself runs along with the train. Everything is drawn and placed from the anchor, so
+     * nobody sees the difference, but the game only shows a player entities near them and only ticks land near them: a
+     * train that comes in from the far end of a long station track lost its passengers when it waited at the stop.
+     */
+    void goAlong() {
+        Direction f = forward();
+        double o = offsetAt(0.0F);
+        BlockPos a = anchor();
+        setPos(a.getX() + 0.5 + f.getStepX() * o, a.getY() + 1.0, a.getZ() + 0.5 + f.getStepZ() * o);
     }
 
     // ------------------------------------------------------------------ an entity that is only a picture

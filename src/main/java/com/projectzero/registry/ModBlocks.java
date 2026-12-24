@@ -282,6 +282,9 @@ public final class ModBlocks {
     public static final RegistryObject<Block> LUGGAGE_RACK = BLOCKS.register("luggage_rack",
             () -> new com.projectzero.transport.block.TrainPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
                     .strength(1.5F).sound(SoundType.METAL).noOcclusion(), com.projectzero.transport.block.TrainPartBlock.Kind.RACK));
+    public static final RegistryObject<Block> TRAIN_CORD = BLOCKS.register("train_cord",
+            () -> new com.projectzero.transport.block.TrainCordBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
+                    .strength(0.5F).sound(SoundType.WOOL).noOcclusion().pushReaction(PushReaction.DESTROY)));
     public static final RegistryObject<Block> TRAIN_CEILING_LIGHT = BLOCKS.register("train_ceiling_light",
             () -> new com.projectzero.transport.block.TrainPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
                     .strength(1.0F).sound(SoundType.GLASS).noOcclusion().lightLevel(s -> 14),

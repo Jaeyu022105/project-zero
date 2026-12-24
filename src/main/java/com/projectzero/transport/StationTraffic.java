@@ -5,11 +5,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,6 +19,7 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -38,23 +41,43 @@ import java.util.function.Consumer;
  * back to the template, when it leaves. Trains appear and disappear behind the tunnels' black back walls (the
  * renderer clips them there), so nobody sees one spawn. The boarding tracks wait for ticket holders who sit
  * down; {@link TrainService} sends them off with {@link #depart} and brings arrivals in with {@link #arrive}.
+ *
+ * <p>A train that comes in off the line ({@link LineTrainEntity}) asks for a platform with {@link #berth}: one of the
+ * free ones at random is kept for it, whatever train usually calls there, and {@link #stand} puts it there block for
+ * block. It leaves again once its passengers are off, and the platform goes back to its own timetable.
  */
 public final class StationTraffic {
     private StationTraffic() {}
 
-    private static final int EMPTY = 0, IN = 1, STOPPED = 2, OUT = 3, PASS = 4;
+    private static final int EMPTY = 0, IN = 1, STOPPED = 2, OUT = 3, PASS = 4, KEPT = 5;
     private static final double ACTIVE_RADIUS = 176.0;
     private static final int IDLE_TICKS = 20 * 10;
 
     /** A ride waiting to leave: who goes, and what to do once they are out of sight. */
-    private record Departure(List<ServerPlayer> riders, List<Integer> seats, Consumer<List<ServerPlayer>> onGone) {}
+    private record Departure(List<ServerPlayer> riders, List<Integer> seats, @Nullable LineStart onLine,
+                             Consumer<List<ServerPlayer>> onGone) {}
+
+    /** Sets the train at a platform going along the line it stands on; null when it cannot (it takes the tunnel). */
+    interface LineStart {
+        @Nullable LineTrainEntity start(StationTemplate.Track track, long crew);
+    }
 
     private static final class TrackState {
-        final StationTemplate.Track tr;
+        /** The track with its usual train, and with the train that is on it now (a guest off the line may differ). */
+        final StationTemplate.Track home;
+        StationTemplate.Track tr;
         int phase = EMPTY;
+        /** A train that brought passengers: it waits for them to get off, then goes. */
+        boolean guest;
+        long lastAboard, keptUntil;
+        /** The train that left this platform along the line, until it is well clear of the station. */
+        @Nullable LineTrainEntity onLine;
+        /** Blocks past the lot's edge that a long train stands in, to put back when it goes. */
+        final Map<BlockPos, BlockState> under = new HashMap<>();
         long nextAt;
         long stoppedAt;
-        @Nullable UUID entity;
+        /** The moving train itself: looking it up by id fails while its chunk is only just loading. */
+        @Nullable TrainEntity entity;
         boolean solid;
         /** The people aboard: the same ones from the tunnel to the platform and out again (TrainCrew). */
         long crew;
@@ -66,11 +89,17 @@ public final class StationTraffic {
         long outEndsBy;
         Consumer<List<ServerPlayer>> outGone;
         List<UUID> inRiders = new ArrayList<>();
-        List<Integer> inSeats = new ArrayList<>();
         Consumer<List<ServerPlayer>> inStopped;
 
         TrackState(StationTemplate.Track tr) {
+            this.home = tr;
             this.tr = tr;
+        }
+
+        /** The guest has gone (or never came): back to the usual train. */
+        void ownAgain() {
+            tr = home;
+            guest = false;
         }
     }
 
@@ -81,6 +110,8 @@ public final class StationTraffic {
         final List<TrackState> tracks = new ArrayList<>();
         final RandomSource rng;
         long lastPlayerSeen;
+        /** A train is coming in along the line: nothing else uses it until then. */
+        long lineKeptUntil;
         boolean started;
 
         Station(ServerLevel level, TrainStationLayout.LotGeom g, StationTemplate tpl) {
@@ -91,6 +122,10 @@ public final class StationTraffic {
             this.rng = RandomSource.create(((long) g.centerX() * 31L) ^ g.centerZ() ^ level.getGameTime());
         }
     }
+
+    /** Holds a station while a train with passengers runs in (much longer than the run takes; it ends by itself). */
+    private static final TicketType<ChunkPos> GUEST_TICKET =
+            TicketType.create("pz_guest_train", Comparator.comparingLong(ChunkPos::toLong), 20 * 60);
 
     private static final Map<String, Station> STATIONS = new HashMap<>();
 
@@ -152,9 +187,7 @@ public final class StationTraffic {
     }
 
     private static @Nullable TrainEntity entity(Station s, TrackState ts) {
-        if (ts.entity == null) return null;
-        Entity e = s.level.getEntity(ts.entity);
-        return e instanceof TrainEntity t && !t.isRemoved() ? t : null;
+        return ts.entity != null && !ts.entity.isRemoved() ? ts.entity : null;
     }
 
     static long newCrew(RandomSource rng) {
@@ -177,7 +210,7 @@ public final class StationTraffic {
     /** Seed of the people aboard the {@code direction} train, 0 when there is none. */
     static long crewOf(ServerLevel level, TrainStationLayout.LotGeom g, String direction) {
         Station s = station(level, g);
-        if (s != null) for (TrackState ts : s.tracks) if (ts.tr.role.equals(direction)) return ts.crew;
+        if (s != null) for (TrackState ts : s.tracks) if (ts.home == s.tpl.trackFor(direction)) return ts.crew;
         return 0;
     }
 
@@ -199,7 +232,7 @@ public final class StationTraffic {
         }
         e.setCrew(ts.crew);
         s.level.addFreshEntity(e);
-        ts.entity = e.getUUID();
+        ts.entity = e;
         return e;
     }
 
@@ -221,6 +254,8 @@ public final class StationTraffic {
                 int[] o = TrainConsist.offset(f, cell.x(), cell.y(), cell.z());
                 BlockPos p = a.offset(o[0], o[1], o[2]);
                 if (!s.level.isLoaded(p)) continue;
+                int[] l = ts.tr.local(cell.x(), cell.y(), cell.z());
+                if (s.tpl.localState(l[0], l[1], l[2]) == null) ts.under.putIfAbsent(p, s.level.getBlockState(p));
                 s.level.setBlock(p, TrainConsist.worldState(cell, f, z0, z4), 2 | 16);
             }
         }
@@ -244,11 +279,12 @@ public final class StationTraffic {
                 if (!s.level.isLoaded(p)) continue;
                 int[] l = ts.tr.local(cell.x(), cell.y(), cell.z());
                 BlockState want = s.tpl.localState(l[0], l[1], l[2]);
-                if (want == null) want = Blocks.AIR.defaultBlockState();
+                want = want != null ? want.rotate(rot) : ts.under.getOrDefault(p, Blocks.AIR.defaultBlockState());
                 if (s.level.getBlockEntity(p) != null) s.level.removeBlockEntity(p);
-                s.level.setBlock(p, want.rotate(rot), 2 | 16);
+                s.level.setBlock(p, want, 2 | 16);
             }
         }
+        ts.under.clear();
     }
 
     private static AABB volume(TrainConsist c, Direction f, BlockPos a) {
@@ -327,7 +363,13 @@ public final class StationTraffic {
             s.started = true;
             // a train left standing by a crash or an unloaded chunk goes first (the template has empty tracks)
             for (TrackState ts : s.tracks) {
-                if (ts.tr.stops() && s.level.isLoaded(anchor(s, ts.tr))) unsolidify(s, ts);
+                if (!ts.tr.stops() || !s.level.isLoaded(anchor(s, ts.tr))) continue;
+                if (ts.home.parkedBefore != null) {
+                    ts.tr = ts.home.parkedBefore;
+                    unsolidify(s, ts);
+                    ts.tr = ts.home;
+                }
+                unsolidify(s, ts);
             }
             // first trains come in soon, the boarding ones first, staggered so they don't all arrive at once
             int k = 0;
@@ -342,7 +384,7 @@ public final class StationTraffic {
 
     private static boolean busy(Station s) {
         for (TrackState ts : s.tracks) {
-            if (ts.departure != null || !ts.inRiders.isEmpty() || !ts.outRiders.isEmpty()) return true;
+            if (ts.departure != null || ts.phase == KEPT || ts.guest || !ts.inRiders.isEmpty() || !ts.outRiders.isEmpty()) return true;
         }
         return false;
     }
@@ -351,7 +393,7 @@ public final class StationTraffic {
         StationTemplate.Track tr = ts.tr;
         switch (ts.phase) {
             case EMPTY -> {
-                if (now < ts.nextAt) return;
+                if (now < ts.nextAt || lineTaken(s, tr, true, now)) return;
                 if (tr.stops()) {
                     spawn(s, ts, TrainEntity.ARRIVE, now, distIn(s, tr));
                     ts.phase = IN;
@@ -366,19 +408,31 @@ public final class StationTraffic {
                 if (e != null && !e.finished()) return;
                 // the train has stopped: swap the picture for the real thing
                 solidify(s, ts);
+                ts.guest = !ts.inRiders.isEmpty();
+                ts.lastAboard = now;
                 List<ServerPlayer> arrived = new ArrayList<>();
                 java.util.Set<Integer> taken = e != null ? e.takenSeats() : java.util.Set.of();
                 if (e != null) {
                     e.releasing = true;
                     for (Entity p : new ArrayList<>(e.getPassengers())) {
+                        TrainRiders.Place at = e.riders().get(p);
                         int seat = e.seatIndexOf(p);
                         p.stopRiding();
                         if (p instanceof ServerPlayer sp) {
-                            sitDown(s, ts, sp, seat);
+                            setDown(s, ts, sp, seat, at);
                             arrived.add(sp);
                         }
                     }
                     e.discard();
+                }
+                for (UUID id : ts.inRiders) {
+                    // the train was lost on the way in (its land was dropped): its passengers are still here
+                    if (s.level.getPlayerByUUID(id) instanceof ServerPlayer sp && !arrived.contains(sp)
+                            && !(sp.getVehicle() instanceof WalkableTrain)) {
+                        BlockPos to = platformSpot(s, ts, anchor(s, tr));
+                        sp.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+                        arrived.add(sp);
+                    }
                 }
                 crewAboard(s, ts, taken);
                 ts.entity = null;
@@ -388,22 +442,40 @@ public final class StationTraffic {
                 if (ts.inStopped != null) ts.inStopped.accept(arrived);
                 ts.inStopped = null;
                 ts.inRiders.clear();
-                ts.inSeats.clear();
             }
             case STOPPED -> {
                 long dwell = now - ts.stoppedAt;
                 if (dwell % 40 == 39 && ts.people != null) ts.people.keepAboard();
+                if (ts.guest) {
+                    // the train that brought passengers waits until the last of them is off, then a moment more
+                    if (playersAboard(s, ts)) ts.lastAboard = now;
+                    boolean off = dwell > 20 * 12 && now - ts.lastAboard > 20 * 6;
+                    if ((off || dwell > 20 * 60 * 5) && !lineTaken(s, tr, false, now)) leave(s, ts, now, null);
+                    return;
+                }
                 if (ts.departure != null) {
+                    // let a train that is coming in off the line pass first
+                    if (lineTaken(s, tr, false, now)) return;
                     leave(s, ts, now, ts.departure);
                     ts.departure = null;
                     return;
                 }
                 long minDwell = tr.boarding() ? 20 * 60 : 20 * (25 + (int) (Math.abs(tr.z * 7L + tr.stop) % 20));
-                if (dwell >= minDwell && !anyoneSeated(s, ts)) {
+                if (dwell >= minDwell && !anyoneSeated(s, ts) && !lineTaken(s, tr, false, now)) {
                     leave(s, ts, now, null);
                 }
             }
+            case KEPT -> {
+                if (now < ts.keptUntil) return;
+                ts.ownAgain();
+                ts.phase = EMPTY;
+                ts.nextAt = now + 200;
+            }
             case OUT -> {
+                if (ts.onLine != null) {
+                    if (!ts.onLine.isRemoved() && ts.onLine.travelled() < 260) return;
+                    ts.onLine = null;
+                }
                 TrainEntity e = entity(s, ts);
                 if (ts.fadeAt >= 0 && now >= ts.fadeAt) {
                     ts.fadeAt = -1;
@@ -435,6 +507,7 @@ public final class StationTraffic {
                     for (Entity p : left) {
                         if (p instanceof ServerPlayer sp && !sp.isRemoved() && sp.level() == s.level) {
                             BlockPos to = TrainStationLayout.platformArrivalPos(s.g);
+                            TrainService.rideOver(sp);
                             sp.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
                         }
                     }
@@ -442,6 +515,7 @@ public final class StationTraffic {
                 ts.entity = null;
                 ts.outRiders = List.of();
                 ts.crew = 0;
+                ts.ownAgain();
                 ts.phase = EMPTY;
                 ts.nextAt = now + (tr.boarding() ? 20 * (8 + s.rng.nextInt(10)) : 20 * (20 + s.rng.nextInt(50)));
             }
@@ -468,6 +542,38 @@ public final class StationTraffic {
         return false;
     }
 
+    private static boolean playersAboard(Station s, TrackState ts) {
+        TrainConsist c = ts.tr.consist();
+        if (c == null) return false;
+        for (ServerPlayer p : s.level.getEntitiesOfClass(ServerPlayer.class, volume(c, forward(s, ts.tr), anchor(s, ts.tr)))) {
+            if (!p.isSpectator()) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether a train coming in off the line keeps this one from moving: {@code in}, it would arrive or pass, else
+     * leave. Trains out of and into the carriage shed never touch the line, and one that has no platform yet keeps
+     * nobody: it may be waiting for this very train to go.
+     */
+    private static boolean lineTaken(Station s, StationTemplate.Track tr, boolean in, long now) {
+        if (s.tpl.lineEnd == null || now >= s.lineKeptUntil) return false;
+        boolean coming = false;
+        for (TrackState ts : s.tracks) coming |= ts.phase == KEPT;
+        if (!coming) return false;
+        return !tr.stops() || (in ? !tr.west : tr.west);
+    }
+
+    /** A passenger of the train that has just become blocks: into their seat, or left standing where they stand. */
+    private static void setDown(Station s, TrackState ts, ServerPlayer sp, int seat, @Nullable TrainRiders.Place at) {
+        if (at == null || !at.standing()) {
+            sitDown(s, ts, sp, seat);
+            return;
+        }
+        net.minecraft.world.phys.Vec3 p = TrainCrewLive.at(anchor(s, ts.tr), forward(s, ts.tr), at.x - 0.5, at.y, at.z - 0.5);
+        sp.teleportTo(s.level, p.x, p.y + 0.01, p.z, sp.getYRot(), sp.getXRot());
+    }
+
     private static void sitDown(Station s, TrackState ts, ServerPlayer sp, int seatIndex) {
         TrainConsist c = ts.tr.consist();
         if (c == null || c.seats.isEmpty()) return;
@@ -476,7 +582,7 @@ public final class StationTraffic {
         int[] o = TrainConsist.offset(f, seat.x(), seat.y(), seat.z());
         BlockPos p = anchor(s, ts.tr).offset(o[0], o[1], o[2]);
         float yaw = TrainConsist.rotationFor(f).rotate(seat.look()).toYRot();
-        sp.teleportTo(s.level, p.getX() + 0.5, p.getY() + 0.4, p.getZ() + 0.5, yaw, 0.0F);
+        sp.teleportTo(s.level, p.getX() + 0.5, p.getY() + 0.4, p.getZ() + 0.5, sp.getYRot(), sp.getXRot());
         TrainSeatEntity e = TrainSeatEntity.createAt(s.level, p, yaw, "", seatIndex + 1);
         s.level.addFreshEntity(e);
         sp.startRiding(e, true);
@@ -490,7 +596,8 @@ public final class StationTraffic {
         BlockPos a = anchor(s, ts.tr);
         double dist = distOut(s, ts.tr);
         crewOff(ts);
-        TrainEntity e = spawn(s, ts, TrainEntity.DEPART, now, dist);
+        LineTrainEntity line = d != null && d.onLine() != null ? d.onLine().start(ts.tr, ts.crew) : null;
+        TrainEntity e = line != null ? null : spawn(s, ts, TrainEntity.DEPART, now, dist);
         List<ServerPlayer> riders = new ArrayList<>();
         if (d != null) {
             for (int i = 0; i < d.riders().size(); i++) {
@@ -502,8 +609,14 @@ public final class StationTraffic {
                 } else if (sp.getVehicle() != null) {
                     sp.stopRiding();
                 }
-                if (e.board(sp, d.seats().get(i))) riders.add(sp);
+                if (line != null) {
+                    line.riders.add(new TrainService.PendingPassenger(sp.getUUID(), d.seats().get(i) + 1, ts.crew));
+                    line.take(sp, d.seats().get(i), null);
+                } else if (e.board(sp, d.seats().get(i))) {
+                    riders.add(sp);
+                }
             }
+            if (line != null) line.pullAway(s.level);
         }
         // everyone else aboard (sitting without a ticket for this train, or just looking round) steps off
         AABB box = volume(c, f, a).inflate(0.5);
@@ -517,6 +630,10 @@ public final class StationTraffic {
         ts.outRiders = riders;
         s.level.playSound(null, a, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.9F, 1.2F);
         s.level.playSound(null, a, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.7F, 1.4F);
+        if (line != null) {
+            ts.onLine = line;      // the same train all the way: it is out of the station's hands now
+            return;
+        }
         if (d != null) {
             // the screen fades just before the first rider's seat would pass into the tunnel wall
             double first = Double.MAX_VALUE;
@@ -551,20 +668,22 @@ public final class StationTraffic {
 
     /**
      * Sends the {@code direction} train away with these riders (seat numbers 1-based). {@code onGone} runs once
-     * their view has gone dark behind the tunnel wall (the ride starts there). False when the station has no live
+     * their view has gone dark behind the tunnel wall (the ride starts there), unless {@code onLine} takes the train
+     * straight out along the line. False when the station has no live
      * boarding train standing for it: the caller falls back to the plain ride.
      */
     public static boolean depart(ServerLevel level, TrainStationLayout.LotGeom g, String direction,
                                  List<ServerPlayer> riders, List<Integer> seatNumbers,
-                                 Consumer<List<ServerPlayer>> onGone) {
+                                 @Nullable LineStart onLine, Consumer<List<ServerPlayer>> onGone) {
         Station s = station(level, g);
-        if (s == null) return false;
+        StationTemplate.Track from = s != null ? s.tpl.trackFor(direction) : null;
+        if (from == null) return false;
         for (TrackState ts : s.tracks) {
-            if (!ts.tr.role.equals(direction)) continue;
+            if (ts.tr != from) continue;
             if (ts.phase != STOPPED || ts.departure != null) return false;
             List<Integer> idx = new ArrayList<>();
             for (int n : seatNumbers) idx.add(Math.max(0, n - 1));
-            ts.departure = new Departure(new ArrayList<>(riders), idx, onGone);
+            ts.departure = new Departure(new ArrayList<>(riders), idx, onLine, onGone);
             s.lastPlayerSeen = level.getGameTime();
             return true;
         }
@@ -575,9 +694,12 @@ public final class StationTraffic {
      * Brings riders in on a train that pulls into this station, already seated; {@code onStopped} runs when it
      * stands at the platform (they are then sat in its seats as blocks). False when no track is free: the caller
      * sets them down the old way.
+     *
+     * @param consistId the train they rode in, so the same one pulls in; null: whichever calls at that platform
      */
     public static boolean arrive(ServerLevel level, TrainStationLayout.LotGeom g, List<ServerPlayer> riders,
-                                 List<Integer> seatNumbers, long crew, Consumer<List<ServerPlayer>> onStopped) {
+                                 List<Integer> seatNumbers, long crew, @Nullable String consistId,
+                                 Consumer<List<ServerPlayer>> onStopped) {
         Station s = station(level, g);
         if (s == null || riders.isEmpty()) return false;
         long now = level.getGameTime();
@@ -586,23 +708,16 @@ public final class StationTraffic {
             s.started = true;
             for (TrackState ts : s.tracks) ts.nextAt = now + 200 + s.rng.nextInt(400);
         }
-        TrackState pick = null;
-        for (int pass = 0; pass < 3 && pick == null; pass++) {
-            for (TrackState ts : s.tracks) {
-                if (!ts.tr.stops()) continue;
-                boolean free = ts.phase == EMPTY || (pass == 2 && ts.phase == IN && ts.inRiders.isEmpty());
-                // on a station on the line, arrivals come in off the line (east-bound), not out of the carriage shed
-                boolean fromLine = s.tpl.lineEnd == null || !ts.tr.west;
-                boolean preferred = pass == 0 ? !ts.tr.boarding() && fromLine : pass == 1 ? fromLine : true;
-                if (free && preferred) {
-                    pick = ts;
-                    break;
-                }
-            }
+        List<TrackState> free = new ArrayList<>();
+        for (TrackState ts : s.tracks) if (ts.home.stops() && ts.phase == EMPTY) free.add(ts);
+        if (free.isEmpty()) {
+            for (TrackState ts : s.tracks) if (ts.home.stops() && ts.phase == IN && ts.inRiders.isEmpty()) free.add(ts);
         }
-        if (pick == null) return false;
+        if (free.isEmpty()) return false;
+        TrackState pick = free.get(s.rng.nextInt(free.size()));
         TrainEntity old = entity(s, pick);
         if (old != null) old.discard();
+        pick.tr = guestTrack(s, pick.home, consistId);
         StationTemplate.Track tr = pick.tr;
         TrainConsist c = tr.consist();
         if (c == null || c.seats.isEmpty()) return false;
@@ -623,6 +738,13 @@ public final class StationTraffic {
         long start = now + 22 - (long) Math.max(0, firstT);
         pick.crew = crew;      // the people they rode with (0: someone else)
         TrainEntity e = spawn(s, pick, TrainEntity.ARRIVE, Math.min(now, start), dist);
+        e.goAlong();
+        // the run can start a long way from the platforms: hold the land at both ends until the player is there
+        for (BlockPos at : new BlockPos[]{e.blockPosition(), a, new BlockPos(g.centerX(), g.floorY(), g.centerZ())}) {
+            ChunkPos hold = new ChunkPos(at);
+            level.getChunk(hold.x, hold.z);
+            level.getChunkSource().addRegionTicket(GUEST_TICKET, hold, 4, hold);
+        }
         pick.phase = IN;
         pick.inStopped = onStopped;
         for (int i = 0; i < riders.size(); i++) {
@@ -642,6 +764,124 @@ public final class StationTraffic {
         return true;
     }
 
+    /**
+     * This track with a train of kind {@code consistId} on it (null: its usual one), coaches at the same spot along
+     * the platform. On a station on the line guests come in off it, so they face the carriage shed.
+     */
+    private static StationTemplate.Track guestTrack(Station s, StationTemplate.Track home, @Nullable String consistId) {
+        TrainConsist own = home.consist(), c = consistId != null ? TrainConsist.get(consistId) : own;
+        if (c == null) c = own;
+        if (c == null) return home;
+        boolean west = home.west && s.tpl.lineEnd == null;
+        if (c == own && west == home.west) return home;
+        double middle = home.west ? home.stop + coaches(own) : home.stop - coaches(own);
+        int stop = (int) Math.round(west ? middle - coaches(c) : middle + coaches(c));
+        int lo = s.tpl.clip[0] + 1, hi = s.tpl.clip[1] - 2;      // short of the black walls at both ends
+        stop = west ? Math.max(lo, Math.min(stop, hi - c.length + 1)) : Math.min(hi, Math.max(stop, lo + c.length - 1));
+        StationTemplate.Track t = new StationTemplate.Track(home.index, home.z, "guest", c.id, west, stop, home.doorsNorth, home.doorsSouth);
+        t.merge = home.merge;
+        return t;
+    }
+
+    /** Cells from the head to the middle of the seats. */
+    private static double coaches(TrainConsist c) {
+        int a = Integer.MAX_VALUE, b = Integer.MIN_VALUE;
+        for (StationTemplate.Seat seat : c.seats) {
+            a = Math.min(a, seat.x());
+            b = Math.max(b, seat.x());
+        }
+        return a > b ? c.length / 2.0 : (a + b) / 2.0;
+    }
+
+    // ------------------------------------------------------------------ trains in off the line
+
+    /**
+     * Keeps a free platform, picked at random, for a train of kind {@code consistId} coming in along the line; null
+     * while there is none (then an idle train is sent off to make room). Ask again until there is one, and tell
+     * {@link #keepBerth} every tick that it is still wanted.
+     */
+    static @Nullable StationTemplate.Track berth(ServerLevel level, TrainStationLayout.LotGeom g, String consistId) {
+        Station s = station(level, g);
+        if (s == null || !level.isLoaded(new BlockPos(g.centerX(), g.floorY(), g.centerZ()))) return null;
+        long now = level.getGameTime();
+        s.lastPlayerSeen = now;
+        s.lineKeptUntil = now + 100;
+        if (!s.started) return null;
+        List<TrackState> free = new ArrayList<>(), idle = new ArrayList<>();
+        boolean leaving = false;
+        for (TrackState ts : s.tracks) {
+            if (!ts.home.stops()) continue;
+            leaving |= ts.phase == OUT;
+            if (ts.phase == EMPTY) free.add(ts);
+            if (ts.phase == STOPPED && ts.departure == null && !playersAboard(s, ts)) idle.add(ts);
+        }
+        if (free.isEmpty()) {
+            if (!leaving && !idle.isEmpty()) leave(s, idle.get(s.rng.nextInt(idle.size())), now, null);
+            return null;
+        }
+        TrackState ts = free.get(s.rng.nextInt(free.size()));
+        ts.tr = guestTrack(s, ts.home, consistId);
+        ts.phase = KEPT;
+        ts.keptUntil = now + 100;
+        return ts.tr;
+    }
+
+    static void keepBerth(ServerLevel level, TrainStationLayout.LotGeom g, StationTemplate.Track track) {
+        Station s = station(level, g);
+        if (s == null) return;
+        long now = level.getGameTime();
+        s.lastPlayerSeen = now;
+        s.lineKeptUntil = now + 100;
+        for (TrackState ts : s.tracks) if (ts.tr == track && ts.phase == KEPT) ts.keptUntil = now + 100;
+    }
+
+    static void giveUpBerth(ServerLevel level, TrainStationLayout.LotGeom g, StationTemplate.Track track) {
+        Station s = station(level, g);
+        if (s != null) for (TrackState ts : s.tracks) if (ts.tr == track && ts.phase == KEPT) ts.keptUntil = 0;
+    }
+
+    /** No train of the station's own is on the line outside it. */
+    static boolean lineClear(ServerLevel level, TrainStationLayout.LotGeom g) {
+        Station s = station(level, g);
+        if (s == null) return true;
+        for (TrackState ts : s.tracks) {
+            if (ts.phase == PASS || ts.phase == OUT && ts.tr.west || ts.phase == IN && !ts.tr.west) return false;
+        }
+        return true;
+    }
+
+    /** The train {@code t} has pulled up at the platform kept for it: it becomes blocks, its doors open. */
+    static boolean stand(ServerLevel level, TrainStationLayout.LotGeom g, StationTemplate.Track track, LineTrainEntity t) {
+        Station s = station(level, g);
+        TrackState ts = null;
+        if (s != null) for (TrackState k : s.tracks) if (k.tr == track && k.phase == KEPT) ts = k;
+        TrainConsist c = track.consist();
+        if (ts == null || c == null) return false;
+        long now = level.getGameTime();
+        s.lastPlayerSeen = now;
+        ts.crew = t.crew();
+        solidify(s, ts);
+        java.util.Set<Integer> taken = new java.util.TreeSet<>(t.ticketSeats());
+        List<ServerPlayer> arrived = new ArrayList<>();
+        t.release();
+        for (Entity p : new ArrayList<>(t.getPassengers())) {
+            TrainRiders.Place at = t.riders().get(p);
+            if (at != null && !at.standing()) taken.add(Math.floorMod(at.seat, c.seats.size()));
+            p.stopRiding();
+            if (p instanceof ServerPlayer sp) {
+                setDown(s, ts, sp, at == null ? 0 : at.seat, at);
+                arrived.add(sp);
+            }
+        }
+        crewAboard(s, ts, taken);
+        ts.phase = STOPPED;
+        ts.guest = true;
+        ts.stoppedAt = ts.lastAboard = now;
+        level.playSound(null, anchor(s, track), SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.7F, 1.4F);
+        if (t.link != null) TrainService.arrived(level, t.link, arrived);
+        return true;
+    }
+
     private static void shutDown(Station s) {
         for (TrackState ts : s.tracks) {
             TrainEntity e = entity(s, ts);
@@ -653,6 +893,7 @@ public final class StationTraffic {
             crewOff(ts);
             if (ts.solid && s.level.isLoaded(anchor(s, ts.tr))) unsolidify(s, ts);
             ts.solid = false;
+            ts.ownAgain();
         }
     }
 

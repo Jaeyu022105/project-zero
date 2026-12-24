@@ -1,0 +1,149 @@
+package com.projectzero.transport;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The inside of a moving train as something to walk in (DESIGN-DOCUMENT §16f). A moving train is one entity, not
+ * blocks, so the game's own collision knows nothing of its floor and seats: this answers for them, in the consist's
+ * own frame ({@link TrainConsist}: x back from the head, z across, y up from the car floor).
+ */
+public final class TrainBox {
+    private TrainBox() {}
+
+    public static final double WIDTH = 0.6, HEIGHT = 1.8, STEP = 0.6;
+
+    private static final Map<String, Map<Long, VoxelShape>> SOLID = new HashMap<>();
+
+    /** The block of a cell as it stands on the move: doors shut. */
+    public static @Nullable BlockState state(TrainConsist c, int x, int y, int z) {
+        BlockState s = c.stateAt(x, y, z);
+        return s == null ? null : TrainConsist.worldState(new TrainConsist.Cell(x, y, z, s), Direction.WEST, false, false);
+    }
+
+    private static synchronized Map<Long, VoxelShape> solids(TrainConsist c) {
+        return SOLID.computeIfAbsent(c.id, k -> {
+            Map<Long, VoxelShape> out = new HashMap<>();
+            for (TrainConsist.Cell cell : c.cells()) {
+                BlockState s = TrainConsist.worldState(cell, Direction.WEST, false, false);
+                VoxelShape v = s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
+                if (!v.isEmpty()) out.put(BlockPos.asLong(cell.x(), cell.y(), cell.z()), v.move(cell.x(), cell.y(), cell.z()));
+            }
+            return out;
+        });
+    }
+
+    /** A person's box with their feet at (x, y, z). */
+    public static AABB person(double x, double y, double z) {
+        return new AABB(x - WIDTH / 2, y, z - WIDTH / 2, x + WIDTH / 2, y + HEIGHT, z + WIDTH / 2);
+    }
+
+    private static List<VoxelShape> near(TrainConsist c, AABB box) {
+        Map<Long, VoxelShape> solids = solids(c);
+        List<VoxelShape> out = new ArrayList<>();
+        // one lower than the box: fences and walls stand taller than their cell
+        for (int y = floor(box.minY - 1.0); y <= floor(box.maxY); y++) {
+            for (int z = floor(box.minZ); z <= floor(box.maxZ); z++) {
+                for (int x = floor(box.minX); x <= floor(box.maxX); x++) {
+                    VoxelShape v = solids.get(BlockPos.asLong(x, y, z));
+                    if (v != null) out.add(v);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static int floor(double v) {
+        return (int) Math.floor(v);
+    }
+
+    /** True when nothing of the train is in the box. */
+    public static boolean free(TrainConsist c, AABB box) {
+        AABB b = box.deflate(1.0E-4);
+        for (VoxelShape v : near(c, b)) {
+            for (AABB a : v.toAabbs()) if (a.intersects(b)) return false;
+        }
+        return true;
+    }
+
+    /** How far from {@code from} toward {@code to} nothing of the train is in the way. */
+    public static double clip(TrainConsist c, Vec3 from, Vec3 to) {
+        double best = from.distanceTo(to);
+        for (VoxelShape v : near(c, new AABB(from, to))) {
+            BlockHitResult hit = v.clip(from, to, BlockPos.ZERO);
+            if (hit != null) best = Math.min(best, hit.getLocation().distanceTo(from));
+        }
+        return best;
+    }
+
+    /** True when there is something to stand on within {@code depth} under feet at (x, y, z). */
+    public static boolean floorUnder(TrainConsist c, double x, double y, double z, double depth) {
+        AABB feet = new AABB(x - 0.15, y - depth, z - 0.15, x + 0.15, y + 0.01, z + 0.15);
+        return !free(c, feet);
+    }
+
+    /** How much of {@code move} a box can make, stepping up onto low things while {@code onGround}. */
+    public static Vec3 collide(TrainConsist c, AABB box, Vec3 move, boolean onGround) {
+        List<VoxelShape> shapes = near(c, box.expandTowards(move.x, move.y, move.z).expandTowards(0, STEP, 0).inflate(1.0E-3));
+        Vec3 got = slide(shapes, box, move);
+        boolean blocked = got.x != move.x || got.z != move.z;
+        if (!blocked || !onGround) return got;
+        double up = Shapes.collide(Direction.Axis.Y, box, shapes, STEP);
+        Vec3 over = slide(shapes, box.move(0, up, 0), new Vec3(move.x, 0, move.z));
+        double down = Shapes.collide(Direction.Axis.Y, box.move(over.x, up, over.z), shapes, -up);
+        return over.x * over.x + over.z * over.z > got.x * got.x + got.z * got.z + 1.0E-7
+                ? new Vec3(over.x, up + down, over.z) : got;
+    }
+
+    private static Vec3 slide(List<VoxelShape> shapes, AABB box, Vec3 move) {
+        double y = move.y == 0 ? 0 : Shapes.collide(Direction.Axis.Y, box, shapes, move.y);
+        AABB b = box.move(0, y, 0);
+        boolean zFirst = Math.abs(move.z) > Math.abs(move.x);
+        double x = 0, z = 0;
+        if (zFirst) {
+            z = move.z == 0 ? 0 : Shapes.collide(Direction.Axis.Z, b, shapes, move.z);
+            b = b.move(0, 0, z);
+        }
+        x = move.x == 0 ? 0 : Shapes.collide(Direction.Axis.X, b, shapes, move.x);
+        b = b.move(x, 0, 0);
+        if (!zFirst) z = move.z == 0 ? 0 : Shapes.collide(Direction.Axis.Z, b, shapes, move.z);
+        return new Vec3(x, y, z);
+    }
+
+    /** Room to stand up next to a seat: feet {x, y, z} in the consist's frame, or null in a train with no aisle. */
+    public static double @Nullable [] standBeside(TrainConsist c, StationTemplate.Seat seat) {
+        double[] best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (double z : new double[]{2.5, 1.5, 3.5}) {
+                double x = seat.x() + 0.5 + dx;
+                double y = seat.y() + 1.0;                   // fall from here onto whatever the floor is
+                AABB box = person(x, y, z);
+                if (!free(c, box)) continue;
+                y += collide(c, box, new Vec3(0, -1.5, 0), false).y;
+                if (!floorUnder(c, x, y, z, 0.05) || y < 0.9) continue;
+                // one along from the seat, the way it looks: the conductor stops right beside it to see the ticket
+                double d = Math.abs(dx - seat.look().getStepX()) * 2 + (z - seat.z() - 0.5) * (z - seat.z() - 0.5) + (z == 2.5 ? 0 : 3);
+                if (d < bestD) {
+                    bestD = d;
+                    best = new double[]{x, y, z};
+                }
+            }
+        }
+        return best;
+    }
+}

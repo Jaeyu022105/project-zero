@@ -181,6 +181,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TRAIN_SEAT.get());
                         output.accept(ModItems.COACH_TABLE.get());
                         output.accept(ModItems.LUGGAGE_RACK.get());
+                        output.accept(ModItems.TRAIN_CORD.get());
                         output.accept(ModItems.TRAIN_CEILING_LIGHT.get());
                         output.accept(ModItems.TRAIN_BOGIE.get());
                         output.accept(ModItems.LOCO_WHEEL.get());

@@ -159,14 +159,23 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
         double ey = Mth.lerp(partialTick, e.yo, e.getY());
         double ez = Mth.lerp(partialTick, e.zo, e.getZ());
 
+
         // One place and turn per consist column (x): every block of a column shares it. Each cell's pose and light
         // are worked out once here and reused for every render type it draws in (they used to be redone per type,
         // with a new rotation and a boxed light lookup for every block every frame).
         Map<Integer, double[]> cols = new HashMap<>();
+        Map<Integer, org.joml.Matrix4f> slants = new HashMap<>();
         Set<RenderType> types = new LinkedHashSet<>();
         for (Cell cm : mesh) {
             types.addAll(cm.quads.keySet());
             cols.computeIfAbsent(cm.x, x -> LineTrainEntity.place(p, head, x, 0, 2));
+            // on a slope each column leans to meet its neighbours, or the floor showed the track through every joint
+            slants.computeIfAbsent(cm.x, x -> {
+                double a = LineTrainEntity.place(p, head, x - 0.5, 0, 2)[1], b = LineTrainEntity.place(p, head, x + 0.5, 0, 2)[1];
+                double mid = cols.get(x)[1];
+                return Math.abs(b - a) < 1.0E-4 && Math.abs(a - mid) < 1.0E-4 ? null
+                        : new org.joml.Matrix4f().m01((float) (b - a)).m31((float) ((a + b) / 2 - mid));
+            });
         }
         int n = mesh.size();
         PoseStack.Pose[] poses = new PoseStack.Pose[n];
@@ -186,7 +195,7 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
             long key = at.asLong();
             int lc = light.get(key);
             if (lc == Integer.MIN_VALUE) {
-                lc = LevelRenderer.getLightColor(e.level(), at);
+                lc = TrainWalker.lamplight(LevelRenderer.getLightColor(e.level(), at));
                 light.put(key, lc);
             }
             lights[k] = lc;
@@ -194,6 +203,8 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
             pose.translate(col[0] - ex, col[1] - ey, col[2] - ez);
             // into the consist's frame: forward is -x, left is +z, this column's centre line at the origin
             pose.mulPose(turn.identity().rotateY((float) a));
+            org.joml.Matrix4f slant = slants.get(cm.x);
+            if (slant != null) pose.last().pose().mul(slant);
             float bx = -0.5F, by = cm.y, bz = (float) (side - 0.5);
             if (cm.wheel) {
                 float cx = cm.wx - cm.x - 0.5F, cy = cm.wy, cz = cm.wz - 2.5F;

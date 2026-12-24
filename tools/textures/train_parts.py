@@ -256,6 +256,39 @@ def luggage_rack():
     return im
 
 
+def train_cord():
+    """The bell cord's own sheet: red twist (rows 0-5), brass (rows 6-10), turned wood grip (rows 11-15)."""
+    im = canvas()
+    px = im.load()
+    red, dark, brass, grip = hexc("b3242a"), hexc("6e1218"), hexc("c9a24a"), hexc("5a3a22")
+    for y in range(16):
+        for x in range(16):
+            if y < 6:
+                twist = (x + y) % 4
+                px[x, y] = mul(dark if twist == 0 else red, 1.18 if twist == 2 else 0.95 + 0.08 * noise(x, y, 77))
+            elif y < 11:
+                px[x, y] = mul(brass, {6: 1.25, 10: 0.7}.get(y, 0.95) + 0.1 * noise(x, y, 78))
+            else:
+                px[x, y] = mul(grip, {11: 1.35, 13: 0.72, 15: 0.65}.get(y, 1.0) + 0.1 * noise(x, y, 79))
+    return im
+
+
+def cord_elements(handle):
+    """Base: wall at the south. A cord along the wall through brass eyes; every few blocks a grip hangs from it."""
+    along = {"north": [0, 1, 16, 2], "south": [0, 3, 16, 4], "up": [0, 0, 16, 1], "down": [0, 4, 16, 5],
+             "east": [0, 0, 1, 1], "west": [0, 0, 1, 1]}
+    down = {f: [1, 0, 2, 5] for f in ("north", "south", "east", "west")}
+    els = [el([0, 12, 13], [16, 13, 14], "#c", uvmap=along)]
+    for x in ((7,) if not handle else (2, 12)):
+        els.append(el([x, 11, 12], [x + 2, 14, 15], "#c", uvmap={f: [2, 7, 4, 10] for f in ("north", "south", "east", "west", "up", "down")}))
+        els.append(el([x - 1, 10, 15], [x + 3, 15, 16], "#c", uvmap={f: [6, 6, 10, 11] for f in ("north", "south", "east", "west", "up", "down")}))
+    if handle:
+        els.append(el([7, 7, 13], [8, 12, 14], "#c", uvmap={**down, "up": [1, 0, 2, 1], "down": [1, 0, 2, 1]}))
+        els.append(el([6, 6, 12], [9, 7, 15], "#c", uvmap={f: [11, 7, 14, 8] for f in ("north", "south", "east", "west")} | {"up": [11, 7, 14, 10], "down": [11, 7, 14, 10]}))
+        els.append(el([6, 3, 12], [9, 6, 15], "#c", uvmap={f: [4, 12, 7, 15] for f in ("north", "south", "east", "west", "up", "down")}))
+    return els
+
+
 def ceiling_light():
     im = canvas()
     px = im.load()
@@ -571,6 +604,18 @@ def build_parts():
              el([1, 4, 14], [2, 9, 16], "#r"),
              el([14, 4, 14], [15, 9, 16], "#r"),
          ], render="minecraft:cutout"), facing_states("luggage_rack"))
+    # ---- the passengers' bell cord (FACING = from the wall into the aisle; HANDLE = a grip hangs here)
+    cord = {n: model({"particle": T + "train_cord", "c": T + "train_cord"}, cord_elements(h))
+            for n, h in (("train_cord", False), ("train_cord_handle", True))}
+    v = {}
+    for f, r in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+        for h in ("false", "true"):
+            e = {"model": "projectzero:block/train_cord" + ("_handle" if h == "true" else "")}
+            if r:
+                e["y"] = r
+            v[f"facing={f},handle={h}"] = e
+    part("train_cord", "Bell Cord", {"train_cord": train_cord()}, cord, {"variants": v},
+         item_model={"parent": "projectzero:block/train_cord_handle"})
     # ---- ceiling light strip (FACING only sets its length axis)
     part("train_ceiling_light", "Train Ceiling Light", {"train_ceiling_light": ceiling_light()},
          model({"particle": T + "train_ceiling_light", "l": T + "train_ceiling_light"}, [
