@@ -8513,7 +8513,7 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 ---
 
-### Session Log — 2026-12-24 (Claude: smooth sun, §15c)
-- Owner, after the moon remodel: "wasnt the sun still blocky?". It was: a round disc on a 64-pixel picture, so its rim showed steps next to the smooth moon.
-- `tools/textures/sun.py` (new) redraws `sun.png` at 384 px with about the same size and colours, with smooth filtering through its `.mcmeta`.
-- `gradlew build` passes in the cloud. Seen in the real client by day, at sunset, and in a red gate world by day. Not checked: shader packs.
+### Session Log — 2026-12-24 (Claude: the moon in pixels, §15c)
+- Owner, about the smooth moon of 2026-12-23: "wasnt the sun still blocky? idk about this being blocky". Read as: the moon should be as blocky as the sun (they also called the smooth whip "too 3d for minecraft"). A smooth sun was tried on the branch and taken back; the sun is unchanged.
+- `tools/textures/moon.py` rewritten: a hand-placed 20-pixel face (`FACE`), 42-pixel cells so one moon pixel is as big in the sky as one sun pixel, two-step shadow line, no `.mcmeta` smoothing. The glow code is unchanged.
+- `gradlew build` passes in the cloud. Seen in the real client: all eight phases, moonrise, next to the sun. Not checked: night in a red gate, shader packs.

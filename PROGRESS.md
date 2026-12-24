@@ -11,7 +11,7 @@ Last updated: **2026-12-23**
 ## Done
 
 - **Items and weapons in full detail (2026-12-23, §17e):** 205 flat items are now blocky 3D models in the hand, on the ground and in frames; plain weapons, staffs and shields redesigned. Awaiting the owner's look.
-- **Moon to match the sun (2026-12-23, §15c):** round cratered globe, eight lit phases, glow that clouds hide. Awaiting the owner's look.
+- **Moon to match the sun (2026-12-23, §15c):** pixel disc with the sun's size and grain, eight lit phases, glow that clouds hide. Awaiting the owner's look.
 
 **Character and the System**
 - Leveling 1 to 100, XP from every mob (gate monsters ×3, bosses ×10), 5 points a level, soft-capped stats, status window (K).
