@@ -8486,3 +8486,9 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 **Remaining Recommendations**
 1. Owner look, and frame rate in a full gate: bodies have 200 to 1400 boxes now. If it is slow, a simpler body at a distance is the next step.
 2. Give `OrcModel`, `DuskElfModel` and the beasts the same joints: call `joints.rig(root)` in their generators and `WaveJoints` in the model.
+
+### Session Log — 2026-12-24 (Claude on Jaime's PC: side tracks bend onto the line, station level from its lot)
+- Owner playtest: the second track stopped at the platform end and its train floated on over the water. stations_v2.py line_ends: the open end is now long enough (1.5 x the widest track offset + 6) for every other track to ease over onto the line's track (smoothstep, rails 4-connected, the line's own rails kept straight where crossed); each such track gets a "merge" marker [x at platform end, x joined, z shift]. StationTemplate.Track.merge -> StationTraffic.spawn -> TrainEntity.setMerge (synced A0, A1, LAT); TrainEntity.lateralAt / lateralSlopeAt; the renderer shifts and turns each column, riders follow. Line lot sizes grew (halt 61, Tier 2 104, Tokyo 140).
+- RailLine.lotLevel: the station's level is the noise ground under its lot (8 samples behind cell 0), not the run out (a mountain spawn town's halt sat 80 blocks up) nor cell 0; placeLineStation keeps rejecting water, rough ground only logged.
+- Checked on seed 7: the halt's bend rails map cleanly onto the line. Not seen in a client yet (the bend drawing).
+- Open: NPC passengers and a train conductor (owner ask 2026-12-23).
