@@ -216,6 +216,11 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
                 for (Q q : qs) vc.putBulkData(pp, q.quad(), q.r(), q.g(), q.b(), 1.0F, lc, OverlayTexture.NO_OVERLAY);
             }
         }
+        TrainCrewRenderer.render(e, c, e.crew(), e.ticketSeats(), e.round(partialTick), (x, y, z) -> {
+            double[] w = LineTrainEntity.place(p, head, x, y, z);
+            w[3] = -Math.toDegrees(w[3]);
+            return w;
+        }, ex, ey, ez, partialTick, pose, buffers);
         super.render(e, yaw, partialTick, pose, buffers, packedLight);
     }
 }

@@ -40,8 +40,19 @@ def strip_unrenderable(t):
             t.c[k] = st("barrel", facing="up", open="false")
 
 
+# Where the engine crew stands: [x, y, z, look, what they do] (TrainCrew.java). The conductor needs no marker, he
+# walks the aisle the carriages leave free.
+CREW = {
+    "steam_country": [[7, 1, 1, "west", "drive"], [7, 1, 3, "north", "stoke"]],
+    "steam_express": [[9, 1, 1, "west", "drive"], [9, 1, 3, "north", "stoke"]],
+    "emu_azure": [[2, 1, 1, "west", "drive_seated"]],
+    "emu_ember": [[2, 1, 1, "west", "drive_seated"]],
+}
+
+
 def finish(t, seats):
     strip_unrenderable(t)
+    t.mark("crew", CREW[t.id])
     t.mark("seats", seats)
     t.mark("length", t.w)
     return t

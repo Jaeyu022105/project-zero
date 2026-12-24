@@ -52,6 +52,9 @@ public class TrainEntity extends Entity {
     private static final EntityDataAccessor<Long> SERVER_NOW = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<String> SEATS = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.STRING);
 
+    /** Seed of the people aboard ({@link TrainCrew}); 0: nobody. */
+    private static final EntityDataAccessor<Long> CREW = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.LONG);
+
     /** Set by the station while it lets passengers off on purpose (otherwise a rider who gets up is sat back down). */
     boolean releasing;
     private final List<UUID> remount = new ArrayList<>();
@@ -94,6 +97,7 @@ public class TrainEntity extends Entity {
         builder.define(MERGE_LAT, 0);
         builder.define(SEATS, "");
         builder.define(SERVER_NOW, 0L);
+        builder.define(CREW, 0L);
     }
 
     // ------------------------------------------------------------------ the motion
@@ -116,6 +120,18 @@ public class TrainEntity extends Entity {
         entityData.set(MERGE_A0, a0);
         entityData.set(MERGE_A1, a1);
         entityData.set(MERGE_LAT, lat);
+    }
+
+    public void setCrew(long seed) { entityData.set(CREW, seed); }
+    public long crew() { return entityData.get(CREW); }
+
+    /** Consist seats with a rider in them. */
+    public java.util.Set<Integer> takenSeats() {
+        java.util.Set<Integer> out = new java.util.TreeSet<>();
+        TrainConsist c = consist();
+        if (c == null || c.seats.isEmpty()) return out;
+        for (Entity p : getPassengers()) out.add(Math.floorMod(seatIndexOf(p), c.seats.size()));
+        return out;
     }
 
     public boolean merges() { return entityData.get(MERGE_LAT) != 0 && !entityData.get(MERGE_A0).equals(entityData.get(MERGE_A1)); }

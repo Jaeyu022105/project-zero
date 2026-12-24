@@ -66,7 +66,8 @@ public final class ModNetwork {
     // 68: The Umbral Monarch's army (ShadeLookPacket, SyncHostPacket, HostActionPacket, §9g).
     // 69: Weapon arts (MoveSet art, MoveDef hit_ticks, §26a).
     // 70: The Daily Rite (SyncRitePacket, §24c).
-    private static final int PROTOCOL_VERSION = 70;
+    // 71: The people aboard the trains (new entity, synced crew seeds, §16f).
+    private static final int PROTOCOL_VERSION = 71;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

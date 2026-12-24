@@ -32,7 +32,12 @@ public enum TownJob {
     HEALER("healer", "Healer", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
     CLERK("clerk", "Town Clerk", NpcSchedule.TOWNSFOLK, NpcActivity.STAND_COUNTER, 3),
     SCHOLAR("scholar", "Scholar", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
-    FISHMONGER("fishmonger", "Fishmonger", NpcSchedule.TOWNSFOLK, NpcActivity.STAND_COUNTER, 3);
+    FISHMONGER("fishmonger", "Fishmonger", NpcSchedule.TOWNSFOLK, NpcActivity.STAND_COUNTER, 3),
+    /** People aboard the trains (transport/TrainCrew); they never live in a town. */
+    CONDUCTOR("conductor", "Conductor", NpcSchedule.STATION_STAFF, NpcActivity.NONE, 4),
+    TRAIN_DRIVER("train_driver", "Train Driver", NpcSchedule.STATION_STAFF, NpcActivity.NONE, 3),
+    TRAVELLER("traveller", "Traveller", NpcSchedule.TOWNSFOLK, NpcActivity.NONE, 3),
+    COMMUTER("commuter", "Commuter", NpcSchedule.TOWNSFOLK, NpcActivity.NONE, 3);
 
     public static final TownJob[] GENERAL_JOBS = {
             FARMER, WELL_KEEPER, CARTER, SMITH_HELPER, SHOPKEEP
@@ -91,6 +96,8 @@ public enum TownJob {
             case CLERK -> new ItemStack(Items.WRITABLE_BOOK);
             case SCHOLAR -> new ItemStack(Items.BOOK);
             case FISHMONGER -> new ItemStack(Items.COD);
+            case CONDUCTOR -> new ItemStack(Items.PAPER);
+            case TRAIN_DRIVER, TRAVELLER, COMMUTER -> ItemStack.EMPTY;
         };
     }
 

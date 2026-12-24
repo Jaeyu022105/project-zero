@@ -788,6 +788,17 @@ public final class ModEntities {
                             .clientTrackingRange(10)
                             .build("townsfolk"));
 
+    /** Passengers, conductor and engine crew of a standing train (transport/TrainCrewLive). */
+    public static final RegistryObject<EntityType<com.projectzero.transport.TrainPersonEntity>> TRAIN_PERSON =
+            ENTITIES.register("train_person",
+                    () -> EntityType.Builder.<com.projectzero.transport.TrainPersonEntity>of(
+                                    com.projectzero.transport.TrainPersonEntity::new, MobCategory.MISC)
+                            .sized(0.6F, 1.8F)
+                            .clientTrackingRange(6)
+                            .updateInterval(2)
+                            .noSummon()
+                            .build("train_person"));
+
     public static final RegistryObject<EntityType<com.projectzero.story.npc.MentorEntity>> MENTOR =
             ENTITIES.register("mentor",
                     () -> EntityType.Builder.<com.projectzero.story.npc.MentorEntity>of(
@@ -976,6 +987,7 @@ public final class ModEntities {
         event.put(MONOLITH_GIANT.get(), com.projectzero.mobs.giant.MonolithGiantEntity.createAttributes().build());
         event.put(SKYRIDGE_COLOSSUS.get(), com.projectzero.mobs.giant.SkyridgeColossusEntity.createAttributes().build());
         event.put(TOWNSFOLK.get(), com.projectzero.worldgen.town.TownsfolkEntity.createAttributes().build());
+        event.put(TRAIN_PERSON.get(), com.projectzero.worldgen.town.TownsfolkEntity.createAttributes().build());
         event.put(MENTOR.get(), com.projectzero.story.npc.MentorEntity.createAttributes().build());
         event.put(STORY_HUNTER.get(), com.projectzero.story.npc.StoryHunterEntity.createAttributes().build());
         event.put(NPC_GUILD_MEMBER.get(), com.projectzero.guilds.NpcGuildMemberEntity.createAttributes().build());

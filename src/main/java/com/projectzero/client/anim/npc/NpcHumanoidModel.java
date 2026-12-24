@@ -144,8 +144,10 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
         // 4. Blend the keyframed animation / Life Moment pose over locomotion.
         if (effectiveWeight > 0.001F || inEnemyAttackPhase) {
             float w = inEnemyAttackPhase ? 1.0F : (poseWeight > 0F ? 1.0F : effectiveWeight);
-            head.xRot = Mth.lerp(w, head.xRot, blended.headX() + headPitch * Mth.DEG_TO_RAD * 0.35F);
-            head.yRot = Mth.lerp(w, head.yRot, blended.headY() + netHeadYaw * Mth.DEG_TO_RAD * 0.35F);
+            // a train passenger's body stays in the seat, so the head does all the turning
+            float headShare = anim.trainSeat() ? 1.0F : 0.35F;
+            head.xRot = Mth.lerp(w, head.xRot, blended.headX() + headPitch * Mth.DEG_TO_RAD * headShare);
+            head.yRot = Mth.lerp(w, head.yRot, blended.headY() + netHeadYaw * Mth.DEG_TO_RAD * headShare);
             head.zRot = Mth.lerp(w, head.zRot, blended.headZ());
             body.xRot = Mth.lerp(w, body.xRot, blended.bodyX());
             body.yRot = Mth.lerp(w, body.yRot, blended.bodyY());
@@ -160,7 +162,7 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
 
             // Keep legs walking if NPC is still moving while playing an upper-body talk/greet/work anim!
             boolean upperOnlyMove = limbSwingAmount > 0.06F && !anim.isMomentPhase()
-                    && anim != NpcAnimId.SIT_BENCH && anim != NpcAnimId.EAT_DRINK
+                    && anim != NpcAnimId.SIT_BENCH && anim != NpcAnimId.EAT_DRINK && !anim.trainSeat()
                     && anim != NpcAnimId.SECT_MEDITATE && anim != NpcAnimId.WORK_FARMER_KNEEL;
             if (!upperOnlyMove) {
                 rightLeg.xRot = Mth.lerp(w, rightLeg.xRot, blended.rLegX());
@@ -349,7 +351,7 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
         leftArm.zRot -= breath * 0.025F * calmScale;
 
         // Slow natural weight shift while standing
-        if (!anim.isMomentPhase() && anim != NpcAnimId.SIT_BENCH && anim != NpcAnimId.SECT_MEDITATE) {
+        if (!anim.isMomentPhase() && anim != NpcAnimId.SIT_BENCH && anim != NpcAnimId.SECT_MEDITATE && !anim.trainSeat()) {
             body.zRot += weightShift * 0.028F * calmScale;
             head.zRot -= weightShift * 0.020F * calmScale;
         }

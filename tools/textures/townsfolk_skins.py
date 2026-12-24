@@ -903,6 +903,90 @@ def dress(job, seed, slim=None, age=None):
         dust(s, hexc("d8ecf0"), 0.06, ("body", "rarm", "larm"), seed=23)
         dust(s, hexc("9ab8c4"), 0.05, ("rleg", "lleg"), seed=24)
         hat, hc = rnd.choice(("cap", "kerchief", None)), H(rnd, ["3e5a6a", "8a3e3e", "d8d0b8"])
+    elif job == "conductor":                                                  # old film-era train conductor: long frock coat, gold braid
+        c = H(rnd, ["1c2438", "2a1c22", "1e2c28"])
+        gold = hexc("d8b04a")
+        shirt(s, hexc("e8e2d2"), "full", skin, collar=hexc("f2eee4"))
+        coat(s, c, trim=gold, open_front=False, tails=True, buttons=gold, skin=skin)
+        for y in (2, 4, 6, 8):
+            s.dot("body", "front", 2, y, gold)                                 # double-breasted
+        s.rect("body", "front", 5, 6, 7, 6, gold)                              # watch chain
+        s.dot("body", "front", 7, 7, hexc("e8d080"))
+        for x in range(8):                                                     # strap of the ticket bag
+            s.dot("jacket", "front", x, 1 + x * 6 // 7, hexc("5a3a24"))
+        s.rect("jacket", "left", 0, 7, 3, 10, hexc("6e4a2c"))
+        s.rect("jacket", "left", 0, 7, 3, 7, hexc("4a2e1e"))
+        s.rect("jacket", "left", 1, 9, 2, 9, hexc("d8d0c0"))                   # stubs sticking out
+        for a in ("rarm", "larm"):
+            s.bands(a, 0, 0, gold)                                             # epaulettes
+            s.bands(a, 7, 7, gold)
+        trousers(s, mul(c, 0.85), boot, 10, tuck=False)
+        for l in ("rleg", "lleg"):
+            s.rect(l, "right" if l == "rleg" else "left", 1, 0, 1, 9, mul(gold, 0.7))   # piping
+        hat, hc = "uniform_cap", c
+    elif job == "conductor_modern":                                           # city line conductor: charcoal suit, line-colour sash band
+        c = H(rnd, ["2c3038", "262c36", "30343a"])
+        teal = hexc("1aa0a8")
+        shirt(s, hexc("f0f2f4"), "full", skin, collar=hexc("ffffff"))
+        coat(s, c, trim=teal, open_front=True, tails=False, buttons=hexc("c8c8d0"), skin=skin, inner=hexc("f0f2f4"))
+        s.rect("body", "front", 3, 1, 3, 6, teal)
+        s.rect("body", "front", 4, 1, 4, 5, mul(teal, 0.8))
+        s.rect("body", "front", 6, 2, 7, 3, hexc("e8e8e8"))                    # badge
+        s.dot("body", "front", 6, 3, teal)
+        s.rect("jacket", "front", 0, 7, 1, 9, hexc("15181c"))                  # radio on the hip
+        s.dot("jacket", "front", 0, 6, hexc("5a6068"))
+        for a in ("rarm", "larm"):
+            s.bands(a, 8, 8, teal)
+        trousers(s, mul(c, 0.9), hexc("15151a"), 10, tuck=False)
+        gloves(s, hexc("f0f0f0"), 10)
+        hat, hc = "uniform_cap", c
+    elif job == "train_driver":                                               # footplate crew: blue overalls, neckerchief, coal dust
+        blue = H(rnd, ["33476a", "3a4a5e", "2e3e58"])
+        shirt(s, H(rnd, ["8a8070", "a89a80", "6a4a40"]), "rolled", skin)
+        apron(s, blue, bib=True, top=1, rows=(4, 11))
+        trousers(s, blue, boot, 9)
+        scarf(s, hexc(rnd.choice(["a83a2e", "c89a3a"])))
+        gloves(s, hexc("4a3424"), 8)
+        dust(s, hexc("1c1a1a"), 0.16, ("body", "rarm", "larm", "rleg", "lleg"), seed=61)
+        dust(s, hexc("1c1a1a"), 0.07, ("head",), seed=62)
+        hat, hc = "cap", hexc("2a2c34")
+    elif job == "train_driver_modern":                                        # city line driver: short jacket, white gloves
+        c = H(rnd, ["27405c", "233a54"])
+        shirt(s, hexc("e4ecf2"), "full", skin, collar=hexc("f4f8fa"))
+        vest(s, c, trim=hexc("9ab0c0"), buttons=hexc("c8c8d0"))
+        s.rect("body", "front", 3, 0, 4, 4, hexc("1a2a3c"))
+        for a in ("rarm", "larm"):
+            s.bands(a, 0, 0, hexc("d0b050"))
+        trousers(s, mul(c, 0.8), hexc("15151a"), 10, tuck=False)
+        gloves(s, hexc("f4f4f4"), 9)
+        hat, hc = "uniform_cap", c
+    elif job == "traveller":                                                  # dressed for a day on the train: long coat, scarf, bag
+        inner = H(rnd, LINEN)
+        c = H(rnd, ["5a4632", "3e4a42", "5e3a34", "4a4456", "6e6248"])
+        shirt(s, inner, "full", skin)
+        coat(s, c, open_front=True, tails=True, buttons=hexc("8a7440"), skin=skin, inner=inner)
+        if rnd.random() < 0.6:
+            scarf(s, H(rnd, DYES))
+        if rnd.random() < 0.6:
+            satchel(s, H(rnd, LEATHER))
+        if slim and rnd.random() < 0.6:
+            skirt(s, H(rnd, DYES))
+        else:
+            trousers(s, H(rnd, EARTH + ["3a3a44"]), boot, 9)
+        hat, hc = rnd.choice(("cap", None, "kerchief", None)), H(rnd, EARTH + DYES)
+    elif job == "commuter":                                                   # on the way to the office: suit, tie, lanyard
+        c = H(rnd, ["2a2e38", "3a3a40", "34404e", "4a4038"])
+        shirt(s, hexc("eef0f2"), "full", skin, collar=hexc("ffffff"))
+        coat(s, c, open_front=True, tails=False, buttons=hexc("4a4a50"), skin=skin, inner=hexc("eef0f2"))
+        s.rect("body", "front", 3, 1, 3, 7, H(rnd, ["8a2a32", "2a4a7a", "3a6a4a", "6a4a7a"]))
+        if rnd.random() < 0.5:
+            s.rect("jacket", "front", 5, 6, 6, 7, hexc("d8e4ea"))              # pass on a lanyard
+            s.dot("jacket", "front", 5, 5, hexc("1a7a88"))
+        if slim and rnd.random() < 0.5:
+            skirt(s, mul(c, 0.9))
+        else:
+            trousers(s, mul(c, 0.9), hexc("1a1a1e"), 10, tuck=False)
+        hat, hc = None, None
     else:
         raise ValueError(job)
     head(s, skin, hair, iris, look, hat)
@@ -1025,7 +1109,8 @@ def story_party():
 JOBS = ["farmer", "well_keeper", "carter", "smith_helper", "shopkeep", "tavernkeep", "baker", "carpenter",
         "tanner", "stablehand", "guard", "priest", "ticket_master", "station_guard",
         "ticket_master_modern", "station_guard_modern",
-        "alchemist", "healer", "clerk", "scholar", "fishmonger"]
+        "alchemist", "healer", "clerk", "scholar", "fishmonger",
+        "conductor", "conductor_modern", "train_driver", "train_driver_modern", "traveller", "commuter"]
 
 
 def build():

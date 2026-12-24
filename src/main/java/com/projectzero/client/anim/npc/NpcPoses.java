@@ -251,6 +251,71 @@ public final class NpcPoses {
             k(1.0F, 0F, 0F, 0F, 0F, -0.30F, 0F, 0.08F, -0.30F, 0F, -0.08F, 0F, 0F, 0.45F, 0.45F, 0F, 0F, 0F)
     };
 
+    // ---- Aboard the trains (hips at the entity's own height, as a riding player's) ----
+    private static final Key[] TRAIN_SIT = {
+            k(0.0F, 0.02F, 0F, 0.02F, 0F, -0.62F, -0.16F, 0.04F, -0.62F, 0.16F, -0.04F, -1.41F, -1.43F, 0.55F, 0.55F, 1.36F, 1.40F, 0F),
+            k(0.5F, -0.03F, 0.08F, 0.04F, 0.03F, -0.64F, -0.18F, 0.05F, -0.60F, 0.18F, -0.05F, -1.42F, -1.41F, 0.58F, 0.52F, 1.38F, 1.36F, 0F),
+            k(1.0F, 0.02F, 0F, 0.02F, 0F, -0.62F, -0.16F, 0.04F, -0.62F, 0.16F, -0.04F, -1.41F, -1.43F, 0.55F, 0.55F, 1.36F, 1.40F, 0F)
+    };
+    private static final Key[] TRAIN_READ = {
+            k(0.0F, 0.42F, 0.04F, 0.08F, 0F, -1.02F, -0.34F, 0.02F, -1.02F, 0.34F, -0.02F, -1.41F, -1.41F, 1.12F, 1.12F, 1.38F, 1.38F, 0F),
+            k(0.45F, 0.40F, -0.10F, 0.09F, 0F, -1.04F, -0.34F, 0.02F, -1.02F, 0.34F, -0.02F, -1.41F, -1.41F, 1.13F, 1.12F, 1.38F, 1.38F, 0F),
+            k(0.88F, 0.42F, 0.10F, 0.08F, 0F, -1.02F, -0.34F, 0.02F, -1.02F, 0.34F, -0.02F, -1.41F, -1.41F, 1.12F, 1.12F, 1.38F, 1.38F, 0F),
+            k(0.94F, 0.40F, 0.06F, 0.08F, 0F, -1.14F, -0.10F, 0.02F, -1.02F, 0.34F, -0.02F, -1.41F, -1.41F, 1.22F, 1.12F, 1.38F, 1.38F, 0F),
+            k(1.0F, 0.42F, 0.04F, 0.08F, 0F, -1.02F, -0.34F, 0.02F, -1.02F, 0.34F, -0.02F, -1.41F, -1.41F, 1.12F, 1.12F, 1.38F, 1.38F, 0F)
+    };
+    private static final Key[] TRAIN_DOZE = {
+            k(0.0F, 0.42F, 0.10F, 0.10F, 0F, -0.52F, -0.48F, 0F, -0.50F, 0.48F, 0F, -1.38F, -1.40F, 0.85F, 0.88F, 1.22F, 1.26F, 0F),
+            k(0.62F, 0.66F, 0.14F, 0.16F, 0F, -0.50F, -0.48F, 0F, -0.48F, 0.48F, 0F, -1.38F, -1.40F, 0.85F, 0.88F, 1.22F, 1.26F, 0F),
+            k(0.70F, 0.24F, 0.06F, 0.06F, 0F, -0.54F, -0.48F, 0F, -0.52F, 0.48F, 0F, -1.38F, -1.40F, 0.85F, 0.88F, 1.22F, 1.26F, 0F),
+            k(1.0F, 0.42F, 0.10F, 0.10F, 0F, -0.52F, -0.48F, 0F, -0.50F, 0.48F, 0F, -1.38F, -1.40F, 0.85F, 0.88F, 1.22F, 1.26F, 0F)
+    };
+    private static final Key[] TRAIN_CHAT = {
+            k(0.0F, 0F, 0F, 0.04F, 0.04F, -0.72F, -0.10F, 0.10F, -0.60F, 0.18F, -0.04F, -1.41F, -1.41F, 0.70F, 0.55F, 1.38F, 1.38F, 0F),
+            k(0.22F, -0.08F, 0.06F, 0.02F, 0.08F, -1.12F, 0.14F, 0.26F, -0.62F, 0.18F, -0.04F, -1.41F, -1.41F, 0.80F, 0.55F, 1.38F, 1.38F, 0F),
+            k(0.40F, 0.10F, -0.04F, 0.05F, 0.02F, -0.86F, -0.12F, 0.12F, -0.60F, 0.18F, -0.04F, -1.41F, -1.41F, 0.95F, 0.55F, 1.38F, 1.38F, 0F),
+            k(0.55F, 0F, 0F, 0.03F, 0F, -0.62F, -0.16F, 0.04F, -0.62F, 0.16F, -0.04F, -1.41F, -1.41F, 0.55F, 0.55F, 1.38F, 1.38F, 0F),
+            k(0.70F, 0.16F, 0F, 0.03F, 0F, -0.62F, -0.16F, 0.04F, -0.62F, 0.16F, -0.04F, -1.41F, -1.41F, 0.55F, 0.55F, 1.38F, 1.38F, 0F),
+            k(0.78F, -0.04F, 0F, 0.03F, 0F, -0.62F, -0.16F, 0.04F, -0.62F, 0.16F, -0.04F, -1.41F, -1.41F, 0.55F, 0.55F, 1.38F, 1.38F, 0F),
+            k(1.0F, 0F, 0F, 0.04F, 0.04F, -0.72F, -0.10F, 0.10F, -0.60F, 0.18F, -0.04F, -1.41F, -1.41F, 0.70F, 0.55F, 1.38F, 1.38F, 0F)
+    };
+    private static final Key[] TRAIN_EAT = {
+            k(0.0F, 0.06F, 0F, 0.04F, 0F, -0.74F, -0.26F, 0.04F, -0.62F, 0.18F, -0.04F, -1.41F, -1.41F, 0.95F, 0.55F, 1.38F, 1.38F, 0F),
+            k(0.40F, 0.04F, 0.04F, 0.04F, 0F, -0.76F, -0.26F, 0.04F, -0.62F, 0.18F, -0.04F, -1.41F, -1.41F, 0.98F, 0.55F, 1.38F, 1.38F, 0F),
+            k(0.52F, 0.10F, 0F, 0.02F, 0F, -1.22F, -0.46F, 0.02F, -0.62F, 0.18F, -0.04F, -1.41F, -1.41F, 1.62F, 0.55F, 1.38F, 1.38F, 0F),
+            k(0.66F, 0.14F, 0F, 0.02F, 0F, -1.20F, -0.46F, 0.02F, -0.62F, 0.18F, -0.04F, -1.41F, -1.41F, 1.60F, 0.55F, 1.38F, 1.38F, 0F),
+            k(1.0F, 0.06F, 0F, 0.04F, 0F, -0.74F, -0.26F, 0.04F, -0.62F, 0.18F, -0.04F, -1.41F, -1.41F, 0.95F, 0.55F, 1.38F, 1.38F, 0F)
+    };
+    private static final Key[] TRAIN_DRIVE_SEATED = {
+            k(0.0F, 0.04F, 0F, 0.10F, 0F, -1.12F, -0.12F, 0F, -1.10F, 0.12F, 0F, -1.41F, -1.41F, 0.42F, 0.45F, 1.38F, 1.38F, 0F),
+            k(0.5F, 0.02F, 0.16F, 0.10F, 0.03F, -1.00F, -0.12F, 0F, -1.10F, 0.12F, 0F, -1.41F, -1.41F, 0.62F, 0.45F, 1.38F, 1.38F, 0F),
+            k(0.75F, 0.05F, -0.14F, 0.10F, 0F, -1.12F, -0.12F, 0F, -1.10F, 0.12F, 0F, -1.41F, -1.41F, 0.42F, 0.45F, 1.38F, 1.38F, 0F),
+            k(1.0F, 0.04F, 0F, 0.10F, 0F, -1.12F, -0.12F, 0F, -1.10F, 0.12F, 0F, -1.41F, -1.41F, 0.42F, 0.45F, 1.38F, 1.38F, 0F)
+    };
+    private static final Key[] TRAIN_DRIVE = {
+            k(0.0F, 0F, 0.10F, 0.04F, 0.06F, -0.30F, 0F, 0.08F, -1.52F, 0.20F, -0.05F, 0.06F, -0.08F, 0.35F, 0.30F, 0.06F, 0.10F, 0F),
+            k(0.45F, -0.02F, 0.45F, 0.05F, 0.12F, -0.34F, 0F, 0.10F, -1.50F, 0.18F, -0.05F, 0.06F, -0.08F, 0.38F, 0.34F, 0.06F, 0.10F, 0F),
+            k(0.75F, 0.06F, -0.10F, 0.08F, 0F, -0.95F, -0.20F, 0.04F, -1.40F, 0.20F, -0.05F, 0.04F, -0.06F, 0.55F, 0.50F, 0.08F, 0.10F, 0F),
+            k(1.0F, 0F, 0.10F, 0.04F, 0.06F, -0.30F, 0F, 0.08F, -1.52F, 0.20F, -0.05F, 0.06F, -0.08F, 0.35F, 0.30F, 0.06F, 0.10F, 0F)
+    };
+    private static final Key[] TRAIN_STOKE = {
+            k(0.0F, 0.30F, 0F, 0.30F, 0.35F, -0.45F, -0.35F, 0.05F, -0.80F, 0.45F, 0F, 0.18F, -0.28F, 0.70F, 0.55F, 0.28F, 0.40F, 1.0F),
+            k(0.28F, 0.38F, 0F, 0.42F, 0.30F, -0.60F, -0.30F, 0.05F, -0.95F, 0.40F, 0F, 0.16F, -0.36F, 0.50F, 0.40F, 0.36F, 0.55F, 1.6F),
+            k(0.48F, 0.10F, 0F, 0.12F, -0.05F, -1.15F, -0.25F, 0.02F, -1.30F, 0.35F, 0F, 0.10F, -0.20F, 0.42F, 0.35F, 0.18F, 0.28F, 0.6F),
+            k(0.60F, 0.12F, 0F, 0.18F, -0.20F, -1.40F, -0.15F, 0.02F, -1.42F, 0.25F, 0F, 0.16F, -0.24F, 0.18F, 0.20F, 0.20F, 0.30F, 0.7F),
+            k(0.80F, 0.15F, 0F, 0.10F, 0.10F, -0.70F, -0.30F, 0.05F, -0.85F, 0.42F, 0F, 0.08F, -0.14F, 0.70F, 0.60F, 0.14F, 0.22F, 0.4F),
+            k(1.0F, 0.30F, 0F, 0.30F, 0.35F, -0.45F, -0.35F, 0.05F, -0.80F, 0.45F, 0F, 0.18F, -0.28F, 0.70F, 0.55F, 0.28F, 0.40F, 1.0F)
+    };
+    private static final Key[] TRAIN_PUNCH = {
+            k(0.0F, 0.24F, 0F, 0.12F, 0F, -0.95F, -0.22F, 0.04F, -0.90F, 0.36F, -0.02F, 0.02F, -0.02F, 0.60F, 0.85F, 0.04F, 0.04F, 0F),
+            k(0.30F, 0.34F, 0F, 0.16F, 0F, -0.90F, -0.42F, 0.02F, -0.92F, 0.42F, -0.02F, 0.02F, -0.02F, 0.92F, 0.95F, 0.04F, 0.04F, 0F),
+            k(0.42F, 0.40F, 0F, 0.18F, 0F, -0.82F, -0.46F, 0.02F, -0.94F, 0.42F, -0.02F, 0.02F, -0.02F, 1.05F, 0.95F, 0.06F, 0.06F, 0F),
+            k(0.52F, 0.32F, 0F, 0.15F, 0F, -0.92F, -0.40F, 0.02F, -0.92F, 0.42F, -0.02F, 0.02F, -0.02F, 0.90F, 0.95F, 0.04F, 0.04F, 0F),
+            k(0.72F, 0.10F, 0F, 0.14F, 0F, -1.20F, -0.05F, 0.06F, -0.85F, 0.32F, -0.02F, 0.02F, -0.02F, 0.30F, 0.80F, 0.04F, 0.04F, 0F),
+            k(0.86F, 0.28F, 0F, 0.18F, 0F, -1.10F, -0.05F, 0.06F, -0.85F, 0.32F, -0.02F, 0.02F, -0.02F, 0.35F, 0.80F, 0.04F, 0.04F, 0F),
+            k(1.0F, 0.24F, 0F, 0.12F, 0F, -0.95F, -0.22F, 0.04F, -0.90F, 0.36F, -0.02F, 0.02F, -0.02F, 0.60F, 0.85F, 0.04F, 0.04F, 0F)
+    };
+
     // ---- Sleep & Wake ----
     private static final Key[] SLEEP_BED = {
             k(0.0F, 0.08F, 0.15F, 0F, 0F, -0.35F, -0.18F, 0.12F, -0.25F, 0.14F, -0.10F, -0.08F, -0.20F, 0.55F, 0.42F, 0.18F, 0.38F, 0F),
@@ -406,6 +471,16 @@ public final class NpcPoses {
             case WORK_TAVERN_POUR -> sampleKeys(WORK_TAVERN_POUR, clampT(tTicks, 40F));
 
             case SIT_BENCH -> sampleKeys(SIT_BENCH, loopT(tTicks, 96F, seedHash));
+            case TRAIN_SIT -> sampleKeys(TRAIN_SIT, loopT(tTicks, 120F, seedHash));
+            case TRAIN_READ -> sampleKeys(TRAIN_READ, loopT(tTicks, 220F, seedHash));
+            case TRAIN_DOZE -> sampleKeys(TRAIN_DOZE, loopT(tTicks, 150F, seedHash));
+            case TRAIN_CHAT -> sampleKeys(TRAIN_CHAT, loopT(tTicks, 104F, seedHash));
+            case TRAIN_EAT -> sampleKeys(TRAIN_EAT, loopT(tTicks, 90F, seedHash));
+            case TRAIN_DRIVE_SEATED -> sampleKeys(TRAIN_DRIVE_SEATED, loopT(tTicks, 160F, seedHash));
+            case TRAIN_DRIVE -> sampleKeys(TRAIN_DRIVE, loopT(tTicks, 170F, seedHash));
+            case TRAIN_STOKE -> sampleKeys(TRAIN_STOKE, loopT(tTicks, 58F, seedHash));
+            case TRAIN_PUNCH -> sampleKeys(TRAIN_PUNCH, loopT(tTicks, 48F, 0));
+
             case EAT_DRINK -> sampleKeys(EAT_DRINK, loopT(tTicks, 74F, seedHash));
             case TOAST -> sampleKeys(TOAST, clampT(tTicks, 42F));
             case LAUGH -> sampleKeys(LAUGH, clampT(tTicks, 40F));

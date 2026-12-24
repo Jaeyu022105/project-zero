@@ -73,6 +73,7 @@ final class LineRide {
             e.path = path;
             e.link = link;
             e.riders.addAll(riders);
+            e.setCrew(TrainService.crewOf(riders, level));
             e.endDist = endDist;
             e.setDist(startDist);
             e.boardAt = level.getGameTime() + BOARD_DELAY;
