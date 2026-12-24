@@ -612,8 +612,13 @@ public final class RailLineBuilder {
         if (Math.round((n + 1) * p) <= t) n++;
         if (Math.round(n * p) > t) n--;
         int lo = (int) Math.round(n * p), hi = (int) Math.round((n + 1) * p);
-        boolean post = t == lo, fore = t * 2 < len;        // the braces climb toward the middle of the bridge
-        int rise = fore ? t - lo - 1 : hi - t - 1;
+        // each panel has one brace, all of it one way, climbing toward the middle of the bridge from the foot of one
+        // post to the head of the next: measured from that foot, so a step in the deck does not break it in two
+        boolean post = t == lo, fore = lo + hi <= len - 1;
+        int foot = fore ? lo : Math.min(hi, len - 1), run = Math.abs(t - foot) - 1, spare = Math.max(0, hi - lo - 9);
+        int from = 1 + spare / 2, rise = run - spare / 2;  // plates at both ends take up what a wide panel has over
+        int braceY = ys[sec.start + foot] + Math.max(0, Math.min(7, rise));
+        boolean plate = run < from || rise >= 7;
         Direction way = Direction.fromDelta(line.dirX(i), 0, line.dirZ(i));
         BlockState brace = ModTransit.STEEL_BRACE.get().defaultBlockState()
                 .setValue(FacingPropBlock.FACING, way == null ? Direction.NORTH : fore ? way : way.getOpposite());
@@ -623,10 +628,14 @@ public final class RailLineBuilder {
             set(y - 1, along);
             for (int yy = y; yy <= y + 7; yy++) {
                 if (post) set(yy, st.steel());
-                else if (yy - y == rise) set(yy, brace);
+                else if (plate && (run < from ? yy <= braceY : yy >= braceY)) set(yy, along);
+                else if (!plate && yy == braceY) set(yy, brace);
+                else if (!plate && (run == from && yy < braceY || rise == 6 && yy > braceY)) set(yy, along);   // seated on its plate
                 else if (yy == y) set(yy, Blocks.IRON_BARS.defaultBlockState());
             }
             set(y + 8, along);
+            // where the deck steps up the top beam overlaps itself, corner to corner looks cut through
+            if (t > 0 && ys[i - 1] > y || t < len - 1 && ys[i + 1] > y) set(y + 9, along);
         } else if (post) {
             set(y + 8, lying(st.steel(), false));
             if (k == 3) lantern(y + 7, true);
@@ -690,7 +699,9 @@ public final class RailLineBuilder {
         if (d <= 3 && k <= 7) mass(g + 1, Math.min(waterTop() + 1, y - 5));
         if (k == 5) {
             // the main cable hangs between the towers and runs down to the ends
-            double here = cable(t, a, b, len, tall), next = Math.max(cable(t - 1, a, b, len, tall), cable(t + 1, a, b, len, tall));
+            double here = cable(t, a, b, len, tall), next = Math.max(
+                    cable(t - 1, a, b, len, tall) + (t > 0 ? ys[i - 1] - y : 0),
+                    cable(t + 1, a, b, len, tall) + (t < len - 1 ? ys[i + 1] - y : 0));
             int lo = y + (int) Math.round(here), hi = Math.max(lo, y + (int) Math.round(next) - 1);
             for (int yy = lo; yy <= hi; yy++) set(yy, along);
             if (t % 4 == 0) {
