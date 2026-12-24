@@ -27,11 +27,17 @@ public final class TrainFadeOverlay {
     private static int totalTicks = 0;
     private static int remainingTicks = 0;
 
+    private static float fadeLen(int total) {
+        return Math.max(8.0F, total * 0.22F);
+    }
+
     public static void start(String destination, String rideTimeLabel, int durationTicks) {
+        // sent again while the screen is black: it stays black rather than fading in once more
+        boolean black = remainingTicks > 0 && Math.min(totalTicks - remainingTicks, remainingTicks) >= fadeLen(totalTicks);
         destName = destination != null ? destination : "";
         rideTime = rideTimeLabel != null ? rideTimeLabel : "";
         totalTicks = Math.max(20, durationTicks);
-        remainingTicks = totalTicks;
+        remainingTicks = black ? totalTicks - (int) Math.ceil(fadeLen(totalTicks)) : totalTicks;
     }
 
     public static void reset() {
@@ -42,7 +48,7 @@ public final class TrainFadeOverlay {
     /** A train passes through its tunnel walls with the passengers aboard: no stone texture over the screen. */
     @SubscribeEvent
     public static void onBlockOverlay(net.minecraftforge.client.event.RenderBlockScreenEffectEvent event) {
-        if (event.getPlayer().getVehicle() instanceof com.projectzero.transport.TrainEntity) {
+        if (event.getPlayer().getVehicle() instanceof com.projectzero.transport.WalkableTrain) {
             event.setCanceled(true);
         }
     }
@@ -76,7 +82,7 @@ public final class TrainFadeOverlay {
         int sh = g.guiHeight();
 
         int elapsed = totalTicks - remainingTicks;
-        float fadeLen = Math.max(8.0F, totalTicks * 0.22F);
+        float fadeLen = fadeLen(totalTicks);
         float alpha;
         if (elapsed < fadeLen) {
             alpha = elapsed / fadeLen;
@@ -101,7 +107,7 @@ public final class TrainFadeOverlay {
                 g.drawCenteredString(mc.font, "BOUND FOR", sw / 2, cy - 22, cyan);
                 g.drawCenteredString(mc.font, destName.toUpperCase(), sw / 2, cy - 8, white);
                 if (!rideTime.isEmpty()) {
-                    g.drawCenteredString(mc.font, "Journey time: " + rideTime, sw / 2, cy + 10, muted);
+                    g.drawCenteredString(mc.font, rideTime, sw / 2, cy + 10, muted);
                 }
             }
         }

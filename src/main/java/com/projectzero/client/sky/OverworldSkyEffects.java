@@ -20,6 +20,13 @@ public final class OverworldSkyEffects extends DimensionSpecialEffects.Overworld
         return SkyClouds.render(level, partialTick, camX, camY, camZ, viewMatrix);
     }
 
+    /** Aboard a moving train the weather stays outside the carriages. */
+    @Override
+    public boolean renderSnowAndRain(ClientLevel level, int ticks, float partialTick, net.minecraft.client.renderer.LightTexture lightTexture,
+                                     double camX, double camY, double camZ) {
+        return com.projectzero.client.TrainRain.render(level, ticks, partialTick, lightTexture, camX, camY, camZ);
+    }
+
     /**
      * Sunlight gets a colour: warm gold on sunlit ground at dawn and dusk, a cool blue at night, grey in storms.
      * Only the sky-lit share of each light level changes, so torches and lanterns keep their own colour.

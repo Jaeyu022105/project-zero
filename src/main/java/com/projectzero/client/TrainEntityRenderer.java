@@ -178,7 +178,7 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
             types.addAll(cm.quads.keySet());
             if (!light.containsKey(cm.along)) {
                 BlockPos at = a.offset(cm.dx + f.getStepX() * shift, 1, cm.dz + f.getStepZ() * shift);
-                light.put(cm.along, LevelRenderer.getLightColor(e.level(), at));
+                light.put(cm.along, TrainWalker.lamplight(LevelRenderer.getLightColor(e.level(), at)));
             }
         }
         // the wheels roll: one block of travel turns a wheel of radius one block by one radian

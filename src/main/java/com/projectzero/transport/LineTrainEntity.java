@@ -4,6 +4,7 @@ import com.projectzero.ProjectZero;
 import com.projectzero.network.LineTrainPathPacket;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.TrainFadePacket;
+import com.projectzero.worldgen.rail.RailLine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -25,7 +26,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -41,9 +41,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * are loaded and ticking, so it never runs off the edge of the generated world, and it asks for them ahead of time
  * with a short-lived ticket. Clients get the path once ({@link LineTrainPathPacket}) and the distance along it
  * every tick, and draw each block column of the consist at its own place on the path, so the train bends round
- * the curves. Riders sit in the consist's seats; sneaking skips the rest of the ride.
+ * the curves. Riders sit in the consist's seats, or get up with shift and walk about ({@link TrainRiders}); the bell
+ * cord skips the rest of the ride for everyone aboard.
+ *
+ * <p>Between two stations on the line it is the same train all the way: it stands at one platform as blocks, pulls out
+ * as this entity, runs the line and pulls up at a free platform of the other station, where {@link StationTraffic}
+ * turns it into blocks again. Only a line that ends in a tunnel at a town's edge, or a change onto another line, goes
+ * through a moment of darkness.
  */
-public class LineTrainEntity extends Entity {
+public class LineTrainEntity extends Entity implements WalkableTrain {
     private static final EntityDataAccessor<String> CONSIST = SynchedEntityData.defineId(LineTrainEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Float> DIST = SynchedEntityData.defineId(LineTrainEntity.class, EntityDataSerializers.FLOAT);
     /** The people aboard ({@link TrainCrew}): their seed, the riders' seats and when the conductor's round began. */
@@ -60,8 +66,14 @@ public class LineTrainEntity extends Entity {
     /** Cruising speed, blocks per tick (18 blocks a second). */
     static final double CRUISE = 0.9;
     static final double ACCEL = 0.012, BRAKE = 0.05;
-    /** The screen is black from about here (ticks after a fade starts) until the fade lifts. */
-    static final int FADE_BLACK = 16;
+    /** Braking for a platform or a signal, blocks per tick squared: a gentle stop over some 65 blocks. */
+    private static final double EASE = 0.006;
+    /** The screen is black this long after a fade starts ({@link TrainRules#FADE_TICKS} long, and the cord's). */
+    private static final int FADE_BLACK = 20, CORD_BLACK = 26, CORD_FADE = 110;
+    /** The train asks for a platform this far out, waits this far out until it has one, and skips to this far out. */
+    private static final double ASK_AT = 900, SIGNAL = 215, SKIP_TO = 105;
+    /** Ticks it waits for a platform, or for the ground to skip to, before it sets everyone down another way. */
+    private static final int PATIENCE = 20 * 90, CORD_PATIENCE = 20 * 45;
 
     /** Client: paths by entity id (the packet can arrive before or after the entity). */
     private static final Map<Integer, LinePath> CLIENT_PATHS = new ConcurrentHashMap<>();
@@ -88,23 +100,36 @@ public class LineTrainEntity extends Entity {
     }
 
     // ---- server state
-    @Nullable LinePath path;
+    List<LineRide.Leg> legs = List.of();
+    private int legNo;
     @Nullable TrainSavedData.TrainLink link;
     final List<TrainService.PendingPassenger> riders = new ArrayList<>();
-    private final Map<UUID, Integer> seatOf = new HashMap<>();
     private final Set<UUID> remount = new HashSet<>();
-    private final Map<UUID, Long> skipping = new HashMap<>();
     /** Chunks this train holds a ticket on. */
     private final Set<Long> held = new HashSet<>();
-    double speed;
-    double endDist;
-    long boardAt = -1, arriveFadeAt = -1, lastTicket = -100;
-    boolean boarded, releasing;
+    private double head, speed;
+    long boardAt = -1, cordAt = -1;
+    private long lastTicket = -100, darkAt = -1;
+    /** Ticks spent waiting for a platform, or for the next line's ground. */
+    private int waited;
+    boolean fromPlatform;
+    private boolean boarded, releasing, hadRiders;
     private int stalledTicks;
     private @Nullable TicketCheck tickets;
+    /** What happens once the screen is black: on to the next line, close to the destination, or off the train. */
+    private enum Dark { NEXT_LINE, SKIP, SET_DOWN }
+    private Dark dark = Dark.SET_DOWN;
+    /** The platform kept for this train at the destination. */
+    private StationTemplate.@Nullable Track berth;
+    private double signal;
+    private boolean noPlatform;
+
+    private final TrainRiders places = new TrainRiders();
 
     // ---- client state
     private double distPrev, distNow;
+    /** Client: the train did not glide this tick, so its riders must not either, or their view falls behind it. */
+    private boolean jumped;
 
     public LineTrainEntity(EntityType<? extends LineTrainEntity> type, Level level) {
         super(type, level);
@@ -127,24 +152,57 @@ public class LineTrainEntity extends Entity {
         return id.isEmpty() ? null : TrainConsist.get(id);
     }
 
-    /**
-     * Holds the chunks the train starts in, with its own tickets (a timed start ticket expiring under the train
-     * stopped it dead in the test world, even with its own ticket on the same chunk).
-     */
-    void holdStart(ServerLevel level, double from, double to) {
-        LinePath p = path;
-        if (p == null) return;
-        for (double d = Math.max(0, from); d <= to; d += 8) {
-            long k = new ChunkPos(BlockPos.containing(p.at(d))).toLong();
+    private LineRide.Leg leg() {
+        return legs.get(legNo);
+    }
+
+    private boolean lastLeg() {
+        return legNo == legs.size() - 1;
+    }
+
+    /** Holds the chunks the train starts in (its first tick asks for the rest). */
+    void holdStart(ServerLevel level) {
+        Set<Long> want = new HashSet<>();
+        along(want, leg().path, head - trainLength() - 16, head + 48);
+        hold(level, want);
+    }
+
+    private int trainLength() {
+        TrainConsist c = consist();
+        return c != null ? c.length : 32;
+    }
+
+    private static void along(Set<Long> want, LinePath p, double from, double to) {
+        for (double d = Math.max(0, from); d <= Math.min(p.length(), to); d += 8) {
+            want.add(new ChunkPos(BlockPos.containing(p.at(d))).toLong());
+        }
+    }
+
+    /** Holds exactly these chunks from now on (with the train's own tickets, which do not time out under it). */
+    private void hold(ServerLevel level, Set<Long> want) {
+        for (long k : want) {
             if (held.add(k)) {
                 ChunkPos c = new ChunkPos(k);
                 level.getChunkSource().addRegionTicket(AHEAD_TICKET, c, 2, c);
             }
         }
+        for (java.util.Iterator<Long> it = held.iterator(); it.hasNext(); ) {
+            long k = it.next();
+            if (want.contains(k)) continue;
+            ChunkPos c = new ChunkPos(k);
+            level.getChunkSource().removeRegionTicket(AHEAD_TICKET, c, 2, c);
+            it.remove();
+        }
     }
 
-    void setDist(double d) {
+    void setHead(double d) {
+        head = d;
         entityData.set(DIST, (float) d);
+    }
+
+    /** How far this train has come from where it set out, on its first line. */
+    double travelled() {
+        return legNo > 0 ? Double.MAX_VALUE : head - legs.get(0).start;
     }
 
     void setConsist(String id) {
@@ -168,13 +226,28 @@ public class LineTrainEntity extends Entity {
 
     /** The path this train runs on (the server's own, or the one the client was sent). */
     public @Nullable LinePath path() {
-        return level().isClientSide() ? CLIENT_PATHS.get(getId()) : path;
+        return level().isClientSide() ? CLIENT_PATHS.get(getId()) : legs.isEmpty() ? null : leg().path;
     }
 
-    public static void receivePath(int entityId, int[] x, int[] z, int[] y) {
-        if (x.length < 2) return;
-        CLIENT_PATHS.put(entityId, new LinePath(x, z, y));
+    public static void receivePath(int entityId, int keep, int[] x, int[] z, int[] y) {
+        if (keep > 0) CLIENT_PATHS.computeIfPresent(entityId, (k, p) -> keep <= p.size() ? p.withTail(keep, x, z, y) : p);
+        else if (x.length >= 2) CLIENT_PATHS.put(entityId, new LinePath(x, z, y));
     }
+
+    private void sendPath(ServerPlayer player) {
+        LinePath p = path();
+        if (p != null) ModNetwork.sendToPlayer(player, new LineTrainPathPacket(getId(), 0, p.fineX, p.fineZ, p.railY));
+    }
+
+    /** Everyone who sees this train gets its new path ({@code keep}: only what follows that many cells). */
+    private void sendPath(ServerLevel level, int keep) {
+        LinePath p = leg().path;
+        LineTrainPathPacket m = new LineTrainPathPacket(getId(), keep, java.util.Arrays.copyOfRange(p.fineX, keep, p.size()),
+                java.util.Arrays.copyOfRange(p.fineZ, keep, p.size()), java.util.Arrays.copyOfRange(p.railY, keep, p.size()));
+        for (ServerPlayer sp : level.players()) if (watchers.contains(sp.getUUID())) ModNetwork.sendToPlayer(sp, m);
+    }
+
+    private final Set<UUID> watchers = new HashSet<>();
 
     /** Distance of the train's head along the path, between the last two ticks. */
     public double distAt(float partialTick) {
@@ -198,28 +271,33 @@ public class LineTrainEntity extends Entity {
         return new double[]{c.x + lx * side, c.y + 1.0 + cy, c.z + lz * side, yaw};
     }
 
-    public int seatIndexOf(Entity passenger) {
-        if (!level().isClientSide()) return seatOf.getOrDefault(passenger.getUUID(), 0);
-        String[] parts = entityData.get(SEATS).split(",");
-        int i = getPassengers().indexOf(passenger);
-        if (i >= 0 && i < parts.length) {
-            try {
-                return Integer.parseInt(parts[i].trim());
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        return Math.max(0, i);
+    // ------------------------------------------------------------------ the riders
+
+    @Override
+    public TrainRiders riders() { return places; }
+
+    @Override
+    public boolean holdsRiders() { return !releasing && !isRemoved(); }
+
+    @Override
+    public double @Nullable [] world(double x, double y, double z) {
+        LinePath p = path();
+        // The client draws a rider between where this put them last tick and this tick, and LineTrainRenderer draws
+        // the train between distPrev and distNow the same way, so the rider goes at distNow. (TrainEntity puts its
+        // riders a tick ahead because its renderer runs ahead on the clock; copying that here sat riders a tick's
+        // run ahead of their seat, into the table, owner playtest 2026-12-21.)
+        return p == null ? null : place(p, level().isClientSide() ? distNow : entityData.get(DIST), x - 0.5, y, z - 0.5);
     }
 
-    private void syncSeats() {
-        if (level().isClientSide()) return;
-        StringBuilder b = new StringBuilder();
-        List<Entity> ps = getPassengers();
-        for (int k = 0; k < ps.size(); k++) {
-            if (k > 0) b.append(',');
-            b.append(seatOf.getOrDefault(ps.get(k).getUUID(), k));
-        }
-        entityData.set(SEATS, b.toString());
+    @Override
+    public void syncPlaces() {
+        if (!level().isClientSide()) entityData.set(SEATS, places.encode(getPassengers()));
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (SEATS.equals(key) && level().isClientSide()) places.decode(entityData.get(SEATS));
     }
 
     @Override
@@ -231,41 +309,63 @@ public class LineTrainEntity extends Entity {
     @Override
     protected void addPassenger(Entity passenger) {
         super.addPassenger(passenger);
-        syncSeats();
+        if (!level().isClientSide() && places.get(passenger) == null) places.seat(passenger, getPassengers().size() - 1);
+        syncPlaces();
     }
 
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
-        syncSeats();
-        if (level().isClientSide() || releasing || isRemoved() || !(passenger instanceof ServerPlayer sp)) return;
-        if (!skipping.containsKey(sp.getUUID())) {
-            // sneaking off a moving train: skip the rest of the ride instead (the screen fades, you arrive)
-            skipping.put(sp.getUUID(), level().getGameTime());
-            if (link != null) {
-                ModNetwork.sendToPlayer(sp, new TrainFadePacket(link.destTownName(), "Skipping ahead", TrainRules.FADE_TICKS));
-            }
-        }
-        remount.add(sp.getUUID());
+        if (level().isClientSide()) return;
+        // shift never gets here (TrainEvents turns it into standing up); something else took them off: a death, a
+        // teleport, or another mod's dismount. Someone still by the train is put back where they were.
+        if (holdsRiders() && passenger instanceof ServerPlayer) remount.add(passenger.getUUID());
+        syncPlaces();
     }
 
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction move) {
-        LinePath p = path();
-        TrainConsist c = consist();
-        if (p == null || c == null || c.seats.isEmpty()) {
-            super.positionRider(passenger, move);
+        if (!places.position(this, passenger, move)) super.positionRider(passenger, move);
+        if (level().isClientSide() && jumped) {
+            passenger.xo = passenger.xOld = passenger.getX();
+            passenger.yo = passenger.yOld = passenger.getY();
+            passenger.zo = passenger.zOld = passenger.getZ();
+        }
+    }
+
+    @Override
+    public boolean shouldRiderSit() { return !TrainRiders.drawnStanding; }
+
+    /** Seats a passenger, or puts them on their feet where they already were on the train that brought them here. */
+    void take(ServerPlayer sp, int seat, @Nullable TrainRiders.Place on) {
+        if (on != null) places.put(sp, on);
+        else places.seat(sp, seat);
+        if (!sp.startRiding(this, true)) ProjectZero.LOGGER.warn("Line train: {} could not get aboard", sp.getName().getString());
+        syncPlaces();
+    }
+
+    /** Takes a player off for good: they logged out, or something carried them off. */
+    void drop(ServerPlayer sp) {
+        releasing = true;
+        if (sp.getVehicle() == this) sp.stopRiding();
+        releasing = false;
+        remount.remove(sp.getUUID());
+        places.forget(sp);
+        riders.removeIf(r -> r.playerId().equals(sp.getUUID()));
+        syncPlaces();
+    }
+
+    @Override
+    public void pullCord(ServerPlayer by) {
+        ServerLevel level = (ServerLevel) level();
+        TrainService.ringCord(level, by);
+        if (link == null || cordAt >= 0 || darkAt >= 0) return;
+        if (lastLeg() && berth != null && leg().end - head < SKIP_TO + 140) {
+            for (ServerPlayer sp : riderPlayers(level)) TrainService.cordNotice(sp, "cord_nearly_there", by);
             return;
         }
-        StationTemplate.Seat s = c.seats.get(Math.floorMod(seatIndexOf(passenger), c.seats.size()));
-        // The client draws a rider between where this put them last tick and this tick, and LineTrainRenderer draws
-        // the train between distPrev and distNow the same way, so the seat goes at distNow. (TrainEntity puts its
-        // riders a tick ahead because its renderer runs ahead on the clock; copying that here sat riders a tick's
-        // run ahead of their seat, into the table, owner playtest 2026-12-21.)
-        double head = level().isClientSide() ? distNow : entityData.get(DIST);
-        double[] w = place(p, head, s.x(), s.y(), s.z());
-        Vec3 att = passenger.getVehicleAttachmentPoint(this);
-        move.accept(passenger, w[0] - att.x, w[1] + 0.43 - att.y, w[2] - att.z);
+        cordAt = level.getGameTime();
+        for (ServerPlayer sp : riderPlayers(level)) TrainService.cordNotice(sp, "cord_pulled", by);
     }
 
     // ------------------------------------------------------------------ the run
@@ -296,7 +396,9 @@ public class LineTrainEntity extends Entity {
         if (level().isClientSide()) {
             distPrev = distNow;
             distNow = entityData.get(DIST);
-            if (tickCount <= 1) distPrev = distNow;
+            // a new line, or skipped ahead in the dark: nothing to glide between
+            jumped = tickCount <= 1 || Math.abs(distNow - distPrev) > 8;
+            if (jumped) distPrev = distNow;
             return;
         }
         step();
@@ -306,41 +408,88 @@ public class LineTrainEntity extends Entity {
         ServerLevel level = (ServerLevel) level();
         if (steppedAt == level.getGameTime()) return;
         steppedAt = level.getGameTime();
-        LinePath p = path;
-        if (p == null || link == null) {
+        if (legs.isEmpty() || link == null) {
             discard();
             return;
         }
         long now = level.getGameTime();
-        double dist = entityData.get(DIST);
-        if (debug && dist == 0) ProjectZero.LOGGER.info("Line train {} ticking at {}", getId(), blockPosition().toShortString());
-
-        // ask for the ground ahead, and only drive on while it is there
-        double look = Math.min(endDist, dist + 40 + speed * 60);
-        Vec3 ahead = p.at(look);
-        BlockPos ap = BlockPos.containing(ahead.x, ahead.y, ahead.z);
+        LineRide.Leg leg = leg();
+        double look = Math.min(leg.end, head + 40 + speed * 60);
         if (now - lastTicket >= 10) {
-            // every chunk the train is in, or will reach before the next refresh, has to stay entity-ticking, or
-            // the train stops ticking the moment its head crosses into one that is not (and can never ask again)
             lastTicket = now;
-            Set<Long> want = new HashSet<>();
-            double from = Math.max(0, dist - 16), to = Math.min(endDist + 8, look + 32);
-            for (double d = from; d <= to; d += 8) want.add(new ChunkPos(BlockPos.containing(p.at(d))).toLong());
-            for (long k : want) {
-                if (held.add(k)) {
-                    ChunkPos c = new ChunkPos(k);
-                    level.getChunkSource().addRegionTicket(AHEAD_TICKET, c, 2, c);
+            askForGround(level, look);
+        }
+        if (!boarded) {
+            Vec3 start = leg.path.at(head);
+            setPos(start.x, start.y + 1, start.z);
+            if (now >= boardAt && (level.isPositionEntityTicking(BlockPos.containing(start)) || now >= boardAt + 200)) board(level);
+            else if (now >= boardAt && (now - boardAt) % 10 == 0) {
+                // the land here is still loading: the screen stays black until they are aboard
+                for (ServerPlayer sp : riderPlayers(level)) {
+                    ModNetwork.sendToPlayer(sp, new TrainFadePacket(link.destTownName(), "All aboard", TrainRules.FADE_TICKS));
                 }
             }
-            for (java.util.Iterator<Long> it = held.iterator(); it.hasNext(); ) {
-                long k = it.next();
-                if (!want.contains(k)) {
-                    ChunkPos c = new ChunkPos(k);
-                    level.getChunkSource().removeRegionTicket(AHEAD_TICKET, c, 2, c);
-                    it.remove();
-                }
+            return;
+        }
+        tickRiders(level);
+        if (hadRiders && riders.isEmpty()) {
+            discard();       // everyone logged out or was carried off: nobody is left to take anywhere
+            return;
+        }
+        if (tickets != null) {
+            for (ServerPlayer sp : riderPlayers(level)) {
+                if (sp.getVehicle() == this) tickets.tick(sp, places.homeSeat(sp), (int) round(0), link.destTownName());
             }
         }
+        if (lastLeg() || cordAt >= 0) askForPlatform(level, now);
+        if (darkAt >= 0) {
+            if (now - darkAt >= (dark == Dark.SKIP ? CORD_BLACK : FADE_BLACK)) {
+                darkAt = -1;
+                if (inTheDark(level)) return;
+            }
+        } else if (cordAt >= 0) {
+            tryCord(level, now);
+        }
+        if (drive(level, look)) return;
+
+        Vec3 h = path().at(head);
+        setPos(h.x, h.y + 1, h.z);
+        if (debug && now % 400 == 0) {
+            ProjectZero.LOGGER.info("Line train {}: line {}/{}, {}/{} blocks at {}, speed {}, platform {}, here ticking {}, mspt {}", getId(),
+                    legNo + 1, legs.size(), (int) head, (int) leg().end, BlockPos.containing(h).toShortString(),
+                    String.format("%.2f", speed), berth != null, level.isPositionEntityTicking(BlockPos.containing(h)),
+                    String.format("%.1f", level.getServer().getAverageTickTimeNanos() / 1.0e6));
+        }
+        if (speed > 0.05 && (now % 26 == 0 || now % 26 == 5)) {
+            level.playSound(null, BlockPos.containing(h), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.AMBIENT,
+                    0.35F, 0.6F);
+        }
+    }
+
+    /**
+     * Holds every chunk the train is in or will reach before the next time (it has to stay entity-ticking, or the
+     * train stops the moment its head crosses into one that is not, and can never ask again), and the places it is
+     * about to be taken to in the dark.
+     */
+    private void askForGround(ServerLevel level, double look) {
+        Set<Long> want = new HashSet<>();
+        int len = trainLength();
+        LineRide.Leg leg = leg();
+        along(want, leg.path, head - len - 16, look + 32);
+        if (!lastLeg() && leg.end - head < 700) {
+            LineRide.Leg next = legs.get(legNo + 1);
+            along(want, next.path, next.start - len - 16, next.start + 64);
+        }
+        LineRide.Leg last = legs.get(legs.size() - 1);
+        if (cordAt >= 0 || darkAt >= 0 || lastLeg() && last.end - head < ASK_AT) {
+            along(want, last.path, last.end - SKIP_TO - len - 60, last.end + 8);
+            // and the station itself, so its trains run and a platform can be found
+            TrainStationLayout.LotGeom g = link.destLot();
+            for (int x = 0; x < g.width(); x += 12) {
+                for (int z = 0; z < g.depth(); z += 12) want.add(new ChunkPos(g.toWorld(x, 0, z)).toLong());
+            }
+        }
+        hold(level, want);
         if (debugView > 0) {
             ChunkPos here = chunkPosition();
             if (!here.equals(viewAt)) {
@@ -349,63 +498,137 @@ public class LineTrainEntity extends Entity {
                 viewAt = here;
             }
         }
-        boolean ready = level.isPositionEntityTicking(ap)
-                && level.isPositionEntityTicking(BlockPos.containing(p.at(Math.min(endDist, dist + 20))));
+    }
 
-        if (!boarded) {
-            Vec3 start = p.at(dist);
-            if (now >= boardAt && (level.isPositionEntityTicking(BlockPos.containing(start)) || now >= boardAt + 200)) {
-                board(level);
-                boarded = true;
-                speed = 0.0;   // pull away from rest (it used to jump straight to half speed)
-            }
-            setPos(start.x, start.y + 1, start.z);
+    /** Whether the last line runs onto the tracks of the station it ends at, so the train can pull up at a platform. */
+    private boolean endsAtPlatform() {
+        if (noPlatform) return false;
+        RailLine line = legs.get(legs.size() - 1).endLine;
+        return line != null && LineRide.meet(link.destLot(), StationTemplate.forGeom(link.destLot()), line) != null;
+    }
+
+    /** Within reach of the station: asks for a free platform until there is one, then keeps it and the line clear. */
+    private void askForPlatform(ServerLevel level, long now) {
+        LineRide.Leg last = legs.get(legs.size() - 1);
+        if (noPlatform || cordAt < 0 && darkAt < 0 && last.end - head > ASK_AT) return;
+        if (!endsAtPlatform()) {
+            noPlatform = true;
             return;
         }
-
-        tickRiders(level, now);
-        if (tickets != null && link != null) {
-            for (ServerPlayer sp : riderPlayers(level)) {
-                if (sp.getVehicle() == this) tickets.tick(sp, seatIndexOf(sp), (int) round(0), link.destTownName());
-            }
+        TrainStationLayout.LotGeom g = link.destLot();
+        if (berth != null) {
+            StationTraffic.keepBerth(level, g, berth);
+            return;
         }
+        if (now % 10 != 0) return;
+        StationTemplate.Track t = StationTraffic.berth(level, g, entityData.get(CONSIST));
+        if (t == null) return;
+        LineRide.Berthed b = LineRide.intoStation(last.path, last.endLine, g, StationTemplate.forGeom(g), t);
+        if (b == null) {
+            StationTraffic.giveUpBerth(level, g, t);
+            noPlatform = true;
+            return;
+        }
+        last.path = b.path();
+        last.end = b.stop();
+        signal = last.path.distOf(b.keep()) - SIGNAL;
+        berth = t;
+        if (lastLeg()) sendPath(level, b.keep());
+        if (debug) ProjectZero.LOGGER.info("Line train {} has the platform at track z {} (stop {})", getId(), t.z, t.stop);
+    }
 
-        if (arriveFadeAt < 0) {
-            double target = ready ? CRUISE : 0.0;
-            // ease into the far portal
-            double left = endDist - dist;
-            if (left < 120) target = Math.min(target, Math.max(0.3, CRUISE * left / 120));
-            speed = speed < target ? Math.min(target, speed + ACCEL) : Math.max(target, speed - BRAKE);
-            stalledTicks = speed < 0.01 ? stalledTicks + 1 : 0;
-            dist = Math.min(endDist, dist + speed);
-            entityData.set(DIST, (float) dist);
-            if (dist >= endDist - 8 || stalledTicks > 20 * 60) {
-                // into the destination's portal hill (or stuck a minute on ground that never came): fade and arrive
-                arriveFadeAt = now;
-                for (ServerPlayer sp : riderPlayers(level)) {
-                    ModNetwork.sendToPlayer(sp, new TrainFadePacket(link.destTownName(), "Arriving", TrainRules.FADE_TICKS));
+    /** One tick of driving. True when the train is gone (it stands at its platform as blocks, or set everyone down). */
+    private boolean drive(ServerLevel level, double look) {
+        LineRide.Leg leg = leg();
+        LinePath p = leg.path;
+        Vec3 ahead = p.at(look), near = p.at(Math.min(leg.end, head + 20));
+        boolean ready = level.isPositionEntityTicking(BlockPos.containing(ahead))
+                && level.isPositionEntityTicking(BlockPos.containing(near));
+        double left = leg.end - head, target = ready ? CRUISE : 0.0;
+        boolean toPlatform = lastLeg() && !noPlatform && leg.endLine != null;
+        if (toPlatform) {
+            boolean clear = berth != null && StationTraffic.lineClear(level, link.destLot());
+            double stopAt = berth != null ? signal : p.length() - SIGNAL;
+            if (!clear && head < stopAt + 12) {
+                target = Math.min(target, Math.sqrt(2 * EASE * 3 * Math.max(0, stopAt - head)));
+                if (stopAt - head < 1 && darkAt < 0 && ++waited > PATIENCE) {
+                    noPlatform = true;                 // nothing gets free: set them down the short way
+                    goDark(level, Dark.SET_DOWN, "Arriving", TrainRules.FADE_TICKS);
                 }
+            } else if (berth != null) {
+                target = Math.min(target, Math.max(0.02, Math.sqrt(2 * EASE * left)));
             }
-        } else {
-            dist = Math.min(endDist, dist + Math.max(0.2, speed * 0.9));
-            entityData.set(DIST, (float) dist);
-            if (now - arriveFadeAt >= FADE_BLACK + 4) {
-                finish(level, riders);
-                return;
+        } else if (left < 120 && !leg.cutEnd) {
+            target = Math.min(target, Math.max(0.3, CRUISE * left / 120));     // ease into the far tunnel
+        }
+        speed = speed < target ? Math.min(target, speed + ACCEL) : Math.max(target, speed - BRAKE);
+        stalledTicks = speed < 0.01 && waited == 0 ? stalledTicks + 1 : 0;
+        setHead(Math.min(leg.end, head + speed));
+        left = leg.end - head;
+        if (toPlatform && berth != null) {
+            if (left > 0.01) return false;
+            return StationTraffic.stand(level, link.destLot(), berth, this) && gone();
+        }
+        if (darkAt >= 0) return false;
+        if (left < (leg.cutEnd ? 40 : 8) && !lastLeg()) {
+            LineRide.Leg next = legs.get(legNo + 1);
+            if (level.isPositionEntityTicking(BlockPos.containing(next.path.at(next.start))) || ++waited > PATIENCE / 3) {
+                goDark(level, Dark.NEXT_LINE, leg.cutEnd ? "Many miles later" : "Changing lines", TrainRules.FADE_TICKS);
+            }
+        } else if (left < 8 && !toPlatform || stalledTicks > 20 * 60) {
+            // into the tunnel at the edge of the town (or stuck a minute on ground that never came)
+            goDark(level, Dark.SET_DOWN, "Arriving", TrainRules.FADE_TICKS);
+        }
+        return false;
+    }
+
+    private void goDark(ServerLevel level, Dark what, String label, int ticks) {
+        dark = what;
+        darkAt = level.getGameTime();
+        for (ServerPlayer sp : riderPlayers(level)) ModNetwork.sendToPlayer(sp, new TrainFadePacket(link.destTownName(), label, ticks));
+    }
+
+    /** The cord was pulled: as soon as the far end is ready the screen goes dark and the train is there. */
+    private void tryCord(ServerLevel level, long now) {
+        LineRide.Leg last = legs.get(legs.size() - 1);
+        boolean late = now - cordAt > CORD_PATIENCE;
+        if (!noPlatform && !late) {
+            if (berth == null || !StationTraffic.lineClear(level, link.destLot())) return;
+            if (!level.isPositionEntityTicking(BlockPos.containing(last.path.at(last.end - SKIP_TO)))) return;
+            goDark(level, Dark.SKIP, "Skipping ahead", CORD_FADE);
+        } else if (late || level.isPositionEntityTicking(TrainStationLayout.platformArrivalPos(link.destLot()))) {
+            noPlatform = true;
+            goDark(level, Dark.SET_DOWN, "Skipping ahead", TrainRules.FADE_TICKS);
+        }
+        if (darkAt >= 0) cordAt = -1;
+    }
+
+    /** The screen is black now. True when the train is gone. */
+    private boolean inTheDark(ServerLevel level) {
+        switch (dark) {
+            case NEXT_LINE -> {
+                legNo++;
+                waited = 0;
+                setHead(leg().start);
+                speed = leg().cutStart ? CRUISE : CRUISE * 0.5;
+                sendPath(level, 0);
+            }
+            case SKIP -> {
+                boolean other = !lastLeg();
+                legNo = legs.size() - 1;
+                waited = 0;
+                setHead(Math.max(other ? 0 : head, leg().end - SKIP_TO));
+                speed = CRUISE;
+                if (other) sendPath(level, 0);
+            }
+            default -> {
+                setDown(level);
+                return true;
             }
         }
-        Vec3 h = p.at(dist);
-        setPos(h.x, h.y + 1, h.z);
-        if (debug && now % 400 == 0) {
-            ProjectZero.LOGGER.info("Line train {}: {}/{} blocks at {}, speed {}, ground ahead {}, here ticking {}, mspt {}", getId(), (int) dist,
-                    (int) endDist, BlockPos.containing(h).toShortString(), String.format("%.2f", speed), ready,
-                    level.isPositionEntityTicking(BlockPos.containing(h)),
-                    String.format("%.1f", level.getServer().getAverageTickTimeNanos() / 1.0e6));
-        }
-        if (now % 26 == 0 || now % 26 == 5) {
-            level.playSound(null, BlockPos.containing(h), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.AMBIENT,
-                    0.35F, 0.6F);
-        }
+        lastTicket = level.getGameTime();
+        askForGround(level, Math.min(leg().end, head + 100));
+        return false;
     }
 
     private List<ServerPlayer> riderPlayers(ServerLevel level) {
@@ -417,89 +640,97 @@ public class LineTrainEntity extends Entity {
         return out;
     }
 
+    /** Riders carried over from the tunnel run get aboard behind the fade. */
     private void board(ServerLevel level) {
-        TrainConsist c = consist();
-        double dist = entityData.get(DIST);
-        LinePath p = path;
         for (TrainService.PendingPassenger r : riders) {
             ServerPlayer sp = level.getServer().getPlayerList().getPlayer(r.playerId());
             if (sp == null || sp.isRemoved()) continue;
-            if (sp.getVehicle() != null) sp.stopRiding();
-            int seat = c == null || c.seats.isEmpty() ? 0 : Math.floorMod(r.seatNumber() - 1, c.seats.size());
-            seatOf.put(sp.getUUID(), seat);
-            float yaw = 0;
-            Vec3 at = p.at(dist);
-            if (c != null && !c.seats.isEmpty()) {
-                StationTemplate.Seat s = c.seats.get(seat);
-                double[] w = place(p, dist, s.x(), s.y(), s.z());
-                at = new Vec3(w[0], w[1] + 0.43, w[2]);
-                // the seat's look turned with the train: local west is forward
-                double lx = s.look().getStepX(), lz = s.look().getStepZ();
-                double wx = lx * Math.cos(w[3]) + lz * Math.sin(w[3]);
-                double wz = -lx * Math.sin(w[3]) + lz * Math.cos(w[3]);
-                yaw = (float) (Math.toDegrees(Math.atan2(-wx, wz)));
-            }
-            sp.teleportTo(level, at.x, at.y, at.z, yaw, 0.0F);
-            if (!sp.startRiding(this, true)) {
-                ProjectZero.LOGGER.warn("Line train: {} could not take a seat", sp.getName().getString());
-            }
+            TrainRiders.Place on = sp.getVehicle() instanceof WalkableTrain t ? t.riders().get(sp) : null;
+            if (sp.getVehicle() instanceof TrainEntity t) t.letGo(sp);
+            else if (sp.getVehicle() != null) sp.stopRiding();
+            Vec3 at = path().at(head);
+            sp.teleportTo(level, at.x, at.y + 1, at.z, sp.getYRot(), sp.getXRot());
+            take(sp, r.seatNumber() - 1, on);
         }
-        syncSeats();
+        pullAway(level);
+    }
+
+    /** Everyone who comes along is aboard. */
+    void pullAway(ServerLevel level) {
+        boarded = true;
+        hadRiders = !riders.isEmpty();
+        speed = 0.0;   // from rest (it used to jump straight to half speed)
+        TrainConsist c = consist();
         if (c != null && !c.seats.isEmpty()) {
-            entityData.set(TICKETS, TrainCrew.pack(new java.util.TreeSet<>(seatOf.values())));
+            Set<Integer> booked = new java.util.TreeSet<>();
+            for (Entity e : getPassengers()) booked.add(Math.floorMod(places.homeSeat(e), c.seats.size()));
+            entityData.set(TICKETS, TrainCrew.pack(booked));
             entityData.set(ROUND, level.getGameTime());
             tickets = new TicketCheck(TrainCrew.of(c, crew(), ticketSeats()), c);
         }
-        level.playSound(null, BlockPos.containing(p.at(dist)), SoundEvents.MINECART_RIDING, SoundSource.PLAYERS, 0.7F, 0.8F);
+        level.playSound(null, BlockPos.containing(path().at(head)), SoundEvents.MINECART_RIDING, SoundSource.PLAYERS, 0.7F, 0.8F);
+        for (ServerPlayer sp : riderPlayers(level)) TrainService.walkingHint(sp);
     }
 
-    private void tickRiders(ServerLevel level, long now) {
-        if (!remount.isEmpty()) {
-            for (UUID id : remount) {
-                ServerPlayer sp = level.getServer().getPlayerList().getPlayer(id);
-                if (sp != null && sp.isAlive() && sp.getVehicle() == null && sp.level() == level) sp.startRiding(this, true);
+    private void tickRiders(ServerLevel level) {
+        if (remount.isEmpty()) return;
+        List<UUID> back = new ArrayList<>(remount);
+        remount.clear();
+        for (UUID id : back) {
+            ServerPlayer sp = level.getServer().getPlayerList().getPlayer(id);
+            if (sp == null || !riders.stream().anyMatch(r -> r.playerId().equals(id))) continue;
+            double reach = trainLength() + 48;
+            if (sp.isAlive() && sp.getVehicle() == null && sp.level() == level && sp.distanceToSqr(this) < reach * reach) {
+                sp.startRiding(this, true);
+            } else {
+                drop(sp);
+                TrainService.rideOver(sp);
             }
-            remount.clear();
-        }
-        if (skipping.isEmpty()) return;
-        List<TrainService.PendingPassenger> gone = new ArrayList<>();
-        for (Map.Entry<UUID, Long> e : new ArrayList<>(skipping.entrySet())) {
-            if (now - e.getValue() < FADE_BLACK + 4) continue;
-            for (TrainService.PendingPassenger r : riders) if (r.playerId().equals(e.getKey())) gone.add(r);
-        }
-        if (!gone.isEmpty()) {
-            for (TrainService.PendingPassenger r : gone) skipping.remove(r.playerId());
-            finish(level, gone);
         }
     }
 
-    /** Lets these riders off behind the fade and sends them on to the destination station. */
-    private void finish(ServerLevel level, List<TrainService.PendingPassenger> who) {
-        List<TrainService.PendingPassenger> batch = new ArrayList<>(who);
-        releasing = true;
-        for (TrainService.PendingPassenger r : batch) {
+    /** Lets everyone off behind the fade; the station brings them in on a train of its own out of its tunnel. */
+    private void setDown(ServerLevel level) {
+        List<TrainService.PendingPassenger> batch = new ArrayList<>();
+        for (TrainService.PendingPassenger r : riders) {
             ServerPlayer sp = level.getServer().getPlayerList().getPlayer(r.playerId());
-            if (sp != null && sp.getVehicle() == this) sp.stopRiding();
-            seatOf.remove(r.playerId());
-            remount.remove(r.playerId());
+            if (sp == null) continue;
+            TrainRiders.Place p = places.get(sp);
+            batch.add(new TrainService.PendingPassenger(r.playerId(), (p == null ? 0 : p.standing() ? p.home : p.seat) + 1, crew()));
         }
-        releasing = false;
-        riders.removeAll(batch);
-        if (link != null && !batch.isEmpty()) TrainService.queueArrival(level, link, batch, 0);
-        syncSeats();
-        if (riders.isEmpty()) {
-            if (debug) ProjectZero.LOGGER.info("Line train {} arrived", getId());
-            releasing = true;
-            ejectPassengers();
-            discard();
-        }
+        releasing = true;
+        ejectPassengers();
+        riders.clear();
+        if (!batch.isEmpty()) TrainService.queueArrival(level, link, batch, 0, entityData.get(CONSIST));
+        gone();
+    }
+
+    /** The passengers have been let off. */
+    private boolean gone() {
+        if (debug) ProjectZero.LOGGER.info("Line train {} arrived", getId());
+        riders.clear();
+        releasing = true;
+        ejectPassengers();
+        discard();
+        return true;
+    }
+
+    /** Hands the passengers over to the train of blocks that takes this one's place. */
+    void release() {
+        releasing = true;
     }
 
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        LinePath p = path;
-        if (p != null) ModNetwork.sendToPlayer(player, new LineTrainPathPacket(getId(), p.cellX, p.cellZ, p.cellY));
+        watchers.add(player.getUUID());
+        sendPath(player);
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        watchers.remove(player.getUUID());
     }
 
     @Override
@@ -537,7 +768,7 @@ public class LineTrainEntity extends Entity {
             List<TrainService.PendingPassenger> left = new ArrayList<>(riders);
             riders.clear();
             releasing = true;
-            TrainService.queueArrival((ServerLevel) level(), link, left, 0);
+            TrainService.queueArrival((ServerLevel) level(), link, left, 0, entityData.get(CONSIST));
         }
         super.remove(reason);
     }

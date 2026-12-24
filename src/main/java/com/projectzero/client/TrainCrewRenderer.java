@@ -85,7 +85,7 @@ final class TrainCrewRenderer {
             }
             float yaw = (at != null ? at.yaw() : m.yaw()) + (float) w[3];
             e.stand(w[0], w[1], w[2], yaw, m.headTurn());
-            int light = LevelRenderer.getLightColor(train.level(), BlockPos.containing(w[0], w[1] + 1.2, w[2]));
+            int light = TrainWalker.lamplight(LevelRenderer.getLightColor(train.level(), BlockPos.containing(w[0], w[1] + 1.2, w[2])));
             pose.pushPose();
             pose.translate(w[0] - ox, w[1] - oy, w[2] - oz);
             draw(e, partialTick, pose, buffers, light);

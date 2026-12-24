@@ -81,6 +81,8 @@ public final class StationTemplate {
          * [x at the platform end, x where it has joined, z shift]; null for the line's own track and other lots.
          */
         public int[] merge;
+        /** The other way round this track's train used to stand: a world saved with it there has it cleared away. */
+        @Nullable Track parkedBefore;
 
         Track(int index, int z, String role, String consistId, boolean west, int stop, boolean dn, boolean ds) {
             this.index = index;
@@ -364,6 +366,12 @@ public final class StationTemplate {
         return null;
     }
 
+    /** The track trains leave from in a ticket direction: a halt with one platform sends both ways from it. */
+    public @Nullable Track trackFor(String direction) {
+        Track t = boardTrack(direction);
+        return t != null ? t : boardTrack("up".equals(direction) ? "down" : "up");
+    }
+
     // ------------------------------------------------------------------ parsing
 
     private static StationTemplate parse(JsonObject o) {
@@ -421,6 +429,19 @@ public final class StationTemplate {
                 if (tr.has("merge")) {
                     JsonArray mg = tr.getAsJsonArray("merge");
                     built.tracks.get(built.tracks.size() - 1).merge = new int[]{mg.get(0).getAsInt(), mg.get(1).getAsInt(), mg.get(2).getAsInt()};
+                }
+            }
+            // On the line every boarding train heads out onto it: one parked the other way faced the carriage shed and
+            // could only leave through the wall. Same coaches at the same spot, engine at the line's end.
+            if (built.lineEnd != null) {
+                for (int k = 0; k < built.tracks.size(); k++) {
+                    Track t = built.tracks.get(k);
+                    if (!t.boarding() || t.west || t.consist() == null) continue;
+                    Track turned = new Track(t.index, t.z, t.role, t.consistId, true, t.stop - t.consist().length + 1,
+                            t.doorsNorth, t.doorsSouth);
+                    turned.merge = t.merge;
+                    turned.parkedBefore = t;
+                    built.tracks.set(k, turned);
                 }
             }
             // the old single-train code paths (seat lookups) see the up train first, then the down train

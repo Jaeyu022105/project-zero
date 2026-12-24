@@ -2214,6 +2214,14 @@
   "notice.projectzero.train.wrong_train": "This train does not go to %s. Yours stands at another platform.",
   "notice.projectzero.train.departing": "Doors closing. This train is bound for %s.",
   "entity.projectzero.train_person": "Train Passenger",
+  "notice.projectzero.train.waiting_signal": "Waiting for the signal. The line ahead is not clear yet.",
+  "notice.projectzero.train.ride_hint": "Press Shift to get up and walk through the train.",
+  "notice.projectzero.train.ride_hint_cord": "Pull the red cord to skip the ride for everyone.",
+  "notice.projectzero.train.cord_pulled": "%s rang the bell. Skipping ahead for everyone.",
+  "notice.projectzero.train.cord_nearly_there": "%s rang the bell. We are already pulling in.",
+  "notice.projectzero.train.cord_standing": "The bell rings. On a moving train it skips the ride.",
+  "notice.projectzero.train.look_cord": "Right-click: ring the bell and skip the ride for everyone",
+  "notice.projectzero.train.look_seat": "Right-click: sit down",
   "notice.projectzero.train.seat_taken": "Someone is sitting there. Pick a free seat.",
   "dialogue.projectzero.train.choice.chat": "Long journey?",
   "dialogue.projectzero.train.choice.where": "Where are you headed?",
@@ -2231,7 +2239,7 @@
   "dialogue.projectzero.train.check.wish": "Sit back and mind your hands by the windows. Pleasant journey.",
   "dialogue.projectzero.train.check.ask_modern": "Excuse me. May I see your ticket, please?",
   "dialogue.projectzero.train.check.punch_modern": "Through to %s, seat %s. Thank you.",
-  "dialogue.projectzero.train.check.wish_modern": "Thank you for travelling with us. Please stay seated while the train is moving.",
+  "dialogue.projectzero.train.check.wish_modern": "Thank you for travelling with us. Mind your step if you walk about.",
   "dialogue.projectzero.townsfolk.job.conductor.0": "Tickets are checked once we're under way. Keep yours handy.",
   "dialogue.projectzero.townsfolk.job.conductor.1": "Twenty years on this line and I've never once left early. Late, now and then.",
   "dialogue.projectzero.townsfolk.job.conductor.2": "If a gate opens near the rails we don't stop. We go faster.",
@@ -3467,5 +3475,6 @@
   "hud.projectzero.reckoning.wait": "Waiting for you",
   "hud.projectzero.reckoning.foes": "Tallybacks: %s",
   "block.projectzero.tally_stone": "Tally Stone",
-  "biome.projectzero.reckoning_ground": "Reckoning Ground"
+  "biome.projectzero.reckoning_ground": "Reckoning Ground",
+  "block.projectzero.train_cord": "Bell Cord"
 }

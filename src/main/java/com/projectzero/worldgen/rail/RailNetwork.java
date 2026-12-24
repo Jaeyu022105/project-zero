@@ -101,6 +101,7 @@ public final class RailNetwork {
         for (Net n : NETS.values()) n.store.close(n.sites);
         NETS.clear();
         WARMING.clear();
+        ROUTES.clear();
     }
 
     /** Adds a town that is not on the structure grid and forgets every cached region so it is linked in. */
@@ -108,6 +109,7 @@ public final class RailNetwork {
         Net rail = net(level);
         for (Town e : rail.extra) if (e.key().equals(t.key())) return;
         rail.extra.add(t);
+        ROUTES.clear();
         rail.regions.clear();
     }
 
@@ -303,60 +305,110 @@ public final class RailNetwork {
         return parentLine(level, grids, own);
     }
 
-    /** A line found between two towns; {@code reversed} when it runs from b to a. */
+    /** One line of a route; {@code reversed} when the train runs it from the parent's end to the child's. */
     public record Match(RailLine line, boolean reversed) {}
 
-    /**
-     * The laid line that joins the towns centred near {@code a} and {@code b} (either way round), for the ride
-     * along it (DESIGN-DOCUMENT §16f). Null when the towns are not joined by a line (e.g. a Tier 1 down line).
-     */
+    /** Routes already worked out, by the two towns' places; an empty list: no track joins them. */
+    private static final Map<String, List<Match>> ROUTES = new ConcurrentHashMap<>();
     private static final Set<String> WARMING = ConcurrentHashMap.newKeySet();
 
+    private static String routeKey(ServerLevel level, int ax, int az, int bx, int bz) {
+        return net(level).continent + ":" + (ax >> 6) + ":" + (az >> 6) + ">" + (bx >> 6) + ":" + (bz >> 6);
+    }
+
     /**
-     * Works out (off the server thread) the line {@link #lineBetween} would find, so the ride can use it at once
-     * when the train leaves: a cold parent-line search scores dozens of sites and can take most of a minute.
+     * Works out (off the server thread) the lines a train takes from one town to another, so it can leave as soon as
+     * everyone sits: a cold search scores dozens of sites and can take most of a minute.
      */
-    public static void warmLineBetween(ServerLevel level, int ax, int az, int bx, int bz) {
-        String key = net(level).continent + ":" + (ax >> 6) + ":" + (az >> 6) + ">" + (bx >> 6) + ":" + (bz >> 6);
-        if (!WARMING.add(key)) return;
+    public static void warmRoute(ServerLevel level, int ax, int az, int bx, int bz) {
+        String key = routeKey(level, ax, az, bx, bz);
+        if (ROUTES.containsKey(key) || !WARMING.add(key)) return;
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             try {
-                Match m = lineBetween(level, ax, az, bx, bz, true);
-                if (m != null) m.line().heights(level);
+                route(level, ax, az, bx, bz);
             } catch (RuntimeException e) {
-                ProjectZero.LOGGER.warn("Rail network: warming a line failed", e);
+                ProjectZero.LOGGER.warn("Rail network: working out a route failed", e);
+            } finally {
+                WARMING.remove(key);     // a failed search may be tried again
             }
         }, net.minecraft.Util.backgroundExecutor());
     }
 
-    public static @Nullable Match lineBetween(ServerLevel level, int ax, int az, int bx, int bz) {
-        return lineBetween(level, ax, az, bx, bz, true);
+    /** The route if it has been worked out (empty: no track joins the towns), else null. Cheap. */
+    public static @Nullable List<Match> routeIfReady(ServerLevel level, int ax, int az, int bx, int bz) {
+        return ROUTES.get(routeKey(level, ax, az, bx, bz));
     }
 
-    /** With {@code compute} false only lines already worked out are used (safe on the server thread). */
-    public static @Nullable Match lineBetween(ServerLevel level, int ax, int az, int bx, int bz, boolean compute) {
-        Net rail = net(level);
-        // each line belongs to its child town: look the child up on its grid (a few cached site checks) and ask
-        // for its parent line, rather than working out whole regions of the network (slow when cold)
+    /**
+     * The laid lines that join the towns centred near {@code a} and {@code b}, in travel order, for the ride along
+     * them (DESIGN-DOCUMENT §16f). Every town has one line, to its town one tier up, so a train climbs from both
+     * towns until they meet: a neighbour on the same small tier is reached through the town both hang on. Empty when
+     * the two are on networks that never meet. Slow when cold: not for the server thread.
+     */
+    public static List<Match> route(ServerLevel level, int ax, int az, int bx, int bz) {
+        String key = routeKey(level, ax, az, bx, bz);
+        List<Match> done = ROUTES.get(key);
+        if (done != null) return done;
         List<Grid> grids = grids(level);
-        for (int pass = 0; pass < 2; pass++) {
-            int cx = pass == 0 ? ax : bx, cz = pass == 0 ? az : bz;
-            int px = pass == 0 ? bx : ax, pz = pass == 0 ? bz : az;
-            List<Town> cands = new ArrayList<>();
-            for (Town t : rail.extra) if (Math.hypot(t.x() - cx, t.z() - cz) < 400) cands.add(t);   // the spawn town
-            for (int tier = 1; tier <= 3; tier++) {
-                Town t = nearest(level, grids, tier, cx, cz, 400);
-                if (t != null) cands.add(t);
-            }
-            for (Town child : cands) {
-                Optional<RailLine> l = compute ? parentLine(level, grids, child) : rail.parentLines.get(child.key());
-                if (l == null) continue;
-                if (l.isEmpty() || l.get().length() < 2) continue;
-                RailLine line = l.get();
-                if (Math.hypot(line.to.x() - px, line.to.z() - pz) < 400) return new Match(line, pass == 1);
+        List<Match> out = new ArrayList<>();
+        Town a = townAt(level, grids, ax, az), b = townAt(level, grids, bx, bz);
+        if (a != null && b != null) {
+            List<RailLine> upA = climb(level, grids, a), upB = climb(level, grids, b);
+            search:
+            for (int i = 0; i <= upA.size(); i++) {
+                Town t = i == 0 ? a : upA.get(i - 1).to;
+                for (int j = 0; j <= upB.size(); j++) {
+                    Town u = j == 0 ? b : upB.get(j - 1).to;
+                    if (!t.key().equals(u.key()) && Math.hypot(t.x() - u.x(), t.z() - u.z()) > 48) continue;
+                    for (int k = 0; k < i; k++) out.add(new Match(upA.get(k), false));
+                    for (int k = j - 1; k >= 0; k--) out.add(new Match(upB.get(k), true));
+                    break search;
+                }
             }
         }
-        return null;
+        for (Match m : out) {
+            m.line().heights(level);
+            if (m.line().joins != null) m.line().joins.heights(level);
+        }
+        out = List.copyOf(out);
+        ROUTES.put(key, out);
+        return out;
+    }
+
+    /** The town whose centre is nearest to (x, z), within 400 blocks. */
+    private static @Nullable Town townAt(ServerLevel level, List<Grid> grids, int x, int z) {
+        Town best = null;
+        double bestD = 400;
+        for (Town t : net(level).extra) {     // the spawn town
+            double d = Math.hypot(t.x() - x, t.z() - z);
+            if (d < bestD) {
+                bestD = d;
+                best = t;
+            }
+        }
+        for (int tier = 1; tier <= 4; tier++) {
+            Town t = nearest(level, grids, tier, x, z, 400);
+            if (t == null) continue;
+            double d = Math.hypot(t.x() - x, t.z() - z);
+            if (d < bestD) {
+                bestD = d;
+                best = t;
+            }
+        }
+        return best;
+    }
+
+    /** The lines from this town up to the last town they lead to. */
+    private static List<RailLine> climb(ServerLevel level, List<Grid> grids, Town from) {
+        List<RailLine> out = new ArrayList<>();
+        Town t = from;
+        while (t.tier() < 4) {
+            Optional<RailLine> l = parentLine(level, grids, t);
+            if (l.isEmpty() || l.get().length() < 2) break;
+            out.add(l.get());
+            t = l.get().to;
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ which lines cross a chunk

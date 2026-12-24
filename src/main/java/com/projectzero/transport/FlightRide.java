@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * A flight between two continents (DESIGN-DOCUMENT §36d). Like {@link TrainRide} it plays in the
+ * A flight between two continents (DESIGN-DOCUMENT §36d). Like the old train ride it plays in the
  * {@code projectzero:rail_journey} dimension: the passengers fade out of the parked plane and into the same seat of the
  * same {@link Airliner} high over a cloud deck. The plane stands still and the clouds move. They may walk the cabin and
  * the cockpit. Meanwhile the far airport generates; when it is ready the screen fades again and they sit in the same
@@ -81,7 +81,7 @@ final class FlightRide {
     // ------------------------------------------------------------------ start
 
     static boolean start(ServerLevel home, AirportSavedData.Airport from, ServerLevel there, List<ServerPlayer> players) {
-        ServerLevel journey = home.getServer().getLevel(TrainRide.JOURNEY);
+        ServerLevel journey = home.getServer().getLevel(JourneyWorld.JOURNEY);
         if (journey == null || from.route() == null) return false;
         Session s = new Session();
         s.journey = journey;
@@ -131,7 +131,7 @@ final class FlightRide {
         BlockState st = Blocks.SNOW_BLOCK.defaultBlockState();
         float[] b = {(float) (x - sx / 2), (float) y, (float) (z - sz / 2), (float) sx, (float) sy, (float) sz};
         // The anchor is above the plane's back, in the open and close to the passengers, so every part is lit and tracked.
-        Display.BlockDisplay d = TrainRide.display(s.journey, s.origin.getX() + 0.5, s.origin.getY() + 20.0, s.origin.getZ() + 0.5, st,
+        Display.BlockDisplay d = JourneyWorld.display(s.journey, s.origin.getX() + 0.5, s.origin.getY() + 20.0, s.origin.getZ() + 0.5, st,
                 b[0], b[1] - 20.0F, b[2], b[3], b[4], b[5]);
         // Their own light: shaded by the sky alone, the sides toward the plane were slate grey.
         CompoundTag tag = d.saveWithoutId(new CompoundTag());
@@ -215,7 +215,7 @@ final class FlightRide {
                 int dur = (int) (c.dieAt - now);
                 for (int i = 0; i < c.parts.size(); i++) {
                     float[] b = c.boxes.get(i);
-                    TrainRide.glide(c.parts.get(i), b[0] - (float) (dur * SPEED), b[1] - 20.0F, b[2], b[3], b[4], b[5], dur);
+                    JourneyWorld.glide(c.parts.get(i), b[0] - (float) (dur * SPEED), b[1] - 20.0F, b[2], b[3], b[4], b[5], dur);
                 }
                 c.armAt = -1;
             }
