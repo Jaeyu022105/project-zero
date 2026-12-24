@@ -82,7 +82,7 @@ public final class TrainNetwork {
         java.util.List<TrainSavedData.StationRecord> known = new java.util.ArrayList<>(TrainSavedData.get(level).allStations());
         java.util.List<TownSavedData.TownRecord> towns = new java.util.ArrayList<>(TownSavedData.get(level).all());
         TrainSavedData.TrainLink up = station.tier() < 4
-                ? resolveTargetTier(level, origin, station.tier() + 1, known, towns)
+                ? resolveUp(level, station.townCenter(), origin, station.tier() + 1, known, towns)
                 : null;
         // Tier 1 has no tier below it: its "down" line runs to the nearest other Tier 1 town, so a new player can buy
         // a ticket from the first halt even when the nearest market town is far off (owner playtest 2026-12-19).
@@ -108,13 +108,14 @@ public final class TrainNetwork {
         java.util.List<TrainSavedData.StationRecord> known = new java.util.ArrayList<>(TrainSavedData.get(level).allStations());
         java.util.List<TownSavedData.TownRecord> towns = new java.util.ArrayList<>(TownSavedData.get(level).all());
         int tier = station.tier();
+        BlockPos centre = station.townCenter();
         String id = station.townId();
         java.util.concurrent.CompletableFuture.supplyAsync(() -> {
-            TrainSavedData.TrainLink up = tier < 4 ? resolveTargetTier(level, origin, tier + 1, known, towns) : null;
+            TrainSavedData.TrainLink up = tier < 4 ? resolveUp(level, centre, origin, tier + 1, known, towns) : null;
             TrainSavedData.TrainLink down = tier > 1 ? resolveTargetTier(level, origin, tier - 1, known, towns)
                     : resolveNearestTier1(level, origin, known, towns);
             return new TrainSavedData.TrainLink[]{up, down};
-        }, net.minecraft.Util.backgroundExecutor()).whenComplete((links, ex) -> level.getServer().execute(() -> {
+        }, RailNetwork.planner()).whenComplete((links, ex) -> level.getServer().execute(() -> {
             WARMING.remove(id);
             if (ex != null) {
                 ProjectZero.LOGGER.warn("Train line: working out the lines of {} failed", id, ex);
@@ -148,6 +149,14 @@ public final class TrainNetwork {
         return data.byTownId(nearestTown.id());
     }
 
+    /** Up the line: the town the track outside really leads to, else (no track in reach) the nearest with a station. */
+    private static @Nullable TrainSavedData.TrainLink resolveUp(ServerLevel level, BlockPos townCentre, BlockPos origin, int targetTier,
+            java.util.List<TrainSavedData.StationRecord> known, java.util.List<TownSavedData.TownRecord> towns) {
+        CivilizationStructure.EvaluatedSite site = RailNetwork.stationUp(level, townCentre.getX(), townCentre.getZ()).orElse(null);
+        return site != null && site.tierNumber() == targetTier ? linkTo(site, origin, towns)
+                : resolveTargetTier(level, origin, targetTier, known, towns);
+    }
+
     private static @Nullable TrainSavedData.TrainLink resolveTargetTier(ServerLevel level, BlockPos origin, int targetTier,
             java.util.List<TrainSavedData.StationRecord> known, java.util.List<TownSavedData.TownRecord> towns) {
         if (targetTier == 1) {
@@ -162,6 +171,12 @@ public final class TrainNetwork {
                     targetTier, TrainRules.LINE_SEARCH_RADIUS_CHUNKS, origin.toShortString());
             return null;
         }
+        return linkTo(site, origin, towns);
+    }
+
+    private static @Nullable TrainSavedData.TrainLink linkTo(CivilizationStructure.EvaluatedSite site, BlockPos origin,
+            java.util.List<TownSavedData.TownRecord> towns) {
+        int targetTier = site.tierNumber();
         SettlementPlan.BuildingLot stationLot = findTrainLot(site.plan());
         if (stationLot == null) return null;
         ChunkPos startChunk = site.startChunk();

@@ -27,9 +27,12 @@ public final class RailLineFeature extends Feature<NoneFeatureConfiguration> {
         if (server == null || !Continent.isContinent(server)) return false;
         ChunkPos chunk = new ChunkPos(ctx.origin());
         List<RailLine> lines = RailNetwork.linesNearIfReady(server, chunk);
-        if (lines == null || lines.isEmpty()) return false;   // null: laid live once the region is known
+        if (lines == null) return false;                      // laid live once the region is known
         for (RailLine line : lines) {
             RailLineBuilder.build(level, server, line, chunk.getMinBlockX(), chunk.getMinBlockZ(), false);
+        }
+        for (RailLine line : RailNetwork.known(server, chunk.x, chunk.z)) {
+            if (line.near(chunk.getMinBlockX(), chunk.getMinBlockZ(), 19)) RailLineBuilder.tidyRound(level, server, line, chunk.x, chunk.z);
         }
         return true;
     }

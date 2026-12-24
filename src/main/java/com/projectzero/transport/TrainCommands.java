@@ -22,6 +22,7 @@ public final class TrainCommands {
                 .requires(src -> src.hasPermission(2))
                 .then(Commands.literal("train")
                         .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))
+                        .then(Commands.literal("works").executes(ctx -> works(ctx.getSource())))
                         .then(Commands.literal("linetest").executes(ctx -> lineTest(ctx.getSource(), 0))
                                 .then(Commands.argument("view", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 12))
                                         .executes(ctx -> lineTest(ctx.getSource(),
@@ -41,6 +42,33 @@ public final class TrainCommands {
         }
         src.sendSuccess(() -> Component.literal("Gave you a " + direction + " ticket from the nearest station."), false);
         return 1;
+    }
+
+    /** {@code /pz train works}: every bridge and tunnel on the nearest station's up line; click one to go and see it. */
+    private static int works(CommandSourceStack src) {
+        ServerLevel level = src.getLevel();
+        TrainSavedData.StationRecord st = TrainNetwork.findNearestStation(level, BlockPos.containing(src.getPosition()), -1);
+        BlockPos here = BlockPos.containing(src.getPosition());
+        var line = com.projectzero.worldgen.rail.RailNetwork.lineOut(level, here.getX(), here.getZ()).orElse(null);
+        if (line == null && st != null) line = com.projectzero.worldgen.rail.RailNetwork.lineOut(level, st.townCenter().getX(),
+                st.townCenter().getZ()).orElse(null);
+        if (line == null) {
+            src.sendFailure(Component.literal("No line out of the nearest station."));
+            return 0;
+        }
+        var out = line;
+        src.sendSuccess(() -> Component.literal("Line to the Tier " + out.to.tier() + " town at " + out.to.x() + ", " + out.to.z()
+                + ": " + out.length() + " blocks" + (out.joins != null ? ", then along that town's own line" : "")), false);
+        int count = 0;
+        for (var w : line.works(level)) {
+            if (w.kind().equals("open line")) continue;
+            count++;
+            String at = w.x() + " " + (w.y() + 12) + " " + w.z();
+            src.sendSuccess(() -> Component.literal(w.kind() + ", " + w.length() + " long, " + w.drop() + " high, at "
+                    + w.x() + " " + w.y() + " " + w.z()).withStyle(s -> s.withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                    net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + at))), false);
+        }
+        return count;
     }
 
     /** {@code /pz train linetest}: an empty train runs the nearest station's up line, logging its progress. */
