@@ -76,6 +76,11 @@ public final class StationTemplate {
         public final boolean west, doorsNorth, doorsSouth;
         private Map<Long, BlockState> cells;
         private List<Seat> seats;
+        /**
+         * On a station on the line: where this track bends over onto the line's track past the platforms, as local
+         * [x at the platform end, x where it has joined, z shift]; null for the line's own track and other lots.
+         */
+        public int[] merge;
 
         Track(int index, int z, String role, String consistId, boolean west, int stop, boolean dn, boolean ds) {
             this.index = index;
@@ -413,6 +418,10 @@ public final class StationTemplate {
                 built.tracks.add(new Track(i++, tr.get("z").getAsInt(), tr.get("role").getAsString(),
                         tr.get("consist").getAsString(), "west".equals(tr.get("dir").getAsString()),
                         tr.get("stop").getAsInt(), dn, ds));
+                if (tr.has("merge")) {
+                    JsonArray mg = tr.getAsJsonArray("merge");
+                    built.tracks.get(built.tracks.size() - 1).merge = new int[]{mg.get(0).getAsInt(), mg.get(1).getAsInt(), mg.get(2).getAsInt()};
+                }
             }
             // the old single-train code paths (seat lookups) see the up train first, then the down train
             Track up = built.boardTrack("up"), down = built.boardTrack("down");

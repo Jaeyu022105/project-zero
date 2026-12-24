@@ -4,6 +4,9 @@ Owner 2026-12-24: "full detail for items and weapons too". Owner the same day, a
 too 3d for minecraft". So everything here is cubes: square and plus-shaped sections, steps of half a pixel or more,
 and a pixel texture at one density (two texels per model pixel) on every face. No rounded tubes.
 
+Rings of tilted cubes still read as round, and the owner said the same about the first ring and crown. Such items go
+through blocky(), which snaps the sketch to whole-pixel cubes with nothing tilted, like a vanilla block model.
+
 An item is a Kit: a palette of materials plus cubes. Each material is an 8x8 swatch drawn for what it is (bone grain,
 fur strands, crystal facets, metal sheen...) on the item's own 32x32 sheet.
 """
@@ -12,6 +15,7 @@ from __future__ import annotations
 import math
 import random
 
+import numpy as np
 from PIL import Image
 
 FACES = ("north", "south", "east", "west", "up", "down")
@@ -85,6 +89,17 @@ def _swatch(px, ox, oy, color, mat, rnd):
             px[ox + x, oy + y] = tuple(max(0, min(255, int(v))) for v in c) + (a,)
 
 
+def _turn(p, rot, back=False):
+    """Turns points about an element's rotation, or back into its own frame."""
+    t = math.radians(-rot["angle"] if back else rot["angle"])
+    c, s = math.cos(t), math.sin(t)
+    o = np.array(rot["origin"])
+    x, y, z = np.moveaxis(np.asarray(p, float) - o, -1, 0)
+    q = {"x": (x, y * c - z * s, y * s + z * c), "y": (x * c + z * s, y, -x * s + z * c),
+         "z": (x * c - y * s, x * s + y * c, z)}[rot["axis"]]
+    return np.stack(q, -1) + o
+
+
 class Kit:
     """name -> palette {key: (0xRRGGBB, material)}. Keys used with glow=True shine in the dark."""
 
@@ -92,6 +107,7 @@ class Kit:
         assert len(pal) <= 16, name
         self.name, self.pal, self.els = name, pal, []
         self.slot = {k: (i % 4 * 8, i // 4 * 8) for i, k in enumerate(pal)}
+        self.density = 2          # texels per model pixel: 2 in the sketch, 1 once snapped
         self.alpha = any(m in ("jelly", "glass") for _, m in pal.values())
 
     def sheet(self):
@@ -104,12 +120,13 @@ class Kit:
 
     # ------------------------------------------------------------ cubes
     def _uv(self, part, u0, u1, v0, v1):
-        """Two texels per model pixel, placed by position so stacked cubes carry one pattern on."""
+        """Placed by position, so stacked cubes carry one pattern on."""
         ox, oy = self.slot[part]
+        k = self.density
 
         def span(a, b):
-            n = max(1.0, min(8.0, abs(b - a) * 2))
-            s = (min(a, b) * 2) % 8
+            n = max(1.0, min(8.0, abs(b - a) * k))
+            s = (min(a, b) * k) % 8
             if s + n > 8:
                 s = 8 - n
             return s, s + n
@@ -252,11 +269,67 @@ class Kit:
                 self.box(x + u, y1 - rh, z + zz - th / 2, x + v, y1, z + zz + th / 2, p, glow=glow)
         return self
 
+    # ------------------------------------------------------------ snapping
+    def blocky(self, cover=0.34):
+        """The same item in whole-pixel cubes: every pixel of the grid takes the material that fills it most."""
+        lo, n, ss = -8, 32, 4
+        g = n * ss
+        at = lo + (np.arange(g) + 0.5) / ss
+        parts = list(self.pal)
+        lab = np.full((g, g, g), -1, np.int8)
+        shine = {e["_p"]: e.get("shade", True) is False for e in self.els}
+        size = {k: 0.0 for k in parts}
+        touched = []
+        # Big cubes first, so what sits on them ends up on top.
+        for e in sorted(self.els, key=lambda e: -math.prod(b - a for a, b in zip(e["from"], e["to"]))):
+            a, b, rot = np.array(e["from"]), np.array(e["to"]), e.get("rotation")
+            mid, half = (a + b) / 2, (b - a) / 2
+            if rot:
+                mid, half = _turn(mid, rot), np.full(3, np.linalg.norm(half))
+            cut = tuple(slice(max(0, int((m - h - lo) * ss) - 1), min(g, int((m + h - lo) * ss) + 2)) for m, h in zip(mid, half))
+            pts = np.stack(np.meshgrid(*(at[c] for c in cut), indexing="ij"), -1)
+            if rot:
+                pts = _turn(pts, rot, back=True)
+            lab[cut][((pts >= a) & (pts <= b)).all(-1)] = parts.index(e["_p"])
+            size[e["_p"]] = max(size[e["_p"]], float(np.prod(b - a)))
+            touched.append((mid, parts.index(e["_p"])))
+        cells = lab.reshape(n, ss, n, ss, n, ss).transpose(0, 2, 4, 1, 3, 5).reshape(n, n, n, -1)
+        count = np.stack([(cells == i).sum(-1) for i in range(len(parts))], -1)
+        # A material made of small cubes (straps, teeth, brows) wins a shared pixel sooner than the bulk behind it.
+        vol = np.array([size[k] for k in parts])
+        solid = (count * np.where(vol < 6, 1.9, 1.0)).sum(-1) >= cover * ss ** 3
+        grid = np.where(solid, (count * np.where(vol < 6, 2.6, np.where(vol < 16, 1.6, 1.0))).argmax(-1), -1)
+        # Thin cords and loose bits would fall through the grid: each keeps at least the pixel at its middle.
+        for mid, i in touched:
+            x, y, z = (int(v) for v in np.clip(np.floor(mid - lo + 1e-6), 1, n - 2))
+            if (grid[x - 1:x + 2, y - 1:y + 2, z - 1:z + 2] >= 0).sum() < 3 or not solid[x, y, z]:
+                if grid[x, y, z] < 0:
+                    grid[x, y, z] = i
+        out = Kit(self.name, **self.pal)
+        out.density = 1
+        done = grid < 0
+        for x, y, z in np.argwhere(~done):
+            if done[x, y, z]:
+                continue
+            i, w, h, d = grid[x, y, z], 1, 1, 1
+            free = (grid == i) & ~done
+            while w < 8 and x + w < n and free[x + w, y, z]:
+                w += 1
+            while h < 8 and y + h < n and free[x:x + w, y + h, z].all():
+                h += 1
+            while d < 8 and z + d < n and free[x:x + w, y:y + h, z + d].all():
+                d += 1
+            done[x:x + w, y:y + h, z:z + d] = True
+            k = parts[i]
+            out.box(*(int(v) + lo for v in (x, y, z)), *(int(v) + lo for v in (x + w, y + h, z + d)), k, glow=shine[k])
+        return out
+
     # ------------------------------------------------------------ output
     def finish(self):
         """Drops faces buried in a neighbour and nudges cubes apart so no two faces fight."""
         solid = [e for e in self.els if "rotation" not in e and self.pal[e["_p"]][1] not in ("jelly", "glass")]
         axis = {"west": (0, 0), "east": (0, 1), "down": (1, 0), "up": (1, 1), "north": (2, 0), "south": (2, 1)}
+        flush = 0.01 if self.density == 1 else -0.01       # snapped cubes meet edge to edge
         out = []
         for i, e in enumerate(self.els):
             faces = dict(e["faces"])
@@ -264,7 +337,7 @@ class Kit:
                 for f, (a, hi) in axis.items():
                     v = e["to" if hi else "from"][a]
                     for o in solid:
-                        if o is e or not (o["from"][a] + 0.01 < v < o["to"][a] - 0.01):
+                        if o is e or not (o["from"][a] - flush < v < o["to"][a] + flush):
                             continue
                         if all(o["from"][b] <= e["from"][b] + 1e-6 and o["to"][b] >= e["to"][b] - 1e-6
                                for b in range(3) if b != a):
@@ -272,7 +345,7 @@ class Kit:
                             break
             if not faces:
                 continue
-            g = (i % 6) * 0.004
+            g = (i % 6) * 0.004 if self.density != 1 else 0.0
             n = {k: v for k, v in e.items() if k not in ("_p", "faces")}
             n["from"] = [round(v - g, 3) for v in e["from"]]
             n["to"] = [round(v + g, 3) for v in e["to"]]
