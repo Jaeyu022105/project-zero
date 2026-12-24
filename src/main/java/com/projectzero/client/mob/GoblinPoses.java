@@ -55,6 +55,7 @@ public final class GoblinPoses {
     }
 
     public static void knifeRush(HumanoidModel<?> model, EnemyAttackPhase phase, float progress) {
+        KinModel.stab(model, phase, progress);
         switch (phase) {
             case WINDUP, SIGNAL -> {
                 model.body.xRot = 0.45F;
@@ -75,6 +76,7 @@ public final class GoblinPoses {
     }
 
     public static void doubleStab(HumanoidModel<?> model, EnemyAttackPhase phase, float progress) {
+        KinModel.stab(model, phase, progress);
         switch (phase) {
             case WINDUP, SIGNAL -> {
                 model.rightArm.xRot = -0.5F;
@@ -91,6 +93,7 @@ public final class GoblinPoses {
     }
 
     public static void doubleStab2(HumanoidModel<?> model, EnemyAttackPhase phase, float progress) {
+        KinModel.stab(model, phase, progress);
         switch (phase) {
             case WINDUP, SIGNAL -> {
                 model.leftArm.xRot = -0.5F;
@@ -144,6 +147,7 @@ public final class GoblinPoses {
     }
 
     public static void staffPoke(HumanoidModel<?> model, EnemyAttackPhase phase, float progress) {
+        KinModel.stab(model, phase, progress);
         switch (phase) {
             case WINDUP, SIGNAL -> model.rightArm.xRot = -0.6F;
             case STRIKE, END_POSE -> model.rightArm.xRot = -1.65F;

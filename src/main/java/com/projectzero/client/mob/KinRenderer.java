@@ -28,9 +28,9 @@ public class KinRenderer<T extends Mob> extends MobRenderer<T, KinModel<T>> {
     private final boolean translucent;
 
     public KinRenderer(EntityRendererProvider.Context ctx, ModelLayerLocation layer, String name, float handReach,
-                       String[] parts, KinModel.Poser<T> poser, float shadow, float scale, boolean glow,
+                       String[] parts, String[] joints, KinModel.Poser<T> poser, float shadow, float scale, boolean glow,
                        boolean translucent, boolean offhandItem) {
-        super(ctx, new KinModel<>(ctx.bakeLayer(layer), handReach, parts, poser), shadow * scale);
+        super(ctx, new KinModel<>(ctx.bakeLayer(layer), handReach, parts, joints, poser), shadow * scale);
         this.texture = ProjectZero.id("textures/entity/kin/" + name + ".png");
         this.scale = scale;
         this.translucent = translucent;
@@ -81,7 +81,7 @@ public class KinRenderer<T extends Mob> extends MobRenderer<T, KinModel<T>> {
     /** Factory for {@code registerEntityRenderer}. */
     public static <T extends Mob> EntityRendererProvider<T> factory(KinLayers.Build build, KinModel.Poser<T> poser,
                                                                     float shadow, float scale, boolean offhandItem) {
-        return ctx -> new KinRenderer<>(ctx, build.layer(), build.name(), build.handReach(), build.parts(), poser,
+        return ctx -> new KinRenderer<>(ctx, build.layer(), build.name(), build.handReach(), build.parts(), build.joints(), poser,
                 shadow, scale, build.glow(), build.translucent(), offhandItem);
     }
 }

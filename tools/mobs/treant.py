@@ -29,6 +29,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import anatomy as A  # noqa: E402
 from mobmodel import Part, pack, face_regions, java_layer, render, world_transforms, point  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -263,17 +264,21 @@ def mossback() -> Part:
 def boulder() -> Part:
     root = Part("root")
     b = root.add(Part("boulder", (0, 19.0, 0), (0, 0, 0)))
-    b.box("stone", -4.5, -4.0, -4.5, 9, 8, 9)
-    b.box("stone_dark", -3.5, -5.0, -3.0, 7, 1.5, 6)
-    b.box("stone", -5.4, -2.0, -2.5, 1.2, 5.0, 5.0)
-    b.box("stone_dark", 4.2, -3.0, -1.5, 1.2, 4.0, 4.0)
-    b.box("stone", -2.5, 3.8, -3.5, 5.0, 1.2, 6.0)
-    b.box("moss", -4.0, -4.6, -4.0, 8.0, 1.0, 8.0)
-    b.box("moss_dark", -4.7, -3.0, 1.0, 1.0, 4.0, 3.5)
-    for i, (x, z, ry) in enumerate(((-2.0, 4.4, 0.3), (2.4, 4.0, -0.4), (0.0, -4.4, 3.0))):
+    A.rock(b, "stone", -4.8, -4.8, -4.8, 9.6, 9.6, 9.6, 0.1)
+    A.rubble(b, ("stone", "stone_dark"), (-4.6, -4.6, -4.6, 9.2, 9.2, 9.2), 24, 4, (1.6, 3.0), 1.0)
+    for i in range(9):                                                     # moss over the top, hanging at the edges
+        a = i * 0.7
+        q = A.kid(b, (math.sin(a) * 2.6, -4.8, math.cos(a) * 2.6), (0.1, a, 0.1))
+        q.box("moss" if i % 2 else "moss_dark", -1.4, -0.7, -1.2, 2.8, 1.0, 2.8)
+        A.lock(b, "moss_dark" if i % 2 else "moss", (math.sin(a) * 4.8, -4.2, math.cos(a) * 4.8), (0.1, a, 0), 1.4, 2.4 + i % 3, 0.6)
+    for i, (x, z, ry) in enumerate(((-2.0, 4.4, 0.3), (2.4, 4.0, -0.4), (0.0, -4.4, 3.0))):   # torn roots trailing off it
         r = b.add(Part(f"root_{i}", (x, 2.0, z), (0.6, ry, 0)))
-        r.box("root", -0.6, -0.6, 0, 1.2, 1.2, 4.0)
-        r.add(Part(f"root_{i}_tip", (0, 0, 3.8), (0.5, 0, 0))).box("root", -0.4, -0.4, 0, 0.8, 0.8, 3.0)
+        r.box("root", -0.7, -0.7, 0, 1.4, 1.4, 4.0)
+        A.kid(r, (0.3, 0, 2.0), (0.3, 0.8, 0)).box("root", -0.35, -0.35, 0, 0.7, 0.7, 2.6)
+        t = r.add(Part(f"root_{i}_tip", (0, 0, 3.8), (0.5, 0, 0)))
+        t.box("root", -0.45, -0.45, 0, 0.9, 0.9, 2.4)
+        for s in (1, -1):
+            A.kid(t, (0, 0, 2.2), (0.3, s * 0.5, 0)).box("root", -0.25, -0.25, 0, 0.5, 0.5, 2.0)
     return root
 
 
@@ -429,7 +434,7 @@ MODELS = {
     # name: (builder, java, tex size, eye material, seed)
     "rootwalker": (rootwalker, "RootwalkerModel.java", (256, 128), "eye", 5),
     "old_mossback": (mossback, "OldMossbackModel.java", (256, 256), "eye_amber", 6),
-    "root_boulder": (boulder, "RootBoulderModel.java", (64, 64), "eye", 7),
+    "root_boulder": (boulder, "RootBoulderModel.java", (128, 64), "eye", 7),
     "briarhold": (briarhold, "BriarholdModel.java", (256, 128), "eye", 8),
 }
 
