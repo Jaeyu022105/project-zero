@@ -26,6 +26,7 @@ from __future__ import annotations
 import copy
 import math
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -33,12 +34,16 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
-from mobmodel import Part, pack, face_regions, java_layer, render, world_transforms, point  # noqa: E402
+from mobmodel import Part, pack, name_details, face_regions, java_layer, render, world_transforms, point  # noqa: E402
+import joints  # noqa: E402
+import anatomy as A  # noqa: E402
+from anatomy import kid, sb, lock  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 JAVA = ROOT / "src/main/java/com/projectzero/client/mob/KinLayers.java"
 TEXDIR = ROOT / "src/main/resources/assets/projectzero/textures/entity/kin"
 
+DETAIL = re.compile(r"d\d+")
 BONES = ("head", "body", "right_arm", "left_arm", "right_leg", "left_leg")
 
 
@@ -48,7 +53,7 @@ def mirror(p: Part) -> Part:
     """Deep copy of a left-side (+x) part as its right-side twin."""
     q = copy.deepcopy(p)
     for part in q.walk():
-        part.name = part.name.replace("left", "right") if "left" in part.name else part.name + "_r"
+        part.name = part.name if part.name == "?" else part.name.replace("left", "right") if "left" in part.name else part.name + "_r"
         px, py, pz = part.pivot
         part.pivot = (-px, py, pz)
         rx, ry, rz = part.rot
@@ -96,6 +101,34 @@ def crystal(parent: Part, name, at, rot, w, h, mat="crystal"):
     return c
 
 
+# ------------------------------------------------------------------ shared by the builds
+
+# materials every palette can use without listing them: faces, hands, wet mouths
+COMMON = {
+    "socket": ("bone", (22, 17, 18), (34, 27, 28), (10, 8, 9)),
+    "mouth": ("skin", (122, 48, 52), (156, 74, 76), (74, 24, 30)),
+    "tongue": ("skin", (170, 84, 88), (204, 118, 118), (112, 48, 54)),
+    "glint": ("bone", (236, 236, 232), (255, 255, 255), (190, 190, 186)),
+}
+
+
+def bent_limb(bone: Part, l, mats, w, joint=None, bend=0.2, share=0.5, cuts=2):
+    """An arm or leg with a bent elbow or knee whose end stays exactly l below the bone's pivot, so weapons and feet
+    keep their place. bend > 0 puts the joint behind the limb (elbow), bend < 0 in front of it (knee).
+    mats: (upper, lower) materials; w: (top, middle, middle, end) widths. Returns (upper, lower, end)."""
+    b2 = -math.asin(max(-0.9, min(0.9, math.sin(bend) * share / (1 - share))))
+    a, b, e = A.leg(bone, 1, l, [(bend, share, w[0], w[1], w[0] * 1.06, w[1] * 1.06, mats[0]), (b2, 1 - share, w[2], w[3], w[2] * 1.06, w[3] * 1.06, mats[1])])
+    if joint:
+        z = 0.42 if bend > 0 else -0.42
+        b.box(joint, -w[2] * 0.36, -w[2] * 0.42, z * w[2] - w[2] * 0.3, w[2] * 0.72, w[2] * 0.84, w[2] * 0.6)
+    return a, b, e
+
+
+def twins(head):
+    """(part, sign) for things placed by sign on a part that is not mirrored afterwards."""
+    return ((head, 1), (head, -1))
+
+
 # ------------------------------------------------------------------ goblins (~1.15 blocks, hitbox 1.2)
 
 GOBLIN_PAL = {
@@ -122,60 +155,152 @@ GOBLIN_PAL = {
 
 def goblin_body(v: str):
     big = 1.12 if v == "goblin_totem_bearer" else 1.0
+    skin, dark, light = "skin", "skin_dark", "skin_light"
     root = Part("root")
-    # head: wide skull pushed forward of the neck, long hooked nose, brow, small mean mouth with teeth
+    # head: wide skull pushed forward of the neck, sunken eyes under a heavy brow, long hooked nose, a jaw full of crooked teeth
     head = Part("head", (0, 10.2, -1.8), (0, 0, 0))
-    head.box("skin", -3.0, -5.0, -3.6, 6.0, 5.0, 5.4)
-    head.box("skin_dark", -3.2, -4.1, -3.95, 6.4, 1.0, 1.1)          # heavy brow
-    head.box("skin", -2.4, -0.6, -3.4, 4.8, 1.2, 4.2)                # jowl / chin
-    head.box("skin_dark", -2.1, -1.35, -3.75, 4.2, 0.5, 0.3)         # mouth slit
-    for x in (-1.6, -0.4, 0.8):
-        head.box("tooth", x, -1.0, -3.7, 0.6, 0.7, 0.3)              # crooked under-teeth
-    head.box("eye", -2.45, -3.45, -3.7, 1.4, 0.9, 0.15)
-    head.box("eye", 1.05, -3.45, -3.7, 1.4, 0.9, 0.15, True)
-    nose = head.add(Part("nose", (0, -3.1, -3.7), (0.35, 0, 0)))
-    nose.box("skin", -0.65, 0, -2.6, 1.3, 1.4, 2.8)
-    nose.box("skin_dark", -0.5, 1.2, -2.9, 1.0, 0.8, 0.9)            # hooked tip
-    head.box("skin_dark", -1.6, -5.4, -1.0, 3.2, 0.6, 3.2)           # bald scabby crown
-    ear = Part("ear_left", (2.9, -3.3, -0.8), (0.1, -0.55, -0.22))
-    ear.box("skin", 0, -1.3, -0.35, 4.6, 2.6, 0.7)
-    ear.box("ear_in", 0.3, -0.85, -0.45, 3.6, 1.6, 0.15)
-    ear.box("skin", 4.4, -0.8, -0.3, 1.8, 1.3, 0.6)                  # drooping point
-    ear.box("skin_dark", 1.8, -1.45, -0.4, 0.8, 0.4, 0.8)            # notch
+    head.box(skin, -3.0, -5.0, -3.0, 6.0, 4.4, 4.8)
+    head.box(skin, -2.5, -5.6, -2.4, 5.0, 0.8, 3.8)
+    head.box(dark, -1.5, -5.9, -1.4, 3.0, 0.5, 2.6)                  # scabby crown
+    head.box(skin, -2.2, -2.2, -3.7, 4.4, 1.6, 2.4)                  # upper jaw pushed out
+    head.box("socket", -2.0, -0.8, -3.65, 4.0, 0.7, 2.0)
+    jaw = kid(head, (0, -0.3, -1.6), (0.10, 0, 0))                   # undershot jaw
+    jaw.box(skin, -2.3, 0, -2.6, 4.6, 1.2, 3.2)
+    jaw.box(dark, -1.3, 0.8, -2.8, 2.6, 0.7, 1.6)
+    for i, x in enumerate((-1.9, -1.1, -0.2, 0.7, 1.5)):
+        A.fang(jaw, "tooth", (x, 0.1, -2.35), (0.9, 0.55, 0.7, 0.5, 1.1)[i], 0.45, (0, 0, (i - 2) * 0.09), up=True)
+        if i % 2 == 0:
+            A.fang(head, "tooth", (x + 0.3, -0.9, -3.45), 0.6, 0.42)
+    for s in (1, -1):
+        A.eye(head, s, (1.55, -3.35, -3.1), 1.25, 0.8, ("socket", "eye"), yaw=0.22, tilt=0.30, brow=dark, slit="socket")
+        sb(kid(head, (s * 1.9, -2.3, -3.1), (0.1, s * -0.4, s * 0.25)), skin, s, -0.9, -0.4, -0.5, 1.8, 0.9, 1.2)   # cheekbone
+        A.shard(head, dark, (s * 1.0, -5.5, 0.6), (-0.6, 0, s * 0.3), 0.7, 0.9)   # warts
+    if v != "goblin_hexer":                                           # the hexer's nose is under its mask
+        nose = head.add(Part("nose", (0, -3.3, -3.2), (0.35, 0, 0)))
+        nose.box(skin, -0.6, 0, -2.0, 1.2, 1.2, 2.4)
+        n2 = kid(nose, (0, 0.3, -1.8), (0.5, 0, 0))
+        n2.box(skin, -0.5, -0.3, -1.3, 1.0, 1.1, 1.6)
+        n2.box(dark, -0.32, 0.4, -1.7, 0.64, 0.9, 0.8)                   # hooked tip
+        for s in (1, -1):
+            sb(nose, dark, s, 0.45, 0.6, -1.3, 0.45, 0.6, 0.9)
+    ear = Part("ear_left", (2.8, -3.3, -0.6), (0.1, -0.55, -0.22))   # long ears: a ribbed shell with a torn edge
+    for i in range(5):
+        q = kid(ear, (0.2, 0.2, 0), (0, 0, -0.42 + i * 0.2))
+        q.box(skin, 0, -0.4, -0.3, 5.6 - abs(i - 2) * 1.0, 0.95, 0.55)
+        q.box("ear_in", 0.6, -0.2, -0.42, 3.6 - abs(i - 2) * 0.7, 0.5, 0.2)
+    ear.box(skin, 5.2, -0.4, -0.2, 1.3, 0.8, 0.4)
+    ear.box(skin, 6.3, -0.15, -0.15, 0.7, 0.4, 0.3)
+    ear.box(dark, 2.0, -1.55, -0.35, 0.7, 0.5, 0.7)
+    ear.box("rust", 3.0, 1.0, -0.5, 0.4, 1.1, 1.0)                   # ring
     pair(head, ear)
 
-    # body: hunched short torso, pot belly, scrawny shoulders; pivot at the neck like vanilla
+    # body: hunched short torso, pot belly with a navel, ribs, knobbly spine, rope belt and rags
     body = Part("body", (0, 10.2, 0), (0, 0, 0))
     torso = body.add(Part("torso", (0, 0, 0), (0.28, 0, 0)))
-    torso.box("skin", -2.8 * big, -0.4, -2.0, 5.6 * big, 3.8, 4.2)
-    torso.box("skin_light", -2.6 * big, 3.0, -2.9, 5.2 * big, 3.6, 4.8)   # the gut
-    torso.box("skin", -2.0, 2.6, 1.6, 4.0, 3.0, 1.2)                 # lower back
-    torso.box("leather", -2.9 * big, 5.6, -3.1, 5.8 * big, 0.9, 5.4)     # rope belt
-    for i, z in enumerate((-0.6, 0.8, 2.0)):
-        torso.box("skin_dark", -0.5, -0.9 + i * 0.2, z, 1.0, 0.8, 0.9)   # knobbly spine
-    loin = torso.add(Part("sway_loin", (0, 6.4, -2.6), (-0.05, 0, 0)))
-    loin.box("cloth", -1.7, 0, -0.3, 3.4, 3.4, 0.6)
-    back = torso.add(Part("sway_loin_back", (0, 6.4, 2.0), (0.1, 0, 0)))
-    back.box("cloth_dark", -2.0, 0, -0.3, 4.0, 3.0, 0.6)
+    torso.box(skin, -1.5, -1.0, -2.2, 3.0, 1.6, 2.8)
+    torso.box(skin, -2.8 * big, -0.4, -2.0, 5.6 * big, 3.8, 4.2)
+    torso.box(light, -2.6 * big, 3.0, -2.6, 5.2 * big, 3.4, 4.6)
+    torso.box(light, -2.0 * big, 3.4, -3.2, 4.0 * big, 2.6, 1.2)
+    torso.box(dark, -0.25, 4.6, -3.35, 0.5, 0.5, 0.3)
+    torso.box(skin, -2.0, 2.6, 1.6, 4.0, 3.0, 1.2)
+    for s in (1, -1):
+        sb(torso, skin, s, 0.2, 0.6, -2.4, 2.3 * big, 1.6, 0.7)
+        for i in range(3):
+            sb(kid(torso, (s * 1.0, 2.3 + i * 0.55, -2.2 - i * 0.12), (0, 0, s * 0.25)), dark, s, 0, 0, -0.2, 1.7 * big, 0.25, 0.4)
+    for i in range(6):
+        q = kid(torso, (0, 0.0 + i * 0.95, 2.1 + (0.5 if i in (2, 3) else 0)), (-0.4, 0, 0))
+        q.box(dark, -0.5, -0.4, -0.2, 1.0, 0.8, 0.8)
+    for i in range(2):                                                # rope belt, two turns and a knot
+        torso.box("leather", -2.8 * big, 5.5 + i * 0.55, -2.95 + i * 0.1, 5.6 * big, 0.5, 5.2)
+    kid(torso, (1.5, 5.9, -3.0), (0, 0, 0.3)).box("leather", -0.5, -0.4, -0.5, 1.0, 1.0, 0.8)
+    kid(torso, (1.7, 6.4, -3.1), (-0.1, 0, 0.15)).box("leather", -0.2, 0, -0.2, 0.4, 2.4, 0.4)
+    loin = torso.add(Part("sway_loin", (0, 6.2, -2.7), (-0.25, 0, 0)))
+    A.drape(loin, "cloth", 3.8, 3.6, 3, rag=0.4, seed=3, alt="cloth_dark", fold=0.25)
+    back = torso.add(Part("sway_loin_back", (0, 6.2, 2.0), (0.0, 0, 0)))
+    A.drape(back, "cloth_dark", 4.4, 3.2, 3, rag=0.4, seed=5, alt="cloth", fold=0.25)
 
-    # arms: thin and long, hands to the knees, knuckly fingers with black claws
+    # arms: thin and long, sinewy, wrapped wrists, hands with long clawed fingers
     arm = Part("left_arm", (3.3 * big, 10.9, -0.8), (0, 0, -0.06))
-    arm.box("skin", -0.9, -0.8, -0.95, 1.8, 4.6, 1.9)
-    arm.box("skin_dark", -1.0, 3.3, -1.05, 2.0, 0.9, 2.1)            # bony elbow
-    arm.box("skin", -1.0, 3.9, -1.0, 2.0, 4.4, 2.0)
-    arm.box("skin_dark", -1.25, 8.0, -1.3, 2.5, 1.5, 2.6)            # big hand
-    for i, z in enumerate((-1.1, -0.1, 0.9)):
-        arm.box("nail", -0.6 + 0.1 * i, 9.4, z - 0.15, 0.7, 1.0, 0.55)
+    arm.box(skin, -1.0, -0.9, -1.1, 2.1, 1.8, 2.2)
+    a, b, e = bent_limb(arm, 7.8, (skin, skin), (1.7, 1.3, 1.6, 1.2), dark, 0.24)
+    for i in range(3):
+        kid(b, (0, 1.7 + i * 0.6, 0), (0.1 * (-1) ** i, 0, 0.12 * (-1) ** i)).box("cloth", -0.85, -0.25, -0.9, 1.7, 0.5, 1.8)
+    A.hand(e, 1, 1.9, skin, "nail", fingers=3, fl=1.6, palm=1.2, y=-0.1, claw=0.6, splay=0.12, curl=0.4)
 
-    # legs: short, bowed, with big flat feet and toe claws
+    # legs: short and bowed with knobbly knees and big splayed feet
     leg = Part("left_leg", (1.7 * big, 16.6, 1.6), (0, 0, 0))
-    leg.box("skin", -1.2, 0, -1.3, 2.4, 3.4, 2.6)
-    leg.box("skin_dark", -1.05, 3.1, -1.6, 2.1, 1.0, 2.2)            # knee
-    leg.box("skin", -0.95, 3.8, -0.9, 1.9, 2.6, 1.9)
-    leg.box("skin_dark", -1.5, 6.4, -3.4, 3.0, 1.0, 4.2)             # long flat foot
-    for x in (-1.3, -0.25, 0.8):
-        leg.box("nail", x, 6.7, -3.9, 0.55, 0.6, 0.6)
+    leg.box(skin, -1.25, -0.4, -1.5, 2.5, 1.4, 3.0)
+    a, b, e = bent_limb(leg, 6.5, (skin, skin), (2.4, 1.7, 1.8, 1.4), dark, -0.42)
+    A.paw(e, 1, 3.0, 3.6, dark, skin, "nail", toes=3, h=0.9, cl=0.8)
+    kid(e, (0, 0.5, 0.7), (0, 0, 0)).box(dark, -0.8, -0.4, 0, 1.6, 0.8, 0.9)
     return root, head, body, torso, arm, leg
+
+
+def carved_pole(tot: Part):
+    """Three grimacing faces up a wooden post, with horns, feathers and rags on top. The bearer's and the planted one."""
+    tot.box("wood", -1.3, -9.0, -0.6, 2.6, 14.0, 2.4)
+    A.bark(tot, "wood", 2.6, 14.0, 2.4, n=8, y=-9.0, seed=4, z=0.6)
+    for i, y in enumerate((-8.8, -5.4, -2.0)):                       # three carved faces, each a different grimace
+        tot.box("wood", -1.9, y, -1.1, 3.8, 2.6, 1.0)
+        tot.box("wood", -2.2, y - 0.3, -1.4, 4.4, 0.7, 1.4)
+        tot.box("wood", -0.35, y + 0.4, -1.7, 0.7, 1.1, 0.9)
+        tot.box("socket", -1.3, y + 1.7, -1.25, 2.6, 0.7 - i * 0.15, 0.4)
+        for s in (1, -1):
+            e_ = kid(tot, (s * 0.95, y + 0.9, -1.2), (0, 0, s * (0.35 - i * 0.35)))
+            e_.box("socket", -0.55, -0.35, -0.15, 1.1, 0.7, 0.4)
+            e_.box("paint", -0.35, -0.2, -0.3, 0.7, 0.4, 0.3)
+            for k in range(2):
+                A.fang(tot, "tooth", (s * (0.4 + k * 0.6), y + 1.7, -1.3), 0.5, 0.35)
+            q = kid(tot, (s * 1.9, y + 1.0, -0.4), (0, s * -0.4, s * -0.25))
+            sb(q, "wood", s, 0, -0.6, -0.3, 1.4, 1.2, 0.6)
+            sb(q, "paint", s, 0.3, -0.3, -0.42, 0.9, 0.5, 0.2)
+    for s in (1, -1):
+        A.horn(tot, s, "bone", (0.8, -9.0, 0.4), (0, 0, 1.2), ((1.8, 1.2, 0, 0), (1.7, 0.9, 0, -0.5), (1.6, 0.6, 0, -0.5)))
+    for i in range(5):
+        A.lock(tot, "feather", ((i - 2) * 0.6, -9.0, 0.8), (-0.35, 0, (i - 2) * 0.22), 0.8, 3.4 - abs(i - 2) * 0.4, 0.3, tip="paint", up=True)
+    for i, x in enumerate((-2.4, 2.4)):
+        A.drape(tot.add(Part(f"sway_totem_rag_{i}", (x, -9.0, 0.3), (0, 0, 0))), "paint", 1.4, 4.6, 2, rag=0.4, t=0.3)
+
+
+def war_totem() -> Part:
+    """The totem once it is planted: the bearer's pole, thicker, wedged in stones, a skin drum lashed to it and skulls hung off."""
+    root = Part("root")
+    pole = root.add(Part("pole", (0, 16.5, 0), (0, 0, 0)))
+    carved_pole(pole)
+    for y in (-7.0, -3.6, 0.6):                                            # rope lashings between the faces
+        pole.box("leather", -1.5, y + 1.0, -0.85, 3.0, 0.6, 2.9)
+        kid(pole, (1.0, y + 1.3, -0.9), (0, 0, 0.5)).box("leather", -0.4, -0.6, -0.3, 0.8, 1.2, 0.6)
+    pole.box("wood", -1.7, 1.4, -1.0, 3.4, 6.0, 3.2)
+    for i in range(7):                                                     # stones and wedges round the foot
+        a = i * math.tau / 7
+        q = kid(pole, (math.sin(a) * 2.7, 7.5, 0.6 + math.cos(a) * 2.7), (0, a + i * 0.4, 0))
+        A.rock(q, "stone", -1.3, -1.9 - (i % 3) * 0.4, -1.0, 2.6, 1.9 + (i % 3) * 0.4, 2.0, 0.2)
+    for i in range(4):
+        a = i * math.pi / 2 + 0.78
+        A.shard(pole, "wood", (math.sin(a) * 3.0, 6.6, 0.6 + math.cos(a) * 3.0), (0.5 * math.cos(a), 0, -0.5 * math.sin(a)), 0.7, 2.6)
+    drum = kid(pole, (0, 3.6, -1.3), (0.12, 0, 0))                         # war drum
+    for i in range(8):
+        a = i * math.pi / 4
+        q = kid(drum, (0, 0, 0), (0, 0, a))
+        q.box("wood", -0.95, -2.3, -1.6, 1.9, 0.6, 2.0)
+        q.box("bone", -0.85, -2.05, -1.8, 1.7, 1.2, 0.4)
+        q.box("bone", -0.18, -2.5, -1.4, 0.36, 0.4, 0.36)
+    drum.box("bone", -1.5, -1.5, -1.78, 3.0, 3.0, 0.4)
+    kid(drum, (0, 0, -1.85), (0, 0, 0.78)).box("paint", -0.9, -0.25, 0, 1.8, 0.5, 0.2)
+    kid(drum, (0, 0, -1.86), (0, 0, -0.78)).box("paint", -0.9, -0.25, 0, 1.8, 0.5, 0.2)
+    bar = kid(pole, (0, -9.2, 0.5), (0, 0, 0.04))                          # crossbar with skulls hanging from it
+    bar.box("wood", -5.0, -0.5, -0.5, 10.0, 1.0, 1.0)
+    for s in (1, -1):
+        bar.box("leather", s * 1.6 - 0.5, -0.65, -0.65, 1.0, 1.3, 1.3)
+        h = bar.add(Part(f"sway_skull_{'l' if s > 0 else 'r'}", (s * 4.2, 0.4, 0), (0, 0, 0)))
+        h.box("leather", -0.15, 0, -0.15, 0.3, 1.6, 0.3)
+        h.box("bone", -1.0, 1.5, -1.0, 2.0, 1.6, 2.0)
+        h.box("bone", -0.6, 3.0, -1.1, 1.2, 0.7, 1.2)
+        h.box("socket", -0.7, 2.1, -1.12, 0.5, 0.6, 0.3)
+        h.box("socket", 0.2, 2.1, -1.12, 0.5, 0.6, 0.3)
+        for i in range(3):
+            A.lock(h, "feather", ((i - 1) * 0.5, 3.2, 0.7), (0.15, 0, (i - 1) * -0.25), 0.6, 2.4, 0.3, tip="paint")
+    return root
 
 
 def goblin(v: str) -> Part:
@@ -183,76 +308,141 @@ def goblin(v: str) -> Part:
     rh = None
     if v == "goblin_cutter":
         hood = head.add(Part("hood", (0, -5.2, -0.6), (0, 0, 0)))
-        hood.box("cloth_dark", -3.4, -0.5, -3.2, 6.8, 2.2, 6.2)
-        hood.box("cloth_dark", -3.45, 1.4, 0.4, 6.9, 3.4, 2.2)
-        head.add(Part("sway_hood_tail", (0, -3.8, 2.0), (0.4, 0, 0))).box("cloth_dark", -1.6, 0, -0.3, 3.2, 4.5, 0.7)
-        torso.box("leather", -2.95, -0.2, -2.35, 1.0, 6.2, 0.4)          # bandolier
-        torso.box("metal", -2.7, 1.2, -2.6, 0.7, 1.6, 0.3)               # throwing blade on the strap
-        torso.box("leather", 2.2, 5.0, -1.6, 1.2, 3.2, 1.4)              # knife sheath on the hip
-        torso.box("wood", 2.4, 4.0, -1.3, 0.8, 1.2, 0.8)
-        torso.box("cloth", -1.0, 1.0, 2.0, 3.2, 2.4, 1.6)                # bulging loot sack
+        hood.box("cloth_dark", -3.0, -0.9, -2.4, 6.0, 1.2, 5.4)
+        for i in range(3):                                            # folded cloth round the skull
+            q = kid(hood, (0, 0.1 + i * 0.15, -2.6), (0.2 - i * 0.12, 0, 0))
+            q.box("cloth_dark" if i % 2 == 0 else "cloth", -3.35 - i * 0.08, 0.1 + i * 0.7, -0.4 + i * 0.5, 6.7 + i * 0.16, 0.9, 5.6 - i * 0.3)
+        A.drape(hood, "cloth_dark", 6.6, 4.2, 4, at=(0, 0.6, 2.8), rx=0.12, rag=0.25, alt="cloth", t=0.6)
+        for s in (1, -1):
+            A.drape(hood, "cloth_dark", 2.6, 3.6, 2, at=(s * 3.2, 0.8, 1.4), face=math.pi / 2, rx=0.04 * s, rag=0.2, t=0.5)
+        A.drape(head.add(Part("sway_hood_tail", (0, -3.6, 2.4), (0.4, 0, 0))), "cloth", 2.8, 4.6, 2, rag=0.35)
+        A.straps(torso, "leather", "metal", 5.6, 4.8, 0.0, 5.4)
+        for i in range(3):                                            # throwing blades on the strap
+            q = kid(torso, (1.4 - i * 1.3, 1.3 + i * 1.2, -2.8), (0, 0, -0.5))
+            q.box("metal", -0.3, -0.7, -0.15, 0.6, 1.4, 0.3)
+            q.box("wood", -0.2, -1.3, -0.15, 0.4, 0.7, 0.3)
+        q = kid(torso, (3.0, 5.4, 0.4), (0.25, 0, -0.1))
+        q.box("leather", -0.5, 0, -0.8, 1.0, 3.2, 1.5)
+        q.box("rust", -0.55, 2.7, -0.85, 1.1, 0.6, 1.6)
+        q.box("wood", -0.3, -1.6, -0.4, 0.6, 1.7, 0.8)
+        sack = kid(torso, (0.6, 1.2, 2.9), (0.1, 0, 0.15))             # bulging loot sack
+        sack.box("cloth", -1.8, 0, -0.8, 3.6, 3.2, 2.2)
+        sack.box("cloth", -1.4, 0.5, 0.9, 2.8, 2.2, 1.0)
+        sack.box("leather", -0.9, -0.5, -0.4, 1.8, 0.6, 1.4)
+        sack.box("rust", 0.9, -0.9, 0.2, 0.5, 1.3, 0.5)
         rh = Part("knife", (0, 9.2, 0), (0, 0, 0))
-        rh.box("wood", -0.45, -0.45, -1.2, 0.9, 0.9, 2.4)
-        rh.box("metal", -0.55, -0.6, -1.7, 1.1, 1.2, 0.5)                # guard
-        rh.box("metal", -0.2, -0.75, -5.8, 0.4, 1.3, 4.2)                # curved knife
-        rh.box("rust", -0.2, -0.95, -6.8, 0.4, 1.0, 1.1)
+        rh.box("wood", -0.4, -0.45, -1.2, 0.8, 0.9, 2.4)
+        for z in (-0.8, 0.0, 0.8):
+            rh.box("leather", -0.5, -0.55, z, 1.0, 1.1, 0.35)
+        rh.box("metal", -0.5, -0.9, -1.7, 1.0, 1.9, 0.5)
+        rh.box("metal", -0.2, -0.75, -3.8, 0.4, 1.3, 2.3)
+        k = kid(rh, (0, -0.1, -3.6), (0.22, 0, 0))
+        k.box("metal", -0.2, -0.65, -2.0, 0.4, 1.2, 2.2)
+        k2 = kid(k, (0, 0, -1.9), (0.25, 0, 0))
+        k2.box("rust", -0.18, -0.6, -1.4, 0.36, 0.9, 1.6)
+        k2.box("rust", -0.15, -0.5, -2.0, 0.3, 0.5, 0.7)
+        for z in (-2.4, -3.2):
+            rh.box("rust", -0.25, 0.45, z, 0.5, 0.35, 0.4)
     elif v == "goblin_slinger":
         cap = head.add(Part("cap", (0, -5.0, -0.6), (-0.08, 0, 0)))
-        cap.box("leather", -3.2, -0.8, -3.2, 6.4, 1.6, 6.0)
-        cap.box("leather", -3.25, 0.6, 1.2, 6.5, 1.8, 1.6)
-        torso.box("leather", 1.8, 4.4, -2.5, 2.0, 2.4, 1.8)              # stone pouch
-        for i, (x, y) in enumerate(((2.1, 4.0), (2.9, 4.1), (2.5, 3.6))):
-            torso.box("stone", x, y, -2.2, 0.8, 0.8, 0.8)
-        torso.box("cloth", -2.95, 0.0, -2.4, 0.9, 5.8, 0.4)              # strap
+        cap.box("leather", -3.2, -0.6, -2.9, 6.4, 1.6, 5.8)
+        cap.box("leather", -2.6, -1.4, -2.2, 5.2, 1.0, 4.6)
+        cap.box("cloth", -0.35, -1.7, -2.8, 0.7, 0.6, 5.6)              # seams and stitches
+        for s in (1, -1):
+            q = kid(cap, (s * 3.0, 0.8, 0.6), (0, 0, s * -0.08))
+            sb(q, "leather", s, -0.3, 0, -1.6, 0.6, 2.8, 2.4)
+            sb(q, "leather", s, -0.2, 2.6, -1.0, 0.4, 1.4, 1.0)
+            sb(cap, "metal", s, 0.9, -0.3, -3.1, 1.6, 1.0, 0.4)          # goggles pushed up
+            sb(cap, "paint", s, 1.2, -0.1, -3.25, 1.0, 0.6, 0.3)
+        cap.box("leather", -3.25, -0.1, -3.0, 6.5, 0.4, 0.4)
+        A.belt(torso, "leather", "metal", 5.8, 5.4, 4.7, 0.8, pouch="leather")
+        for i, (x, y, z) in enumerate(((2.0, 4.6, -3.7), (2.6, 4.4, -3.3), (1.6, 4.3, -3.2), (-2.4, 4.6, -3.6))):
+            kid(torso, (x, y, z), (0.3 * i, 0.5 * i, 0)).box("stone", -0.45, -0.45, -0.45, 0.9, 0.9, 0.9)
+        A.straps(torso, "cloth", "metal", 5.6, 4.6, 0.0, 5.0, s=-1)
+        A.skirt(torso, "cloth", 6.0, 4.6, -0.6, 1.8, 4, rag=0.35, alt="cloth_dark", lean=-0.3)
         rh = Part("sling", (0, 9.4, 0), (0, 0, 0))
-        rh.box("leather", -0.3, -0.3, -0.3, 0.6, 0.6, 0.6)
-        rh.add(Part("sway_sling_cord", (0, 0.2, 0), (0.1, 0, 0))).box("leather", -0.2, 0, -0.2, 0.4, 3.6, 0.4)
-        rh.box("leather", -0.9, 3.5, -0.9, 1.8, 0.9, 1.8)                # pouch with a stone
-        rh.box("stone", -0.5, 3.0, -0.5, 1.0, 0.7, 1.0)
+        rh.box("leather", -0.4, -0.4, -0.5, 0.8, 0.8, 1.0)
+        cd = rh.add(Part("sway_sling_cord", (0, 0.2, 0), (0.1, 0, 0)))
+        for s in (1, -1):
+            cd.box("leather", s * 0.35 - 0.12, 0, -0.12, 0.24, 3.3, 0.24)
+        cd.box("leather", -0.9, 3.0, -0.9, 1.8, 0.5, 1.8)
+        for s in (1, -1):
+            cd.box("leather", s * 0.8 - 0.15, 2.4, -0.8, 0.3, 0.8, 1.6)
+        kid(cd, (0, 2.7, 0), (0.4, 0.6, 0)).box("stone", -0.55, -0.55, -0.55, 1.1, 1.1, 1.1)
     elif v == "goblin_hexer":
-        mask = head.add(Part("mask", (0, -3.0, -3.7), (0, 0, 0)))
-        mask.box("bone", -2.8, -2.2, -0.6, 5.6, 3.6, 0.6)                # bird-skull mask
-        mask.box("bone", -0.7, -0.6, -2.6, 1.4, 1.2, 2.2)                # beak
-        mask.box("eye", -2.1, -1.2, -0.75, 1.2, 0.8, 0.2)
-        mask.box("eye", 0.9, -1.2, -0.75, 1.2, 0.8, 0.2, True)
+        mask = head.add(Part("mask", (0, -3.0, -3.7), (0, 0, 0)))        # bird-skull mask, cracked, tied with cord
+        mask.box("bone", -2.7, -2.6, -0.5, 5.4, 2.0, 0.8)
+        mask.box("bone", -2.0, -3.3, -0.3, 4.0, 0.9, 0.8)
+        for s in (1, -1):
+            sb(mask, "bone", s, 0.4, -0.7, -0.5, 1.9, 1.5, 0.8)
+            q = kid(mask, (s * 1.45, -0.95, -0.55), (0, s * -0.2, s * -0.25))
+            q.box("socket", -0.85, -0.65, -0.15, 1.7, 1.2, 0.4)
+            q.box("eye", -0.5, -0.4, -0.3, 1.0, 0.7, 0.3)
+            sb(mask, "leather", s, 2.5, -1.8, -0.2, 0.4, 0.5, 5.0)
+            sb(mask, "paint", s, 0.6, 0.0, -0.65, 1.4, 0.3, 0.3)
+        bk = kid(mask, (0, -0.8, -0.6), (0.12, 0, 0))
+        bk.box("bone", -0.7, 0, -1.8, 1.4, 1.3, 2.0)
+        b2 = kid(bk, (0, 0.1, -1.6), (0.35, 0, 0))
+        b2.box("bone", -0.5, 0, -1.6, 1.0, 1.0, 1.8)
+        kid(b2, (0, 0.1, -1.4), (0.5, 0, 0)).box("bone", -0.3, 0, -1.2, 0.6, 0.7, 1.3)
+        mask.box("socket", -0.12, -3.2, -0.62, 0.24, 1.6, 0.3)
         for i, x in enumerate((-2.0, 0.0, 2.0)):
             fe = head.add(Part(f"sway_feather_{i}", (x * 0.8, -5.0, 1.8), (-0.5, 0, x * 0.12)))
-            fe.box("feather", -0.4, -4.2, -0.15, 0.8, 4.2, 0.3)
+            for k in range(2):
+                q = kid(fe, ((k - 0.5) * 0.7, 0, 0.3 * k), (-0.25 * k, 0, (k - 0.5) * 0.3))
+                q.box("feather", -0.45, -3.4 + k * 0.6, -0.12, 0.9, 3.4 - k * 0.6, 0.24)
+                q.box("paint" if k else "feather", -0.3, -4.6 + k * 0.7, -0.1, 0.6, 1.3, 0.2)
+                q.box("bone", -0.08, -4.0, -0.2, 0.16, 4.0, 0.4)
         for i, x in enumerate((-2.0, 2.0)):
-            bd = torso.add(Part(f"sway_beads_{i}", (x * 0.6, 0.2, -2.6), (0, 0, 0)))
-            bd.box("bone", -0.3, 0, -0.3, 0.6, 2.8, 0.6)
-            bd.box("hexglow", -0.4, 2.8, -0.4, 0.8, 0.8, 0.8)
-        torso.box("cloth", -3.0, -0.6, -2.3, 6.0, 1.4, 4.8)              # ragged shawl
-        torso.add(Part("sway_shawl", (0, 0.4, 2.2), (0.2, 0, 0))).box("cloth", -2.8, 0, -0.3, 5.6, 4.6, 0.6)
+            bd = torso.add(Part(f"sway_beads_{i}", (x * 0.6, 0.6, -2.9), (-0.25, 0, 0)))
+            for k in range(4):
+                bd.box("bone" if k % 2 else "paint", -0.3, k * 0.75, -0.3, 0.6, 0.6, 0.6)
+            bd.box("hexglow", -0.45, 3.0, -0.45, 0.9, 0.9, 0.9)
+        for r in range(2):                                             # ragged shawl of strips and feathers
+            A.skirt(torso, "cloth", 6.2 - r * 0.9, 4.6 - r * 0.6, -0.9 + r * -0.2, 2.8 - r * 0.9, 4, rag=0.4, alt="feather" if r else "cloth_dark", lean=-0.35)
+        A.drape(torso.add(Part("sway_shawl", (0, 0.4, 2.4), (0.0, 0, 0))), "cloth", 5.6, 5.4, 4, rag=0.35, alt="cloth_dark", hem=None)
         rh = Part("staff", (0, 9.0, 0), (-0.45, 0, 0))
-        rh.box("wood", -0.45, -0.45, -12.0, 0.9, 0.9, 16.0)              # crooked staff
-        rh.box("wood", -0.45, -1.2, -12.6, 0.9, 1.6, 0.9)                # the crook
-        sk = rh.add(Part("fetish", (0, -0.8, -12.4), (0, 0, 0)))
-        sk.box("bone", -1.1, -2.2, -1.0, 2.2, 2.0, 2.0)                  # small skull
-        sk.box("hexglow", -0.8, -1.6, -1.1, 0.6, 0.5, 0.2)
-        sk.box("hexglow", 0.2, -1.6, -1.1, 0.6, 0.5, 0.2)
-        sk.add(Part("sway_fetish_rag", (0, 0, 0.6), (0.2, 0, 0))).box("cloth", -0.6, 0, -0.2, 1.2, 3.0, 0.4)
+        for i, (z, l) in enumerate(((2.0, 4.6), (-2.4, 4.8), (-7.0, 5.0))):   # crooked staff of three warped pieces
+            kid(rh, (0.12 * (-1) ** i, 0.12 * i, z), (0.05 * (-1) ** i, 0.05 * (-1) ** i, 0.3 * i)).box("wood", -0.45, -0.45, -l + 2.4, 0.9, 0.9, l)
+            rh.box("leather", -0.55, -0.55, z - 1.8, 1.1, 1.1, 0.6)
+        c = kid(rh, (0, 0, -9.2), (-0.5, 0, 0))
+        c.box("wood", -0.4, -0.4, -2.4, 0.8, 0.8, 2.6)
+        c = kid(c, (0, 0, -2.2), (1.1, 0, 0))
+        c.box("wood", -0.35, -0.35, -2.0, 0.7, 0.7, 2.2)
+        sk = rh.add(Part("fetish", (0, 0.6, -12.6), (0, 0, 0)))           # a small horned skull swinging from the crook
+        sk.box("bone", -1.0, -2.0, -0.9, 2.0, 1.5, 1.9)
+        sk.box("bone", -0.65, -0.7, -1.2, 1.3, 0.7, 1.2)
+        for s in (1, -1):
+            sb(sk, "socket", s, 0.15, -1.6, -1.05, 0.7, 0.7, 0.3)
+            sb(sk, "hexglow", s, 0.3, -1.4, -1.15, 0.4, 0.4, 0.3)
+            A.shard(sk, "bone", (s * 0.8, -1.8, 0), (0, 0, s * 0.8), 0.5, 1.4)
+            sb(sk, "socket", s, 0.05, -0.25, -1.3, 0.2, 0.4, 0.2)
+        A.drape(sk.add(Part("sway_fetish_rag", (0, -0.2, 0.7), (0.2, 0, 0))), "cloth", 1.6, 3.2, 2, rag=0.4, t=0.3)
     elif v == "goblin_totem_bearer":
-        for i, y in enumerate((0.8, 2.6)):
-            torso.box("paint", -2.95, y, -3.0, 5.9, 0.6, 0.3)             # war paint bands
-        head.box("paint", -3.05, -2.9, -3.75, 6.1, 0.5, 0.2)
-        torso.box("leather", -3.0, -0.3, -2.3, 1.0, 6.0, 0.5)            # carrying straps
-        torso.box("leather", 2.0, -0.3, -2.3, 1.0, 6.0, 0.5)
-        tot = torso.add(Part("back_totem", (0, 0.2, 2.6), (-0.12, 0, 0)))
-        tot.box("wood", -1.4, -9.0, -0.6, 2.8, 14.0, 2.4)                # carved pole
-        for i, y in enumerate((-8.6, -5.4, -2.2)):
-            tot.box("wood", -1.8, y, -1.0, 3.6, 2.4, 0.8)                # face blocks
-            tot.box("paint", -1.1, y + 0.6, -1.1, 0.7, 0.6, 0.2)
-            tot.box("paint", 0.4, y + 0.6, -1.1, 0.7, 0.6, 0.2)
-            tot.box("tooth", -0.9, y + 1.6, -1.15, 1.8, 0.4, 0.2)
-        tot.box("bone", -2.6, -10.2, -0.4, 5.2, 1.2, 1.6)                # horn crossbar
-        for i, x in enumerate((-2.4, 2.4)):
-            tot.add(Part(f"sway_totem_rag_{i}", (x, -9.4, 0.3), (0, 0, 0))).box("paint", -0.4, 0, -0.2, 0.8, 4.0, 0.4)
+        for i, y in enumerate((0.9, 1.9, 3.8)):
+            for s in (1, -1):
+                sb(kid(torso, (0, y, -2.6 - (0.7 if i == 2 else 0)), (0, 0, s * 0.3)), "paint", s, 0.2, 0, -0.15, 2.4, 0.5, 0.4)
+        for s in (1, -1):
+            sb(head, "paint", s, 0.6, -2.5, -3.95, 1.2, 0.4, 0.4)
+            q = kid(torso, (s * 2.1, -0.6, -2.4), (0.05, 0, s * -0.06))   # carrying straps with bone toggles
+            q.box("leather", -0.5, 0, -0.3, 1.0, 6.2, 0.6)
+            q.box("bone", -0.7, 2.2, -0.5, 1.4, 0.5, 0.5)
+            q.box("leather", -0.5, -0.3, -0.2, 1.0, 0.6, 5.0)
+        A.belt(torso, "leather", "metal", 6.4, 5.6, 5.2, 1.0, pouch="leather")
+        tot = torso.add(Part("back_totem", (0, 0.2, 2.9), (-0.12, 0, 0)))
+        carved_pole(tot)
         rh = Part("club", (0, 9.2, 0), (-0.3, 0, 0))
-        rh.box("wood", -0.55, -0.55, -7.5, 1.1, 1.1, 9.0)
-        rh.box("wood", -1.3, -1.3, -10.0, 2.6, 2.6, 3.2)                 # knotted head
-        for i, (x, y) in enumerate(((-1.6, -0.3), (1.2, -0.3), (-0.3, -1.7), (-0.3, 1.0))):
-            rh.box("stone", x, y, -9.4, 0.6, 0.6, 1.2)                   # stone teeth hammered in
+        rh.box("wood", -0.5, -0.5, -7.5, 1.0, 1.0, 9.0)
+        for z in (-1.4, -0.4, 0.6):
+            rh.box("leather", -0.62, -0.62, z, 1.24, 1.24, 0.5)
+        rh.box("wood", -0.8, -0.8, 1.2, 1.6, 1.6, 0.7)
+        rh.box("wood", -1.2, -1.2, -10.0, 2.4, 2.4, 3.4)
+        kid(rh, (0, 0, -8.4), (0, 0, 0.78)).box("wood", -1.15, -1.15, -1.3, 2.3, 2.3, 2.8)
+        rh.box("rust", -1.35, -1.35, -7.6, 2.7, 2.7, 0.6)
+        for k in range(8):                                              # stone teeth hammered in
+            a = k * math.pi / 4
+            q = kid(rh, (math.sin(a) * 1.2, -math.cos(a) * 1.2, -8.0 - (k % 2) * 1.2), (0, 0, a))
+            A.shard(q, "stone", (0, 0, 0), (0.25, 0, 0), 0.7, 1.3)
     bone_set(root, head, body, arm, leg)
     if rh is not None:
         root.children[3].add(rh)                               # right arm holds the weapon
@@ -279,117 +469,217 @@ HOB_PAL = {
 
 
 def hobgoblin(v: str) -> Part:
+    skin, dark = "skin", "skin_dark"
     root = Part("root")
     head = Part("head", (0, 1.4, -1.6), (0, 0, 0))
-    head.box("skin", -3.5, -7.0, -3.6, 7.0, 6.4, 6.8)
-    head.box("skin", -3.9, -2.4, -4.6, 7.8, 2.8, 4.6)                # heavy undershot jaw
-    head.box("lip", -3.2, -2.7, -4.75, 6.4, 0.5, 0.4)
-    head.box("tooth", -3.1, -3.9, -4.5, 1.0, 1.7, 1.0)               # tusks rising from the jaw
-    head.box("tooth", 2.1, -3.9, -4.5, 1.0, 1.7, 1.0, True)
-    for x in (-1.6, -0.2, 1.0):
-        head.box("tooth", x, -2.9, -4.6, 0.7, 0.6, 0.3)
-    head.box("skin_dark", -3.8, -5.6, -4.1, 7.6, 1.3, 1.3)           # brow ridge
-    head.box("skin", -1.2, -4.5, -4.7, 2.4, 1.8, 1.2)                # flat nose
-    head.box("skin_dark", -0.9, -3.2, -4.8, 0.6, 0.4, 0.2)
-    head.box("skin_dark", 0.3, -3.2, -4.8, 0.6, 0.4, 0.2)
-    head.box("eye", -2.8, -4.45, -3.85, 1.6, 0.8, 0.2)
-    head.box("eye", 1.2, -4.45, -3.85, 1.6, 0.8, 0.2, True)
-    ear = Part("ear_left", (3.4, -4.4, -0.2), (0.15, 0.85, -0.12))
-    ear.box("skin", 0, -1.1, -0.35, 4.2, 2.2, 0.7)
-    ear.box("skin_dark", 2.2, -1.2, -0.4, 0.7, 0.5, 0.8)
+    head.box(skin, -3.4, -6.8, -3.4, 6.8, 4.6, 6.6)
+    head.box(skin, -2.9, -7.4, -2.6, 5.8, 0.9, 5.2)
+    head.box(skin, -2.9, -3.0, -3.9, 5.8, 1.6, 4.0)
+    head.box("socket", -2.7, -1.9, -4.0, 5.4, 0.9, 2.4)
+    jaw = kid(head, (0, -1.4, -1.6), (0.05, 0, 0))                     # heavy undershot jaw with tusks
+    jaw.box(skin, -3.5, 0, -3.0, 7.0, 2.0, 4.6)
+    jaw.box(skin, -2.8, 0.4, -3.8, 5.6, 1.7, 1.4)
+    jaw.box("lip", -2.8, -0.3, -3.7, 5.6, 0.6, 1.0)
+    jaw.box(dark, -1.5, 1.5, -4.1, 3.0, 0.9, 1.4)
+    for s in (1, -1):
+        A.horn(jaw, s, "tooth", (2.3, 0.2, -3.2), (0.1, 0, 0.12), ((1.3, 1.0, 0, 0), (1.1, 0.7, 0.2, 0.12), (0.8, 0.4, 0.2, 0.1)))
+        for i in range(2):
+            A.fang(jaw, "tooth", (s * (0.45 + i * 0.85), -0.1, -3.4), 0.8 - i * 0.15, 0.6, up=True)
+            A.fang(head, "tooth", (s * (0.5 + i * 0.95), -1.7, -3.75), 0.7, 0.55)
+        A.eye(head, s, (1.65, -4.5, -3.5), 1.5, 0.85, ("socket", "eye"), yaw=0.18, tilt=0.28, brow=dark, slit="socket")
+        sb(kid(head, (s * 2.4, -3.2, -3.5), (0.1, s * -0.4, s * 0.2)), skin, s, -1.0, -0.5, -0.5, 2.0, 1.1, 1.4)
+        sb(head, dark, s, 3.2, -2.6, -2.6, 0.5, 2.0, 3.0)
+    n = kid(head, (0, -4.6, -3.5), (-0.15, 0, 0))                       # flat broken nose
+    n.box(skin, -0.7, 0, -0.9, 1.4, 1.6, 1.2)
+    n.box(skin, -1.25, 0.9, -1.2, 2.5, 1.0, 1.4)
+    n.box(dark, -0.9, -0.1, -1.0, 1.8, 0.35, 0.6)
+    for s in (1, -1):
+        sb(n, "socket", s, 0.3, 1.35, -1.3, 0.55, 0.4, 0.3)
+    ear = Part("ear_left", (3.3, -4.4, -0.2), (0.15, -0.45, -0.12))
+    for i in range(4):
+        q = kid(ear, (0.1, 0.1, 0), (0, 0, -0.36 + i * 0.22))
+        q.box(skin, 0, -0.45, -0.3, 4.4 - abs(i - 1.3) * 0.9, 1.0, 0.6)
+        q.box(dark, 0.5, -0.2, -0.42, 2.8 - abs(i - 1.3) * 0.6, 0.45, 0.2)
+    ear.box("trim", 1.6, 0.9, -0.5, 0.4, 0.9, 1.0)
     pair(head, ear)
 
     body = Part("body", (0, 1.4, 0), (0, 0, 0))
     torso = body.add(Part("torso", (0, 0, 0), (0.12, 0, 0)))
-    torso.box("skin", -3.6, -1.8, -2.4, 7.2, 2.2, 4.8)               # bull neck / trapezius
-    torso.box("skin", -5.0, 0, -3.0, 10.0, 6.6, 6.2)
-    torso.box("metal", -5.4, 0.4, -3.6, 10.8, 6.0, 1.0)              # breastplate
-    torso.box("trim", -5.45, 0.4, -3.7, 10.9, 0.6, 1.1)
-    torso.box("metal", -1.0, 1.2, -3.9, 2.0, 4.6, 0.5)               # ridge
-    torso.box("metal", -5.0, 0.6, 2.8, 10.0, 5.6, 0.8)               # backplate
-    torso.box("cloth_dark", -4.4, 6.4, -2.8, 8.8, 2.4, 5.6)          # padded gambeson belly
-    torso.box("leather", -4.7, 8.4, -3.1, 9.4, 1.4, 6.2)             # belt
-    torso.box("trim", -1.0, 8.3, -3.35, 2.0, 1.6, 0.4)               # buckle
+    torso.box(skin, -3.4, -1.6, -2.3, 6.8, 2.2, 4.6)                    # bull neck / trapezius
+    torso.box(skin, -4.8, 0, -2.8, 9.6, 6.6, 5.8)
+    torso.box("metal", -4.9, 0.8, -3.5, 9.8, 3.4, 1.2)                  # breastplate in three plates with a keel
+    torso.box("metal", -4.4, 3.8, -3.3, 8.8, 2.4, 1.2)
+    for s in (1, -1):
+        q = kid(torso, (s * 0.2, 0.8, -3.5), (0, s * -0.12, 0))
+        sb(q, "metal", s, 0, 0, -0.6, 4.4, 3.2, 1.0)
+        sb(q, "trim", s, 0, -0.2, -0.75, 4.5, 0.5, 1.2)
+        sb(q, "trim", s, 0.4, 3.0, -0.72, 3.8, 0.35, 0.6)
+        for i in range(3):
+            sb(q, "trim", s, 0.8 + i * 1.4, 0.6, -0.85, 0.5, 0.5, 0.4)
+        sb(torso, "leather", s, 4.6, 1.4, -2.6, 0.7, 1.2, 5.4)           # side straps
+        sb(torso, "leather", s, 4.5, 3.8, -2.6, 0.7, 1.2, 5.4)
+        sb(torso, "leather", s, 2.4, -1.0, -3.3, 1.4, 2.2, 6.4)
+    torso.box("metal", -0.5, 0.8, -4.6, 1.0, 5.6, 0.8)
+    torso.box("metal", -4.6, 0.6, 2.6, 9.2, 5.6, 0.9)
+    for i in range(3):
+        torso.box("metal", -1.0 - i * 0.2, 0.8 + i * 1.8, 3.2, 2.0 + i * 0.4, 1.5, 0.8)
+    torso.box("cloth_dark", -4.2, 6.2, -2.7, 8.4, 2.6, 5.4)             # quilted gambeson belly
+    for i in range(6):
+        torso.box("cloth_dark", -4.0 + i * 1.4, 6.3, -3.0, 1.1, 2.3, 0.6)
+        torso.box("cloth_dark", -4.0 + i * 1.4, 6.3, 2.4, 1.1, 2.3, 0.6)
+    A.belt(torso, "leather", "trim", 9.2, 6.0, 8.4, 1.4, pouch="leather")
     for side in (1, -1):
-        t = torso.add(Part(f"sway_tasset_{'l' if side > 0 else 'r'}", (side * 2.3, 9.7, -3.0), (-0.05, 0, 0)))
-        t.box("metal", -2.0, 0, -0.5, 4.0, 3.4, 1.0)
-        t.box("trim", -2.0, 3.0, -0.55, 4.0, 0.5, 1.05)
-    torso.add(Part("sway_fauld_back", (0, 9.7, 2.8), (0.08, 0, 0))).box("cloth", -3.6, 0, -0.4, 7.2, 4.0, 0.8)
+        t = torso.add(Part(f"sway_tasset_{'l' if side > 0 else 'r'}", (side * 2.4, 9.6, -2.9), (-0.12, 0, 0)))
+        for i in range(3):                                             # tassets of three lames
+            w = 4.2 - i * 0.3
+            t.box("metal", -w / 2, i * 1.25, -0.5 - i * 0.12, w, 1.5, 0.9)
+            t.box("trim", -w / 2 - 0.05, i * 1.25 + 1.2, -0.6 - i * 0.12, w + 0.1, 0.35, 1.05)
+            for s in (1, -1):
+                t.box("trim", s * w * 0.36 - 0.2, i * 1.25 + 0.4, -0.75 - i * 0.12, 0.4, 0.4, 0.4)
+    A.drape(torso.add(Part("sway_fauld_back", (0, 9.6, 2.7), (0.02, 0, 0))), "cloth", 7.4, 4.6, 5, rag=0.2, alt="cloth_dark", t=0.6)
+    for s in (1, -1):
+        A.drape(torso, "cloth", 4.4, 4.0, 3, at=(s * 4.4, 9.6, 0), face=math.pi / 2, rx=0.08 * s, rag=0.25, t=0.5)
 
     arm = Part("left_arm", (6.2, 2.8, 0), (0, 0, -0.05))
-    arm.box("skin", -1.8, -1.4, -1.9, 3.6, 6.2, 3.8)
-    pd = arm.add(Part("pauldron_left", (0.4, -1.6, 0), (0, 0, -0.28)))
-    pd.box("metal", -2.4, -1.4, -2.6, 5.4, 2.8, 5.2)
-    pd.box("metal", -1.8, 1.2, -2.4, 4.6, 1.4, 4.8)
-    pd.box("trim", -2.45, -1.5, -2.65, 5.5, 0.5, 5.3)
-    arm.box("skin", -1.7, 4.8, -1.7, 3.4, 5.4, 3.4)
-    arm.box("metal", -1.95, 5.6, -1.95, 3.9, 3.4, 3.9)               # vambrace
-    arm.box("trim", -2.0, 8.6, -2.0, 4.0, 0.5, 4.0)
-    arm.box("skin_dark", -1.8, 10.0, -1.9, 3.6, 2.6, 3.8)            # fist
+    arm.box(skin, -1.9, -1.4, -2.0, 3.8, 2.6, 4.0)
+    a, b, e = bent_limb(arm, 9.8, (skin, skin), (3.5, 2.9, 3.4, 2.5), dark, 0.22)
+    a.box(skin, -1.4, 1.2, -2.1, 2.8, 2.4, 1.0)                         # biceps
+    pd = arm.add(Part("pauldron_left", (0.4, -1.4, 0), (0, 0, 0)))
+    A.pauldron(pd, 1, (0.2, 0, 0), 5.2, 5.4, "metal", "trim", lames=3, tilt=-0.26 + 0.52, h=1.5)
+    pd.box("trim", 0.6, -1.9, -0.5, 1.0, 0.8, 1.0)
+    A.cuff(b, 1, "metal", "trim", 0.9, 3.4, 3.5, 3.6)
+    b.box("leather", -1.9, 1.8, -1.95, 3.8, 0.6, 3.9)
+    A.fist(e, 1, 3.4, skin, dark, y=-0.2, h=2.7)
 
     leg = Part("left_leg", (2.5, 13.4, 0.5), (0, 0, 0))
-    leg.box("cloth_dark", -2.0, 0, -2.1, 4.0, 5.4, 4.2)
-    leg.box("metal", -2.2, 4.8, -2.6, 4.4, 1.8, 1.2)                 # knee cop
-    leg.box("skin", -1.7, 5.4, -1.7, 3.4, 4.6, 3.4)
-    leg.box("metal", -1.95, 5.9, -2.1, 3.9, 3.6, 1.0)                # greave
-    leg.box("leather", -2.1, 9.4, -3.0, 4.2, 1.2, 5.0)               # boot
+    leg.box("cloth_dark", -2.0, -0.4, -2.2, 4.0, 2.2, 4.4)
+    a, b, e = bent_limb(leg, 8.2, ("cloth_dark", skin), (4.0, 3.3, 3.2, 2.6), None, -0.20)
+    b.box("metal", -1.9, -1.2, -2.6, 3.8, 1.2, 1.2)                      # knee cop with wings
+    b.box("metal", -1.5, -1.6, -2.9, 3.0, 2.0, 1.0)
+    b.box("trim", -0.5, -1.3, -3.2, 1.0, 1.4, 0.5)
+    b.box("metal", 1.5, -1.0, -2.0, 0.8, 1.4, 1.8)
+    A.cuff(b, 1, "metal", "trim", 0.8, 3.0, 3.3, 3.4)
+    A.boot(e, 1, 3.8, 5.6, "leather", "metal", h=2.6, y=2.4)
 
     rh = None
     if v == "hobgoblin_spearman":
-        helm = head.add(Part("helm", (0, -7.0, -0.4), (0, 0, 0)))
-        helm.box("metal", -3.8, -1.2, -3.6, 7.6, 2.8, 7.4)            # open kettle helm
-        helm.box("metal", -4.6, 1.2, -4.2, 9.2, 0.6, 8.6)             # brim
-        helm.box("trim", -0.4, -1.6, -3.7, 0.8, 4.4, 0.6)             # nasal
+        helm = head.add(Part("helm", (0, -7.0, -0.4), (0, 0, 0)))         # kettle helm: riveted bowl, sloping brim, nasal, chin strap
+        A.dome(helm, "metal", 7.6, 2.4, 7.6, 1.0, 3)
+        for i in range(8):
+            a_ = i * math.pi / 4
+            q = kid(helm, (0, 0.9, 0), (0, a_, 0))
+            q2 = kid(q, (0, 0, -3.7), (0.38, 0, 0))
+            q2.box("metal", -2.2, -0.2, -1.7, 4.4, 0.5, 2.0)
+            q2.box("trim", -2.2, -0.25, -1.9, 4.4, 0.6, 0.35)
+            q.box("trim", -0.25, -0.4, -4.2, 0.5, 0.5, 0.5)
+        helm.box("trim", -0.5, -2.0, -3.9, 1.0, 1.4, 7.8)
+        kid(helm, (0, 0.8, -4.2), (0.05, 0, 0)).box("metal", -0.45, 0, -0.4, 0.9, 3.2, 0.6)
+        for s in (1, -1):
+            sb(helm, "leather", s, 3.3, 1.0, -1.6, 0.4, 6.4, 0.8)
         rh = Part("spear", (0, 11.4, 0), (0, 0, 0))
         rh.box("wood", -0.5, -0.5, -22.0, 1.0, 1.0, 30.0)
-        rh.box("metal", -0.3, -1.3, -27.0, 0.6, 2.6, 5.2)             # leaf head
-        rh.box("metal", -0.2, -0.6, -28.4, 0.4, 1.2, 1.5)
-        rh.box("trim", -0.7, -0.7, -22.4, 1.4, 1.4, 0.8)              # socket ring
-        rh.box("cloth", -0.15, 0.4, -21.8, 0.3, 2.4, 1.4)             # pennant tie
-        torso.box("cloth", -5.5, 0.4, -3.7, 1.2, 8.0, 0.3)            # sash
+        for z in (-2.0, -0.8, 0.4, 1.6):
+            rh.box("leather", -0.6, -0.6, z, 1.2, 1.2, 0.7)
+        rh.box("metal", -0.4, -0.4, 7.8, 0.8, 0.8, 2.0)
+        for i, (z, h, l) in enumerate(((-24.2, 2.0, 2.2), (-26.0, 2.8, 2.0), (-27.6, 2.0, 1.8), (-29.0, 1.1, 1.6))):
+            rh.box("metal", -0.25 - (i < 2) * 0.05, -h / 2, z, 0.5 + (i < 2) * 0.1, h, l)
+        rh.box("trim", -0.4, -0.25, -28.6, 0.8, 0.5, 5.4)
+        rh.box("trim", -0.7, -0.7, -22.4, 1.4, 1.4, 0.8)
+        for s in (1, -1):                                              # side lugs
+            q = kid(rh, (0, s * 0.6, -22.8), (s * 0.5, 0, 0))
+            q.box("metal", -0.2, -0.3 if s > 0 else -1.6, -0.6, 0.4, 1.9, 0.7)
+        A.drape(kid(rh, (0, 0.4, -20.6), (0, 0, 0)), "cloth", 1.8, 3.6, 2, face=math.pi / 2, rx=0.0, rag=0.4, t=0.25)
+        A.straps(torso, "cloth", "trim", 10.2, 7.6, 0.2, 8.4)
     elif v == "hobgoblin_shieldbearer":
-        helm = head.add(Part("helm", (0, -7.0, -0.4), (0, 0, 0)))
-        helm.box("metal", -3.9, -1.4, -3.9, 7.8, 5.4, 7.8)            # closed helm
-        helm.box("trim", -3.95, 2.0, -3.95, 7.9, 0.6, 0.6)
-        helm.box("eye", -2.6, 2.6, -4.0, 1.6, 0.6, 0.2)
-        helm.box("eye", 1.0, 2.6, -4.0, 1.6, 0.6, 0.2, True)
-        helm.box("metal", -0.6, -2.6, -2.8, 1.2, 1.4, 5.6)            # low crest
-        lf = Part("shield", (2.1, 7.6, 0), (0, 0, 0))
-        lf.box("wood", 0, -9.0, -6.2, 1.2, 17.0, 12.4)                # tower shield
-        lf.box("metal", 1.1, -9.2, -6.4, 0.6, 17.4, 0.8)
-        lf.box("metal", 1.1, -9.2, 5.6, 0.6, 17.4, 0.8)
-        lf.box("metal", 1.1, -9.2, -6.4, 0.6, 0.8, 12.8)
-        lf.box("metal", 1.1, 7.4, -6.4, 0.6, 0.8, 12.8)
-        lf.box("trim", 1.2, -2.0, -2.0, 1.2, 4.0, 4.0)                # boss
-        lf.box("cloth", 1.25, -7.0, -1.0, 0.3, 4.0, 2.0)              # crimson stripe
-        lf.box("cloth", 1.25, 3.0, -1.0, 0.3, 4.0, 2.0)
-        rh = Part("sword", (0, 11.4, 0), (0, 0, 0))
+        helm = head.add(Part("helm", (0, -7.0, -0.4), (0, 0, 0)))         # closed helm: visor with breaths, brow bar, crest
+        A.dome(helm, "metal", 7.8, 1.8, 7.8, 0.4, 3)
+        helm.box("metal", -3.9, 0.2, -3.6, 7.8, 5.2, 7.6)
+        vis = kid(helm, (0, 1.8, -3.6), (0.10, 0, 0))
+        vis.box("metal", -3.7, 1.0, -0.8, 7.4, 2.8, 1.2)
+        vis.box("metal", -2.4, 1.2, -1.5, 4.8, 2.4, 1.0)
+        vis.box("metal", -1.0, 1.3, -2.1, 2.0, 2.0, 1.0)
+        vis.box("trim", -4.0, -0.4, -1.0, 8.0, 0.7, 1.2)
+        vis.box("socket", -3.4, 0.3, -0.6, 6.8, 0.8, 0.6)
+        for s in (1, -1):
+            sb(vis, "eye", s, 0.9, 0.4, -0.8, 1.6, 0.5, 0.4)
+            for i in range(3):
+                sb(vis, "socket", s, 1.2 + (i % 2) * 0.2, 1.6 + i * 0.65, -1.6, 0.9, 0.3, 0.3)
+            sb(helm, "trim", s, 3.7, 2.0, -3.4, 0.5, 1.2, 1.2)
+            sb(helm, "metal", s, 3.5, 3.0, -2.8, 0.7, 2.6, 4.6)
+        for i in range(5):
+            helm.box("metal", -0.5, -2.3 + abs(i - 1.5) * 0.25, -3.0 + i * 1.4, 1.0, 1.4, 1.2)
+        A.lames(helm, "metal", "trim", 7.6, 7.4, 5.0, 0.9, 2, flare=0.3)
+        lf = Part("shield", (2.1, 7.6, 0), (0, 0, 0))                     # tower shield: bowed planks, iron rim, boss, scars
+        for i in range(5):
+            o = i - 2
+            q = kid(lf, (1.0 - abs(o) * 0.32, 0, o * 2.45), (0, o * -0.13, 0))
+            q.box("wood", -0.5, -8.8 + abs(o) * 0.25, -1.3, 1.1, 16.8 - abs(o) * 0.5, 2.5)
+            q.box("metal", 0.2, -9.2 + abs(o) * 0.25, -1.35, 0.8, 0.9, 2.7)
+            q.box("metal", 0.2, 7.6 - abs(o) * 0.25, -1.35, 0.8, 0.9, 2.7)
+            q.box("metal", 0.35, -4.4, -1.3, 0.6, 1.0, 2.6)
+            q.box("metal", 0.35, 3.4, -1.3, 0.6, 1.0, 2.6)
+            for y in (-3.9, 3.9, -8.7, 8.0):
+                q.box("trim", 0.8, y - 0.3, -0.3, 0.4, 0.6, 0.6)
+            if abs(o) == 2:
+                q.box("metal", 0.0, -9.0, o * 0.55 - 0.4, 0.9, 17.4, 0.8)
+        for i, (w_, x_) in enumerate(((4.4, 1.3), (3.2, 1.9), (1.8, 2.5))):
+            lf.box("trim" if i == 0 else "metal", x_, -w_ / 2, -w_ / 2, 0.9, w_, w_)
+            kid(lf, (x_, 0, 0), (0.78, 0, 0)).box("metal", 0, -w_ * 0.45, -w_ * 0.45, 0.8, w_ * 0.9, w_ * 0.9)
+        A.shard(lf, "metal", (3.2, 0, 0), (0, 0, 1.57), 1.2, 1.8, "trim")
+        for y in (-7.4, 2.2):
+            for s in (1, -1):
+                kid(lf, (1.55, y + 2.2, 0), (s * 0.5, 0, 0)).box("cloth", 0, -2.4, -0.4, 0.3, 4.2, 0.8)
+        lf.box("leather", -0.7, -2.4, -1.0, 0.9, 4.8, 2.0)
+        rh = Part("sword", (0, 11.4, 0), (0, 0, 0))                       # short heavy cleaver-sword, notched
         rh.box("leather", -0.5, -0.5, -1.4, 1.0, 1.0, 3.0)
-        rh.box("trim", -2.0, -0.6, -1.9, 4.0, 1.2, 0.6)
-        rh.box("metal", -0.3, -0.9, -11.0, 0.6, 1.8, 9.2)             # short heavy blade
+        rh.box("trim", -0.7, -0.7, 1.5, 1.4, 1.4, 0.9)
+        rh.box("trim", -0.7, -1.9, -2.0, 1.4, 3.8, 0.7)
+        rh.box("metal", -0.3, -0.9, -8.0, 0.6, 1.9, 6.2)
+        rh.box("metal", -0.28, -1.0, -10.6, 0.56, 2.3, 2.8)
+        rh.box("metal", -0.22, -0.7, -11.8, 0.44, 1.5, 1.4)
+        rh.box("metal", -0.4, -0.9, -10.4, 0.8, 0.5, 8.4)
+        for z in (-4.0, -6.6, -9.0):
+            rh.box("socket", -0.32, 0.85, z, 0.64, 0.35, 0.5)
     elif v == "hobgoblin_captain":
-        helm = head.add(Part("helm", (0, -7.0, -0.4), (0, 0, 0)))
-        helm.box("metal", -3.9, -1.4, -3.8, 7.8, 3.6, 7.6)
-        helm.box("trim", -3.95, 1.6, -3.85, 7.9, 0.6, 7.7)
-        helm.box("metal", -3.9, 1.8, -3.4, 1.4, 3.6, 3.0)             # cheek guards
-        helm.box("metal", 2.5, 1.8, -3.4, 1.4, 3.6, 3.0, True)
-        for side in (1, -1):
-            hn = helm.add(Part(f"horn_{'l' if side > 0 else 'r'}", (side * 3.6, -0.4, 0), (0, 0, side * 0.9)))
-            hn.box("bone", -0.8, -3.6, -0.8, 1.6, 3.6, 1.6)
-            hn.add(Part(f"horn_tip_{'l' if side > 0 else 'r'}", (0, -3.4, 0), (0, 0, side * -0.6))).box(
-                "bone", -0.5, -2.6, -0.5, 1.0, 2.6, 1.0)
-        helm.box("cloth", -0.6, -2.2, -2.4, 1.2, 1.0, 5.6)            # crimson horsehair ridge
-        cape = torso.add(Part("sway_cape", (0, -0.4, 3.4), (0.12, 0, 0)))
-        cape.box("cloth", -5.0, 0, -0.3, 10.0, 15.0, 0.6)
-        cape.add(Part("sway_cape_hem", (0, 15.0, 0), (0.05, 0, 0))).box("cloth", -4.6, 0, -0.3, 9.2, 3.0, 0.6)
-        torso.box("bone", 3.0, 7.0, -3.6, 1.4, 1.4, 4.0)              # war horn on the belt
-        torso.box("trim", 3.0, 6.9, -3.7, 1.5, 0.4, 0.4)
+        helm = head.add(Part("helm", (0, -7.0, -0.4), (0, 0, 0)))         # horned war helm with cheek guards and a horsehair crest
+        A.dome(helm, "metal", 7.9, 2.2, 7.8, 0.6, 3)
+        helm.box("trim", -4.0, 0.4, -3.95, 8.0, 0.8, 7.9)
+        helm.box("metal", -0.5, 0.6, -4.5, 1.0, 3.4, 0.8)
+        for s in (1, -1):
+            q = kid(helm, (s * 3.6, 1.0, -1.8), (0, 0, s * 0.05))
+            sb(q, "metal", s, -0.5, 0, -1.8, 0.9, 3.2, 3.4)
+            sb(q, "metal", s, -0.7, 3.0, -2.0, 0.9, 1.8, 2.4)
+            sb(q, "trim", s, -0.6, -0.1, -2.0, 1.1, 0.4, 3.8)
+            sb(q, "trim", s, 0.2, 1.2, -0.6, 0.4, 0.8, 0.8)
+            for i in range(3):
+                sb(helm, "trim", s, 0.9 + i * 1.1, 0.55, -4.2, 0.45, 0.45, 0.4)
+            hn = helm.add(Part(f"horn_{'l' if s > 0 else 'r'}", (s * 3.6, -0.4, 0), (0, 0, 0)))
+            hn.box("trim", -0.9, -0.9, -1.0, 1.8, 1.8, 2.0)
+            A.horn(hn, s, "bone", (0, 0, 0), (0.1, 0, 1.15), ((2.0, 1.7, 0, 0), (2.0, 1.4, 0.12, -0.45), (1.9, 1.0, 0.12, -0.45), (1.6, 0.6, 0.12, -0.3)), bands="trim")
+        A.ridge(kid(helm, (0, 0, 0)), "cloth", -1.5, (-2.8, 3.8, 6), 3.0, 1.1, 1.0, lean=-0.6, tip="hair")
+        cape = torso.add(Part("sway_cape", (0, -0.4, 3.4), (0.06, 0, 0)))  # heavy pleated cape with a fur collar
+        A.drape(cape, "cloth", 10.0, 12.6, 6, rx=0.04, t=0.6, flare=0.12, alt="cloth_dark", fold=0.5)
+        hem = cape.add(Part("sway_cape_hem", (0, 12.4, 0.5), (0.05, 0, 0)))
+        A.drape(hem, "cloth", 10.6, 4.4, 6, rx=0.04, t=0.6, rag=0.35, alt="cloth_dark", fold=0.5)
+        A.ruff(torso, "hair", 3.6, 0.6, 11, 3.4, a0=-3.0, a1=3.0, lean=-1.15, w=2.0, y=0.4, squash=0.45)
+        for s in (1, -1):
+            sb(torso, "trim", s, 3.2, -0.6, -4.0, 1.4, 1.4, 0.8)
+        A.horn(torso, 1, "bone", (4.6, 9.2, -2.6), (1.2, 0, 1.3), ((1.8, 1.3, 0, 0), (1.6, 1.0, 0.1, 0.45), (1.2, 0.7, 0.1, 0.45)), bands="trim")   # war horn on the belt
         rh = Part("axe", (0, 11.4, 0), (0, 0, 0))
         rh.box("wood", -0.6, -0.6, -15.0, 1.2, 1.2, 19.0)
-        rh.box("metal", -0.4, -0.6, -17.2, 0.8, 5.2, 6.2)             # bearded axe head
-        rh.box("metal", -0.45, 4.4, -17.6, 0.9, 1.0, 7.0)             # edge
-        rh.box("trim", -0.8, -0.8, -15.6, 1.6, 1.6, 1.2)
-        rh.box("metal", -0.4, -2.6, -15.8, 0.8, 2.2, 1.6)             # back spike
+        for z in (-1.8, -0.6, 0.6, 1.8, -8.0, -8.8):
+            rh.box("leather", -0.72, -0.72, z, 1.44, 1.44, 0.6)
+        rh.box("trim", -0.8, -0.8, 3.8, 1.6, 1.6, 1.2)
+        rh.box("trim", -0.8, -0.9, -16.4, 1.6, 1.8, 3.6)
+        for i in range(4):                                             # bearded head, flaring to the edge
+            f = i / 3
+            rh.box("metal", -0.55 + f * 0.2, 0.6 + i * 1.15, -17.0 - f * 1.4, 1.1 - f * 0.4, 1.3, 3.6 + f * 4.0)
+        rh.box("metal", -0.2, 5.0, -18.2, 0.4, 0.9, 7.2)
+        rh.box("trim", -0.6, 1.8, -15.6, 1.2, 0.5, 2.6)
+        for z in (-17.0, -13.6):
+            rh.box("socket", -0.24, 5.5, z, 0.48, 0.5, 0.6)
+        for i in range(3):
+            rh.box("metal", -0.45 + i * 0.12, -1.8 - i * 0.9, -15.6 + i * 0.35, 0.9 - i * 0.24, 1.1, 1.9 - i * 0.6)
     bone_set(root, head, body, arm, leg)
     if rh is not None:
         root.children[3].add(rh)
@@ -414,58 +704,124 @@ SENTINEL_PAL = {
 def sentinel() -> Part:
     root = Part("root")
     head = Part("head", (0, -9.6, -0.8), (0, 0, 0))
-    head.box("metal", -3.6, -8.0, -3.8, 7.2, 8.0, 7.4)               # faceless great helm
-    head.box("stone_dark", -3.8, -2.0, -4.1, 7.6, 2.0, 7.8)          # gorget band
-    head.box("trim", -0.4, -8.4, -4.0, 0.8, 8.0, 0.4)                # centre seam
-    head.box("core", -0.55, -6.4, -4.05, 1.1, 4.0, 0.2)              # single vertical visor slit
-    crystal(head, "crown_crystal", (0.4, -7.6, 0.6), (-0.2, 0, 0.18), 1.8, 5.0)
-    crystal(head, "crown_crystal_b", (-1.6, -7.4, 1.4), (-0.35, 0, -0.45), 1.2, 3.0)
+    head.box("stone_dark", -2.6, -7.0, -2.8, 5.2, 7.0, 5.6)
+    for i, (y, w, d) in enumerate(((-8.6, 5.0, 5.4), (-7.8, 6.6, 7.0), (-6.0, 7.2, 7.4))):   # faceless great helm in layered plates
+        head.box("metal", -w / 2, y, -d / 2 - 0.1, w, 1.9 if i < 2 else 2.4, d)
+    for s in (1, -1):
+        q = kid(head, (s * 0.35, -6.6, -3.9), (0.04, s * -0.24, 0))
+        sb(q, "metal", s, 0, 0, -0.4, 3.6, 5.6, 1.0)                     # two halves of the visor meet at the slit
+        sb(q, "trim", s, 0, 5.2, -0.6, 3.5, 0.5, 1.2)
+        for i in range(3):
+            sb(q, "stone_dark", s, 1.0, 2.6 + i * 0.8, -0.55, 1.8 - i * 0.3, 0.35, 0.4)
+        q = kid(head, (s * 3.4, -5.6, 0.2), (0, 0, s * -0.06))
+        sb(q, "metal", s, -0.4, 0, -2.8, 0.9, 5.4, 5.6)
+        sb(q, "trim", s, 0.4, 1.8, -0.9, 0.6, 1.8, 1.8)
+        A.shard(head, "metal", (s * 3.3, -6.6, -0.6), (-0.5, 0, s * 0.35), 1.1, 4.4, "trim")
+    head.box("core", -0.42, -6.4, -3.95, 0.84, 4.8, 0.6)                 # single vertical visor slit
+    head.box("trim", -0.5, -9.4, -3.4, 1.0, 1.4, 6.6)
+    A.lames(head, "stone_dark", "trim", 6.4, 6.6, -1.4, 0.9, 2, flare=0.5)
+    crystal(head, "crown_crystal", (0.4, -7.8, 0.6), (-0.2, 0, 0.18), 1.7, 5.0)
+    crystal(head, "crown_crystal_b", (-1.6, -7.6, 1.4), (-0.35, 0, -0.45), 1.2, 3.4)
+    crystal(head, "crown_crystal_c", (1.8, -7.6, 1.8), (-0.5, 0, 0.6), 1.0, 2.8)
 
     body = Part("body", (0, -9.6, 0), (0, 0, 0))
-    body.box("stone", -7.0, 0, -4.4, 14.0, 9.0, 8.8)                 # massive chest block
-    body.box("metal", -6.2, 0.6, -5.0, 12.4, 7.6, 0.8)               # breast plate
-    body.box("trim", -6.25, 0.6, -5.1, 12.5, 0.6, 0.9)
-    body.box("stone_dark", -1.9, 2.0, -5.5, 3.8, 3.8, 0.6)           # socket round the core
-    body.box("core", -1.3, 2.6, -5.8, 2.6, 2.6, 0.5)                 # rift core
-    body.box("stone_dark", -4.4, 9.0, -3.2, 8.8, 4.6, 6.4)           # narrow waist
-    body.box("metal", -5.0, 13.0, -3.8, 10.0, 2.4, 7.6)              # hip ring
-    for i, x in enumerate((-4.2, 0.0, 4.2)):
-        body.box("metal", x - 1.8, 15.2, -4.0, 3.6, 3.4, 0.8)        # front fauld plates
-    body.box("stone", -5.8, 0.6, 4.3, 11.6, 8.0, 1.2)                # back slab
-    for i, (x, y, rz, h) in enumerate(((-3.4, 1.0, -0.35, 7.0), (-0.6, 0.4, 0.05, 9.0), (2.6, 1.4, 0.4, 6.0), (4.6, 4.0, 0.7, 4.0))):
-        crystal(body, f"back_crystal_{i}", (x, y, 5.2), (0.75, 0, rz), 2.2 if h > 5 else 1.6, h)
+    body.box("stone", -6.6, 0.2, -4.0, 13.2, 8.8, 8.0)
+    A.rubble(body, ["stone", "stone_dark"], (-6.6, 0.2, -4.0, 13.2, 8.6, 8.0), 14, 5, (2.0, 3.8), 0.9, ("w", "e", "s"))
+    for s in (1, -1):                                                    # breastplate: four plates over the stone, edges bare
+        q = kid(body, (s * 0.3, 0.6, -4.3), (0.06, s * -0.14, 0))
+        sb(q, "metal", s, 0, 0, -0.8, 6.2, 4.6, 1.3)
+        sb(q, "trim", s, 0, -0.3, -1.0, 6.4, 0.6, 1.6)
+        sb(q, "trim", s, 0.4, 4.2, -1.0, 5.6, 0.4, 0.6)
+        q2 = kid(body, (s * 0.5, 5.2, -4.2), (-0.08, s * -0.12, 0))
+        sb(q2, "metal", s, 0, 0, -0.6, 5.4, 3.4, 1.0)
+        sb(q2, "trim", s, 0.4, 3.0, -0.8, 4.6, 0.4, 0.6)
+        A.rivets(q, "trim", [(s * x, 2.4, -0.9) for x in (3.4, 4.6, 5.6)], 0.6)
+        sb(body, "crystal", s, 1.9, 3.7, -5.75, 4.0, 0.35, 0.4)             # rift veins running out of the core
+        kid(body, (s * 5.6, 3.8, -5.6), (0, 0, s * 0.8)).box("crystal", -0.18, 0, -0.2, 0.36, 3.0, 0.4)
+    for k in range(8):                                                  # iron socket round the core
+        a = k * math.pi / 4
+        kid(body, (math.sin(a) * 2.1, 3.9 - math.cos(a) * 2.1, -5.5), (0, 0, a)).box("stone_dark" if k % 2 else "trim", -0.9, -0.6, -0.5, 1.8, 1.0, 1.2)
+    c = kid(body, (0, 3.9, -5.7), (0, 0, 0.78))
+    c.box("core", -1.1, -1.1, -0.6, 2.2, 2.2, 1.0)
+    kid(body, (0, 3.9, -5.9), (0, 0, 0)).box("core", -0.8, -0.8, -0.6, 1.6, 1.6, 1.0)
+    body.box("stone_dark", -4.0, 8.8, -2.9, 8.0, 4.8, 5.8)               # narrow waist with ribs of plate
+    A.lames(body, "metal", "trim", 8.0, 6.0, 9.2, 1.35, 3, flare=0.15)
+    A.belt(body, "stone_dark", "trim", 10.0, 7.6, 13.0, 2.2)
+    body.box("core", -0.5, 13.6, -4.6, 1.0, 1.0, 0.4)
+    for i, x in enumerate((-4.2, 0.0, 4.2)):                             # fauld: hinged plates, each of two lames
+        for z, rx in ((-3.8, -0.14), (3.4, 0.14)):
+            q = kid(body, (x, 15.0, z), (rx, 0, -x * 0.02))
+            q.box("metal", -1.9, 0, -0.4, 3.8, 2.6, 0.9)
+            q.box("metal", -1.6, 2.3, -0.5, 3.2, 2.2, 0.9)
+            q.box("trim", -1.65, 4.2, -0.6, 3.3, 0.5, 1.1)
+            q.box("trim", -0.3, 0.6, -0.65, 0.6, 1.4, 1.4)
+    for s in (1, -1):
+        q = kid(body, (s * 5.0, 14.8, 0), (0, 0, s * -0.22))
+        sb(q, "metal", s, -0.4, 0, -2.6, 0.9, 4.6, 5.2)
+        sb(q, "trim", s, -0.5, 4.2, -2.7, 1.1, 0.5, 5.4)
+    body.box("stone", -5.6, 0.8, 3.8, 11.2, 7.6, 1.6)
+    for i, (x, y, rz, h) in enumerate(((-3.4, 1.0, -0.35, 7.0), (-0.6, 0.4, 0.05, 9.0), (2.6, 1.4, 0.4, 6.0), (4.6, 4.0, 0.7, 4.0), (-5.0, 4.4, -0.8, 3.6))):
+        crystal(body, f"back_crystal_{i}", (x, y, 5.2), (-0.75, 0, rz), 2.2 if h > 5 else 1.6, h)
+        crystal(body, f"back_crystal_s{i}", (x + 1.0, y + 0.8, 5.0), (-1.0, 0, rz + 0.35), 0.9, h * 0.5)
 
     arm = Part("left_arm", (8.8, -8.0, 0), (0, 0, -0.04))
-    arm.box("stone", -2.6, -1.0, -2.6, 5.2, 7.6, 5.2)
+    arm.box("stone", -2.6, -1.2, -2.7, 5.2, 3.6, 5.4)
+    a, b, e = bent_limb(arm, 14.8, ("stone", "stone"), (4.8, 4.0, 4.6, 4.0), None, 0.18)
+    A.rubble(a, ["stone", "stone_dark"], (-2.3, 1.5, -2.4, 4.6, 4.5, 4.8), 8, 7, (1.6, 2.8), 0.7, ("n", "s", "e", "w"))
+    a.box("core", -1.4, 6.6, -1.6, 2.8, 1.1, 3.2)                        # glowing elbow joint
+    A.cuff(b, 1, "metal", "trim", 0.8, 5.8, 5.4, 5.6)
+    q = kid(b, (2.6, 1.0, 0), (0, 0, 0.14))                               # winged gauntlet plate
+    q.box("metal", -0.2, 0, -2.2, 0.9, 5.4, 4.4)
+    A.shard(q, "crystal", (0.6, 1.4, 0), (0, 0, 0.5), 1.1, 3.4)
+    b.box("crystal", -0.25, 1.6, -3.5, 0.5, 4.0, 0.5)
+    A.fist(e, 1, 5.2, "stone_dark", "stone", y=0.2, h=3.8)
+    for i in range(4):
+        e.box("metal", -2.8, 0.4 + i * 0.88, -3.7, 3.2, 0.6, 0.7)
     pd = arm.add(Part("pauldron_left", (0.8, -1.4, 0), (0, 0, -0.22)))
-    pd.box("stone", -3.4, -2.6, -4.0, 7.4, 4.6, 8.0)
-    pd.box("trim", -3.45, 1.6, -4.05, 7.5, 0.6, 8.1)
+    A.pauldron(pd, 1, (0.4, -0.4, 0), 7.6, 8.0, "stone", "trim", lames=3, tilt=0.40, h=2.3)
+    A.rubble(pd, ["stone_dark"], (-3.0, -3.0, -3.6, 6.4, 2.0, 7.2), 5, 9, (1.4, 2.4), 0.7, ("n", "s", "u"))
     crystal(pd, "shoulder_crystal_l", (1.6, -2.4, -1.2), (-0.15, 0, 0.55), 2.0, 6.0)
     crystal(pd, "shoulder_crystal_l2", (0.0, -2.4, 1.6), (0.35, 0, 0.25), 1.4, 4.0)
-    arm.box("core", -1.1, 6.6, -2.9, 2.2, 1.0, 0.4)                  # glowing elbow joint
-    arm.box("metal", -2.9, 7.4, -2.9, 5.8, 7.8, 5.8)                 # gauntlet
-    arm.box("trim", -3.0, 14.4, -3.0, 6.0, 0.6, 6.0)
-    arm.box("stone_dark", -2.6, 15.0, -2.7, 5.2, 3.6, 5.4)           # fist
+    crystal(pd, "shoulder_crystal_l3", (3.0, -1.6, 0.8), (0.1, 0, 0.95), 1.1, 3.2)
 
     leg = Part("left_leg", (3.4, 5.6, 0.4), (0, 0, 0))
-    leg.box("stone_dark", -2.8, 0, -3.0, 5.6, 8.0, 6.0)
-    leg.box("metal", -3.0, 1.2, -3.5, 6.0, 5.6, 1.0)                 # thigh plate
-    leg.box("stone", -3.0, 7.6, -3.6, 6.0, 2.6, 1.6)                 # knee block
-    crystal(leg, "knee_crystal_l", (1.8, 8.0, -2.8), (-0.6, 0, 0.5), 1.2, 3.0)
-    leg.box("stone", -2.4, 8.4, -2.4, 4.8, 8.0, 4.8)
-    leg.box("metal", -2.7, 9.4, -3.0, 5.4, 6.4, 1.0)                 # greave
-    leg.box("metal", -3.0, 16.4, -4.6, 6.0, 2.0, 7.4)                # sabaton
+    leg.box("stone_dark", -2.8, -0.4, -3.0, 5.6, 3.0, 6.0)
+    a, b, e = bent_limb(leg, 15.4, ("stone_dark", "stone"), (5.6, 4.8, 4.8, 4.0), None, -0.14)
+    A.cuff(a, 1, "metal", "trim", 1.4, 5.0, 5.8, 6.0)
+    A.rubble(b, ["stone", "stone_dark"], (-2.3, 1.0, -2.2, 4.6, 5.6, 4.4), 7, 3, (1.4, 2.6), 0.6, ("s", "e", "w"))
+    b.box("stone", -3.0, -1.6, -3.4, 6.0, 2.8, 1.8)                       # knee block with a spur of crystal
+    b.box("trim", -1.2, -1.2, -4.0, 2.4, 2.0, 1.0)
+    crystal(b, "knee_crystal_l", (0.6, -0.8, -3.4), (0.7, 0, 0.3), 1.2, 3.0)
+    A.cuff(b, 1, "metal", "trim", 1.8, 4.6, 5.2, 5.4)
+    e.box("stone", -2.4, -0.8, -2.6, 4.8, 2.2, 5.2)
+    for i in range(3):                                                   # sabaton lames
+        e.box("metal", -2.9 + i * 0.12, 0.6 + i * 0.3, -3.0 - i * 1.0, 5.8 - i * 0.24, 2.4 - i * 0.3, 1.5 if i else 6.0)
+    e.box("trim", -2.2, 1.7, -5.7, 4.4, 1.3, 1.0)
+    e.box("stone_dark", -3.0, 2.5, -5.2, 6.0, 0.5, 8.4)
 
     blade = Part("greatblade", (0, 16.8, 0), (0, 0, 0))
-    blade.box("leather", -0.8, -0.8, -2.4, 1.6, 1.6, 7.0)            # long grip
-    blade.box("trim", -0.9, -0.9, 4.4, 1.8, 1.8, 1.4)                # pommel
-    blade.box("metal", -4.0, -1.2, -3.6, 8.0, 2.4, 1.4)              # crossguard
-    blade.box("core", -0.4, -0.4, -3.9, 0.8, 0.8, 0.2)
-    blade.box("stone_dark", -0.7, -2.8, -33.0, 1.4, 5.0, 29.4)       # dark stone slab blade
-    blade.box("crystal", -0.45, 2.1, -32.0, 0.9, 1.2, 27.8)          # crystal edge
-    blade.box("crystal", -0.45, -3.6, -26.0, 0.9, 1.0, 14.0)         # back crystal teeth
-    blade.box("stone_dark", -0.6, -1.6, -36.0, 1.2, 3.4, 3.0)        # blunted tip
-    blade.box("crystal", -0.4, 1.4, -35.2, 0.8, 1.2, 2.4)
+    blade.box("leather", -0.75, -0.75, -2.4, 1.5, 1.5, 7.0)
+    for i in range(5):
+        blade.box("trim" if i % 2 else "leather", -0.9, -0.9, -1.8 + i * 1.3, 1.8, 1.8, 0.6)
+    crystal(blade, "pommel_crystal", (0, 0, 5.4), (-1.57, 0, 0), 1.2, 1.4)
+    blade.box("trim", -1.0, -1.0, 4.4, 2.0, 2.0, 1.2)
+    blade.box("metal", -1.2, -4.0, -3.8, 2.4, 8.0, 1.4)                   # crossguard, hooked at both ends
+    for s in (1, -1):
+        q = kid(blade, (0, s * 3.6, -3.4), (s * -0.5, 0, 0))
+        q.box("metal", -0.9, -0.8, -2.4, 1.8, 1.6, 2.4)
+        q.box("trim", -0.7, -0.5, -3.4, 1.4, 1.0, 1.2)
+    blade.box("core", -1.35, -0.8, -3.9, 2.7, 1.6, 1.6)
+    blade.box("stone_dark", -0.7, -2.0, -33.0, 1.4, 3.8, 29.4)            # dark stone slab, chipped, with a crystal edge growing out of it
+    for i in range(7):
+        blade.box("stone_dark" if i % 2 else "stone", -0.85, -2.7 + 0.25 * (i % 3), -8.0 - i * 4.0, 1.7, 1.8, 3.6)
+        blade.box("crystal", -0.4, 1.5, -7.6 - i * 4.0, 0.8, 1.5 + 0.5 * (i % 2), 3.7)
+        blade.box("crystal", -0.22, 2.7, -7.2 - i * 4.0, 0.44, 0.9 + 0.5 * (i % 2), 2.9)
+        if i % 2:
+            A.shard(blade, "crystal", (0, -2.2, -7.0 - i * 4.0), (0.8, 0, 0), 0.9, 2.4)
+    blade.box("crystal", -0.9, -0.3, -30.0, 1.8, 0.5, 25.0)
+    blade.box("stone_dark", -0.6, -1.6, -36.0, 1.2, 3.0, 3.2)
+    blade.box("crystal", -0.35, 0.6, -37.4, 0.7, 1.4, 4.4)
+    blade.box("crystal", -0.25, -0.6, -38.4, 0.5, 1.4, 2.6)
 
     bone_set(root, head, body, arm, leg)
     root.children[3].add(blade)
@@ -485,42 +841,68 @@ SCAV_PAL = {
 
 
 def scavenger() -> Part:
+    m = {"fur": "skin", "dark": "skin_dark", "nose": "skin_dark", "socket": "socket", "lip": "skin_dark", "tooth": "bone", "mouth": "mouth", "tongue": "tongue"}
     root = Part("root")
     head = Part("head", (0, 12.0, -6.4), (0, 0, 0))
-    head.box("skin", -2.4, -2.6, -5.8, 4.8, 4.0, 6.0)                # long skull carried low
-    head.box("chitin", -2.6, -3.2, -5.2, 5.2, 1.2, 5.6)              # head plate
-    head.box("skin_dark", -1.9, 1.0, -6.4, 3.8, 1.4, 5.0)            # lower jaw
-    for i, x in enumerate((-1.6, -0.6, 0.4, 1.2)):
-        head.box("bone", x, 0.5, -6.3, 0.5, 1.0, 0.4)                # needle teeth
-    for i, (x, y) in enumerate(((-2.0, -2.0), (1.2, -2.0), (-1.4, -1.0), (0.7, -1.0))):
-        head.box("eye", x, y, -5.95, 0.8, 0.6, 0.2, x > 0)           # four eyes
-    spikes(head, "head_spine", "chitin", (0, -3.0, -3.4), 3, (0, 0.1, 1.4), 0.8, (0.6, 0, 0))
+    head.box("skin", -2.3, -2.6, -2.6, 4.6, 3.6, 3.0)                    # long skull carried low
+    A.muzzle(head, m, -2.2, 4.4, 3.8, 2.4, 2.6, 1.8, -1.8, nose=0.6, steps=3, tooth_n=5, fang_h=1.4, snarl=2)
+    for i in range(3):                                                   # head plates
+        q = kid(head, (0, -2.7 + i * -0.15, -4.2 + i * 1.7), (0.3 - i * 0.16, 0, 0))
+        w = 3.0 + i * 0.9
+        q.box("chitin", -w / 2, -0.5, -0.9, w, 0.9, 2.2)
+        A.shard(q, "chitin", (0, -0.4, 0.8), (-0.9, 0, 0), 0.6, 1.6)
+        for s in (1, -1):
+            A.shard(q, "chitin", (s * w * 0.45, -0.2, 0.8), (-0.9, 0, s * 0.5), 0.5, 1.2)
+    for s in (1, -1):                                                    # four eyes
+        A.eye(head, s, (1.45, -1.55, -2.9), 0.9, 0.65, ("socket", "eye"), yaw=0.55, tilt=0.3, brow="chitin")
+        A.eye(head, s, (1.75, -0.6, -2.5), 0.7, 0.5, ("socket", "eye"), yaw=0.9, tilt=0.2)
+        q = kid(head, (s * 2.1, 0.2, -1.4), (0.2, s * -0.3, s * 0.2))        # cheek hooks
+        sb(q, "chitin", s, -0.2, -0.4, -1.8, 0.6, 0.9, 2.2)
+        A.shard(q, "bone", (s * 0.2, 0, -1.6), (1.9, 0, 0), 0.5, 1.3)
+    jaw = kid(head, (0, 0.6, -0.8), (0.16, 0, 0))
+    A.lower_jaw(jaw, m, 5.2, 3.6, 2.2, h=1.0, tooth_n=5, fang_h=1.1)
 
     body = Part("body", (0, 12.0, -4.6), (0, 0, 0))
-    body.box("skin", -3.0, -2.8, 0.0, 6.0, 5.0, 6.0)                 # shoulders
-    body.box("skin", -2.4, -2.2, 5.6, 4.8, 4.0, 6.2)                 # lean ribbed waist
-    body.box("skin_dark", -2.0, 1.6, 5.8, 4.0, 0.8, 5.8)             # belly ribs
-    for i in range(5):
-        body.box("chitin", -2.6 + 0.15 * i, -3.6 + 0.1 * i, 0.4 + 2.2 * i, 5.2 - 0.3 * i, 1.4, 2.0)   # back plates
-    spikes(body, "back_spine", "crystal", (0, -3.6, 1.6), 4, (0, 0, 2.6), 0.9, (-0.4, 0, 0))
+    body.box("skin", -2.6, -2.8, -1.6, 5.2, 4.2, 2.4)
+    body.box("skin", -3.0, -3.0, 0.0, 6.0, 5.2, 5.0)
+    body.box("skin", -2.2, -2.4, 4.6, 4.4, 3.8, 3.8)
+    body.box("skin", -2.5, -2.6, 8.0, 5.0, 4.2, 3.9)
+    body.box("skin_dark", -1.9, 1.3, 4.4, 3.8, 0.7, 4.4)
+    for s in (1, -1):                                                    # starved ribs
+        for i in range(5):
+            q = kid(body, (s * 2.4, -1.8, 1.2 + i * 1.4), (0.22, 0, s * -0.14))
+            sb(q, "skin_dark" if i % 2 else "skin", s, 0, 0, -0.35, 0.7, 3.4 - i * 0.2, 0.7)
+    A.scutes(body, "chitin", -2.9, (-0.6, 10.6, 7), 4.2, 0.9, lean=-0.22, edge="chitin")
+    for i in range(6):
+        h = 3.0 - abs(i - 2) * 0.4
+        A.shard(body, "crystal", (0.35 * (-1) ** i, -3.6, 0.6 + i * 1.8), (-0.6, 0, 0.18 * (-1) ** i), 0.95, h)
+        for s in (1, -1):
+            A.shard(body, "chitin", (s * 1.9, -3.1, 1.2 + i * 1.8), (-0.8, 0, s * 0.5), 0.6, 1.4)
     tail = body.add(Part("sway_tail", (0, -1.0, 11.6), (-0.3, 0, 0)))
-    tail.box("skin", -1.2, -1.0, 0, 2.4, 2.0, 5.0)
-    tail.add(Part("sway_tail_tip", (0, 0, 4.8), (0.2, 0, 0))).box("chitin", -0.7, -0.6, 0, 1.4, 1.2, 4.0)
+    tail.box("skin", -1.2, -1.0, -0.2, 2.4, 2.0, 2.8)
+    tail.box("skin", -0.95, -0.8, 2.4, 1.9, 1.7, 2.6)
+    A.scutes(tail, "chitin", -0.9, (0.4, 4.0, 3), 1.7, 0.5, lean=-0.25, spike=0.7, tipmat="crystal")
+    tip = tail.add(Part("sway_tail_tip", (0, 0, 4.8), (0.2, 0, 0)))
+    tip.box("chitin", -0.7, -0.6, 0, 1.4, 1.2, 2.6)
+    for a in (-0.5, 0.0, 0.5):                                           # three-bladed tail end
+        kid(tip, (0, 0, 2.2), (0, a, 0)).box("bone" if a else "crystal", -0.3, -0.35, 0, 0.6, 0.7, 2.6)
 
-    arm = Part("left_arm", (3.4, 11.4, -3.2), (0, 0, -0.08))          # foreleg
-    arm.box("skin", -1.1, -0.8, -1.2, 2.2, 6.0, 2.4)
-    arm.box("chitin", -1.3, 0.2, -1.6, 2.6, 3.0, 0.6)
-    arm.box("skin_dark", -0.8, 5.0, -0.8, 1.6, 6.0, 1.6)
-    arm.box("skin_dark", -1.3, 11.0, -2.0, 2.6, 1.6, 3.0)            # grasping hand
-    for i, x in enumerate((-1.2, -0.2, 0.8)):
-        arm.box("bone", x, 11.6, -4.6, 0.5, 0.6, 2.8)                # long talons
-    leg = Part("left_leg", (2.6, 13.0, 6.2), (0, 0, 0))              # hind leg
-    leg.box("skin", -1.4, -1.0, -1.6, 2.8, 5.0, 3.6)
-    leg.box("skin_dark", -1.0, 3.6, -0.4, 2.0, 4.0, 2.0)
-    leg.box("skin_dark", -0.8, 7.2, -1.8, 1.6, 3.0, 1.6)
-    leg.box("skin_dark", -1.2, 10.0, -2.6, 2.4, 1.0, 3.2)
-    for x in (-1.0, 0.4):
-        leg.box("bone", x, 10.3, -3.6, 0.5, 0.6, 1.4)
+    arm = Part("left_arm", (3.4, 11.4, -3.2), (0, 0, -0.08))              # foreleg
+    arm.box("skin", -1.2, -1.2, -1.5, 2.4, 2.2, 3.0)
+    a, b, e = bent_limb(arm, 11.2, ("skin", "skin_dark"), (2.4, 1.7, 1.7, 1.2), "chitin", 0.42)
+    for i in range(3):
+        q = kid(a, (0.9, 0.2 + i * 1.3, -0.3), (0.1, 0, 0.2))
+        q.box("chitin", -0.3, 0, -1.1 + i * 0.1, 0.7, 1.6, 2.2 - i * 0.2)
+    A.shard(b, "chitin", (0, 0.2, 0.7), (-2.0, 0, 0), 0.8, 2.2)            # elbow spur
+    b.box("chitin", -0.8, 1.2, -1.2, 1.6, 3.2, 0.6)
+    A.paw(e, 1, 2.8, 2.8, "skin_dark", "skin", "bone", toes=3, h=1.3, cl=2.2)
+    leg = Part("left_leg", (2.6, 13.0, 6.2), (0, 0, 0))                   # hind leg, bent like a cat's
+    leg.box("skin", -1.3, -1.6, -1.8, 2.6, 2.6, 3.8)
+    p = A.leg(leg, 1, 10.0, [(-0.5, 0.4, 3.0, 2.0, 3.8, 2.4, "skin"), (0.75, 0.34, 1.9, 1.3, 2.0, 1.3, "skin_dark"), (-0.2, 0.26, 1.2, 1.1, 1.3, 1.2, "skin_dark")])
+    q = kid(p[0], (1.2, 0.2, 0), (0, 0, 0.1))
+    q.box("chitin", -0.3, 0, -1.5, 0.7, 3.2, 3.0)
+    p[1].box("chitin", -0.9, -0.8, -1.4, 1.8, 1.4, 0.8)
+    A.paw(p[-1], 1, 2.6, 2.8, "skin_dark", "skin", "bone", toes=3, h=1.0, cl=1.6)
     bone_set(root, head, body, arm, leg)
     return root
 
@@ -540,34 +922,65 @@ WRAITH_PAL = {
 def mist_wraith() -> Part:
     root = Part("root")
     head = Part("head", (0, 2.4, -0.8), (0, 0, 0))
-    head.box("shroud", -3.6, -8.0, -3.4, 7.2, 8.4, 7.0)               # deep hood
-    head.box("void", -2.6, -6.2, -3.5, 5.2, 4.8, 0.2)                # empty face
-    head.box("eye", -1.9, -4.8, -3.6, 1.0, 0.6, 0.1)
-    head.box("eye", 0.9, -4.8, -3.6, 1.0, 0.6, 0.1, True)
-    head.box("shroud", -3.0, -9.2, -1.0, 6.0, 1.4, 4.6)              # peak
-    head.add(Part("sway_hood_tip", (0, -8.6, 3.2), (0.7, 0, 0))).box("shroud_thin", -1.4, 0, -0.3, 2.8, 5.0, 0.6)
+    head.box("void", -2.6, -6.6, -2.4, 5.2, 6.4, 5.0)                     # darkness inside the hood, a gaunt face just showing
+    head.box("skin", -1.9, -5.4, -2.9, 3.8, 2.0, 0.8)
+    head.box("skin", -1.5, -3.6, -2.8, 3.0, 1.4, 0.7)
+    head.box("skin", -1.1, -1.4, -2.8, 2.2, 1.0, 0.8)
+    head.box("void", -0.9, -2.5, -2.9, 1.8, 1.3, 0.5)                      # open, moaning mouth
+    head.box("void", -0.4, -3.8, -3.0, 0.8, 0.7, 0.4)
+    for s in (1, -1):
+        A.eye(head, s, (1.0, -4.5, -2.8), 1.0, 0.6, ("void", "eye"), yaw=0.1, tilt=0.35, brow="skin")
+        sb(head, "skin", s, 0.95, -2.8, -2.75, 0.4, 1.6, 0.4)
+        for i in range(2):
+            A.fang(head, "claw", (s * (0.2 + i * 0.4), -2.5, -3.0), 0.5, 0.25)
+    for i in range(9):                                                    # hood: overlapping folds round the opening
+        a = -2.2 + i * 0.55
+        q = kid(head, (math.sin(a) * 2.9, -4.0 - math.cos(a) * 3.4, -3.0), (0, 0, a))
+        q.box("shroud", -1.2, -0.8, -0.4, 2.4, 1.3, 3.4)
+        q.box("shroud", -1.0, -1.3, 0.9, 2.0, 1.0, 4.4)
+    head.box("shroud", -3.0, -7.4, 1.6, 6.0, 7.6, 2.2)
+    head.box("shroud", -2.4, -8.2, -0.4, 4.8, 1.2, 4.2)
+    head.box("shroud", -1.6, -8.9, 1.0, 3.2, 1.0, 3.4)
+    A.drape(head.add(Part("sway_hood_tip", (0, -8.4, 3.6), (0.7, 0, 0))), "shroud_thin", 3.0, 6.0, 3, rag=0.4)
 
     body = Part("body", (0, 2.4, 0), (0, 0, 0))
     torso = body.add(Part("torso", (0, 0, 0), (0.1, 0, 0)))
-    torso.box("shroud", -3.6, 0, -2.2, 7.2, 9.0, 4.4)
-    torso.box("skin", -2.4, 0.4, -2.3, 4.8, 3.0, 0.2)                # gaunt ribs showing
-    for i, y in enumerate((0.9, 1.9)):
-        torso.box("void", -2.0, y, -2.35, 4.0, 0.3, 0.1)
+    torso.box("void", -2.8, 0.2, -1.6, 5.6, 8.4, 3.2)
+    torso.box("skin", -0.35, 0.4, -2.2, 0.7, 5.0, 0.6)                    # breastbone and ribs in the open shroud
+    for i in range(5):
+        for s in (1, -1):
+            q = kid(torso, (s * 0.2, 0.8 + i * 1.0, -2.05), (0, s * -0.25, s * 0.22))
+            sb(q, "skin", s, 0, -0.2, -0.2, 2.5 - i * 0.15, 0.45, 0.5)
+    for s in (1, -1):
+        q = kid(torso, (s * 1.9, -0.2, -2.0), (-0.04, s * -0.2, s * 0.05))    # the two edges of the shroud
+        A.drape(q, "shroud", 2.6, 9.8, 2, rx=-0.04, rag=0.2, t=0.6)
+        A.drape(torso, "shroud", 4.2, 9.4, 2, at=(s * 3.4, -0.2, 0), face=math.pi / 2, rx=0.03 * s, rag=0.2, t=0.6)
+        q = kid(torso, (s * 2.6, -0.6, 0), (0, 0, s * 0.35))
+        q.box("shroud", -1.8, -0.5, -2.3, 3.6, 1.3, 4.6)
+    A.drape(torso, "shroud", 6.8, 10.0, 4, at=(0, -0.3, 2.0), rx=0.06, rag=0.2, t=0.6)
+    torso.box("skin", -1.4, 6.8, -1.9, 2.8, 0.7, 0.8)
     for i, (x, rz) in enumerate(((-2.4, 0.12), (0.0, 0.0), (2.4, -0.12))):
-        r = torso.add(Part(f"wisp_robe_{i}", (x, 8.6, 0), (0, 0, rz)))
-        r.box("shroud_thin", -1.4, 0, -2.0, 2.8, 6.0, 4.0)
+        r = torso.add(Part(f"wisp_robe_{i}", (x, 8.4, 0), (0, 0, rz)))
+        for z in (-1.5, 1.5):
+            A.drape(r, "shroud_thin", 2.8, 7.6 - abs(i - 1) * 1.2, 2, at=(0, 0, z), rx=z * 0.05, rag=0.45, t=0.5)
 
     arm = Part("left_arm", (4.6, 3.4, 0), (0, 0, -0.1))
-    arm.box("shroud", -1.5, -1.0, -1.6, 3.0, 7.0, 3.2)                # sleeve
-    arm.add(Part("sway_sleeve_l", (0, 5.6, 1.2), (0.3, 0, 0))).box("shroud_thin", -1.3, 0, -0.3, 2.6, 5.0, 0.6)
-    arm.box("skin", -0.8, 6.0, -0.8, 1.6, 6.0, 1.6)                  # bone-thin forearm
-    arm.box("skin", -1.1, 11.8, -1.2, 2.2, 1.2, 2.4)
-    for i, z in enumerate((-1.1, -0.1, 0.9)):
-        arm.box("claw", -0.6 + 0.1 * i, 12.8, z - 0.1, 0.5, 3.4, 0.5)    # long claw fingers
+    arm.box("shroud", -1.6, -1.2, -1.8, 3.2, 2.0, 3.6)
+    a, b, e = bent_limb(arm, 11.9, ("shroud", "skin"), (3.0, 3.2, 1.6, 1.0), None, 0.22)
+    A.skirt(b, "shroud", 2.9, 2.9, -1.0, 3.8, 2, rag=0.45, lean=-0.18)
+    A.drape(arm.add(Part("sway_sleeve_l", (0, 5.4, 1.6), (0.3, 0, 0))), "shroud_thin", 2.6, 6.4, 2, rag=0.45)
+    b.box("claw", -0.6, 3.6, -0.7, 1.2, 0.5, 1.4)
+    A.hand(e, 1, 1.9, "skin", "claw", fingers=4, fl=3.0, palm=1.3, y=-0.1, claw=1.6, splay=0.16, curl=0.22)
 
-    leg = Part("left_leg", (1.6, 12.0, 0), (0, 0, 0))                 # no legs: a trailing tail of mist
-    leg.add(Part("wisp_tail_l", (0, 0, 0), (0.15, 0, 0.05))).box("shroud_thin", -1.8, 0, -1.6, 3.6, 7.0, 3.2)
-    leg.add(Part("wisp_tail_l2", (0, 6.4, 0.8), (0.35, 0, 0))).box("shroud_thin", -1.2, 0, -1.0, 2.4, 4.4, 2.0)
+    leg = Part("left_leg", (1.6, 12.0, 0), (0, 0, 0))                      # no legs: a trailing tail of mist
+    t = leg.add(Part("wisp_tail_l", (0, 0, 0), (0.15, 0, 0.05)))
+    for i in range(4):
+        a = i * math.pi / 2 + 0.5
+        A.lock(t, "shroud_thin", (math.sin(a) * 1.0, 0, math.cos(a) * 1.0), (math.cos(a) * 0.1, 0, -math.sin(a) * 0.1), 1.9, 7.6 - i * 0.6, 0.9)
+    t2 = leg.add(Part("wisp_tail_l2", (0, 6.4, 0.8), (0.35, 0, 0)))
+    for i in range(3):
+        a = i * 2.1
+        A.lock(t2, "shroud_thin", (math.sin(a) * 0.5, -0.6, math.cos(a) * 0.5), (math.cos(a) * 0.16, 0, -math.sin(a) * 0.16), 1.2, 5.6 - i * 0.7, 0.6)
     bone_set(root, head, body, arm, leg)
     return root
 
@@ -589,28 +1002,70 @@ def stone_statue() -> Part:
     """Weathered robed guardian. The veil hides the eyes; the mouth is a flat line. Nothing smiles."""
     root = Part("root")
     head = Part("head", (0, -15.4, -0.4), (0, 0, 0))
-    head.box("stone", -3.4, -7.4, -3.6, 6.8, 7.4, 7.0)
-    head.box("cloth", -3.8, -8.0, -3.95, 7.6, 4.8, 7.6)              # veil over brow and eyes
-    head.box("cloth", -3.9, -3.4, 0.4, 7.8, 4.0, 3.6)                # veil falling behind
-    head.box("stone_dark", -1.4, -1.6, -3.7, 2.8, 0.4, 0.2)          # straight closed mouth
-    head.box("stone", -0.6, -3.4, -4.1, 1.2, 1.8, 0.6)               # worn nose
-    head.box("moss", -3.85, -8.1, -1.6, 2.6, 0.6, 3.0)
+    head.box("stone", -1.7, -1.0, -1.7, 3.4, 1.8, 3.4)
+    head.box("stone", -3.0, -7.4, -3.0, 6.0, 6.4, 6.2)
+    head.box("stone", -2.4, -1.4, -2.8, 4.8, 1.2, 3.8)
+    head.box("stone", -1.2, -0.7, -3.3, 2.4, 1.0, 1.2)                      # chin
+    head.box("stone_dark", -1.4, -1.9, -3.3, 2.8, 0.35, 0.5)              # straight closed mouth between carved lips
+    head.box("stone_light", -1.2, -2.3, -3.4, 2.4, 0.45, 0.7)
+    head.box("stone_light", -1.0, -1.55, -3.35, 2.0, 0.45, 0.6)
+    n = kid(head, (0, -4.2, -3.1), (-0.2, 0, 0))
+    n.box("stone", -0.5, 0, -0.7, 1.0, 1.9, 1.0)
+    n.box("stone_light", -0.7, 1.3, -0.9, 1.0, 0.6, 1.0)                    # worn, chipped on one side
+    for s in (1, -1):
+        sb(kid(head, (s * 1.9, -3.0, -3.0), (0.1, s * -0.4, s * 0.2)), "stone", s, -0.9, -0.5, -0.4, 1.8, 1.0, 1.0)
+        sb(head, "stone", s, 2.2, -2.8, -2.6, 0.9, 1.9, 3.4)
+    for i in range(6):                                                   # carved veil: pleats over the brow and eyes, a band above
+        o = i - 2.5
+        q = kid(head, (o * 1.12, -7.2, -3.3 + abs(o) * 0.12), (-0.05, o * -0.06, 0))
+        q.box("cloth", -0.62, 0, -0.45, 1.24, 3.6 - 0.3 * (i % 2), 0.8)
+        q.box("stone_light", -0.62, 3.2 - 0.3 * (i % 2), -0.55, 1.24, 0.4, 1.0)
+    head.box("stone_light", -3.6, -7.9, -3.7, 7.2, 1.0, 7.2)
+    head.box("cloth", -3.2, -8.6, -3.0, 6.4, 1.0, 6.2)
+    head.box("cloth", -2.4, -9.2, -2.2, 4.8, 0.8, 4.8)
+    for s in (1, -1):
+        A.drape(head, "cloth", 5.4, 8.4, 3, at=(s * 3.3, -7.2, 0.9), face=math.pi / 2, rx=0.05 * s, t=0.8, fold=0.5)
+    A.drape(head, "cloth", 6.8, 9.6, 5, at=(0, -7.4, 3.3), rx=0.06, t=0.8, fold=0.5)
+    A.rubble(head, ["moss"], (-3.4, -9.0, -3.0, 6.8, 3.0, 6.0), 5, 4, (1.2, 2.4), 0.5, ("u", "w", "u"))
+
     body = Part("body", (0, -15.4, 0), (0, 0, 0))
-    body.box("stone", -5.0, 0, -3.0, 10.0, 10.0, 6.0)
-    body.box("cloth", -5.4, 0.4, -3.4, 10.8, 3.0, 6.8)               # mantle
-    body.box("stone_dark", -4.6, 9.6, -3.2, 9.2, 1.2, 6.4)           # cord
-    body.add(Part("robe_front", (0, 10.6, -3.0), (-0.05, 0, 0))).box("cloth", -4.6, 0, -0.6, 9.2, 18.0, 1.2)
-    body.add(Part("robe_back", (0, 10.6, 3.0), (0.05, 0, 0))).box("cloth", -4.8, 0, -0.6, 9.6, 18.4, 1.2)
-    body.box("stone_dark", -1.4, 2.2, -3.9, 2.8, 2.8, 0.6)           # worn medallion
-    body.box("moss", 2.2, 9.4, -3.5, 2.6, 2.2, 0.6)
+    body.box("stone", -4.8, 0, -2.8, 9.6, 10.4, 5.6)
+    for r, (y, l, w, d) in enumerate(((3.0, 4.6, 10.6, 6.6), (0.2, 4.6, 9.4, 6.0))):   # mantle in two carved layers
+        A.skirt(body, "cloth", w, d, y, l, 5, lean=-0.10, t=0.8, fold=0.4, hem="stone_light")
+    A.drape(body, "stone", 8.6, 4.0, 5, at=(0, 6.2, -2.9), rx=0.02, t=0.6, fold=0.4)
+    for y in (9.4, 10.2):                                                # twisted cord with a knot and two ends
+        for i in range(8):
+            for z in (-3.1, 3.1):
+                kid(body, (-3.9 + i * 1.12, y, z), (0, 0, 0.5)).box("stone_dark", -0.7, -0.35, -0.4, 1.4, 0.7, 0.8)
+    kid(body, (1.2, 10.0, -3.4), (0, 0, 0.78)).box("stone_dark", -0.8, -0.8, -0.5, 1.6, 1.6, 1.0)
+    for x, l in ((0.7, 6.2), (1.8, 5.0)):
+        q = kid(body, (x, 10.6, -3.7), (-0.04, 0, (1.2 - x) * 0.1))
+        q.box("stone_dark", -0.35, 0, -0.35, 0.7, l, 0.7)
+        q.box("stone_light", -0.55, l - 0.2, -0.5, 1.1, 1.4, 1.0)
+    for k in range(8):                                                   # worn medallion
+        a = k * math.pi / 4
+        kid(body, (math.sin(a) * 1.6, 4.4 - math.cos(a) * 1.6, -4.4), (0, 0, a)).box("stone_dark", -0.7, -0.5, -0.4, 1.4, 0.8, 0.9)
+    body.box("stone_light", -0.9, 3.5, -4.6, 1.8, 1.8, 0.8)
+    body.box("stone_dark", -0.25, 3.7, -4.75, 0.5, 1.4, 0.3)
+    f = body.add(Part("robe_front", (0, 10.6, -3.0), (-0.05, 0, 0)))
+    A.drape(f, "cloth", 9.2, 25.6, 6, rx=0.0, t=0.9, fold=0.7, flare=0.08, hem="stone_dark")
+    bk = body.add(Part("robe_back", (0, 10.6, 3.0), (0.05, 0, 0)))
+    A.drape(bk, "cloth", 9.6, 25.8, 6, rx=0.0, t=0.9, fold=0.7, flare=0.08, hem="stone_dark")
+    for s in (1, -1):
+        A.drape(body, "cloth", 5.6, 25.6, 3, at=(s * 4.6, 10.6, 0), face=math.pi / 2, rx=0.04 * s, t=0.9, fold=0.6, hem="stone_dark")
+    A.rubble(body, ["moss", "moss", "stone_dark"], (-4.8, 12, -3.7, 9.6, 15, 7.4), 9, 8, (1.6, 3.2), 0.6, ("n", "s", "w", "e"))
+
     arm = Part("left_arm", (6.2, -13.8, 0), (0, 0, 0))
-    arm.box("cloth", -2.0, -1.4, -2.2, 4.4, 9.4, 4.4)                # long carved sleeve
-    arm.box("stone", -1.6, 7.6, -1.6, 3.2, 6.6, 3.2)
-    arm.box("stone_light", -1.8, 13.8, -2.0, 3.6, 3.0, 4.0)          # heavy stone hand
-    arm.box("stone_dark", -1.0, 9.0, -1.7, 2.0, 0.6, 0.2)            # crack
+    arm.box("cloth", -2.0, -1.5, -2.3, 4.2, 2.6, 4.6)
+    a, b, e = bent_limb(arm, 13.6, ("cloth", "stone"), (4.0, 4.2, 3.0, 2.4), None, 0.16)
+    A.skirt(b, "cloth", 4.0, 4.0, -1.2, 5.4, 3, t=0.7, fold=0.4, lean=-0.12, hem="stone_light")      # wide carved sleeve
+    for i in range(3):
+        kid(a, (0, 1.2 + i * 1.7, 0), (0.12 * (-1) ** i, 0, 0.12 * (-1) ** i)).box("cloth", -2.2, -0.4, -2.3, 4.4, 0.8, 4.6)
+    A.hand(e, 1, 3.4, "stone_light", None, fingers=4, fl=2.4, palm=2.0, y=-0.2, curl=0.25, splay=0.05)
     leg = Part("left_leg", (2.4, 2.4, 0), (0, 0, 0))
-    leg.box("stone_dark", -2.2, 0, -2.2, 4.4, 19.0, 4.4)             # hidden under the robe
-    leg.box("stone", -2.4, 19.6, -3.4, 4.8, 2.0, 5.6)                # bare stone feet
+    leg.box("stone_dark", -2.0, 0, -2.0, 4.0, 19.6, 4.0)                    # hidden under the robe
+    f = kid(leg, (0, 21.6, 0))
+    A.paw(f, 1, 4.4, 5.6, "stone", "stone", "stone_light", toes=5, h=1.9, cl=0.3, y=-1.9)
     bone_set(root, head, body, arm, leg)
     return root
 
@@ -619,37 +1074,79 @@ def hidden_warden() -> Part:
     """Built at 1.35 blocks; the renderer scales it by HiddenDungeonRules.WARDEN_SCALE (2.25 -> ~3 blocks).
     Seals sit where WardenSealPartEntity puts its hitboxes: both shoulders (+-10.3 px, y ~9.8) and the
     lower chest (z ~ -9.6, y ~ 14.8)."""
+    st, dk, lt = "stone", "stone_dark", "stone_light"
     root = Part("root")
     head = Part("head", (0, 7.4, -8.2), (0, 0, 0))
-    head.box("stone_dark", -3.0, -3.6, -4.2, 6.0, 5.0, 5.2)          # small head sunk low between the shoulders
-    head.box("stone", -3.3, -4.2, -4.5, 6.6, 1.4, 5.6)               # heavy brow slab
-    head.box("rune", -2.2, -2.2, -4.35, 4.4, 0.6, 0.2)               # eye slit
-    head.box("stone_dark", -2.0, 0.4, -4.4, 4.0, 1.4, 0.6)
+    head.box(dk, -2.8, -3.4, -3.8, 5.6, 4.6, 4.8)                           # small head sunk low between the shoulders
+    b = kid(head, (0, -3.0, -4.0), (0.18, 0, 0))
+    b.box(st, -3.3, -1.0, -0.9, 6.6, 1.5, 5.4)                              # heavy brow slab, split down the middle
+    b.box(lt, -2.6, -1.5, -0.4, 5.2, 0.7, 4.2)
+    b.box(dk, -0.2, -1.3, -1.05, 0.4, 1.7, 1.0)
+    head.box("socket", -2.5, -2.5, -4.1, 5.0, 1.1, 0.8)
+    for s in (1, -1):
+        A.eye(head, s, (1.2, -1.95, -4.1), 1.3, 0.55, ("socket", "rune"), yaw=0.1, tilt=0.18)
+        sb(head, st, s, 1.6, -1.4, -4.3, 1.4, 2.4, 2.0)
+        A.shard(head, st, (s * 2.8, -2.8, -1.0), (-0.3, 0, s * 0.9), 1.1, 2.2)
+    head.box(st, -0.6, -1.9, -4.8, 1.2, 1.8, 1.2)
+    j = kid(head, (0, 0.3, -2.0), (0.08, 0, 0))                             # block jaw with stone teeth
+    j.box(dk, -2.3, 0, -2.8, 4.6, 1.5, 3.6)
+    j.box(st, -1.3, 0.3, -3.2, 2.6, 1.3, 1.0)
+    for i in range(5):
+        head.box(lt, -1.7 + i * 0.72, -0.2, -4.35, 0.55, 0.7, 0.6)
+
+    def slab(p, x, y, z, w, h, d, n, seed, faces=("n", "s", "w", "e", "u")):
+        p.box(st if n % 2 else dk, x, y, z, w, h, d)
+        A.rubble(p, [st, dk, st, lt], (x, y, z, w, h, d), n, seed, (1.6, 3.6), 1.0, faces)
 
     body = Part("body", (0, 7.4, 0), (0, 0, 0))
-    body.box("stone", -8.4, -1.6, -9.2, 16.8, 8.6, 9.0)              # chest block thrust forward
-    body.box("stone_dark", -6.6, -4.4, -2.6, 13.2, 7.0, 9.0)         # hump of the back
-    body.box("stone", -5.8, 6.4, -7.6, 11.6, 5.0, 8.4)               # belly
-    body.box("stone_dark", -5.0, 10.6, -4.2, 10.0, 3.0, 8.0)         # hips
-    body.box("stone_dark", -2.4, 4.8, -10.0, 4.8, 4.8, 1.0)          # chest seal socket
-    body.add(Part("seal_chest", (0, 7.4, -10.4), (0, 0, 0))).box("seal", -1.6, -1.6, -0.4, 3.2, 3.2, 0.8)
-    for i, (x, y, z) in enumerate(((-7.6, -1.4, -6.0), (6.6, -1.0, -4.0), (-2.0, -4.6, 1.6))):
-        body.box("moss", x, y, z, 2.0, 0.6, 3.0)
-    for i, (x, z) in enumerate(((-4.6, 0.0), (0.0, 1.6), (4.4, 0.4))):
-        body.box("stone_light", x - 1.0, -5.4, z, 2.0, 1.2, 3.0)     # cracked crown stones on the hump
-    for i, x in enumerate((-6.0, 6.0)):
-        body.box("rune", x - 0.2, 0.0, -9.3, 0.4, 5.0, 0.2)          # rune channels
+    slab(body, -8.0, -1.4, -8.8, 16.0, 7.8, 8.6, 15, 3)                     # chest block thrust forward
+    slab(body, -6.4, -4.2, -2.6, 12.8, 7.0, 8.8, 14, 5, ("s", "u", "w", "e", "u"))   # hump
+    slab(body, -5.6, 6.2, -7.2, 11.2, 5.0, 8.0, 9, 7, ("n", "w", "e"))
+    slab(body, -4.8, 10.6, -4.2, 9.6, 3.0, 7.8, 6, 9, ("n", "s", "w", "e"))
+    for k in range(8):                                                   # carved ring round the chest seal
+        a = k * math.pi / 4
+        kid(body, (math.sin(a) * 2.6, 7.4 - math.cos(a) * 2.6, -9.6), (0, 0, a)).box(lt if k % 2 else dk, -1.2, -0.8, -0.6, 2.4, 1.4, 1.6)
+    sc = body.add(Part("seal_chest", (0, 7.4, -10.4), (0, 0, 0)))
+    sc.box("seal", -1.5, -1.5, -0.3, 3.0, 3.0, 0.8)
+    kid(sc, (0, 0, 0), (0, 0, 0.78)).box("seal", -1.3, -1.3, -0.5, 2.6, 2.6, 0.9)
+    for s in (1, -1):
+        for i, (x, y, l, rz) in enumerate(((6.0, 0.2, 3.4, 0.0), (6.0, 3.4, 3.2, 0.8), (4.0, 0.4, 2.2, -0.5))):   # rune channels
+            kid(body, (s * x, y, -9.75), (0, 0, s * rz)).box("rune", -0.22, 0, -0.2, 0.44, l, 0.5)
+        q = kid(body, (s * 3.0, -4.6, -0.4), (0.3, 0, s * 0.2))
+        q.box(lt, -1.6, -0.9, -1.8, 3.2, 1.5, 3.6)
+    for i in range(5):                                                   # broken spine stones
+        q = kid(body, (0.3 * (-1) ** i, -4.0 + i * 1.5, 0.6 + i * 1.6), (-0.7, 0, 0.12 * (-1) ** i))
+        q.box(dk, -1.1, -2.2 + i * 0.2, -0.8, 2.2, 2.6, 1.8)
+        q.box(lt, -0.7, -2.9 + i * 0.2, -0.4, 1.4, 1.0, 1.0)
+    A.rubble(body, ["moss"], (-7.6, -4.6, -6.0, 15.2, 4.0, 11.0), 9, 13, (1.8, 3.4), 0.5, ("u", "u", "w", "e", "u"))
 
     arm = Part("left_arm", (10.0, 7.6, -3.6), (0, 0, -0.08))
-    arm.box("stone", -3.6, -3.0, -3.8, 7.2, 7.0, 7.6)                # boulder shoulder
-    arm.box("stone_dark", 2.8, 0.4, -2.2, 1.4, 4.4, 4.4)             # seal socket on the outer face
-    arm.add(Part("seal_left", (4.3, 2.6, 0), (0, 0, 0))).box("seal", -0.4, -1.6, -1.6, 0.8, 3.2, 3.2)
-    arm.box("stone_dark", -2.6, 3.8, -2.6, 5.2, 6.4, 5.2)
-    arm.box("stone", -3.0, 9.6, -3.2, 6.0, 4.6, 6.4)                 # forearm block
-    arm.box("stone_light", -3.2, 13.8, -3.6, 6.4, 2.6, 6.8)          # knuckles on the ground
+    slab(arm, -3.4, -2.8, -3.6, 6.8, 6.6, 7.2, 13, 15, ("n", "s", "u", "s", "u", "n"))   # boulder shoulder
+    for k in range(8):                                                   # seal socket on the outer face
+        a = k * math.pi / 4
+        kid(arm, (3.6, 2.6 - math.cos(a) * 2.4, math.sin(a) * 2.4), (-a, 0, 0)).box(lt if k % 2 else dk, -0.6, -0.7, -1.1, 1.4, 1.3, 2.2)
+    sl = arm.add(Part("seal_left", (4.3, 2.6, 0), (0, 0, 0)))
+    sl.box("seal", -0.4, -1.5, -1.5, 0.8, 3.0, 3.0)
+    kid(sl, (0.1, 0, 0), (0.78, 0, 0)).box("seal", -0.4, -1.3, -1.3, 0.8, 2.6, 2.6)
+    a_ = kid(arm, (0, 3.6, 0.2), (0.12, 0, 0))
+    slab(a_, -2.4, 0, -2.4, 4.8, 6.0, 4.8, 8, 17, ("n", "s", "e", "w"))
+    f_ = kid(arm, (0, 9.2, 0.4), (-0.10, 0, 0))
+    slab(f_, -2.9, 0, -3.1, 5.8, 4.8, 6.2, 9, 19, ("n", "s", "e", "w"))
+    f_.box("rune", 2.7, 0.8, -0.3, 0.5, 3.4, 0.5)
+    f_.box("rune", 2.7, 2.0, -1.6, 0.5, 0.45, 3.2)
+    for i in range(4):                                                   # knuckles on the ground
+        q = kid(arm, (-2.4 + i * 1.6, 13.6, -2.6), (0.12, 0, 0))
+        q.box(lt if i % 2 else st, -0.75, 0, -1.3, 1.5, 2.8, 2.6)
+        q.box(dk, -0.6, 1.4, -2.0, 1.2, 1.3, 1.2)
+    arm.box(st, -3.1, 13.4, -1.6, 6.2, 2.9, 4.8)
+    q = kid(arm, (-3.0, 13.2, -1.4), (0.3, 0, 0.2))
+    q.box(dk, -0.8, 0, -1.0, 1.5, 2.4, 2.0)
     leg = Part("left_leg", (4.4, 13.6, 2.0), (0, 0, 0))
-    leg.box("stone_dark", -2.8, 0, -2.8, 5.6, 6.0, 5.6)
-    leg.box("stone", -3.2, 5.8, -3.6, 6.4, 4.6, 6.6)
+    slab(leg, -2.6, -0.2, -2.6, 5.2, 6.0, 5.2, 7, 21, ("n", "s", "e", "w"))
+    slab(leg, -3.0, 5.6, -3.2, 6.0, 3.2, 6.0, 7, 23, ("n", "s", "e", "w"))
+    leg.box(st, -3.2, 8.4, -3.4, 6.4, 2.0, 6.4)
+    for i in range(3):
+        leg.box(lt if i % 2 else dk, -3.0 + i * 2.05, 8.7, -4.6, 1.85, 1.7, 1.8)
     bone_set(root, head, body, arm, leg)
     # The right shoulder seal: mirror() named it "seal_left_r"; the Java side reads seal_left / seal_left_r.
     return root
@@ -676,46 +1173,105 @@ AUR_PAL = {
     "crack": ("glow", (70, 200, 190), (160, 245, 236), (20, 100, 96)),
 }
 
+AUR_FACE = {"skin": "marble", "dark": "marble_dark", "socket": "void", "eye": "glow", "lip": "marble_dark"}
+
+
+def coral_growth(p, at, rot, mat, k=1.0):
+    """A little branching coral: a stem that forks twice, pale at the tips."""
+    q = kid(p, at, rot)
+    q.box(mat, -0.35 * k, -1.6 * k, -0.35 * k, 0.7 * k, 1.8 * k, 0.7 * k)
+    for s in (1, -1):
+        b = kid(q, (0, -(1.0 + 0.4 * s) * k, 0), (0.2 * s, 0, s * 0.7))
+        b.box(mat, -0.27 * k, -1.4 * k, -0.27 * k, 0.54 * k, 1.5 * k, 0.54 * k)
+        b.box("barnacle", -0.2 * k, -1.8 * k, -0.2 * k, 0.4 * k, 0.5 * k, 0.4 * k)
+    t = kid(q, (0, -1.5 * k, 0), (-0.25, 0, 0.1))
+    t.box(mat, -0.25 * k, -1.3 * k, -0.25 * k, 0.5 * k, 1.4 * k, 0.5 * k)
+    t.box("barnacle", -0.18 * k, -1.7 * k, -0.18 * k, 0.36 * k, 0.5 * k, 0.36 * k)
+
+
+def barnacles(p, pts):
+    for x, y, z, k in pts:
+        q = kid(p, (x, y, z), (0.3 * k, k, 0.2))
+        q.box("barnacle", -0.55 * k, -0.5 * k, -0.55 * k, 1.1 * k, 0.9 * k, 1.1 * k)
+        q.box("void", -0.2 * k, -0.62 * k, -0.2 * k, 0.4 * k, 0.2 * k, 0.4 * k)
+
 
 def hollow_chorister() -> Part:
     root = Part("root")
     head = Part("head", (0, -8.6, -0.4), (0, 0, 0))
-    head.box("marble", -3.0, -7.2, -3.2, 6.0, 7.2, 6.2)
-    head.box("cloth", -3.5, -7.8, -3.0, 7.0, 4.0, 6.8)               # linen hood
-    head.box("cloth", -3.55, -4.0, 1.0, 7.1, 4.6, 2.8)
-    head.box("void", -1.0, -2.8, -3.3, 2.0, 2.0, 0.2)                # the open singing mouth
-    head.box("glow", -0.6, -2.4, -3.35, 1.2, 1.2, 0.1)
-    head.box("void", -2.2, -4.8, -3.3, 1.4, 0.6, 0.2)                # hollow eyes
-    head.box("void", 0.8, -4.8, -3.3, 1.4, 0.6, 0.2)
-    head.box("crack", 1.0, -6.8, -3.25, 0.3, 3.0, 0.1)
-    halo = head.add(Part("halo", (0, -4.0, 3.6), (0, 0, 0)))
-    halo.box("bronze", -4.6, -4.6, 0, 9.2, 1.0, 0.6)
-    halo.box("bronze", -4.6, 3.6, 0, 9.2, 1.0, 0.6)
-    halo.box("bronze", -4.6, -3.6, 0, 1.0, 7.2, 0.6)
-    halo.box("bronze", 3.6, -3.6, 0, 1.0, 7.2, 0.6)
-    halo.box("glow", -0.5, -5.2, 0.1, 1.0, 1.0, 0.4)
+    head.box("marble", -1.3, -1.0, -1.3, 2.6, 1.8, 2.8)
+    head.box("marble", -2.8, -7.0, -2.8, 5.6, 5.4, 5.6)
+    head.box("marble", -2.2, -2.0, -2.6, 4.4, 1.6, 3.6)
+    A.human_face(head, {**AUR_FACE, "eye": "void"}, 5.4, 7.0, 5.6, eye_y=0.62, eye_w=1.3, eye_h=0.9, nose=0.8, gaunt=True, mouth=False, tilt=-0.15)
+    for k in range(8):                                                   # the open singing mouth, lips all round it
+        a = k * math.pi / 4
+        kid(head, (math.sin(a) * 0.85, -1.9 - math.cos(a) * 1.05, -2.95), (0, 0, a)).box("marble_dark", -0.45, -0.25, -0.3, 0.9, 0.45, 0.6)
+    head.box("void", -0.75, -2.8, -3.0, 1.5, 1.8, 0.5)
+    head.box("glow", -0.4, -2.3, -3.1, 0.8, 1.0, 0.3)
+    for s in (1, -1):                                                    # dark tears and cracks
+        sb(head, "void", s, 1.1, -3.9, -2.95, 0.3, 2.4, 0.3)
+        kid(head, (s * 2.0, -6.4, -2.95), (0, 0, s * 0.3)).box("crack", -0.12, 0, -0.1, 0.24, 1.8, 0.3)
+    for i in range(9):                                                   # linen hood in folds
+        a = -2.0 + i * 0.5
+        q = kid(head, (math.sin(a) * 2.9, -4.4 - math.cos(a) * 3.0, -2.6), (0, 0, a))
+        q.box("cloth", -1.05, -0.7, -0.4, 2.1, 1.1, 3.6)
+        q.box("bronze_bright" if i % 2 == 0 else "cloth", -1.0, -0.85, -0.55, 2.0, 0.5, 0.5)
+        q.box("cloth", -0.9, -0.9, 2.2, 1.8, 1.1, 3.4)
+    head.box("cloth", -2.8, -6.8, 1.8, 5.6, 6.0, 1.6)
+    A.drape(head, "cloth", 6.6, 6.4, 4, at=(0, -4.8, 3.3), rx=0.08, t=0.5, rag=0.15)
+    for s in (1, -1):
+        A.drape(head, "cloth", 3.6, 5.6, 2, at=(s * 3.2, -4.4, 1.2), face=math.pi / 2, rx=0.05 * s, t=0.5, rag=0.15)
+    halo = head.add(Part("halo", (0, -4.0, 3.9), (0, 0, 0)))              # a broken bronze halo with rays
+    for k in range(16):
+        if k in (5, 6):
+            continue
+        a = k * math.pi / 8
+        q = kid(halo, (math.sin(a) * 5.0, -math.cos(a) * 5.0, 0), (0, 0, a))
+        q.box("bronze", -1.05, -0.5, 0, 2.1, 1.0, 0.7)
+        if k % 2 == 0:
+            q.box("bronze_bright", -0.25, -2.4 + (k % 4) * 0.35, 0.1, 0.5, 2.2, 0.4)
+        else:
+            q.box("glow", -0.25, -0.25, -0.1, 0.5, 0.5, 0.4)
 
     body = Part("body", (0, -8.6, 0), (0, 0, 0))
-    body.box("marble", -4.2, 0, -2.4, 8.4, 11.0, 4.8)
-    body.box("bronze", -4.6, -0.4, -2.8, 9.2, 2.2, 5.6)              # bronze collar
-    body.box("cloth", -4.4, 2.0, -2.7, 8.8, 9.4, 5.4)                # vestment
-    body.box("bronze_bright", -0.6, 2.0, -2.9, 1.2, 9.4, 0.3)        # stole
-    body.box("crack", -3.0, 4.0, -2.8, 0.3, 4.2, 0.1)
-    body.add(Part("sway_robe_front", (0, 11.4, -2.6), (-0.04, 0, 0))).box("cloth", -4.2, 0, -0.5, 8.4, 20.0, 1.0)
-    body.add(Part("sway_robe_back", (0, 11.4, 2.6), (0.05, 0, 0))).box("cloth", -4.4, 0, -0.5, 8.8, 20.6, 1.0)
+    body.box("marble", -4.0, 0, -2.2, 8.0, 11.2, 4.4)
+    A.lames(body, "bronze", "bronze_bright", 8.6, 5.2, -0.6, 1.0, 3, flare=0.25)   # bronze collar
+    A.drape(body, "cloth", 8.6, 9.2, 5, at=(0, 2.2, -2.6), rx=0.0, t=0.5)
+    A.drape(body, "cloth", 8.6, 9.2, 5, at=(0, 2.2, 2.6), rx=0.0, t=0.5)
+    for s in (1, -1):
+        A.drape(body, "cloth", 4.8, 9.0, 2, at=(s * 4.2, 2.2, 0), face=math.pi / 2, t=0.5)
+        q = kid(body, (s * 1.7, 1.8, -3.0), (-0.02, 0, s * -0.03))           # stole with sea-teal signs
+        q.box("bronze_bright", -0.8, 0, -0.25, 1.6, 15.0, 0.4)
+        q.box("cloth", -0.55, 0.2, -0.4, 1.1, 14.4, 0.3)
+        for i in range(4):
+            q.box("glow", -0.3, 1.6 + i * 3.2, -0.5, 0.6, 0.9, 0.25)
+        q.box("bronze", -0.9, 14.6, -0.4, 1.8, 1.0, 0.7)
+    A.belt(body, "bronze", "bronze_bright", 8.8, 5.6, 10.4, 1.1)
+    kid(body, (0, 5.0, -3.0), (0, 0, 0.78)).box("bronze", -0.9, -0.9, -0.4, 1.8, 1.8, 0.7)
+    body.box("glow", -0.4, 4.6, -3.6, 0.8, 0.8, 0.4)
+    A.drape(body.add(Part("sway_robe_front", (0, 11.4, -2.6), (-0.04, 0, 0))), "cloth", 8.4, 20.0, 6, rx=0.0, t=0.6, fold=0.6, rag=0.12, flare=0.08)
+    A.drape(body.add(Part("sway_robe_back", (0, 11.4, 2.6), (0.05, 0, 0))), "cloth", 8.8, 20.4, 6, rx=0.0, t=0.6, fold=0.6, rag=0.12, flare=0.08)
+    for s in (1, -1):
+        A.drape(body, "cloth", 5.0, 19.8, 3, at=(s * 4.1, 11.4, 0), face=math.pi / 2, rx=0.05 * s, t=0.6, fold=0.5, rag=0.12)
+    barnacles(body, [(2.8, 8.4, -2.9, 1.0), (-3.4, 14.0, -3.0, 1.2), (-2.6, 15.0, -3.0, 0.8), (3.4, 20.0, -3.4, 1.1)])
     arm = Part("left_arm", (5.4, -7.4, 0), (0, 0, -0.04))
-    arm.box("cloth", -1.6, -1.2, -1.8, 3.4, 9.0, 3.6)                # wide sleeve
-    arm.add(Part("sway_sleeve_l", (0.2, 7.6, 1.0), (0.1, 0, 0))).box("cloth", -1.7, 0, -1.2, 3.4, 4.6, 2.4)
-    arm.box("marble", -1.1, 7.8, -1.1, 2.2, 4.8, 2.2)
-    arm.box("marble_dark", -1.3, 12.4, -1.4, 2.6, 2.0, 2.8)
+    arm.box("cloth", -1.7, -1.3, -1.9, 3.4, 2.2, 3.8)
+    a, b, e = bent_limb(arm, 12.6, ("cloth", "marble"), (3.2, 3.4, 2.2, 1.7), None, 0.2)
+    A.skirt(b, "cloth", 3.4, 3.4, -1.2, 5.0, 3, t=0.45, fold=0.3, lean=-0.18, hem="bronze_bright")
+    A.drape(arm.add(Part("sway_sleeve_l", (0.2, 7.4, 1.4), (0.1, 0, 0))), "cloth", 3.2, 6.0, 2, rag=0.2)
+    A.hand(e, 1, 2.4, "marble", None, fingers=4, fl=2.3, palm=1.6, y=-0.2, curl=0.2, splay=0.06)
     leg = Part("left_leg", (2.0, 3.0, 0), (0, 0, 0))
-    leg.box("marble_dark", -1.8, 0, -1.8, 3.6, 19.4, 3.6)
-    leg.box("marble", -2.0, 19.4, -2.8, 4.0, 1.6, 4.6)
-    tab = Part("tablet", (0, 13.0, -1.0), (-0.9, 0, 0))
-    tab.box("marble_dark", -2.4, -0.4, -6.0, 4.8, 0.8, 6.0)          # hymn tablet held out
-    tab.box("glow", -1.8, -0.5, -5.4, 3.6, 0.1, 0.4)
-    tab.box("glow", -1.8, -0.5, -4.2, 3.0, 0.1, 0.4)
-    tab.box("glow", -1.8, -0.5, -3.0, 3.4, 0.1, 0.4)
+    leg.box("marble_dark", -1.7, 0, -1.7, 3.4, 19.4, 3.4)
+    A.paw(kid(leg, (0, 21.0, 0)), 1, 3.4, 4.6, "marble", "marble", "marble_dark", toes=5, h=1.6, cl=0.2, y=-1.6)
+    tab = Part("tablet", (0, 13.0, -1.0), (-0.9, 0, 0))                    # hymn tablet held out, corner broken off
+    tab.box("marble_dark", -2.4, -0.4, -6.0, 4.8, 0.8, 4.6)
+    tab.box("marble_dark", -2.4, -0.4, -1.6, 3.4, 0.8, 1.6)
+    tab.box("bronze", -2.7, -0.55, -6.3, 5.4, 1.1, 0.6)
+    for s in (1, -1):
+        sb(tab, "bronze", s, 2.2, -0.55, -6.0, 0.5, 1.1, 4.4 if s > 0 else 6.0)
+    for i in range(5):
+        for x, w in ((-1.9, 1.3), (-0.3, 0.7), (0.7, 1.1)):
+            tab.box("glow", x, -0.55, -5.4 + i * 0.95, w - 0.3 * ((i + int(x * 3)) % 2), 0.25, 0.3)
     bone_set(root, head, body, arm, leg)
     root.children[4].add(tab)                                            # left hand holds the hymn
     return root
@@ -724,47 +1280,89 @@ def hollow_chorister() -> Part:
 def brine_lancer() -> Part:
     root = Part("root")
     head = Part("head", (0, 1.0, -0.6), (0, 0, 0))
-    head.box("marble", -3.0, -7.0, -3.0, 6.0, 7.0, 6.0)
-    head.box("bronze", -3.4, -7.6, -3.4, 6.8, 4.4, 6.8)              # bronze helm
-    head.box("bronze", -3.45, -3.4, -3.45, 1.6, 3.4, 4.0)            # cheek plates
-    head.box("bronze", 1.85, -3.4, -3.45, 1.6, 3.4, 4.0, True)
-    head.box("glow", -2.0, -4.0, -3.1, 1.2, 0.6, 0.1)
-    head.box("glow", 0.8, -4.0, -3.1, 1.2, 0.6, 0.1, True)
-    head.box("bronze", -0.5, -10.4, -2.6, 1.0, 3.0, 6.6)             # fin crest
-    for i, (x, z) in enumerate(((-2.6, -1.0), (2.0, 1.2), (-1.0, 2.6))):
-        head.box("barnacle", x, -7.9, z, 1.0, 0.6, 1.0)
-    crystal(head, "helm_coral", (2.6, -7.2, 0.4), (0, 0, 0.6), 1.0, 3.0, "coral")
+    head.box("marble", -1.4, -1.0, -1.4, 2.8, 1.6, 2.8)
+    head.box("marble", -2.7, -6.8, -2.6, 5.4, 5.2, 5.4)
+    head.box("marble", -2.0, -1.8, -2.5, 4.0, 1.5, 3.4)
+    A.human_face(head, AUR_FACE, 5.2, 6.8, 5.2, eye_y=0.55, eye_w=1.1, eye_h=0.6, nose=0.7, brow=False)
+    A.dome(head, "bronze", 6.6, 2.4, 6.8, -5.4, 3)                         # crested bronze helm: browband, nasal, cheek plates, neck guard
+    head.box("bronze_bright", -3.4, -5.6, -3.4, 6.8, 0.8, 6.8)
+    kid(head, (0, -5.0, -3.4), (0.04, 0, 0)).box("bronze", -0.45, 0, -0.4, 0.9, 2.4, 0.6)
+    for s in (1, -1):
+        q = kid(head, (s * 2.9, -4.9, -1.4), (0, s * -0.12, 0))
+        sb(q, "bronze", s, -0.3, 0, -1.9, 0.8, 3.2, 3.6)
+        sb(q, "bronze", s, -0.6, 3.0, -2.0, 0.9, 1.6, 2.4)
+        sb(q, "bronze_bright", s, -0.4, 0.2, -2.1, 1.0, 4.2, 0.4)
+    A.lames(kid(head, (0, -3.6, 2.6), (0.2, 0, 0)), "bronze", "bronze_bright", 6.0, 1.0, 0, 1.0, 3, flare=0.25)
+    A.fan(head, "bronze", "bronze_bright", (0, -5.8, 0.4), 7, 5.6, 1.6, 0.75, -1.35, t=0.5)   # fin crest
+    barnacles(head, [(-2.6, -7.2, -1.0, 1.0), (2.0, -7.4, 1.2, 1.2), (-1.0, -7.2, 2.6, 0.9), (3.2, -5.0, 1.8, 0.8)])
+    hc = head.add(Part("helm_coral", (2.8, -6.6, 0.4), (0, 0, 0.6)))
+    coral_growth(hc, (0, 0, 0), (0, 0, 0), "coral", 1.2)
+    coral_growth(hc, (0, 0.6, 1.4), (-0.4, 0, 0.2), "coral_b", 0.8)
 
     body = Part("body", (0, 1.0, 0), (0, 0, 0))
-    body.box("marble", -4.0, 0, -2.2, 8.0, 12.0, 4.4)
-    body.box("bronze", -4.4, 0.2, -2.7, 8.8, 7.2, 5.4)               # cuirass
-    body.box("bronze_bright", -4.45, 0.2, -2.75, 8.9, 0.6, 5.5)
-    body.box("kelp", -4.1, 7.2, -2.5, 8.2, 3.0, 5.0)                 # kelp-tangled kilt belt
-    for i, (x, y, z, w) in enumerate(((-3.8, 1.4, -3.4, 2.4), (1.6, 3.8, -3.3, 2.0), (2.0, 0.8, 2.4, 2.2), (-2.4, 5.0, 2.6, 1.6))):
-        body.box("coral" if i % 2 == 0 else "coral_b", x, y, z, w, w * 0.8, 1.0)   # coral crusts
-    for i, x in enumerate((-2.6, 0.0, 2.6)):
-        k = body.add(Part(f"sway_kelp_{i}", (x, 10.0, -2.4), (-0.05, 0, 0)))
-        k.box("kelp", -0.9, 0, -0.3, 1.8, 5.6 - abs(x) * 0.4, 0.6)
+    body.box("marble", -3.8, 0, -2.1, 7.6, 12.0, 4.2)
+    body.box("bronze", -4.1, 0.2, -2.5, 8.2, 7.0, 5.0)                      # muscled cuirass
+    for s in (1, -1):
+        sb(kid(body, (s * 0.15, 0.7, -2.6), (0.08, s * -0.16, 0)), "bronze", s, 0, 0, -0.7, 3.6, 2.8, 1.0)
+        for i in range(3):
+            sb(body, "bronze", s, 0.15, 3.8 + i * 1.1, -2.95, 1.7 - i * 0.15, 0.95, 0.6)
+        sb(body, "bronze_bright", s, 2.6, -0.3, -2.8, 1.5, 1.0, 5.6)
+        sb(kid(body, (s * 0.2, 0.7, 2.5), (0, s * 0.12, 0)), "bronze", s, 0, 0, -0.3, 3.4, 3.4, 0.9)
+    body.box("bronze_bright", -4.2, 6.8, -2.7, 8.4, 0.6, 5.4)
+    A.belt(body, "kelp", "bronze_bright", 8.0, 5.0, 7.6, 1.3)
+    for i, (x, y, z, rz, m, k) in enumerate(((-3.6, 1.0, -2.8, -0.5, "coral", 1.1), (3.2, 4.4, -2.6, 0.9, "coral_b", 0.9), (2.4, 0.6, 2.8, 0.4, "coral", 1.3), (-2.6, 4.6, 2.8, -0.6, "coral_b", 1.0))):
+        coral_growth(body, (x, y, z), (0.7 if z < 0 else -0.7, 0, rz), m, k)
+        A.rubble(body, [m, "barnacle"], (x - 1.4, y - 1.0, z - 0.2, 2.8, 2.4, 0.4), 4, i, (0.8, 1.6), 0.6, ("n" if z < 0 else "s",))
+    barnacles(body, [(1.6, 6.0, -2.9, 0.9), (-1.8, 2.4, -3.2, 0.8), (-3.0, 6.2, -2.7, 1.1)])
+    for s in (1, -1):                                                    # kilt of bronze strips over linen
+        A.drape(body, "cloth", 4.0, 5.2, 2, at=(s * 3.8, 8.6, 0), face=math.pi / 2, rx=0.1 * s, rag=0.3)
+    for z, rx in ((-2.4, -0.1), (2.4, 0.1)):
+        A.drape(body, "cloth", 7.6, 5.4, 4, at=(0, 8.6, z), rx=rx, rag=0.3)
+        for i in range(4):
+            q = kid(body, (-2.9 + i * 1.93, 8.6, z * 1.18), (rx, 0, 0))
+            q.box("bronze", -0.7, 0, -0.25, 1.4, 3.6, 0.5)
+            q.box("bronze_bright", -0.7, 3.2, -0.35, 1.4, 0.5, 0.7)
+    for i, x in enumerate((-2.6, 0.0, 2.6)):                               # hanging kelp with bladders
+        k = body.add(Part(f"sway_kelp_{i}", (x, 9.0, -3.2), (-0.05, 0, 0)))
+        for j in range(3):
+            q = kid(k, (0.1 * (-1) ** j, j * 2.1, 0), (0.1 * (-1) ** j, 0, 0.12 * (-1) ** (i + j)))
+            q.box("kelp", -0.8 + j * 0.12, 0, -0.15, 1.6 - j * 0.24, 2.4, 0.3)
+            q.box("kelp", 0.5, 0.9, -0.3, 0.6, 0.7, 0.6)
     arm = Part("left_arm", (5.0, 2.2, 0), (0, 0, -0.05))
-    arm.box("marble", -1.5, -1.0, -1.5, 3.0, 10.6, 3.0)
-    pd = arm.add(Part("pauldron_left", (0.4, -1.0, 0), (0, 0, -0.3)))
-    pd.box("bronze", -2.0, -1.2, -2.2, 4.4, 2.6, 4.4)
-    crystal(pd, "pauldron_coral_l", (1.2, -1.0, -0.6), (0, 0, 0.5), 1.0, 3.4, "coral_b")
-    pd.box("barnacle", -1.0, -1.6, 0.8, 1.0, 0.5, 1.0)
-    arm.box("bronze", -1.7, 5.6, -1.7, 3.4, 3.2, 3.4)                # bracer
-    arm.box("marble_dark", -1.6, 9.4, -1.6, 3.2, 1.8, 3.2)
+    arm.box("marble", -1.6, -1.1, -1.7, 3.2, 2.0, 3.4)
+    a, b, e = bent_limb(arm, 9.0, ("marble", "marble"), (2.9, 2.3, 2.5, 2.0), "marble_dark", 0.22)
+    A.cuff(b, 1, "bronze", "bronze_bright", 0.8, 2.8, 2.8, 2.9)
+    barnacles(b, [(1.5, 1.6, 0.4, 0.8), (1.5, 2.6, -0.6, 0.6)])
+    A.fist(e, 1, 2.6, "marble", "marble_dark", y=-0.2, h=2.3)
+    pd = arm.add(Part("pauldron_left", (0.4, -1.0, 0), (0, 0, 0)))
+    A.pauldron(pd, 1, (0.1, 0, 0), 4.2, 4.6, "bronze", "bronze_bright", lames=3, tilt=0.3, h=1.3)
+    pc = pd.add(Part("pauldron_coral_l", (1.2, -1.0, -0.6), (0, 0, 0.5)))
+    coral_growth(pc, (0, 0, 0), (0, 0, 0), "coral_b", 1.2)
+    coral_growth(pc, (0, 0.4, 1.4), (-0.4, 0, 0.3), "coral", 0.9)
     leg = Part("left_leg", (2.0, 13.0, 0), (0, 0, 0))
-    leg.box("marble", -1.9, 0, -1.9, 3.8, 11.0, 3.8)
-    leg.box("bronze", -2.1, 5.0, -2.3, 4.2, 4.6, 1.0)                # greave
-    leg.box("coral", 0.6, 7.6, -2.4, 1.4, 1.2, 0.8)
-    leg.box("marble_dark", -2.0, 10.0, -2.6, 4.0, 1.0, 4.4)
+    a, b, e = bent_limb(leg, 9.4, ("marble", "marble"), (3.5, 2.8, 2.9, 2.2), None, -0.14)
+    b.box("bronze", -1.5, -1.2, -2.2, 3.0, 1.8, 1.0)
+    b.box("bronze_bright", -0.5, -0.9, -2.5, 1.0, 1.2, 0.5)
+    A.cuff(b, 1, "bronze", "bronze_bright", 0.8, 3.2, 3.1, 3.2)
+    coral_growth(b, (1.5, 2.0, -0.6), (0, 0, 1.2), "coral", 0.7)
+    A.paw(e, 1, 3.6, 4.4, "marble", "marble", "marble_dark", toes=5, h=1.6, cl=0.2)
+    for x in (-0.2,):                                                    # sandal straps
+        e.box("bronze", -1.7, 0.4, -1.8, 3.4, 0.5, 2.0)
+        e.box("bronze", -1.9, 1.35, -2.6, 3.8, 0.3, 4.4)
     spear = Part("spear", (0, 10.4, 0), (0, 0, 0))
     spear.box("wood", -0.5, -0.5, -22.0, 1.0, 1.0, 30.0)
-    spear.box("bronze", -0.7, -0.7, -22.6, 1.4, 1.4, 1.2)
-    spear.box("bronze", -0.35, -1.4, -28.0, 0.7, 2.8, 5.6)           # leaf blade
-    spear.box("coral", -0.6, -0.6, -24.0, 1.2, 1.2, 1.4)             # coral grown over the socket
-    spear.box("coral_b", 0.3, -1.2, -23.6, 0.8, 0.8, 0.8)
-    spear.box("kelp", -0.15, 0.4, -21.0, 0.3, 3.0, 0.8)
+    spear.box("bronze", -0.5, -0.5, 7.6, 1.0, 1.0, 2.2)
+    for z in (-2.0, -0.6, 0.8):
+        spear.box("kelp", -0.62, -0.62, z, 1.24, 1.24, 0.8)
+    spear.box("bronze_bright", -0.75, -0.75, -22.8, 1.5, 1.5, 1.2)
+    for z, h, l in ((-24.6, 1.8, 2.2), (-26.4, 2.8, 2.0), (-28.0, 2.0, 1.8), (-29.4, 1.0, 1.6)):
+        spear.box("bronze", -0.3, -h / 2, z, 0.6, h, l)
+    spear.box("bronze_bright", -0.42, -0.25, -28.8, 0.84, 0.5, 6.2)
+    for s in (1, -1):                                                    # two barbs
+        kid(spear, (0, s * 0.6, -23.2), (s * 0.45, 0, 0)).box("bronze", -0.25, -0.35, -3.6, 0.5, 0.7, 3.8)
+    coral_growth(spear, (0.4, -0.4, -21.6), (0.4, 0, 0.7), "coral", 0.8)
+    coral_growth(spear, (-0.4, 0.3, -20.6), (0.2, 0, -2.2), "coral_b", 0.6)
+    A.drape(kid(spear, (0, 0.4, -20.2)), "kelp", 1.8, 3.8, 2, face=math.pi / 2, rx=0.0, rag=0.4, t=0.25)
     bone_set(root, head, body, arm, leg)
     root.children[3].add(spear)
     return root
@@ -774,46 +1372,106 @@ def last_magistrate() -> Part:
     """Built at 1.8 blocks; the renderer scales it x2 (3.6-block hitbox)."""
     root = Part("root")
     head = Part("head", (0, -4.4, -0.6), (0, 0, 0))
-    head.box("marble", -2.6, -6.2, -2.8, 5.2, 6.2, 5.4)
-    head.box("bronze", -3.0, -10.6, -2.6, 6.0, 5.0, 5.6)             # tall judge's mitre
-    head.box("bronze_bright", -3.05, -6.4, -2.65, 6.1, 0.6, 5.7)
-    head.box("bronze", -2.2, -12.0, -1.8, 4.4, 1.6, 4.0)
-    head.box("glow", -1.8, -4.0, -2.9, 1.0, 0.5, 0.1)                # cold teal eyes
-    head.box("glow", 0.8, -4.0, -2.9, 1.0, 0.5, 0.1, True)
-    head.box("marble_dark", -1.6, -1.4, -2.9, 3.2, 0.4, 0.2)         # set mouth
-    head.box("marble_dark", -2.0, -0.8, -2.6, 4.0, 1.8, 4.6)         # long beard of stone
-    head.box("marble_dark", -1.4, 0.8, -2.4, 2.8, 2.2, 2.4)
-    head.box("crack", 0.9, -5.8, -2.85, 0.25, 3.4, 0.1)
+    head.box("marble", -1.2, -0.8, -1.2, 2.4, 1.4, 2.4)
+    head.box("marble", -2.5, -6.2, -2.5, 5.0, 5.0, 5.0)
+    head.box("marble", -1.9, -1.6, -2.4, 3.8, 1.4, 3.2)
+    A.human_face(head, AUR_FACE, 5.0, 6.4, 5.0, eye_y=0.60, eye_w=1.0, eye_h=0.55, nose=0.85, gaunt=True, tilt=0.22, ears=0.7)
+    for i in range(7):                                                   # long carved beard in locks
+        o = i - 3
+        lock(head, "marble_dark" if i % 2 else "marble", (o * 0.58, -1.0 + abs(o) * -0.35, -2.7 + abs(o) * 0.2), (-0.03, 0, -o * 0.05), 0.75, 5.0 - abs(o) * 0.7, 0.9)
+        if abs(o) < 3:
+            lock(head, "marble_dark", (o * 0.6, 0.4, -2.9 + abs(o) * 0.2), (-0.02, 0, -o * 0.04), 0.7, 4.0 - abs(o) * 0.6, 0.7)
+    for s in (1, -1):
+        lock(head, "marble_dark", (s * 0.3, -2.1, -3.0), (0.0, 0, s * -0.7), 0.6, 1.9, 0.5)        # moustache
+        for i in range(3):
+            lock(head, "marble_dark", (s * 2.4, -4.8 + i * 0.7, 0.4 + i * 0.7), (0.2, 0, s * -0.12), 0.9, 4.4, 0.7)
+    m = kid(head, (0, -5.6, -0.1))                                        # tall judge's mitre: banded panels, a teal stone, a cracked point
+    for i, (w, d, y, h) in enumerate(((6.0, 5.8, -1.0, 1.4), (6.2, 5.6, -3.0, 2.2), (5.6, 5.0, -4.8, 2.0), (4.6, 4.0, -6.2, 1.6), (3.0, 2.8, -7.2, 1.2))):
+        m.box("bronze_bright" if i == 0 else "bronze", -w / 2, y, -d / 2, w, h, d)
+    for s in (1, -1):
+        q = kid(m, (s * 0.2, -1.0, -2.9), (0.10, 0, s * 0.16))
+        q.box("bronze_bright", -0.35, -5.8, -0.4, 0.7, 5.8, 0.7)
+        A.shard(m, "bronze", (s * 2.6, -1.6, -2.0), (0.05, 0, s * 0.18), 0.9, 4.4, "bronze_bright")
+        A.shard(m, "bronze", (s * 2.6, -1.6, 2.0), (-0.05, 0, s * 0.18), 0.9, 4.4, "bronze_bright")
+        A.drape(m, "cloth", 1.3, 7.4, 1, at=(s * 1.6, -0.4, 3.0), rx=0.05, rag=0.2)
+    kid(m, (0, -2.6, -3.1), (0, 0, 0.78)).box("glow", -0.65, -0.65, -0.3, 1.3, 1.3, 0.6)
+    kid(head, (1.3, -5.4, -2.7), (0, 0, -0.25)).box("crack", -0.12, 0, -0.15, 0.24, 3.0, 0.3)
+    barnacles(m, [(-2.2, -4.6, -2.4, 0.9), (2.4, -3.0, 1.6, 1.0)])
+
     body = Part("body", (0, -4.4, 0), (0, 0, 0))
-    body.box("marble", -3.6, 0, -2.0, 7.2, 10.0, 4.0)
-    body.box("bronze", -4.6, -0.2, -2.6, 9.2, 3.0, 5.2)              # broad verdigris shoulders
-    body.box("bronze", -3.8, 2.8, -2.4, 7.6, 7.4, 4.8)               # cracked bronze robe
-    body.box("bronze_bright", -0.6, 0.0, -2.75, 1.2, 10.6, 0.3)
-    body.box("crack", -2.6, 3.4, -2.5, 0.3, 4.0, 0.1)
-    body.box("crack", 2.0, 5.2, -2.5, 0.3, 3.0, 0.1)
-    body.box("cloth", -4.2, 9.6, -2.6, 8.4, 1.0, 5.2)                # linen sash
-    body.add(Part("robe_front", (0, 10.4, -2.3), (-0.03, 0, 0))).box("bronze", -4.0, 0, -0.5, 8.0, 18.0, 1.0)
-    body.add(Part("robe_back", (0, 10.4, 2.3), (0.04, 0, 0))).box("bronze", -4.2, 0, -0.5, 8.4, 18.4, 1.0)
-    body.add(Part("sway_stole_l", (2.2, 0.6, -2.8), (-0.04, 0, 0))).box("cloth", -0.7, 0, -0.2, 1.4, 14.0, 0.4)
-    body.add(Part("sway_stole_r", (-2.2, 0.6, -2.8), (-0.04, 0, 0))).box("cloth", -0.7, 0, -0.2, 1.4, 14.0, 0.4)
+    body.box("marble", -3.4, 0, -1.9, 6.8, 10.4, 3.8)
+    A.skirt(body, "bronze", 8.6, 5.0, -0.5, 3.4, 5, lean=-0.18, t=0.6, hem="bronze_bright", fold=0.35)     # broad verdigris mantle
+    A.lames(body, "bronze", "bronze_bright", 5.4, 4.2, -1.2, 0.7, 2, flare=0.4)
+    for z in (-2.3, 2.3):
+        A.drape(body, "bronze", 7.4, 7.8, 5, at=(0, 2.4, z), rx=0.0, t=0.6, fold=0.4)
+    for s in (1, -1):
+        A.drape(body, "bronze", 4.2, 7.8, 2, at=(s * 3.6, 2.4, 0), face=math.pi / 2, t=0.6)
+        kid(body, (s * 2.2, 3.4 + s, -2.8), (0, 0, s * 0.2)).box("crack", -0.15, 0, -0.1, 0.3, 4.0, 0.3)
+        kid(body, (s * 2.8, 6.0 + s, -2.8), (0, 0, s * -0.7)).box("crack", -0.12, 0, -0.1, 0.24, 1.8, 0.3)
+    q = kid(body, (0, 3.2, -3.1))                                          # chain of office and its seal
+    for i in range(9):
+        a = -1.5 + i * 0.375
+        kid(body, (math.sin(a) * 3.0, 0.6 + math.cos(a) * 3.0, -3.3), (0, 0, -a)).box("bronze_bright", -0.45, -0.3, -0.2, 0.9, 0.6, 0.5)
+    for k in range(6):
+        a = k * math.pi / 3
+        kid(q, (math.sin(a) * 0.9, 0.9 - math.cos(a) * 0.9, -0.3), (0, 0, a)).box("bronze_bright", -0.55, -0.35, -0.25, 1.1, 0.6, 0.6)
+    q.box("glow", -0.5, 0.4, -0.5, 1.0, 1.0, 0.4)
+    A.belt(body, "cloth", "bronze_bright", 7.6, 5.0, 9.6, 1.2)
+    A.drape(body.add(Part("robe_front", (0, 10.4, -2.3), (-0.03, 0, 0))), "bronze", 8.0, 17.6, 6, rx=0.0, t=0.8, fold=0.6, flare=0.1, hem="bronze_bright")
+    A.drape(body.add(Part("robe_back", (0, 10.4, 2.3), (0.04, 0, 0))), "bronze", 8.4, 17.8, 6, rx=0.0, t=0.8, fold=0.6, flare=0.1, hem="bronze_bright")
+    for s in (1, -1):
+        A.drape(body, "bronze", 4.6, 17.4, 2, at=(s * 3.9, 10.4, 0), face=math.pi / 2, rx=0.05 * s, t=0.8, hem="bronze_bright")
+        st = body.add(Part(f"sway_stole_{'l' if s > 0 else 'r'}", (s * 2.2, 0.6, -3.3), (-0.05, 0, 0)))
+        st.box("cloth", -0.75, 0, -0.2, 1.5, 14.0, 0.4)
+        st.box("bronze_bright", -0.8, 13.2, -0.3, 1.6, 0.6, 0.6)
+        for i in range(3):
+            st.box("cloth", -0.7 + i * 0.5, 13.8, -0.15, 0.35, 1.3, 0.3)
+            st.box("glow", -0.3, 3.0 + i * 3.2, -0.35, 0.6, 0.8, 0.3)
+            st.box("bronze", -0.5, 4.2 + i * 3.2, -0.32, 1.0, 0.3, 0.3)
+    coral_growth(body, (-3.4, 14.0, -3.2), (0.8, 0, -0.5), "coral", 1.0)
+    barnacles(body, [(-2.4, 16.0, -3.2, 1.0), (3.0, 20.0, -3.4, 1.2), (3.8, 1.0, -2.4, 0.8)])
     arm = Part("left_arm", (5.0, -3.2, 0), (0, 0, -0.05))
-    arm.box("bronze", -1.6, -1.2, -1.8, 3.4, 8.0, 3.6)
-    arm.box("marble", -1.2, 6.6, -1.2, 2.4, 6.0, 2.4)
-    arm.box("marble_dark", -1.4, 12.4, -1.5, 2.8, 2.0, 3.0)
+    arm.box("bronze", -1.7, -1.3, -1.9, 3.4, 2.2, 3.8)
+    a, b, e = bent_limb(arm, 12.6, ("bronze", "marble"), (3.2, 3.2, 2.2, 1.7), None, 0.18)
+    A.skirt(b, "bronze", 3.4, 3.4, -1.4, 4.4, 3, t=0.5, fold=0.3, lean=-0.16, hem="bronze_bright")
+    A.cuff(b, 1, "bronze", "bronze_bright", 4.2, 1.6, 2.3, 2.4, ridge_=False)
+    A.fist(e, 1, 2.4, "marble", "marble_dark", y=-0.2, h=2.2)
     leg = Part("left_leg", (1.8, 6.0, 0), (0, 0, 0))
-    leg.box("marble_dark", -1.7, 0, -1.7, 3.4, 16.8, 3.4)
-    leg.box("marble", -1.9, 16.8, -2.6, 3.8, 1.2, 4.4)
-    scale = Part("scale", (0, 13.4, 0), (0, 0, 0))                   # the broken scale, carried as a staff
+    leg.box("marble_dark", -1.6, 0, -1.6, 3.2, 16.8, 3.2)
+    A.paw(kid(leg, (0, 18.0, 0)), 1, 3.2, 4.4, "marble", "marble", "marble_dark", toes=5, h=1.4, cl=0.2, y=-1.4)
+    scale = Part("scale", (0, 13.4, 0), (0, 0, 0))                       # the broken scale, carried as a staff
     scale.box("bronze", -0.5, -0.5, -18.0, 1.0, 1.0, 24.0)
-    scale.box("marble_dark", -0.7, -0.7, 5.4, 1.4, 1.4, 1.4)
-    scale.box("bronze", -7.0, -0.6, -18.6, 14.0, 1.2, 1.2)           # beam
-    scale.box("bronze_bright", -0.9, -1.6, -19.2, 1.8, 1.8, 2.4)     # fulcrum
-    panl = scale.add(Part("sway_pan_l", (6.4, 0.4, -18.0), (0, 0, 0)))
-    panl.box("bronze_bright", -0.1, 0, -0.1, 0.2, 4.2, 0.2)
-    panl.box("marble_dark", -1.6, 4.2, -1.6, 3.2, 0.6, 3.2)          # whole pan
-    panr = scale.add(Part("sway_pan_r", (-6.4, 0.4, -18.0), (0, 0, 0)))
-    panr.box("bronze_bright", -0.1, 0, -0.1, 0.2, 2.6, 0.2)
-    panr.box("marble_dark", -1.6, 2.6, -1.6, 1.8, 0.6, 2.4)          # the broken pan
+    for z in (-12.0, -6.0, -2.0, 0.0, 2.0):
+        scale.box("bronze_bright", -0.7, -0.7, z, 1.4, 1.4, 0.6)
+    scale.box("marble_dark", -0.8, -0.8, 5.4, 1.6, 1.6, 1.6)
+    scale.box("bronze_bright", -0.4, -0.4, 6.8, 0.8, 0.8, 1.0)
+    scale.box("bronze", -7.0, -0.5, -18.5, 14.0, 1.0, 1.0)                  # beam with curled ends
+    for s in (1, -1):
+        sb(scale, "bronze_bright", s, 2.4, -0.7, -18.7, 0.8, 1.4, 1.4)
+        q = kid(scale, (s * 6.8, 0, -18.0), (0, s * 0.6, 0))
+        sb(q, "bronze_bright", s, 0, -0.4, -0.4, 1.6, 0.8, 0.8)
+        kid(scale, (s * 0.6, 0, -19.0), (0, s * 0.35, 0)).box("bronze_bright", -0.3, -0.3, -2.6, 0.6, 0.6, 2.6)
+    scale.box("bronze_bright", -0.9, -1.0, -19.4, 1.8, 2.0, 2.4)
+    scale.box("glow", -0.4, -0.4, -20.6, 0.8, 0.8, 1.0)
+
+    def pan(p, l, broken):
+        for x, z in ((-1.1, -0.9), (1.1, -0.9), (0, 1.2)):                  # three chains
+            p_ = kid(p, (0, 0, 0), (math.atan2(z, l), 0, -math.atan2(x, l)))
+            for i in range(int(l / 0.8)):
+                p_.box("bronze_bright", -0.12 - 0.08 * (i % 2), i * 0.8, -0.2 + 0.08 * (i % 2), 0.24 + 0.16 * (i % 2), 0.65, 0.4 - 0.16 * (i % 2))
+        p.box("marble_dark", -1.6, l, -1.6, 1.9 if broken else 3.2, 0.5, 3.2)
+        if not broken:
+            p.box("bronze", -1.2, l + 0.4, -1.2, 2.4, 0.4, 2.4)
+            for x in (-1.8, 1.4):
+                p.box("bronze_bright", x, l - 0.4, -1.7, 0.4, 0.8, 3.4)
+            p.box("bronze_bright", -1.7, l - 0.4, -1.8, 3.4, 0.8, 0.4)
+        else:
+            p.box("bronze_bright", -1.8, l - 0.4, -1.7, 0.4, 0.8, 2.6)
+            kid(p, (0.3, l + 0.1, 0.6), (0, 0, 0.5)).box("marble_dark", 0, 0, -0.8, 0.9, 0.4, 1.4)
+
+    # the staff is held so that "down" for the pans is -z -> they hang along +y of the scale part as before
+    pan(scale.add(Part("sway_pan_l", (6.4, 0.4, -18.0), (0, 0, 0))), 4.2, False)
+    pan(scale.add(Part("sway_pan_r", (-6.4, 0.4, -18.0), (0, 0, 0))), 2.6, True)
     scale.box("crack", -0.15, -0.65, -14.0, 0.3, 0.2, 8.0)
     bone_set(root, head, body, arm, leg)
     root.children[3].add(scale)
@@ -824,32 +1482,64 @@ def gull_wraith() -> Part:
     """A spectral sea-bird: the arm bones are wings (flapped in KinPoses), the legs are tucked talons."""
     root = Part("root")
     head = Part("head", (0, 12.4, -4.6), (0, 0, 0))
-    head.box("feather", -1.6, -2.6, -3.0, 3.2, 3.0, 3.6)
-    head.box("beak", -0.6, -1.2, -6.4, 1.2, 1.0, 3.6)
-    head.add(Part("beak_hook", (0, -0.2, -6.2), (0.6, 0, 0))).box("beak", -0.5, 0, -0.6, 1.0, 1.2, 0.8)
-    head.box("beak", -0.5, -0.2, -5.6, 1.0, 0.6, 2.8)
-    head.box("void", -1.7, -2.0, -2.2, 0.2, 1.0, 1.0)
-    head.box("void", 1.5, -2.0, -2.2, 0.2, 1.0, 1.0)
-    head.box("glow", -1.75, -1.8, -2.0, 0.1, 0.6, 0.6)
-    head.box("glow", 1.65, -1.8, -2.0, 0.1, 0.6, 0.6)
+    head.box("feather", -1.6, -2.6, -2.4, 3.2, 2.9, 3.4)
+    head.box("feather", -1.2, -3.1, -1.8, 2.4, 0.8, 2.4)
+    head.box("beak", -0.6, -1.5, -4.4, 1.2, 1.0, 2.2)                       # hooked beak in three pieces, slightly open
+    head.box("beak", -0.5, -1.4, -5.8, 1.0, 0.9, 1.6)
+    h = head.add(Part("beak_hook", (0, -0.9, -5.8), (0.6, 0, 0)))
+    h.box("beak", -0.4, -0.4, -0.8, 0.8, 1.2, 0.9)
+    h.box("beak", -0.25, 0.6, -0.8, 0.5, 0.7, 0.5)
+    jaw = kid(head, (0, -0.4, -2.2), (0.18, 0, 0))
+    jaw.box("beak", -0.5, 0, -3.0, 1.0, 0.5, 3.2)
+    jaw.box("tongue", -0.25, -0.12, -2.6, 0.5, 0.2, 2.4)
+    for s in (1, -1):
+        A.eye(head, s, (1.25, -1.7, -2.0), 0.9, 0.8, ("void", "glow"), yaw=0.9, tilt=0.35, brow="feather_dark")
+        sb(head, "void", s, 0.3, -1.3, -4.2, 0.4, 0.3, 0.8)
+        lock(head, "feather", (s * 1.4, -1.4, -0.2), (0.9, 0, s * -0.3), 1.0, 2.6, 0.5)
+        lock(head, "feather_dark", (s * 0.6, -2.9, -0.4), (-1.2, 0, s * 0.2), 0.8, 2.6, 0.4, up=True)
     body = Part("body", (0, 12.6, -3.2), (0, 0, 0))
-    body.box("feather", -2.4, -1.8, 0, 4.8, 4.0, 8.0)
-    body.box("feather_dark", -2.0, -2.2, 1.0, 4.0, 0.6, 6.4)         # grey mantle
+    body.box("feather", -1.5, -1.8, -1.6, 3.0, 3.2, 2.6)
+    body.box("feather", -2.4, -1.9, 0, 4.8, 3.9, 5.6)
+    body.box("feather", -1.8, -1.6, 5.0, 3.6, 2.8, 3.0)
+    for r in range(3):                                                   # breast and back feathers in rows
+        for i in range(3 + r % 2):
+            o = i - (2 + r % 2) / 2
+            lock(body, "feather", (o * 1.3, 0.6 + r * 0.3, -1.2 + r * 1.9), (0.9, 0, -o * 0.1), 1.4, 3.0, 0.5)
+            lock(body, "feather_dark", (o * 1.3, -1.9, 0.2 + r * 1.9), (1.35, 0, -o * 0.08), 1.4, 3.0, 0.5)
     t = body.add(Part("sway_tail", (0, -0.6, 7.6), (-0.1, 0, 0)))
-    t.box("feather", -2.0, -0.3, 0, 4.0, 0.6, 4.0)
-    t.box("feather_dark", -2.0, -0.35, 3.0, 4.0, 0.3, 1.2)
-    for i, x in enumerate((-1.2, 1.2)):
-        body.add(Part(f"wisp_trail_{i}", (x, 1.8, 6.0), (0.9, 0, 0))).box("feather", -0.6, 0, -0.3, 1.2, 4.0, 0.6)
+    for i in range(7):
+        o = i - 3
+        q = kid(t, (o * 0.4, abs(o) * 0.1, 0), (0, o * 0.14, 0))
+        q.box("feather", -0.6, -0.15, 0, 1.2, 0.3, 3.8 - abs(o) * 0.2)
+        q.box("feather_dark", -0.45, -0.13, 3.6 - abs(o) * 0.2, 0.9, 0.26, 1.5)
+    for i, x in enumerate((-1.2, 1.2)):                                    # torn trails of spirit where the belly ends
+        w = body.add(Part(f"wisp_trail_{i}", (x, 1.4, 5.4), (0.9, 0, 0)))
+        for k in range(3):
+            lock(w, "feather", ((k - 1) * 0.6, 0, 0), (0.15 * (k - 1), 0, (k - 1) * -0.15), 0.8, 5.4 - abs(k - 1), 0.3, tip="glow" if k == 1 else None)
     wing = Part("left_arm", (2.2, 11.6, -1.4), (0, 0, 0))
-    wing.box("feather_dark", 0, -0.6, -1.6, 6.0, 1.2, 4.0)           # inner wing
-    wing.box("feather", 0.4, -0.3, 2.2, 5.6, 0.6, 2.4)               # trailing coverts
+    wing.box("feather_dark", -0.4, -0.6, -1.6, 3.8, 1.2, 1.7)
+    wing.box("feather_dark", 3.0, -0.5, -1.5, 3.4, 1.0, 1.5)
+    for i in range(6):                                                   # secondaries under two rows of coverts
+        q = kid(wing, (0.5 + i * 1.05, 0.05 * (i % 2), 0), (0, 0.04 * i, 0))
+        q.box("feather", -0.65, -0.12, 0, 1.3, 0.24, 4.6)
+        q.box("feather_dark", -0.45, -0.1, 4.4, 0.9, 0.2, 1.1)
+        q = kid(wing, (0.5 + i * 1.05, -0.35, -0.2), (-0.06, 0.03 * i, 0))
+        q.box("feather_dark" if i % 2 else "feather", -0.6, -0.12, 0, 1.2, 0.24, 2.4)
     tip = wing.add(Part("left_wingtip", (6.0, 0, 0), (0, 0, 0)))
-    tip.box("feather", 0, -0.4, -1.4, 8.0, 0.8, 3.6)
-    tip.box("feather_dark", 3.0, -0.45, 1.8, 5.0, 0.4, 1.6)           # dark primaries
-    tip.box("feather_dark", 7.6, -0.45, -1.2, 2.4, 0.4, 2.2)
+    tip.box("feather", -0.2, -0.45, -1.4, 4.4, 0.9, 1.4)
+    for i in range(8):                                                   # primaries fan out
+        q = kid(tip, (0.3 + i * 0.52, 0.04 * (i % 2), -0.4), (0, 0.10 + i * 0.18, 0))
+        l = 5.4 + min(i, 5) * 0.65
+        q.box("feather", -0.55, -0.1, 0, 1.1, 0.2, l * 0.66)
+        q.box("feather_dark", -0.4, -0.08, l * 0.64, 0.8, 0.16, l * 0.36)
+        if i < 6:
+            q = kid(tip, (0.3 + i * 0.65, -0.3, -0.5), (-0.05, 0.08 + i * 0.16, 0))
+            q.box("feather", -0.5, -0.1, 0, 1.0, 0.2, 2.6)
+    kid(tip, (2.6, 0, -1.2), (0, -0.5, 0)).box("feather_dark", -0.3, -0.2, -1.6, 0.6, 0.4, 1.8)                    # thumb feather
     leg = Part("left_leg", (1.0, 14.4, 2.2), (0.9, 0, 0))
-    leg.box("beak", -0.3, 0, -0.3, 0.6, 2.4, 0.6)
-    leg.box("beak", -0.7, 2.2, -1.2, 1.4, 0.4, 1.6)
+    leg.box("feather", -0.5, -0.3, -0.5, 1.0, 1.2, 1.0)
+    leg.box("beak", -0.28, 0.6, -0.28, 0.56, 1.8, 0.56)
+    A.bird_foot(kid(leg, (0, 2.5, 0), (-0.5, 0, 0)), 1, 1.7, "beak", "void", w=0.45)
     bone_set(root, head, body, wing, leg)
     return root
 
@@ -857,7 +1547,7 @@ def gull_wraith() -> Part:
 # ------------------------------------------------------------------ fitting to the hitbox
 
 SKIP_FIT = ("crystal", "halo", "feather", "horn", "totem", "fetish", "staff", "spear", "scale", "knife", "club",
-            "sling", "axe", "sword", "greatblade", "tablet", "sway", "wisp", "pan", "shield", "helm_coral")
+            "sling", "axe", "cape", "robe", "greatblade", "sword", "greatblade", "tablet", "sway", "wisp", "pan", "shield", "helm_coral")
 
 
 def fit(root: Part, target_px: float):
@@ -926,6 +1616,7 @@ BUILDS = {
     "brine_lancer": (brine_lancer, AUR_PAL, (128, 128), 10.4, True, False),
     "last_magistrate": (last_magistrate, AUR_PAL, (128, 128), 13.4, True, False),
     "gull_wraith": (gull_wraith, AUR_PAL, (64, 64), 6.0, True, True),
+    "goblin_war_totem": (war_totem, GOBLIN_PAL, (128, 64), 0.0, False, False),
 }
 
 
@@ -946,7 +1637,7 @@ def paint(root: Part, pal: dict, tw: int, th: int, seed: int):
 
     for part in root.walk():
         for b in part.boxes:
-            entry = pal[b.mat]
+            entry = pal.get(b.mat) or COMMON[b.mat]
             kind, base, hi, lo = entry[:4]
             alpha = entry[4] if len(entry) > 4 else 255
             for fname, (u0, v0, u1, v1) in face_regions(b).items():
@@ -1088,7 +1779,7 @@ def extra_paths(root: Part):
     def rec(p: Part, path: str):
         for c in p.children:
             cp = f"{path}/{c.name}" if path else c.name
-            if path:
+            if path and not DETAIL.fullmatch(c.name):                 # detail pieces from anatomy.py are never looked up
                 out.append(cp)
             rec(c, cp)
 
@@ -1118,7 +1809,7 @@ def write_java(results):
         "",
         "    /** One build: texture name, model layer, hand reach in px, extra part paths, glow skin, see-through. */",
         "    public record Build(String name, ModelLayerLocation layer, float handReach, String[] parts, boolean glow,",
-        "                        boolean translucent) {}",
+        "                        boolean translucent, String... joints) {}",
         "",
     ]
     for name, (root, tw, th, reach, glow, trans) in results.items():
@@ -1127,7 +1818,7 @@ def write_java(results):
         lines.append(f"    public static final Build {const} = new Build(\"{name}\",")
         lines.append(f"            new ModelLayerLocation(ProjectZero.id(\"kin_{name}\"), \"main\"), {reach}F,")
         lines.append(f"            new String[]{{{paths}}},")
-        lines.append(f"            {str(glow).lower()}, {str(trans).lower()});")
+        lines.append(f"            {str(glow).lower()}, {str(trans).lower()}{''.join(f', "{j}"' for j in root.joints)});")
         lines.append("")
     lines.append("    public static void register(EntityRenderersEvent.RegisterLayerDefinitions event) {")
     for name in results:
@@ -1172,8 +1863,10 @@ def main():
     results = {}
     for seed, (name, (builder, pal, (tw, th), reach, glow, trans)) in enumerate(BUILDS.items()):
         root = builder()
+        name_details(root)
         if TARGET.get(name):
             reach = round(reach * fit(root, TARGET[name] * 16.0), 2)
+        root.joints = joints.rig(root)
         while True:
             try:
                 rows = pack(root, tw, th)

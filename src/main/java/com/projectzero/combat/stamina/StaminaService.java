@@ -89,6 +89,15 @@ public final class StaminaService {
         return true;
     }
 
+    /** Gives back armor-scaled {@code baseCost}. Doesn't lift exhaustion or restart the regeneration delay. */
+    public static void refund(ServerPlayer player, float baseCost) {
+        if (player.getAbilities().instabuild) return;
+        PlayerStamina st = get(player);
+        st.setCurrent(st.current() + StaminaRules.scaledCost(player, baseCost));
+        save(player, st);
+        sync(player, true);
+    }
+
     /**
      * Drains stamina for a blocked hit while guarding. If stamina reaches 0, breaks guard and
      * triggers guard-break stagger on the player (Task 4). Returns true if guard broke.

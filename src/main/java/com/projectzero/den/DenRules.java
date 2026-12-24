@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Numbers and the roll behind the den gates (DESIGN-DOCUMENT §9d to §9g): how often a gate is one people's lair. */
+/** Numbers and the roll behind the den gates (DESIGN-DOCUMENT §9d to §9h): how often a gate is one people's lair. */
 public final class DenRules {
     private DenRules() {}
 
@@ -196,6 +196,29 @@ public final class DenRules {
     /** The front half-angle Caldrith's guard covers, in degrees, and what a blow from behind it is worth. */
     public static final double GUARD_HALF_ANGLE = 75;
     public static final float GUARD_BACK_BONUS = 1.35F;
+
+    // ---- the Pyrehold (§9h)
+    /** Each storey lies this far above the one before, and its stair gets this much more room. */
+    public static final int STOREY_RISE = 8, STOREY_GAP = 8;
+    /** A click on the bars looks this far for the Tollkeeper who holds them. */
+    public static final double TOLL_RANGE = 72;
+    public static final double CINDLING_HEALTH = 18, CINDLING_ATTACK = 5, CINDLING_SPEED = 0.33;
+    public static final double BAILIFF_HEALTH = 46, BAILIFF_ATTACK = 8, BAILIFF_SPEED = 0.29, BAILIFF_ARMOR = 7;
+    public static final double CANTOR_HEALTH = 34, CANTOR_ATTACK = 7, CANTOR_SPEED = 0.24;
+    /** The roll call: demons this near heal a share of their health and fight harder for a while. */
+    public static final double ROLL_CALL_RANGE = 16;
+    public static final float ROLL_CALL_HEAL = 0.15F;
+    public static final int ROLL_CALL_TICKS = 140;
+    /** Between a strong monster and a boss: every storey has one. */
+    public static final double TOLLKEEPER_HEALTH = 110, TOLLKEEPER_ATTACK = 10, TOLLKEEPER_SPEED = 0.26, TOLLKEEPER_ARMOR = 8;
+    public static final double IZKARATH_HEALTH = 270, IZKARATH_ATTACK = 11.5, IZKARATH_SPEED = 0.29, IZKARATH_ARMOR = 10;
+    /** The hook catches whoever still stands on its line when it flies: half the line's width, and its length. */
+    public static final double HAUL_HALF_WIDTH = 1.3, HAUL_RANGE = 25;
+    /** White lightning falls every so many ticks for this long, each bolt warned this long ahead. */
+    public static final int JUDGEMENT_TICKS = 72, JUDGEMENT_STEP = 9, JUDGEMENT_WARNING = 17;
+    /** All debts due: how far it drags from, the radius to be out of, and the ticks to get out. */
+    public static final double DEBTS_PULL = 26, DEBTS_RADIUS = 8;
+    public static final int DEBTS_FUSE = 46;
 
     // ---- Veyrax eats (§9g)
     public static final double DEVOUR_RANGE = 22, DEVOUR_REACH = 6, DEVOUR_BELOW = 0.75;

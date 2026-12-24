@@ -46,6 +46,8 @@ public final class SkyState {
     /** Sun elevation (-1 below, 1 overhead), daylight 0..1, golden hour 0..1, night 0..1. */
     public static float elevation, day, dusk, night;
     public static float rain, thunder;
+    /** Strength of the glow round the moon, 0 (new moon, day, storm) to 1 (clear full moon night). */
+    public static float moonGlow;
     /** Share of the sky under cumulus, 0..1. */
     public static float coverage;
     /** Cumulus base and how tall the tallest cells grow (blocks). */
@@ -126,6 +128,7 @@ public final class SkyState {
 
         day = smooth(-0.18F, 0.22F, elevation);
         night = 1F - smooth(-0.28F, 0.02F, elevation);
+        moonGlow = level.getMoonBrightness() * night * (1F - wet * 0.85F);
         dusk = 1F - smooth(0F, 0.42F, Math.abs(elevation + 0.04F));
         evolve = (float) ((level.getGameTime() + partial) / 24000.0);
 

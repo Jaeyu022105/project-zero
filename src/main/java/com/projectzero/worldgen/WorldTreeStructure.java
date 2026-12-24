@@ -37,7 +37,7 @@ public class WorldTreeStructure extends Structure {
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
         ChunkPos cp = ctx.chunkPos();
         int x = cp.getMiddleBlockX(), z = cp.getMiddleBlockZ();
-        int y = ctx.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+        int y = GroundHeights.top(ctx.chunkGenerator(), x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
         if (y <= ctx.chunkGenerator().getSeaLevel()) return Optional.empty();
         if (y > WorldTreeShape.MAX_TOP - 160) return Optional.empty();   // no room under the sky for the crown
         BlockPos base = new BlockPos(x, y, z);
@@ -76,7 +76,7 @@ public class WorldTreeStructure extends Structure {
     }
 
     private static int height(GenerationContext ctx, BlockPos base, double angle, double r) {
-        return ctx.chunkGenerator().getFirstOccupiedHeight(Mth.floor(base.getX() + Math.cos(angle) * r), Mth.floor(base.getZ() + Math.sin(angle) * r),
+        return GroundHeights.top(ctx.chunkGenerator(), Mth.floor(base.getX() + Math.cos(angle) * r), Mth.floor(base.getZ() + Math.sin(angle) * r),
                 Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
     }
 

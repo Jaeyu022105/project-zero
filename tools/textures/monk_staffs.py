@@ -2,7 +2,7 @@
 staffs and brooms, not tridents). Our own designs, built from cubes like the catalyst staffs.
 
 Writes, under assets/projectzero:
-  textures/item/monk/<style>.png   a 16x16 parts sheet (4x4 swatches)
+  textures/item/monk/<style>.png   a 32x32 parts sheet (8x8 swatches)
   models/item/<item>.json          the 3D item model
 
 Designs (all held at the middle of the shaft, like a monk's quarterstaff):
@@ -17,8 +17,13 @@ Run from the repo root: python tools/textures/monk_staffs.py
 import json
 import os
 import random
+import sys
 
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from blades_3d import box  # noqa: E402  (same slots and texel density)
+from item_kit import _swatch  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "src", "main", "resources", "assets", "projectzero")
 TEX = os.path.join(ROOT, "textures", "item", "monk")
@@ -43,93 +48,99 @@ PALETTES = {
                               g=0, g2=0, h=0, h2=0),
 }
 
-GRAIN = {"a", "a2", "b2", "c"}  # swatches that get a vertical wood/stone grain
-
-
-def rgb(v):
-    return ((v >> 16) & 255, (v >> 8) & 255, v & 255)
-
-
-def shade(c, k):
-    return tuple(max(0, min(255, int(x * k))) for x in c)
+# What each swatch is made of; the materials are drawn by item_kit.py.
+MATERIALS = {
+    "training_staff": dict(a="wood", a2="wood", b="cloth", b2="cloth", c="wood", c2="wood", d="cloth", d2="cloth"),
+    "iron_shod_staff": dict(a="wood", a2="wood", b="skin", b2="wrap", c="metal", c2="worn", d="metal", d2="metal"),
+    "broom": dict(a="wood", a2="wood", b="wood", b2="wood", c="fur", c2="fur", d="wrap", d2="wrap", e="fur", e2="fur"),
+    "pillarstone_staff": dict(a="stone", a2="stone", b="stone", b2="stone", c="stone", c2="stone", d="leaf", d2="leaf", e="leaf", e2="leaf", f="stone", f2="stone"),
+}
 
 
 def sheet(style):
-    pal = PALETTES[style]
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
     px = img.load()
     rnd = random.Random(sum(map(ord, style)))
-    for name, (cx, cy) in SLOTS.items():
-        if not pal[name]:
-            continue
-        base = rgb(pal[name])
-        streak = [rnd.uniform(-0.08, 0.08) for _ in range(4)]
-        for y in range(4):
-            for x in range(4):
-                k = 1.0 + rnd.uniform(-0.05, 0.05)
-                if name in GRAIN:
-                    k += streak[x]
-                if x == 0 or y == 0:
-                    k += 0.10
-                if x == 3 or y == 3:
-                    k -= 0.14
-                px[cx * 4 + x, cy * 4 + y] = shade(base, k) + (255,)
+    for slot, mat in MATERIALS[style].items():
+        cx, cy = SLOTS[slot]
+        _swatch(px, cx * 8, cy * 8, PALETTES[style][slot], mat, rnd)
     return img
-
-
-def box(frm, to, part, rot=None):
-    cx, cy = SLOTS[part]
-    uv = [cx * 4, cy * 4, cx * 4 + 4, cy * 4 + 4]
-    e = {"from": [round(v, 3) for v in frm], "to": [round(v, 3) for v in to],
-         "faces": {f: {"uv": uv, "texture": "#parts"} for f in ("north", "south", "east", "west", "up", "down")}}
-    if rot:
-        axis, angle, origin = rot
-        e["rotation"] = {"angle": angle, "axis": axis, "origin": [round(v, 3) for v in origin]}
-    return e
 
 
 def ring(y, h, w, part):
     return box((8 - w, y, 8 - w), (8 + w, y + h, 8 + w), part)
 
 
+def _studs(y, w, part, size=0.35):
+    """A stud on each of the four sides."""
+    return [box((8 + dx * w - size, y - size, 8 + dz * w - size), (8 + dx * w + size, y + size, 8 + dz * w + size), part, ("y", 45, (8 + dx * w, y, 8 + dz * w)))
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+
+
 def training_staff():
-    out = [ring(-14, 44, 0.75, "a")]
-    out += [ring(-14.4, 2.5, 0.95, "c"), ring(27.9, 2.5, 0.95, "c")]
-    for y0 in (2.0, 10.5):                       # two cloth wraps either side of the centre
-        for i in range(3):
-            out.append(ring(y0 + i * 1.2, 0.9, 1.0, "b" if i % 2 == 0 else "b2"))
-    out.append(ring(6.5, 3.0, 0.85, "d"))        # a faded green sash knot at the very middle
-    out.append(box((8.85, 7.0, 7.6), (9.9, 9.0, 8.4), "d2"))
+    """A pale ash pole worn smooth by hands: proud grain, dents, two cloth grips wound edge over edge, a green sash
+    tied in the middle with two loose tails, and darker ends bound in cord."""
+    out = [ring(-14, 44, 0.72, "a"), box((7.6, -14, 7.18), (8.4, 30, 8.82), "a2"), box((7.18, -14, 7.6), (8.82, 30, 8.4), "a2")]
+    for y in (-14.4, 27.9):
+        out += [ring(y, 2.5, 0.95, "c"), ring(y + 0.4, 0.4, 1.08, "c2"), ring(y + 1.1, 0.4, 1.08, "c2"), ring(y + 1.8, 0.4, 1.08, "c2")]
+    out += [ring(30.2, 0.5, 0.6, "c2"), ring(-14.9, 0.5, 0.6, "c2")]
+    for y0 in (1.6, 10.2):
+        out.append(ring(y0, 4.6, 0.86, "b2"))
+        for i in range(6):
+            out.append(box((6.98, y0 + 0.1 + i * 0.74, 6.98), (9.02, y0 + 0.6 + i * 0.74, 9.02), "b", ("z", 22.5 if i % 2 else -22.5, (8, y0 + 0.35 + i * 0.74, 8)) if i in (0, 5) else None))
+    out += [ring(6.7, 2.8, 0.9, "d"), ring(7.6, 1.0, 1.08, "d2"), box((8.7, 7.3, 7.3), (9.9, 8.9, 8.7), "d")]
+    for z, l, a in ((7.5, 3.4, 22.5), (8.2, 2.6, 45)):
+        out.append(box((9.4, 7.8 - l, z), (9.62, 7.9, z + 0.7), "d2", ("z", a, (9.5, 7.8, z))))
+    for y, x in ((-8, 8.6), (-3.4, 7.2), (18.6, 8.5), (23, 7.3)):   # dents and a knot
+        out.append(box((x - 0.3, y, 8.5), (x + 0.5, y + 0.8, 8.88), "c2"))
     return out
 
 
 def iron_shod_staff():
-    out = [ring(-14, 44, 0.8, "a")]
-    for y, top in ((-14.6, False), (27.6, True)):  # ferrules: a cap and a narrower collar
-        out.append(ring(y, 3.0, 1.1, "c"))
-        out.append(ring(y + (-0.6 if top else 3.0), 0.6, 0.9, "d"))
-        cy = y + (-2.6 if top else 4.6)
-        out.append(ring(cy, 0.8, 1.05, "c2"))
-    for y in (-6.0, 21.2):
-        out.append(ring(y, 0.8, 1.0, "d2"))
-    for i in range(6):                              # leather grip, spiral feel from alternating swatches
-        out.append(ring(3.0 + i * 1.6, 1.3, 0.95, "b" if i % 2 == 0 else "b2"))
+    """Dark lacquered wood shod in iron: stepped, studded ferrules with a blunt point at each end, two iron rings, a
+    leather grip laced up one side."""
+    out = [ring(-14, 42, 0.76, "a"), box((7.55, -13, 7.12), (8.45, 28, 8.88), "a2"), box((7.12, -13, 7.55), (8.88, 28, 8.45), "a2")]
+    for s, y in ((-1, -11.0), (1, 27.0)):                    # ferrules, built outwards from y
+        def seg(a, b, w, part):
+            lo, hi = sorted((y + s * a, y + s * b))
+            return ring(lo, hi - lo, w, part)
+        out += [seg(0, 3.4, 1.05, "c"), seg(-0.3, 0.4, 1.25, "d"), seg(1.5, 2.0, 1.2, "d2"), seg(3.0, 3.6, 1.25, "d"), seg(3.6, 4.2, 0.75, "c2"), seg(4.2, 4.7, 0.45, "d")]
+        out += _studs(y + s * 0.95, 1.05, "d") + _studs(y + s * 2.5, 1.05, "d")
+    for y in (-5.4, 20.6):
+        out += [ring(y, 1.2, 0.98, "c2"), ring(y + 0.35, 0.5, 1.15, "d2")] + _studs(y + 0.6, 1.1, "d", 0.28)
+    out.append(ring(2.6, 10.6, 0.88, "b"))
+    for i in range(12):
+        out.append(ring(2.8 + i * 0.86, 0.36, 1.0, "b2"))
+    for i in range(6):                                          # lacing
+        out.append(box((7.4, 3.2 + i * 1.7, 8.9), (8.6, 3.5 + i * 1.7, 9.15), "d2", ("z", 45 if i % 2 else -45, (8, 3.35 + i * 1.7, 9))))
+    out += [ring(2.2, 0.5, 1.1, "c2"), ring(13.1, 0.5, 1.1, "c2")]
     return out
 
 
 def broom():
-    out = [ring(-4, 34, 0.7, "a")]
-    for y in (2, 8, 14, 20, 26):                    # bamboo nodes
-        out.append(ring(y, 0.7, 0.85, "b"))
-    out.append(ring(29.6, 0.8, 0.8, "b2"))
-    # Straw head below the handle: a flared bundle, a red cord binding and a ragged fringe.
-    out.append(ring(-7, 3.2, 1.3, "c"))
-    out.append(box((5.4, -12, 6.6), (10.6, -7, 9.4), "c"))
-    out.append(box((4.6, -15.5, 6.4), (11.4, -11.5, 9.6), "e"))
-    out.append(box((6.0, -16, 7.0), (7.4, -15.0, 9.0), "e2"))
-    out.append(box((8.8, -16, 6.9), (10.4, -15.2, 9.1), "c2"))
-    out.append(box((5.2, -9.0, 6.4), (10.8, -8.0, 9.6), "d"))
-    out.append(ring(-4.6, 0.8, 1.45, "d2"))
+    """A sect broom: a bamboo handle with proud nodes, a flared head of separate straw bundles bound in three rows
+    of red cord, uneven tips and a loop to hang it by."""
+    out = [ring(-4, 34, 0.68, "a"), box((7.6, -4, 7.18), (8.4, 30, 8.82), "a2")]
+    for y in (2, 8, 14, 20, 26):
+        out += [ring(y, 0.4, 0.86, "b"), ring(y + 0.4, 0.4, 0.78, "b2")]
+    out += [box((8.6, 10.6, 7.8), (10.0, 11.0, 8.2), "b", ("z", 22.5, (8.6, 10.8, 8))), box((9.6, 11.2, 7.5), (11.4, 11.4, 8.5), "a2", ("z", 22.5, (9.6, 11.3, 8)))]
+    out += [ring(29.6, 0.8, 0.8, "b2"), box((7.7, 30.4, 7.9), (8.3, 31.8, 8.1), "d"), ring(-6.6, 3.0, 1.25, "c")]
+    rnd = random.Random(11)
+    for row, (z, n) in enumerate(((7.1, 7), (8.0, 8), (8.9, 7))):  # bundles of straw fanning out
+        for i in range(n):
+            u = (i + 0.5) / n * 2 - 1
+            a = 22.5 if u > 0.55 else -22.5 if u < -0.55 else 0
+            top, mid = 8 + u * 1.5, 8 + u * 2.7
+            tip = -15.4 + rnd.random() * 1.5
+            p = ("c", "c2", "e", "e2")[(i * 3 + row) % 4]
+            out.append(box((top - 0.35, -9.2, z - 0.42), (top + 0.35, -5.8, z + 0.42), p))
+            out.append(box((mid - 0.42, -12.4, z - 0.5), (mid + 0.42, -8.8, z + 0.5), p))
+            x = mid + u * 0.5
+            out.append(box((x - 0.4, tip, z - 0.45), (x + 0.4, -12.0, z + 0.45), p, ("z", a, (x, -12.0, z)) if a else None))
+    for y, w, d in ((-5.4, 1.45, 1.45), (-7.4, 2.0, 1.6), (-9.6, 3.0, 1.65)):
+        out.append(box((8 - w, y, 8 - d), (8 + w, y + 0.5, 8 + d), "d"))
+        out.append(box((8 - w - 0.05, y + 0.5, 8 - d + 0.1), (8 + w + 0.05, y + 0.85, 8 + d - 0.1), "d2"))
+    out.append(box((7.5, -7.6, 9.4), (8.5, -6.4, 9.9), "d", ("z", 45, (8, -7, 9.6))))
     return out
 
 

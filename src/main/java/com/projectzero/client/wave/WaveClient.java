@@ -154,6 +154,14 @@ public final class WaveClient {
         addSea(DenEntities.OATH_HOLLOW, "oath_hollow", WaveLayers::oath_hollow, new WaveRig(0.55F, 0.6F, 0.4F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.55F, 1.15F);
         addSea(DenEntities.PENNANT_HOLLOW, "pennant_hollow", WaveLayers::pennant_hollow, new WaveRig(0.6F, 0.7F, 0.7F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.55F, 1.15F);
         addSea(DenEntities.CALDRITH, "caldrith", WaveLayers::caldrith, new WaveRig(0.45F, 0.6F, 0.4F, 0.1F, 0.9F, 0.9F, 0F, false, 0.05F, 0F, false), 1.1F, 1.6F);
+        // §9h, the Pyrehold (models: tools/mobs/den_beasts_5.py).
+        addSea(DenEntities.CINDLING, "cindling", WaveLayers::cindling, new WaveRig(0.8F, 1.0F, 0.6F, 0.25F, 1.6F, 0.5F, 0F, false, 0.08F, 0F, false), 0.35F, 0.95F);
+        addSea(DenEntities.PYRE_BAILIFF, "pyre_bailiff", WaveLayers::pyre_bailiff, new WaveRig(0.55F, 0.65F, 0.5F, 0.16F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.55F, 1.2F);
+        addSea(DenEntities.PYRE_CANTOR, "pyre_cantor", WaveLayers::pyre_cantor, new WaveRig(0F, 0.5F, 0.6F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.45F, 1.2F);
+        addSea(DenEntities.TOLLKEEPER, "tollkeeper", WaveLayers::tollkeeper, new WaveRig(0.45F, 0.55F, 0.7F, 0.14F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 1.1F, 1.5F);
+        addSea(DenEntities.IZKARATH, "izkarath", WaveLayers::izkarath, new WaveRig(0.4F, 0.5F, 0.5F, 0.12F, 0.5F, 0.35F, 0F, false, 0.05F, 0F, false), 1.2F, 1.75F);
+        // §24c, the Reckoning Ground (model: tools/mobs/den_beasts_6.py).
+        addSea(DenEntities.TALLYBACK, "tallyback", WaveLayers::tallyback, new WaveRig(0.6F, 1.0F, 0.4F, 0.3F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 1.1F, 1.3F);
     }
 
     @SubscribeEvent

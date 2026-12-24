@@ -1,1 +1,15 @@
-{"parent": "minecraft:item/generated", "textures": {"layer0": "projectzero:item/rime_shard"}}
+{
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "projectzero:item/detail/rime_shard"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "projectzero:item/rime_shard"
+      }
+    }
+  }
+}

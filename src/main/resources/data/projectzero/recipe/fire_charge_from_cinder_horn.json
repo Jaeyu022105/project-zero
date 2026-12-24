@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HG",
+    "CC"
+  ],
+  "key": {
+    "H": {
+      "item": "projectzero:cinder_horn"
+    },
+    "G": {
+      "item": "minecraft:gunpowder"
+    },
+    "C": {
+      "item": "minecraft:coal"
+    }
+  },
+  "result": {
+    "id": "minecraft:fire_charge",
+    "count": 6
+  }
+}

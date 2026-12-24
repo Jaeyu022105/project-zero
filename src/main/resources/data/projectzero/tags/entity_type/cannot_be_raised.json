@@ -60,6 +60,7 @@
     {
       "id": "projectzero:tarnmare",
       "required": false
-    }
+    },
+    "projectzero:tallyback"
   ]
 }

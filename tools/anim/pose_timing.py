@@ -22,9 +22,12 @@ import souls_poses as sp  # noqa: E402
 
 GIVE = 0.10
 SPINS = {"HEAVY_SPIN", "BLADE_SPIN_CUT", "DAGGER_SPIN", "MACE_PIVOT_SWEEP", "TWIN_WHIRL", "TWIN_CYCLONE", "BOX_BACKFIST",
-         "DAGGER_SHADOWTURN", "BLADE_CRESCENT_MOON", "SPEAR_WHEEL", "CHOP_AVALANCHE"}
+         "DAGGER_SHADOWTURN", "BLADE_CRESCENT_MOON", "SPEAR_WHEEL", "CHOP_AVALANCHE",
+         "ART_TWIN", "ART_SPEAR", "ART_HEAVY"}
 BEATS = {**{n: (2, 3, 3) for n in SPINS}, "BLADE_CROSS_CUT": (1, 3, 4), "DAGGER_FLURRY": (1, 3, 4),
          **{n: (1, 3, 3) for n in ("RAPIER_DOUBLE", "TWIN_FLURRY", "KATANA_SWALLOW", "RAPIER_TRIAD", "SPEAR_RAIN")},
+         **{n: (1, 5, 5) for n in ("ART_BOX", "ART_RAPIER")}, "ART_BLADE": (1, 3, 3), "ART_SPEAR": (1, 3, 3),
+         **{n: (1, 4, 4) for n in ("ART_DAGGER", "ART_TWIN", "ART_CHOP", "ART_HEAVY")},
          "PLUNGE_ATTACK": (2, 2, 2), "KATANA_FLASH": (2, 2, 3)}
 BY_LENGTH = {1: (0, 0, 0), 2: (1, 1, 1), 3: (1, 1, 2), 4: (2, 2, 3), 5: (2, 2, 3)}
 
@@ -53,7 +56,9 @@ class Timeline:
         self.strike = windup - min(windup * 0.45, 1.4 + h)
         self.gather = self.strike * (0.62 - 0.17 * h)
         self.last_hit = windup + 0.4 if single else windup + active
-        share = 0.3 if self.spins else 1 / (self.last - self.first + 1)
+        self.turns = 2 if anim.startswith("ART_") else 1
+        self.spin_share = {"ART_HEAVY": 0.7, "ART_TWIN": 0.8}.get(anim, 1.0)
+        share = 0.3 if self.spins and self.turns == 1 else 1 / (self.last - self.first + 1)
         self.first_hit = self.last_hit if single else self.strike + (self.last_hit - self.strike) * share
         self.follow = self.last_hit + (1.2 + 0.8 * h if self.over > self.last else 0)
         landed = max(self.follow, windup + active)
@@ -118,7 +123,7 @@ class Timeline:
         if not self.spins or t <= self.strike:
             return 0.0
         if t < self.last_hit:
-            return 360 * smooth((t - self.strike) / (self.last_hit - self.strike))
+            return 360 * self.turns * smooth(min(1.0, (t - self.strike) / ((self.last_hit - self.strike) * self.spin_share)))
         return 14 * self.heft * math.sin(min(1.0, (t - self.last_hit) / 6) * math.pi)
 
 
