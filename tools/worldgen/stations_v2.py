@@ -578,7 +578,13 @@ def line_ends(t, sty, z_lo, z_hi):
     W, D = t.w, t.d
     bore_top = sty["bore_top"]
     portal = sty["portal"]
-    ext_lo, ext_hi = OPEN_EXT, SHED + 2
+    track_rows0 = [r["z"] for r in t.markers["tracks"]]
+    up0 = [r["z"] for r in t.markers["tracks"] if r["role"] == "up"] or track_rows0[:1]
+    zu = up0[0]
+    # the open end is long enough for every other track to bend over onto the line's track (owner playtest
+    # 2026-12-23: the second track stopped at the platform end and its train ran on over the water)
+    dmax = max(abs(z - zu) for z in track_rows0)
+    ext_lo, ext_hi = max(OPEN_EXT, (3 * dmax + 1) // 2 + 6), SHED + 2
     L = Template(t.id, W + ext_lo + ext_hi, D, t.ymin, max(t.ymax, bore_top + 8))
     L.keep_below = t.keep_below
     for (x, y, z), v in t.c.items():
@@ -611,7 +617,43 @@ def line_ends(t, sty, z_lo, z_hi):
         for z in range(z_lo, z_hi + 1):
             lay_gap(L, z, x, x, sty)
         for zt in track_rows:
-            lay_track(L, zt, x, x, sty)
+            if x >= ext_lo or zt == zu:
+                lay_track(L, zt, x, x, sty)
+    # the bends: each other track eases over onto the line's track across the open end (the trains on it follow
+    # the same curve, StationTraffic / TrainEntity.lateralAt), so every track runs on out along the line
+    x_end, x_done = ext_lo - 1, 3
+    for r in L.markers["tracks"]:
+        zt = r["z"]
+        if zt == zu:
+            continue
+        dz = zu - zt
+        r["merge"] = [x_end, x_done, dz]
+
+        def shift(x):
+            u = min(1.0, max(0.0, (x_end - x) / float(x_end - x_done)))
+            return int(round(dz * u * u * (3 - 2 * u)))
+        for off in (1, 3):
+            cells = [(x_end + 1, zt + off)]
+            for x in range(x_end, x_done - 1, -1):
+                z = cells[-1][1]
+                cells.append((x, z))
+                tz = zt + off + shift(x)
+                while z != tz:
+                    z += 1 if tz > z else -1
+                    cells.append((x, z))
+            cells.append((x_done - 1, cells[-1][1]))
+            for i in range(1, len(cells) - 1):
+                x, z = cells[i]
+                if z in (zu + 1, zu + 3) and x < x_end - 1:
+                    continue             # the line's own rails stay straight where the bend crosses them
+                nb = set()
+                for (nx, nz) in (cells[i - 1], cells[i + 1]):
+                    nb.add("east" if nx > x else "west" if nx < x else "south" if nz > z else "north")
+                shape = {frozenset(("east", "west")): "east_west", frozenset(("north", "south")): "north_south",
+                         frozenset(("south", "east")): "south_east", frozenset(("south", "west")): "south_west",
+                         frozenset(("north", "west")): "north_west", frozenset(("north", "east")): "north_east"}.get(
+                    frozenset(nb), "east_west")
+                L.set(x, -1, z, st("rail", shape=shape, waterlogged="false"))
     # the open end: fences along the line, a signal per track before the platform end, catenary chains in the city
     for x in range(0, ext_lo):
         L.set(x, 1, z_lo - 1, st(sty["fence"]))

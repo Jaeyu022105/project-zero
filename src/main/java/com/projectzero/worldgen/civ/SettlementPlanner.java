@@ -3356,8 +3356,8 @@ public final class SettlementPlanner {
         }
         // on land (owner playtest 2026-12-23: the spawn halt stood out in the sea on its own platform): the line's
         // first straight can run off over a bay or a lake, so look at the ground under the lot and keep off water
-        // and off ground far from its level (a line climbing a mountain put the halt 80 blocks over the town);
-        // a little cut or bank is fine, the lot blends its edges
+        // (rough ground is only logged: the lot cuts in or banks up, and in the mountains no other spot fits a
+        // station; its level comes from the ground by the town, RailLine.stationLevel)
         {
             net.minecraft.world.level.chunk.ChunkGenerator gen = level.getChunkSource().getGenerator();
             net.minecraft.world.level.levelgen.RandomState rs = level.getChunkSource().randomState();
@@ -3370,7 +3370,9 @@ public final class SettlementPlanner {
                     else if (Math.abs(g[1] - floorY) > 6) off++;
                 }
             }
-            if (wet * 10 > samples || off * 2 > samples) {
+            if (off * 2 > samples) ProjectZero.LOGGER.info("Line station for the town at {}, {}: rough ground, {} of {} spots more than 6 off level {}",
+                    townX, townZ, off, samples, floorY);
+            if (wet * 10 > samples) {
                 ProjectZero.LOGGER.info("Line station for the town at {}, {}: {} of {} spots under the lot in water, {} far off its level",
                         townX, townZ, wet, samples, off);
                 return null;
