@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -40,11 +39,9 @@ import java.util.WeakHashMap;
  * cracks when the tip straightens, and is let go to fall ahead of you. In first person the rope is
  * drawn in the hand pass, in the same space as the held handle, so it starts at the handle and shows.
  *
- * Owner 2026-12-23: the flat strip looked like Minecraft's lead. The thong is now a solid model: a round
- * plaited body that leaves the handle at its own thickness and tapers, a knot, a thin fall and a red
- * cracker, on a smooth curve through the links. It is stiff where it leaves the handle, like a real one.
- *
- * Client-only and cosmetic: hits are still the server's WHIP move shape.
+ * Owner 2026-12-23: the flat strip looked like Minecraft's lead, and a round, finely plaited thong was
+ * "too 3d for minecraft". So the thong is a chain of plain square bars, one per link, stepping thinner to a
+ * red cracker, with pixels as big as the handle's. It is stiff where it leaves the handle, like a real one.
  */
 public final class WhipRope {
     private WhipRope() {}
@@ -55,7 +52,7 @@ public final class WhipRope {
     private static final double GRAVITY = -20.0;            // blocks/s², a light rope
     private static final double STEP = 1.0 / 120.0;
     /** Where the thong leaves the handle model, and a point below it that gives the handle's direction (TOP in whip_3d.py). */
-    private static final Vector3f TOP = new Vector3f(0.5F, 11.2F / 16F, 0.5F), GRIP = new Vector3f(0.5F, 3.2F / 16F, 0.5F);
+    private static final Vector3f TOP = new Vector3f(0.5F, 10.8F / 16F, 0.5F), GRIP = new Vector3f(0.5F, 2.8F / 16F, 0.5F);
     /** The thong's thickness at the handle, in the handle model's blocks (TOP_RADIUS in whip_3d.py). */
     private static final float TOP_RADIUS = 0.5F / 16F;
     /** How firmly a squashed link pushes back, against 1 for a stretched one. */
@@ -295,103 +292,63 @@ public final class WhipRope {
         draw(buffers.getBuffer(RenderType.entityCutoutNoCull(TEX)), new PoseStack().last(), r, cam);
     }
 
-    private static final int SMOOTH = 4;                      // drawn pieces per link
-    private static final int SIDES = 8;
-    private static final int RINGS = LINKS * SMOOTH;
-    /** Along the thong: the plait ends in a knot, then the thin fall, then the cracker. */
-    private static final float PLAIT_END = 0.8F, CRACKER = 0.95F;
+    /** Links of leather, then of thin fall; the last link is the cracker. */
+    private static final int LEATHER = 15, CRACKER = LINKS - 1;
 
-    /** Thickness along the thong, as a share of its thickness at the handle. */
-    private static float thickness(float f) {
-        if (f < PLAIT_END) {
-            float body = Mth.lerp((float) Math.pow(f / PLAIT_END, 0.8), 1F, 0.42F);
-            float knot = Math.max(0F, 1F - Math.abs(f - PLAIT_END + 0.015F) / 0.015F);
-            return body + 0.35F * knot;
-        }
-        return 0.27F;
+    /** Half thickness of a link, as a share of the first one's: three plain steps, then the fall, then the cracker. */
+    private static float thickness(int link) {
+        if (link == CRACKER) return 0.7F;
+        if (link >= LEATHER) return 0.4F;
+        return link < 5 ? 1F : link < 10 ? 0.8F : 0.6F;
     }
 
-    /** The thong as one solid, round model on a smooth curve through the links, drawn relative to {@code cam}. */
+    /** The thong as a chain of square bars, one per link, drawn relative to {@code cam}. */
     private static void draw(VertexConsumer vc, PoseStack.Pose p, Rope r, Vec3 cam) {
-        Vector3f[] at = new Vector3f[RINGS + 1];
-        for (int i = 0; i <= RINGS; i++) {
-            int link = Math.min(i / SMOOTH, LINKS - 1);
-            float t = i / (float) SMOOTH - link;
-            at[i] = new Vector3f((float) (curve(r.x, link, t) - cam.x), (float) (curve(r.y, link, t) - cam.y),
-                    (float) (curve(r.z, link, t) - cam.z));
-        }
-        int crackerAt = Math.round(RINGS * CRACKER);
-        // One frame carried along the curve without twisting, so the plait doesn't spin at a bend.
-        Vector3f dir = new Vector3f(at[1]).sub(at[0]);
-        if (dir.lengthSquared() < 1.0E-10F) dir.set(0, -1, 0);
-        dir.normalize();
-        Vector3f u = Math.abs(dir.y) < 0.9F ? new Vector3f(0, 1, 0) : new Vector3f(1, 0, 0);
-        Vector3f w = new Vector3f(dir).cross(u).normalize();
-        u = new Vector3f(w).cross(dir).normalize();
-        Vector3f[] ring = null, normals = null;
-        int light = 0;
-        float run = 0F;
-        for (int i = 0; i <= crackerAt; i++) {
-            Vector3f next = new Vector3f(at[Math.min(i + 1, RINGS)]).sub(at[Math.max(i - 1, 0)]);
-            if (next.lengthSquared() > 1.0E-10F) dir = next.normalize();
+        Vector3f u = new Vector3f(0, 1, 0), w = new Vector3f(1, 0, 0);
+        for (int i = 0; i < LINKS; i++) {
+            Vector3f a = new Vector3f((float) (r.x[i] - cam.x), (float) (r.y[i] - cam.y), (float) (r.z[i] - cam.z));
+            Vector3f b = new Vector3f((float) (r.x[i + 1] - cam.x), (float) (r.y[i + 1] - cam.y), (float) (r.z[i + 1] - cam.z));
+            Vector3f dir = new Vector3f(b).sub(a);
+            if (dir.lengthSquared() < 1.0E-8F) continue;
+            dir.normalize();
+            // The sides are carried from bar to bar, so the chain bends without twisting.
             u.fma(-u.dot(dir), dir);
-            if (u.lengthSquared() < 1.0E-6F) u.set(w).cross(dir);
+            if (u.lengthSquared() < 1.0E-4F) u.set(w).fma(-w.dot(dir), dir);
             u.normalize();
-            w = new Vector3f(dir).cross(u).normalize();
-            float f = i / (float) RINGS, radius = r.radius * thickness(f);
-            Vector3f[] nextRing = new Vector3f[SIDES + 1], nextNormals = new Vector3f[SIDES + 1];
-            for (int k = 0; k <= SIDES; k++) {
-                float a = Mth.TWO_PI * (k % SIDES) / SIDES;
-                nextNormals[k] = new Vector3f(u).mul(Mth.cos(a)).fma(Mth.sin(a), w);
-                nextRing[k] = new Vector3f(at[i]).fma(radius, nextNormals[k]);
-            }
-            int nextLight = lightAt(r, i);
-            if (ring != null) {
-                // The plait repeats every 0.32 blocks. The fall uses the strap column of the texture.
-                boolean fall = f > PLAIT_END;
-                float v0 = run, v1 = run + (float) at[i].distance(at[i - 1]) / 0.32F;
-                float left = fall ? 0.5F : 0F, wide = fall ? 0.25F : 0.5F;
-                for (int k = 0; k < SIDES; k++) {
-                    float u0 = left + wide * k / SIDES, u1 = left + wide * (k + 1) / SIDES;
-                    vertex(vc, p, ring[k], u0, v0, light, normals[k]);
-                    vertex(vc, p, nextRing[k], u0, v1, nextLight, nextNormals[k]);
-                    vertex(vc, p, nextRing[k + 1], u1, v1, nextLight, nextNormals[k + 1]);
-                    vertex(vc, p, ring[k + 1], u1, v0, light, normals[k + 1]);
-                }
-                run = v1 % 1F;
-            }
-            ring = nextRing;
-            normals = nextNormals;
-            light = nextLight;
-        }
-        cracker(vc, p, at[crackerAt], at[RINGS], u, w, r.radius, lightAt(r, RINGS));
-    }
-
-    /** The cracker: three flat tufts of thread crossed at the tip, spreading a little toward the end. */
-    private static void cracker(VertexConsumer vc, PoseStack.Pose p, Vector3f from, Vector3f to, Vector3f u, Vector3f w,
-                                float radius, int light) {
-        for (int k = 0; k < 3; k++) {
-            float a = Mth.PI * k / 3F;
-            Vector3f side = new Vector3f(u).mul(Mth.cos(a)).fma(Mth.sin(a), w);
-            Vector3f n = new Vector3f(u).mul(-Mth.sin(a)).fma(Mth.cos(a), w);
-            float near = radius * 0.3F, far = radius * 0.85F;
-            vertex(vc, p, new Vector3f(from).fma(-near, side), 0.75F, 0F, light, n);
-            vertex(vc, p, new Vector3f(to).fma(-far, side), 0.75F, 1F, light, n);
-            vertex(vc, p, new Vector3f(to).fma(far, side), 1F, 1F, light, n);
-            vertex(vc, p, new Vector3f(from).fma(near, side), 1F, 0F, light, n);
+            w.set(dir).cross(u).normalize();
+            float half = r.radius * thickness(i);
+            // A little longer than the link, so a bend shows a corner and not a gap.
+            a.fma(-half * 0.6F, dir);
+            b.fma(half * 0.6F, dir);
+            int light = LevelRenderer.getLightColor(r.level, BlockPos.containing(
+                    (r.x[i] + r.x[i + 1]) * 0.5, (r.y[i] + r.y[i + 1]) * 0.5 + 0.05, (r.z[i] + r.z[i + 1]) * 0.5));
+            bar(vc, p, a, b, u, w, half, i, light);
         }
     }
 
-    /** Catmull-Rom through the links: smooth, and it passes through every one. */
-    private static double curve(double[] c, int link, float t) {
-        double b = c[link], d = c[link + 1];
-        double a = link > 0 ? c[link - 1] : 2 * b - d, e = link + 2 <= LINKS ? c[link + 2] : 2 * d - b;
-        return 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
-    }
-
-    private static int lightAt(Rope r, int ring) {
-        int i = Math.min(LINKS, Math.round(ring / (float) SMOOTH));
-        return LevelRenderer.getLightColor(r.level, BlockPos.containing(r.x[i], r.y[i] + 0.05, r.z[i]));
+    /** One square bar: four sides and both ends. Three pixels of the texture to a link, one across. */
+    private static void bar(VertexConsumer vc, PoseStack.Pose p, Vector3f a, Vector3f b, Vector3f u, Vector3f w, float half,
+                            int link, int light) {
+        float v0 = (link * 3 % 4) / 16F, v1 = v0 + 3F / 16F;
+        Vector3f[] out = {new Vector3f(u), new Vector3f(w), new Vector3f(u).negate(), new Vector3f(w).negate()};
+        for (int k = 0; k < 4; k++) {
+            Vector3f n = out[k], side = new Vector3f(out[(k + 1) % 4]).mul(half);
+            float u0 = (link == CRACKER ? 3 : link >= LEATHER ? 2 : k % 2) / 16F, u1 = u0 + 1F / 16F;
+            Vector3f from = new Vector3f(a).fma(half, n), to = new Vector3f(b).fma(half, n);
+            vertex(vc, p, new Vector3f(from).sub(side), u0, v0, light, n);
+            vertex(vc, p, new Vector3f(from).add(side), u1, v0, light, n);
+            vertex(vc, p, new Vector3f(to).add(side), u1, v1, light, n);
+            vertex(vc, p, new Vector3f(to).sub(side), u0, v1, light, n);
+        }
+        float u0 = (link == CRACKER ? 3 : link >= LEATHER ? 2 : 0) / 16F, u1 = u0 + 1F / 16F;
+        Vector3f x = new Vector3f(u).mul(half), y = new Vector3f(w).mul(half), dir = new Vector3f(b).sub(a).normalize();
+        for (int end = 0; end < 2; end++) {
+            Vector3f c = end == 0 ? a : b, n = end == 0 ? new Vector3f(dir).negate() : dir;
+            vertex(vc, p, new Vector3f(c).sub(x).sub(y), u0, v0, light, n);
+            vertex(vc, p, new Vector3f(c).add(x).sub(y), u1, v0, light, n);
+            vertex(vc, p, new Vector3f(c).add(x).add(y), u1, v0 + 1F / 16F, light, n);
+            vertex(vc, p, new Vector3f(c).sub(x).add(y), u0, v0 + 1F / 16F, light, n);
+        }
     }
 
     private static void vertex(VertexConsumer vc, PoseStack.Pose p, Vector3f at, float u, float v, int light, Vector3f n) {
