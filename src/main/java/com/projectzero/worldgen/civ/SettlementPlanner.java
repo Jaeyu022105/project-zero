@@ -86,7 +86,7 @@ public final class SettlementPlanner {
                 long k = key(x, z);
                 Integer cached = surfaceCache.get(k);
                 if (cached != null) return cached;
-                int v = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heightAccessor, rs);
+                int v = com.projectzero.worldgen.GroundHeights.top(gen, x, z, Heightmap.Types.WORLD_SURFACE_WG, heightAccessor, rs);
                 if (surfaceCache.size() < 4096) surfaceCache.put(k, v);
                 return v;
             }
@@ -96,7 +96,7 @@ public final class SettlementPlanner {
                 long k = key(x, z);
                 Integer cached = floorCache.get(k);
                 if (cached != null) return cached;
-                int v = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, heightAccessor, rs);
+                int v = com.projectzero.worldgen.GroundHeights.top(gen, x, z, Heightmap.Types.OCEAN_FLOOR_WG, heightAccessor, rs);
                 if (floorCache.size() < 2048) floorCache.put(k, v);
                 return v;
             }
@@ -3377,7 +3377,8 @@ public final class SettlementPlanner {
                         townX, townZ, wet, samples, off);
                 return null;
             }
-        }        List<int[]> clear = new ArrayList<>();
+        }
+        List<int[]> clear = new ArrayList<>();
         for (int z = b.minZ(); z <= b.maxZ(); z++) {
             for (int x = b.minX(); x <= b.maxX(); x++) {
                 byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);

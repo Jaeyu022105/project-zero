@@ -351,6 +351,18 @@ The third counterpart, the ant king, is **Veyrax** in the Amber Nest (§9d). He 
 - **The dark look** of every monster without a painted skin is made on the client from its living skin (`client/ShadeShroud`).
 - Passing the authority down and taking it in PvP wait for the Crown story. The grade Sovereign Marshal is kept for the story's ending (§24d).
 
+### 9h. The Pyrehold, a demon castle climbed storey by storey (owner "continue", 2026-12-23) **[Built 2026-12-23, seen in the game client in the cloud, waiting for the owner's playtest]**
+
+The counterpart of the demon castle: a tower of demons with their king at the top. Names, looks and moves are ours. A and S rank gates; test with `/pz gate test pyrehold A`.
+
+- **A climb:** every room of the main chain lies 8 blocks above the one before, joined by wide stairs. A large gate is nine storeys. Side and treasure rooms are on the level of the room they branch from.
+- **The toll:** iron bars close the stair out of every room. One **Tollkeeper** per room holds them; when it falls the bars rise row by row. The way back down is never barred. If a keeper is gone in any other way, a hand on the bars opens them, so nobody can be shut out.
+- **Who lives there** (all fire immune, all bleed embers): **Cindlings** (vermin in crowds, cough up embers), **Pyre Bailiffs** (a glaive with a hook that drags you in), **Pyre Cantors** (three embers at once; the roll call heals nearby demons a little and makes them faster and stronger), **Tollkeepers** (a coin press for a maul; a rush that ends in a wall leaves it sitting there).
+- **Izkarath, King of the Pyre.** First half: a three-cut chain with a line of fire, **Haul In** (the hook flies down the line it was aimed along, so step off it), **Brand the Floor** (six slices of floor, three burn and then the other three), **Wing Fall** (a leap with two rings of fire), two bailiffs, **White Judgement** (lightning falls where you are heading, so change direction). At half health his wings open and he burns; **All Debts Due** drags everyone to his feet and goes off 2.3 s later over 8 blocks.
+- **9 blocks** (Pyre Brick, Pyre Tile, Brand Lamp, Ember Pane, Toll Bars, Pyre Banner, Debtor's Cage, Horn Candelabra, Pyre Throne), 5 monsters, 3 parts. Generators `tools/textures/den_blocks_5.py`, `tools/mobs/den_beasts_5.py`. Circles in the style `pyre` (§38).
+- He and his demons can be raised by the Umbral Monarch like all others (§9g).
+- Code: `Den.climbs()`, the stair in `GateDungeonArena.stairFloor`, `lowerBars` and `postKeepers`, `den/block/TollBarsBlock`. A climb is laid out differently, so the slot is noted (`noteClimb`) from the saved record before anyone asks for its layout.
+
 ## 10. Bosses (Souls-like)
 
 - **[Built]** Bosses and original gate monsters use a five-phase data-driven attack state machine (`combat/enemy/`: `EnemyAttack`, `EnemyAttackRegistry`, `EnemyAttackController`, `EnemyAttackPhase`, `EnemyApproachGoal`, `EnemyAttackRules`, `/pz enemy debug|attack <id>`) with clear wind-ups, facing lock at signal, active strike frames, end-pose chaining, and recovery punish windows. Players learn the patterns.
@@ -641,6 +653,7 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
 - **Atmosphere:** aerial haze starts at about 62% of the view distance at noon and pulls in to about 34% at golden hour, 20% in rain and 10% in storms, and the haze takes the low sun's colour when you look toward it. A sun halo swells near the horizon, and soft light shafts fan out of a low sun, stronger behind broken cloud. Flying into a cloud whites the view out to about 22 blocks.
 - **Rules:** overworld only (gate caves, the Library and other dimensions that borrow the overworld look keep vanilla clouds). The vanilla Clouds option still picks FANCY, FAST (fewer, simpler puffs) or OFF. Client config `ambience.realisticClouds` and `ambience.atmosphere` turn each part off. Both stay off with a shader-pack mod (Iris, Oculus). Biome mist and conjured weather still win where their fog is thicker.
 - **Volumetric pass (Russell's playtest, 2026-12-19: the sprite clouds and the square sun "feel like 2D images following me"):** the clouds are now ray-marched through real 3D space by a shader (`shaders/core/sky_volume`, `client/sky/SkyVolume`) at the cloud stage, at half resolution with a soft blit. Each cloud is lit through its depth by the sun or moon (silver edges toward the light, grey bellies), terrain goes into and in front of clouds (depth buffer), far clouds melt into the fog. The sun is a round soft disc (our `minecraft:textures/environment/sun.png`), its glow lives in the sky and hides behind clouds, the flat spoke rays are gone, and light shafts come from the cloud shadow along the air. Sunlit ground takes a warm tint at golden hour and a cool one at night (lightmap, torches unchanged). Client `ambience.volumetricClouds` (default on) falls back to the sprite clouds. This is a world-render shader for the sky, not a screen effect; the magic-only screen shader rule (§19) is about screen FX.
+- **The moon [Built 2026-12-23]** (owner: "we also remodeled the sun but not the moon"): a round globe the size of the sun's disc, with dark seas, craters and rays, lit from the side in all eight phases, with faint earthshine on the dark part (`minecraft:textures/environment/moon_phases.png`, made by `tools/textures/moon.py`). A cool glow round it lives in the sky pass like the sun's: clouds hide it, and it follows the phase, from none at new moon to full. Red gate worlds show the same moon.
 - **Later:** a stronger cloud sea for the Cloud Sea Peaks (§28), light shafts in dark forest gorges, and seasons (winter fog and snow, spring rain).
 
 ## 16. Progression and the main path
@@ -1009,6 +1022,20 @@ Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, n
 - **The player should be able to see the whole creature and still reach it.**
 - **Readable at size:** bigger bosses have slower, bigger wind-ups and longer punish windows, still with no overlays (§10).
 - Size numbers live in each mob's rules class (`*_SCALE`, `*_HEIGHT`), like `GiantRules` and `ApeRules` today.
+
+### 17e. Items and weapons in full detail (owner rule 2026-12-23)
+
+- **[Built]** Every item and weapon has a detailed 3D model in the hand, on the ground and in item frames, not a flat picture. Detail comes from many small cubes and real materials (bone, fur, metal, gem), never from smooth or round shapes: the owner found a finely rounded whip "too 3d for minecraft".
+- The inventory keeps the drawn 16x16 icon where the item has one, so slots stay readable.
+- New items get a function in `tools/textures/items_3d.py`; weapons go in `blades_3d.py`, shields in `shields.py`, staffs in `monk_staffs.py`.
+
+### 17f. Every mob and boss in full detail (owner rule 2026-12-24)
+
+- **[Built]** The owner picked the most detailed of three wolves ("C always") and then said: "it shouldve been full detail for all mobs and bosses". The model to match is Varghast after his new face (§39a). It applies to every existing and future mob.
+- **What a body needs:** eyes that are seen from the front, in sockets, under brows; a stepped muzzle with lips, nostrils and rows of teeth, or a face with nose, mouth and cheekbones; overlapping fur, feathers, scales or plates in place of flat box sides; toes with claws, hooves or boots; hands with separate fingers; elbows, knees and hocks bent at rest; weapons, belts and cloth in several parts. Hitboxes and size stay as they are (§17d).
+- **[Built]** **Joints.** Limbs bend as they move: a leg folds while it is carried forward and its sole stays flat on the ground, insects and lizards lift and reach with their legs, elbows close in a wind-up and open in the blow, a stab comes up level. `tools/mobs/joints.py` finds the joints of a new body by itself.
+- **[Built]** **Loose parts and habits.** Coats, kilts, chains, keys, plumes, snakes and feelers sway with the walk and jolt with a blow. A mob left alone looks round, cocks its head, scrapes the ground, shakes itself, rolls its shoulders, looks its weapon over or yawns, each at its own time.
+- New mobs use the helpers in `tools/mobs/anatomy.py`. Check them with `tools/mobs/sheet.py` and then in the real client.
 
 ## 18. Monster materials and drops (owner direction 2026-11-27)
 
@@ -1628,7 +1655,15 @@ Each act lines up with a hunter rank band (§9) and the main path (§16), so the
 ### 24c. Story pieces, mapped to our systems
 
 - **The System as a character** (§11): it speaks more as the story goes on. Act I: dry notices. Act II: it judges. Act V: it admits it was built, and by whom. Same blue windows; only the wording and a rare golden "Weaver" window change.
-- **Daily Rite** (owner decision 2026-12-09: **Monarch classes only**, while still low level; our take on the daily training quest): a player who holds a Monarch class gets a daily System quest with three routes to pick from (combat, gathering, travel) until they reach **level 50** (owner approved 2026-12-09; tune by playtest). Finishing it gives stat points and a streak bonus. Skipping it opens a small **Reckoning Ground** around the player at the next dawn, a short survival wave that reuses the sealed-zone code (§9). It is the System hurrying a weak Monarch to grow before rivals find them. Off in creative.
+- **Daily Rite** (owner decision 2026-12-09: **Monarch classes only**, while still low level; our take on the daily training quest): a player who holds a Monarch class gets a daily System quest with three routes to pick from (combat, gathering, travel) until they reach **level 50** (owner approved 2026-12-09; tune by playtest). Finishing it gives stat points and a streak bonus. Skipping it opens a small **Reckoning Ground** around the player at the next dawn, a short survival wave that reuses the sealed-zone code (§9). It is the System hurrying a weak Monarch to grow before rivals find them. Off in creative. **[Built 2026-12-23, seen in the game client in the cloud, waiting for the owner's playtest]** (`rite/`, every number in `RiteRules`):
+  - **The rite:** handed out at every Minecraft dawn. All three routes count at once and any one is enough: **fight** 12 + level/5 foes (shades' and pets' kills count), **gather** 40 + level/2 ores, logs, ripe crops or mana crystals (blocks a player set down do not count), **walk** 1500 + 10 per level blocks on foot. A rite handed out after midday does not count against anybody.
+  - **Reward:** 2 stat points, plus one for every 3 days in a row, up to 5.
+  - **On screen:** a small window under the health bar with three bars. It shows when something counts, at dawn and in the last two minutes before dawn, and folds away otherwise.
+  - **Skipping it** ends the streak and owes a **Reckoning**: 30 seconds of warning, then a ring 22 blocks wide opens round the player for 90 seconds. **Tallybacks** come up at 0, 30 and 60 seconds (3, 4, then 2 and a great one), scaled to the player's level. It waits while the player is in a dungeon, a sealed zone, a town or water.
+  - **Endings:** stand it out and the count is even; kill everything for 1 stat point; walk out for 10 seconds and it ends, but rites are half again as large until one is done (twice at most); die and it ends without a debt. Logging out closes it and it opens again at the next login. Being away over a dawn costs the streak only.
+  - It changes no block and holds nobody.
+  - **The Tallyback:** a giant centipede with the System's count scratched into every plate. Pincers, a tail whipped over its back, and **Undertow**: it dives and comes up where you stood, so keep moving. It cannot be raised and drops nothing.
+  - Testing: `/pz monarch take`, a level below 50 (`/pz level 20`), survival, then `/pz rite new|finish|reckon|info`.
 - **The mentor and the sick NPC:** the player's personal stake (the family motive). A town NPC who looked after the player falls into mana sickness in Act II; the Stillwater Draught from Thornkeep wakes them in Act III, and they become a trainer (§16b). Keeps the "protect someone" theme without copying the family.
 - **Betrayal in gates** (the hunters who abandon the hero): Association bounties sometimes come from a rogue guild that wants a bait hunter. Clues in the dialogue; surviving it opens a **rogue hunter** bounty line and a reputation choice (§22i faction standing).
 - **The raised army** (the shadow army): stays the Monarch path only (§8, §13), so it is rare and earned. Raised enemies get grades of our own: **Thrall, Vanguard, Champion, Warlord, Sovereign Marshal**, shown in the companion roster (§13). **[Built 2026-12-23, first four grades, §9g]**; shown on the host screen. Bosses and biome lords can be raised; mythical beasts cannot (they belong to the continent's seal).
@@ -1846,7 +1881,34 @@ Owner 2026-12-23: "different animations depending on the mastery of the weapon".
 | Axe, mace | Hooked up from the knee | Full turn into an overhead chop |
 | Greatsword, great axe, hammer, scythe | Torn up out of the ground | Leap, and the whole weight comes down |
 
+**The whip is its own model (owner 2026-12-23, [Built]):** *"i think we need to change the whip if were just using the leash entity stuff and not our own model."* It never used the lead, but it was a flat strip that looked like one. Now: a plaited handle with woven knots, brass cap and wrist loop (`tools/textures/whip_3d.py`), and a round plaited thong that tapers to a knot, a thin fall and a red cracker (`client/anim/WhipRope`). The throw rolls out from the hand to the crosshair, cracks, and drops ahead of you. In the inventory, on the ground and in frames it is wound in loops.
+
 - Data: `mastery_moves` in each moveset, one per rank above Novice. Poses: `tools/anim/mastery_poses.py`, which writes `client/anim/MasteryPoses.java`.
+
+#### 26a stances, feint, slip and weapon arts (**[Built]** 2026-12-23)
+
+Owner 2026-12-23: "maybe implement better combat mod and epic fight mod for fighting animations and mastery unlocks". Neither mod is added: no Forge 1.21.1 build of either was in their listings (NeoForge and Fabric for Better Combat, NeoForge for Epic Fight; both had Forge builds for 1.20.1), both would fight our own attack handling and player model, and Better Combat and Epic Fight's animations are All Rights Reserved. Only the ideas are ours to use: no code or animation of either was opened. What was picked, the names and the numbers are Claude's choice.
+
+- **Stances (everyone, third person).** Every kind of weapon has a relaxed carry and a guard. The guard stays about six seconds after a swing or a hit, and while locked on. Heavy weapons lie over the shoulder, and trail behind when you sprint. Attacks leave from the stance and come back to it. Poses: `tools/anim/stance_poses.py`, which writes `client/anim/StancePoses.java`.
+- **Adept: Feint.** Raise your guard during a wind-up and the swing is pulled: half its stamina back, and the combo goes on. Not for plunges or arts.
+- **Adept: Slip.** Dodging through a hit gives the dodge's stamina back and 40 on the art gauge.
+- **Master: weapon art.** Landed swings fill a gold gauge under HP and MP (400 ticks of swings, about 25 katana cuts; dummies count). When it is full, a full charged attack becomes the art. `/pz mastery art` fills it for testing.
+- **Mastery page.** Status window, WEAPON MASTERY under the player: every weapon, its rank and progress, and what each rank unlocks.
+
+| Weapons | Art | Hits |
+|---|---|---|
+| Fists, gauntlets | Hailstorm Fists | 5 |
+| Dagger | Four Shadows | 4 |
+| Double daggers | Crow Storm | 4 |
+| Short sword, longsword, curved blade | Three Moons | 3 |
+| Katana | Still Water, one cut in passing | 1 |
+| Rapier | Needle Rain | 5 |
+| Spear, staff | Heaven's Wheel | 3 |
+| Whip | Thunderhead | 1 and a shock ring |
+| Axe, mace | Mountain Breaker | 3 and a shock ring |
+| Greatsword, great axe, hammer, scythe | World Turner | 3 and a shock ring |
+
+- Data: `"art"` and `hit_ticks` in each moveset.
 
 #### 26a weight: the pauses inside heavy attacks (**[Built]** 2026-12-22, `client/anim/PoseTiming`)
 

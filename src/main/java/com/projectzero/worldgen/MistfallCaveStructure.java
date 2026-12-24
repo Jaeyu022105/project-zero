@@ -27,8 +27,7 @@ public class MistfallCaveStructure extends Structure {
         ChunkPos cp = ctx.chunkPos();
         int x = cp.getMiddleBlockX();
         int z = cp.getMiddleBlockZ();
-        int surfaceY = ctx.chunkGenerator().getFirstOccupiedHeight(
-                x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+        int surfaceY = GroundHeights.top(ctx.chunkGenerator(), x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
         // Carve halfway up a tall Sky Pillar; clamp into safe vertical bounds.
         int caveFloorY = Math.max(ctx.chunkGenerator().getSeaLevel() + 26, Math.min(surfaceY - 8, 170));
         BlockPos origin = new BlockPos(x, caveFloorY, z);

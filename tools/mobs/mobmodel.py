@@ -56,8 +56,17 @@ def uv_size(b: Box):
     return max(1, 2 * (w + d)), max(1, d + h)
 
 
+def name_details(root: Part):
+    """Names the detail parts that anatomy.py left unnamed ("?"): d0, d1, ... The animators never look those up."""
+    n = 1 + max((int(p.name[1:]) for p in root.walk() if p.name[:1] == "d" and p.name[1:].isdigit()), default=-1)
+    for p in root.walk():
+        if p.name == "?":
+            p.name, n = f"d{n}", n + 1
+
+
 def pack(root: Part, tex_w: int, tex_h: int):
-    """Shelf-packs every box's UV region. Raises if the texture is too small."""
+    """Shelf-packs every box's UV region. Raises if the texture is too small. Names the unnamed detail parts first."""
+    name_details(root)
     boxes = [b for p in root.walk() for b in p.boxes]
     order = sorted(boxes, key=lambda b: -uv_size(b)[1])
     x = y = shelf = 0
@@ -97,7 +106,13 @@ def _f(v: float) -> str:
     return s + "F"
 
 
-def java_layer(root: Part, tex_w: int, tex_h: int, indent="        ") -> str:
+SPLIT = 1500   # boxes + parts in one method; well below the 64 KB of byte code Java allows
+
+
+def java_layer(root: Part, tex_w: int, tex_h: int, indent="        ", name=None) -> str:
+    """The body of a layer method. With a name, a model too large for one method continues in name_2(..), name_3(..)
+    behind it, which get the parts they hang things on as arguments."""
+    chunks, load = [[]], [0]
     lines = [f"{indent}MeshDefinition mesh = new MeshDefinition();",
              f"{indent}PartDefinition root = mesh.getRoot();"]
 
@@ -112,14 +127,43 @@ def java_layer(root: Part, tex_w: int, tex_h: int, indent="        ") -> str:
         rx, ry, rz = part.rot
         pose = (f"PartPose.offsetAndRotation({_f(px)}, {_f(py)}, {_f(pz)}, {_f(rx)}, {_f(ry)}, {_f(rz)})")
         decl = f"PartDefinition {var} = " if part.children else ""
-        lines.append(f"{indent}{decl}{parent_var}.addOrReplaceChild(\"{part.name}\", {cubes},\n{indent}        {pose});")
+        if name and load[0] > SPLIT:
+            chunks.append([])
+            load[0] = 0
+        load[0] += 1 + len(part.boxes)
+        chunks[-1].append((var, parent_var, f"{indent}{decl}{parent_var}.addOrReplaceChild(\"{part.name}\", {cubes},\n{indent}        {pose});"))
         for c in part.children:
             emit(c, var)
 
     for c in root.children:
         emit(c, "root")
+    lines += [line for _, _, line in chunks[0]]
+    # what each chunk needs from the ones before it, including what it only hands on
+    needs = []
+    for i, chunk in enumerate(chunks):
+        own = {var for var, _, _ in chunk}
+        later = needs_after(chunks, i + 1)
+        needs.append(sorted(({parent for _, parent, _ in chunk} | later) - own))
+    if len(chunks) > 1:
+        lines.append(f"{indent}{name}_2({', '.join(needs[1])});")
     lines.append(f"{indent}return LayerDefinition.create(mesh, {tex_w}, {tex_h});")
+    for i, chunk in enumerate(chunks[1:], 1):
+        lines.append(f"    }}\n\n    private static void {name}_{i + 1}({', '.join('PartDefinition ' + n for n in needs[i])}) {{")
+        lines += [line for _, _, line in chunk]
+        if i + 1 < len(chunks):
+            lines.append(f"{indent}{name}_{i + 2}({', '.join(needs[i + 1])});")
     return "\n".join(lines)
+
+
+def needs_after(chunks, i):
+    """Parts that chunk i and those after it use but do not make themselves."""
+    made, used = set(), set()
+    for chunk in chunks[i:]:
+        for var, parent, _ in chunk:
+            if parent not in made:
+                used.add(parent)
+            made.add(var)
+    return used
 
 
 # ---------------------------------------------------------------- rendering

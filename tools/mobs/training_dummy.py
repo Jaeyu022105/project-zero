@@ -22,6 +22,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 import beasts  # noqa: E402  (reuses the painter)
+import anatomy as A  # noqa: E402
+from anatomy import kid, lock  # noqa: E402
 from mobmodel import Part, face_regions, java_layer, pack, render  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -77,7 +79,7 @@ def build():
 
     # sparring post: banded collar and a swinging arm (club on the right, practice board on the left)
     collar = post.add(Part("collar", (0, -20.0, 0), (0, 0, 0)))              # abs y 2
-    collar.box("td_iron", -2.5, -1.5, -2.5, 5, 3, 5)
+    collar.box("td_iron", -2.7, -1.5, -2.7, 5.4, 3, 5.4)
     swing = collar.add(Part("swing", (0, 0, 0), (0, 0, 0)))
     swing.box("td_wood", -15, -1, -1, 13, 2, 2)
     swing.box("td_iron", -9, -1.3, -1.3, 1, 2.6, 2.6)
@@ -88,7 +90,59 @@ def build():
     board.box("td_wood", 0, -1, -1, 4, 2, 2)
     board.box("td_wood_dark", 4, -4.5, -4.5, 1.5, 9, 9)
     board.box("td_iron", 3.6, -1.5, -1.5, 0.5, 3, 3)
+    straw_and_iron({p.name: p for p in root.walk()})
     return root
+
+
+def straw_and_iron(at):
+    """Everything that makes it look used: straw bursting out of the seams, bolts, wedges, rope knots, dents and stitches."""
+    stand, post, torso, skirt, head = at["stand"], at["post"], at["torso"], at["skirt"], at["head"]
+    for i in range(4):                                                         # struts and pegs in the foot, weighed down with stones
+        a = i * math.pi / 2
+        q = kid(stand, (math.sin(a) * 6.4, -2.0, math.cos(a) * 6.4), (0.75, a, 0))
+        q.box("td_wood", -0.6, -8.0, -0.6, 1.2, 8.4, 1.2)
+        kid(stand, (math.sin(a) * 7.0, 0, math.cos(a) * 7.0), (0, a + 0.3, 0)).box("td_iron", -0.5, -2.3, -0.5, 1.0, 0.6, 1.0)
+        A.rock(kid(stand, (math.sin(a + 0.78) * 4.6, 0, math.cos(a + 0.78) * 4.6), (0, a, 0)), "td_iron", -1.5, -1.8, -1.2, 3.0, 1.8, 2.4, 0.2)
+    for y in (-16.5, -5.0):                                                    # splits and an iron band on the post
+        post.box("td_iron", -1.75, y, -1.75, 3.5, 0.9, 3.5)
+    torso.box("td_burlap", -4.75, -7.2, -1.85, 9.5, 4.4, 3.7)                   # the sack bulges where it is full, not over the
+    torso.box("td_burlap", -4.0, -7.2, 0, 8.0, 4.4, 2.75)                       # target painted on its chest
+    for i in range(18):                                                        # straw skirt and tufts at the seams
+        a = i * math.pi / 9
+        lock(skirt, "td_straw", (math.sin(a) * 4.0, -0.4, math.cos(a) * 2.2), (0.22, a, 0), 1.1, 3.4 + (i * 5 % 4) * 0.5, 0.6)
+    for i in range(12):
+        a = i * math.pi / 6
+        lock(torso, "td_straw", (math.sin(a) * 2.2, -11.0, math.cos(a) * 1.5), (-0.5, a, 0), 0.8, 2.0 + (i % 3) * 0.4, 0.5, up=True)
+        lock(head, "td_straw", (math.sin(a) * 1.6, -6.8, math.cos(a) * 1.6), (-0.35, a, 0), 0.9, 2.4 + (i * 5 % 3) * 0.6, 0.5, up=True)
+        lock(head, "td_straw", (math.sin(a) * 2.2, -0.6, math.cos(a) * 2.2), (0.6, a, 0), 0.8, 1.8, 0.5)
+    for x, y, s in ((-3.9, -6.6, -1), (4.2, -4.4, 1), (3.2, 0.2, 1)):            # split seams
+        for k in range(3):
+            lock(torso, "td_straw", (x, y + k * 0.7, -2.2), (-0.7, 0, s * -0.6), 0.5, 1.8, 0.4)
+    for x in (-1.0, 0.8):                                                       # rope tails and knots
+        for y in (-8.0, -2.0):
+            lock(torso, "td_rope", (x + 3.0, y, -3.0), (0.05, 0, x * 0.2), 0.6, 2.8, 0.5)
+    kid(torso, (3.0, -8.0, -3.0), (0, 0, 0.4)).box("td_rope", -0.9, -0.8, -0.5, 1.8, 1.6, 1.0)
+    kid(torso, (3.0, -2.0, -3.0), (0, 0, -0.3)).box("td_rope", -0.9, -0.8, -0.5, 1.8, 1.6, 1.0)
+    for s in (1, -1):                                                           # sack corners tied off like ears
+        kid(head, (s * 3.2, -6.6, 0), (0, 0, s * 0.7)).box("td_burlap", -0.9, -1.8, -0.9, 1.8, 2.2, 1.8)
+    kid(head, (0, -3.0, -3.5), (0.1, 0, 0)).box("td_patch", -0.6, -0.7, -0.6, 1.2, 1.6, 0.8)           # a stuffed nose
+    for side, s in (("left", 1), ("right", -1)):                                # straw hands
+        a = at[f"{side}_arm"]
+        for i in range(6):
+            q = kid(a, (s * 5.4, 0, 0), (i * 1.047, 0, 0))
+            q.box("td_straw", 0 if s > 0 else -2.8 - 0.3 * (i % 2), -1.4, -0.4, 2.8 + 0.3 * (i % 2), 0.7, 0.8)
+        kid(a, (s * 2.4, 0, -1.8), (0, 0, 0.3)).box("td_patch", -0.9, -1.0, -0.2, 1.8, 2.0, 0.4)
+    collar, swing, club, board = at["collar"], at["swing"], at["club"], at["board"]
+    for i in range(8):                                                          # studs on collar and club, planks and rim on the board
+        a = i * math.pi / 4
+        kid(collar, (math.sin(a) * 2.6, 0, math.cos(a) * 2.6), (0, a, 0)).box("td_iron", -0.4, -0.4, -0.2, 0.8, 0.8, 0.7)
+        kid(club, (-2.4, math.sin(a) * 2.6, math.cos(a) * 2.6), (-a, 0, 0)).box("td_iron", -1.6, -0.35, -0.2, 0.7, 0.7, 0.6)
+        q = kid(board, (4.7, math.sin(a) * 4.7, math.cos(a) * 4.7), (-a, 0, 0))
+        q.box("td_iron", -0.9, -2.0, -0.35, 1.9, 4.0, 0.7)
+    for w, h in ((5.4, 4.0), (4.0, 5.4)):
+        club.box("td_pad", -5.4, -w / 2, -h / 2, 4.6, w, h)
+    for x in (-13.0, -5.0):
+        swing.box("td_rope", x, -1.25, -1.25, 1.6, 2.5, 2.5)
 
 
 def paint_details(root, img):

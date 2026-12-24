@@ -211,7 +211,19 @@ public final class RailNetwork {
         return t;
     }
 
+    /**
+     * The nearest town of a tier between {@code minDist} and {@code maxDist} blocks away, from the site checks alone:
+     * no chunk is loaded, so it is safe off the server thread.
+     */
+    public static @Nullable Town nearestTown(ServerLevel level, int tier, int x, int z, double minDist, int maxDist) {
+        return nearest(level, grids(level), tier, x, z, minDist, maxDist);
+    }
+
     private static @Nullable Town nearest(ServerLevel level, List<Grid> grids, int tier, int x, int z, int maxDist) {
+        return nearest(level, grids, tier, x, z, 0, maxDist);
+    }
+
+    private static @Nullable Town nearest(ServerLevel level, List<Grid> grids, int tier, int x, int z, double minDist, int maxDist) {
         Grid g = grid(grids, tier);
         if (g == null) return null;
         int spacing = g.placement().spacing() * 16;
@@ -224,16 +236,21 @@ public final class RailNetwork {
         for (int ring = 0; ring <= r; ring++) {
             // Every town of this ring lies at least (ring - 1) cells away, less how far a town may settle off its cell.
             if (best != null && (ring - 1) * (double) spacing - CivilizationStructure.MAX_SHIFT_BLOCKS > bestD) break;
+            List<int[]> cells = new ArrayList<>();
             for (int dz = -ring; dz <= ring; dz++) {
                 for (int dx = -ring; dx <= ring; dx++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
-                    Optional<Town> t = site(level, g, ocx + dx, ocz + dz);
-                    if (t.isEmpty()) continue;
-                    double d = Math.hypot(t.get().x() - x, t.get().z() - z);
-                    if (d < bestD) {
-                        bestD = d;
-                        best = t.get();
-                    }
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) == ring) cells.add(new int[]{ocx + dx, ocz + dz});
+                }
+            }
+            // All of a ring is needed before the next one, so its cells are scored side by side: the first town of a
+            // new world waits for this search while the loading screen shows (owner playtest 2026-12-23).
+            List<Optional<Town>> found = cells.parallelStream().map(c -> site(level, g, c[0], c[1])).toList();
+            for (Optional<Town> t : found) {
+                if (t.isEmpty()) continue;
+                double d = Math.hypot(t.get().x() - x, t.get().z() - z);
+                if (d >= minDist && d < bestD) {
+                    bestD = d;
+                    best = t.get();
                 }
             }
         }
@@ -518,8 +535,8 @@ public final class RailNetwork {
 
     /** Ground height the noise generator gives a column (no chunk needed). */
     public static int[] noiseGround(ChunkGenerator gen, LevelHeightAccessor h, RandomState rs, int x, int z) {
-        int surface = gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, h, rs);
-        int floor = gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, h, rs);
+        int surface = com.projectzero.worldgen.GroundHeights.base(gen, x, z, Heightmap.Types.WORLD_SURFACE_WG, h, rs);
+        int floor = com.projectzero.worldgen.GroundHeights.base(gen, x, z, Heightmap.Types.OCEAN_FLOOR_WG, h, rs);
         return new int[]{surface, floor};
     }
 }

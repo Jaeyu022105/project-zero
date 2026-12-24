@@ -1,1 +1,15 @@
-{"parent":"minecraft:item/generated","textures":{"layer0":"projectzero:item/leather_satchel"}}
+{
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "projectzero:item/detail/leather_satchel"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "projectzero:item/leather_satchel"
+      }
+    }
+  }
+}

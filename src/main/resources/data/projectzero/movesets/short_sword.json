@@ -15,6 +15,7 @@
     "mastery_1",
     "mastery_2"
   ],
+  "art": "art",
   "heavy": "heavy",
   "charged_heavy": "charged_heavy",
   "running": "running",
@@ -291,6 +292,33 @@
       ],
       "cancel_from": 8,
       "leap": true
+    },
+    "art": {
+      "pose": "ART_BLADE",
+      "windup": 9,
+      "active": 15,
+      "recovery": 11,
+      "shape": {
+        "type": "ARC",
+        "inner": 0.0,
+        "angle": 140,
+        "height": 1.7
+      },
+      "damage": 1.2,
+      "poise": 12.0,
+      "knockback": 0.6,
+      "stamina": 26.0,
+      "step": 0.9,
+      "turn_limit": 60.0,
+      "super_armor": true,
+      "charged": true,
+      "next": [],
+      "cancel_from": 7,
+      "hit_ticks": [
+        4,
+        9,
+        14
+      ]
     }
   }
 }

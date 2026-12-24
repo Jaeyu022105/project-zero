@@ -25,8 +25,7 @@ public class MismaneDenStructure extends Structure {
         ChunkPos cp = ctx.chunkPos();
         int x = cp.getMiddleBlockX();
         int z = cp.getMiddleBlockZ();
-        int surfaceY = ctx.chunkGenerator().getFirstOccupiedHeight(
-                x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+        int surfaceY = GroundHeights.top(ctx.chunkGenerator(), x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
         int floorY = Math.max(ctx.chunkGenerator().getSeaLevel() + 1, surfaceY);
         BlockPos origin = new BlockPos(x, floorY, z);
         return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new MismaneDenPiece(origin))));

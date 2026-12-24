@@ -122,6 +122,18 @@ public final class DenEntities {
             reg("pennant_hollow", PennantHollowEntity::new, 0.9F, 2.5F, 2.2F, 10);
     public static final RegistryObject<EntityType<CaldrithEntity>> CALDRITH =
             reg("caldrith", CaldrithEntity::new, 1.6F, 4.4F, 3.8F, 16);
+    public static final RegistryObject<EntityType<CindlingEntity>> CINDLING =
+            reg("cindling", CindlingEntity::new, 0.7F, 1.1F, 0.85F, 10);
+    public static final RegistryObject<EntityType<PyreBailiffEntity>> PYRE_BAILIFF =
+            reg("pyre_bailiff", PyreBailiffEntity::new, 0.9F, 2.5F, 2.1F, 10);
+    public static final RegistryObject<EntityType<PyreCantorEntity>> PYRE_CANTOR =
+            reg("pyre_cantor", PyreCantorEntity::new, 0.8F, 2.5F, 2.2F, 10);
+    public static final RegistryObject<EntityType<TollkeeperEntity>> TOLLKEEPER =
+            reg("tollkeeper", TollkeeperEntity::new, 1.8F, 3.1F, 2.5F, 10);
+    public static final RegistryObject<EntityType<IzkarathEntity>> IZKARATH =
+            reg("izkarath", IzkarathEntity::new, 1.8F, 5.0F, 4.3F, 16);
+    public static final RegistryObject<EntityType<TallybackEntity>> TALLYBACK =
+            reg("tallyback", TallybackEntity::new, 1.7F, 1.7F, 1.2F, 10);
     public static final RegistryObject<EntityType<GhostTrainEntity>> GHOST_TRAIN = ENTITIES.register("ghost_train",
             () -> EntityType.Builder.<GhostTrainEntity>of(GhostTrainEntity::new, MobCategory.MISC).sized(2.4F, 2.6F)
                     .noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("ghost_train"));
@@ -138,7 +150,8 @@ public final class DenEntities {
 
     /** Small den monsters that a room holds in groups rather than one by one. */
     public static boolean comesInCrowds(EntityType<?> type) {
-        return type == STRINGLING.get() || type == PALECELL.get() || type == STRAPLING.get() || type == SLAGLING.get();
+        return type == STRINGLING.get() || type == PALECELL.get() || type == STRAPLING.get() || type == SLAGLING.get()
+                || type == CINDLING.get();
     }
 
     @SubscribeEvent
@@ -186,6 +199,12 @@ public final class DenEntities {
         e.put(OATH_HOLLOW.get(), OathHollowEntity.createAttributes().build());
         e.put(PENNANT_HOLLOW.get(), PennantHollowEntity.createAttributes().build());
         e.put(CALDRITH.get(), CaldrithEntity.createAttributes().build());
+        e.put(CINDLING.get(), CindlingEntity.createAttributes().build());
+        e.put(PYRE_BAILIFF.get(), PyreBailiffEntity.createAttributes().build());
+        e.put(PYRE_CANTOR.get(), PyreCantorEntity.createAttributes().build());
+        e.put(TOLLKEEPER.get(), TollkeeperEntity.createAttributes().build());
+        e.put(IZKARATH.get(), IzkarathEntity.createAttributes().build());
+        e.put(TALLYBACK.get(), TallybackEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -196,7 +215,8 @@ public final class DenEntities {
         ground(e, ORC_DRUMMER.get());
         for (var type : java.util.List.of(PLINTHGUARD, CALLIPER, URNLING, GILT_WARDEN, STRINGLING, UNDERSTUDY, PALECELL, LASHWORM,
                 STRAPLING, CABLEGNAW, SLAGLING, SPOILHEAP, NAMEBEARER, CUDGELKIN, STARHUSK, VOIDHOUND,
-                HOARKIN_ARCHER, HOARKIN_BLADE, SNOWMAW, OATH_HOLLOW, PENNANT_HOLLOW)) ground(e, type.get());
+                HOARKIN_ARCHER, HOARKIN_BLADE, SNOWMAW, OATH_HOLLOW, PENNANT_HOLLOW,
+                CINDLING, PYRE_BAILIFF, PYRE_CANTOR, TOLLKEEPER, TALLYBACK)) ground(e, type.get());
     }
 
     private static <T extends Monster> void ground(SpawnPlacementRegisterEvent e, EntityType<T> type) {

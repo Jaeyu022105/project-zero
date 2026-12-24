@@ -39,6 +39,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import anatomy as A  # noqa: E402
 from mobmodel import Part, pack, face_regions, java_layer, render, world_transforms, point  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -119,6 +120,7 @@ SERPENT = dict(
              plate=((48, 128, 132), (80, 168, 170), (26, 86, 92)), membrane=((70, 170, 172), (130, 214, 210), (40, 120, 126)),
              horn=((210, 196, 150), (240, 228, 186), (150, 136, 96)), claw=((200, 190, 150), (230, 222, 186), (140, 130, 96)),
              eye=((120, 240, 255), (230, 255, 255), (0, 60, 90)), whisker=((236, 230, 200), (255, 252, 230), (180, 170, 140)),
+             ribbon=((62, 158, 162), (128, 212, 208), (34, 108, 116)), tongue=((176, 84, 104), (214, 126, 140), (116, 44, 66)),
              arc=((90, 230, 255), (200, 250, 255), (40, 160, 220)),
              scale=((150, 196, 192), (196, 226, 222), (104, 150, 150))),
     pattern="scale")
@@ -529,56 +531,107 @@ def serpent_spacing(i, n):
     return SERPENT_PREVIEW_SPACING * (a + serpent_taper(i, n)) / 2
 
 
+def ribbon(p, s, at, rot, w, l, n=3, curl=0.3, ray=True):
+    """A mane ribbon of overlapping, thinning lengths, each bending from the one before. Runs back along +z."""
+    q, pv, r = p, at, rot
+    for i in range(n):
+        q = A.kid(q, pv, r)
+        ww, ll = w * (1 - 0.24 * i), l / n
+        q.box("ribbon", -0.12, -ww / 2, 0, 0.24, ww, ll + 0.4)
+        if ray:
+            q.box("horn" if i == 0 else "whisker", -0.22, -0.22, 0, 0.44, 0.44, ll)
+        pv, r = (0, 0, ll), (0.12 * (-1) ** i, s * curl * (-1) ** i, 0)
+    q.box("ribbon", -0.1, -w * 0.12, l / n, 0.2, w * 0.24, l / n * 0.6)
+
+
 def build_serpent_head():
     """A long wedge head, clearly wider than the neck behind it: broad jaw hinge and cheeks, a flat crown
     with brow ridges over the eyes, a tapering snout with nostrils, antler horns, whiskers and a ribbon mane."""
     root = Part("root")
     head = root.add(Part("head", (0, 16, 0), (0, 0, 0)))
-    head.box("hide", -5.0, -4.2, -8.0, 10, 7.4, 8.5)        # skull, broad at the back
-    head.box("hide", -5.6, -3.0, -6.5, 11.2, 5.6, 6.0)      # cheek swell at the jaw hinge
-    head.box("hide", -3.8, -4.8, -7.5, 7.6, 0.6, 7.5)       # flat crown
-    head.box("hide", -4.2, -3.6, -12.5, 8.4, 6.0, 5.0)      # front of the skull, narrowing
-    head.box("hide", -3.2, -3.0, -17.0, 6.4, 5.0, 5.0)      # snout
-    head.box("hide", -2.5, -2.4, -19.4, 5.0, 4.0, 2.6)      # snout tip
-    head.box("hide", -4.6, -4.0, 0.0, 9.2, 8.4, 3.0)        # nape that tucks under the neck link
-    head.box("plate", -1.2, -4.9, -16.5, 2.4, 0.8, 9.5)     # ridge down the snout
-    for k in range(3):                                      # snout scales
-        head.box("plate", -2.4, -3.4, -18.6 + k * 2.6, 4.8, 0.7, 1.8)
-    head.box("plate", -4.6, -5.0, -8.2, 3.2, 1.2, 3.6)      # brow ridges
-    head.box("plate", 1.4, -5.0, -8.2, 3.2, 1.2, 3.6, True)
-    head.box("plate", -3.6, 0.6, -18.0, 7.2, 0.8, 11.0)     # upper lip line
-    head.box("scale", -5.9, -2.6, -5.5, 0.6, 4.4, 4.5)      # cheek scales
-    head.box("scale", 5.3, -2.6, -5.5, 0.6, 4.4, 4.5, True)
-    head.box("skin_dark", -2.0, -2.6, -19.6, 1.0, 0.9, 0.6)  # nostrils
-    head.box("skin_dark", 1.0, -2.6, -19.6, 1.0, 0.9, 0.6, True)
-    head.box("eye", -5.0, -3.2, -9.6, 0.5, 1.5, 2.8)
-    head.box("eye", 4.5, -3.2, -9.6, 0.5, 1.5, 2.8, True)
-    for k in range(5):
-        z = -19 + k * 2.4
-        head.box("tooth", -2.6, 1.6, z, 0.6, 1.3, 0.6)
-        head.box("tooth", 2.0, 1.6, z, 0.6, 1.3, 0.6, True)
-    jaw = head.add(Part("jaw", (0, 2.6, -5.5), (0.08, 0, 0)))
-    jaw.box("hide", -4.4, 0, -6.5, 8.8, 2.2, 7.0)           # wide jaw hinge
-    jaw.box("hide", -3.0, 0, -13.5, 6.0, 1.9, 7.5)          # narrowing lower jaw
-    jaw.box("belly", -2.4, 1.7, -12.8, 4.8, 0.6, 12.5)
-    for k in range(4):                                      # throat scutes
-        jaw.box("belly", -3.6 + k * 0.3, 2.1, -6.0 + k * 1.8, 7.2 - k * 0.6, 0.5, 1.4)
-    jaw.add(Part("beard", (0, 2.0, -11.5), (0.3, 0, 0))).box("whisker", -1.8, 0, -0.5, 3.6, 5.0, 1.0)
+    for w, y, h, z, d in ((11.2, -3.2, 5.6, -7.4, 7.8), (9.6, -4.4, 7.4, -7.8, 8.4), (7.6, -4.9, 1.2, -7.4, 7.2),   # skull and cheek swell
+                          (8.6, -3.7, 5.8, -12.4, 5.4), (6.6, -4.1, 5.4, -12.2, 5.0),                                # narrowing
+                          (6.8, -3.0, 4.6, -16.4, 4.6), (5.0, -3.4, 5.0, -16.6, 4.8), (5.8, -2.4, 3.9, -19.2, 3.4), (4.2, -2.9, 4.2, -19.6, 3.6),   # snout
+                          (9.2, -4.0, 7.4, -0.4, 3.4), (7.0, -4.8, 9.0, -0.2, 3.2)):                                 # nape that tucks under the neck link
+        head.box("hide", -w / 2, y, z, w, h, d)
+    for k in range(6):                                                    # plates down the snout, rising to the crown
+        q = A.kid(head, (0, -3.2 - 0.26 * k, -18.8 + k * 2.3), (-0.14, 0, 0))
+        q.box("plate", -1.5 - 0.06 * k, -0.5, 0, 3.0 + 0.12 * k, 0.9, 2.7)
+        q.box("plate", -0.5, -0.95, 0.6, 1.0, 0.7, 1.9)
+    for r in range(3):                                                    # crown scales in rows
+        for c in range(3):
+            A.kid(head, ((c - 1) * 2.5, -5.0 + 0.3 * abs(c - 1), -6.2 + r * 2.2), (-0.16, 0, (c - 1) * 0.16)).box("scale" if (r + c) % 2 else "plate", -1.2, -0.4, 0, 2.4, 0.8, 2.6)
+    head.box("tongue", -2.7, 0.9, -18.4, 5.4, 0.8, 12)                      # palate
     for side, s in (("left", 1), ("right", -1)):
-        m = side == "right"
-        h1 = head.add(Part(f"{side}_horn", (s * 2.6, -4.6, -4.0), (0.55, s * 0.28, 0)))
-        h1.box("horn", -0.9, -0.9, 0, 1.8, 1.8, 6.5, m)
+        A.eye(head, s, (3.9, -3.0, -11.6), 2.5, 1.5, ("skin_dark", "eye"), yaw=0.55, tilt=0.26, brow="plate", deep=1.0)
+        A.horn(head, s, "horn", (4.2, -4.8, -9.8), (-1.0, 0.1, 0.35), ((1.8, 0.9, 0, 0), (1.5, 0.6, -0.3, 0.1)))         # brow spur
+        nb = A.kid(head, (s * 1.7, -2.6, -19.2), (0.16, s * -0.26, 0))         # flared nostrils
+        nb.box("plate", -0.95, -0.8, -0.7, 1.9, 1.4, 2.2)
+        nb.box("skin_dark", -0.5, -0.5, -0.85, 1.0, 0.7, 0.5)
+        lip = A.kid(head, (s * 3.2, 0.9, -12.4), (0, s * 0.11, 0))              # curling lip and the teeth under it
+        lip.box("plate", -0.45, -0.5, -6.8, 0.9, 1.0, 11.6)
+        for k in range(8):
+            z = -18.8 + k * 1.7
+            A.fang(head, "tooth", (s * (2.4 + 0.12 * k), 1.2, z), (2.2, 1.2, 2.6, 1.3, 1.9, 1.1, 1.5, 1.0)[k], 0.72, (0.1, 0, s * -0.12))
+        for r in range(3):                                                # cheek scales, then fin-like cheek barbs
+            for c in range(2):
+                q = A.kid(head, (s * (5.4 - 0.3 * r), -2.6 + r * 1.9, -6.0 + c * 2.6 + r * 0.5), (0.1, s * 0.08, 0))
+                A.sb(q, "scale" if (r + c) % 2 else "hide", s, -0.3, 0, 0, 0.8, 2.0, 2.9)
+            b = A.kid(head, (s * 5.0, -1.4 + r * 2.0, -1.2), (0.25 - 0.3 * r, s * 0.75, 0))
+            b.box("horn", -0.35, -0.35, 0, 0.7, 0.7, 4.6 - 0.5 * r)
+            b.box("whisker", -0.2, -0.2, 4.2 - 0.5 * r, 0.4, 0.4, 1.8)
+            b.box("ribbon", -0.12, 0, 0.4, 0.24, 1.8, 4.0 - 0.5 * r)
+        A.sb(head, "arc", s, 4.2, -0.6, -7.6, 1.5, 0.7, 6.6)                    # the light line starts on the cheek
+        h1 = head.add(Part(f"{side}_horn", (s * 2.6, -4.6, -4.0), (0.55, s * 0.28, 0)))     # branching antlers
+        A.blob(h1, "plate", 0, 0, 0.2, 1.4)
+        for a, c in ((1, 0.7), (0.7, 1)):
+            h1.box("horn", -0.95 * a, -0.95 * c, 0, 1.9 * a, 1.9 * c, 6.5)
+        for z in (1.6, 3.0, 4.4):
+            h1.box("whisker", -1.05, -1.05, z, 2.1, 2.1, 0.4)
+        q = A.kid(h1, (0, -0.4, 3.4), (0.75, s * 0.35, 0))
+        q.box("horn", -0.5, -0.5, 0, 1.0, 1.0, 3.0)
+        A.kid(q, (0, 0, 2.8), (0.3, 0, 0)).box("whisker", -0.3, -0.3, 0, 0.6, 0.6, 2.0)
         h2 = h1.add(Part(f"{side}_horn2", (0, 0, 6.1), (-0.35, s * 0.1, 0)))
-        h2.box("horn", -0.7, -0.7, 0, 1.4, 1.4, 4.5, m)
-        h2.add(Part(f"{side}_horn_tine", (0, 0, 1.5), (-0.9, 0, 0))).box("horn", -0.45, -0.45, 0, 0.9, 0.9, 2.8, m)
-        w = head.add(Part(f"{side}_whisker", (s * 2.8, -0.4, -18.0), (0.2, s * 0.9, 0)))
-        w.box("whisker", -0.35, -0.35, 0, 0.7, 0.7, 7.0, m)
+        h2.box("horn", -0.7, -0.7, 0, 1.4, 1.4, 4.5)
+        e = A.kid(h2, (0, 0, 4.2), (0.25, s * 0.15, 0))
+        e.box("horn", -0.5, -0.5, 0, 1.0, 1.0, 2.6)
+        e.box("whisker", -0.28, -0.28, 2.4, 0.56, 0.56, 1.8)
+        tn = h2.add(Part(f"{side}_horn_tine", (0, 0, 1.5), (0.9, 0, 0)))
+        tn.box("horn", -0.45, -0.45, 0, 0.9, 0.9, 2.8)
+        tn.box("whisker", -0.26, -0.26, 2.6, 0.52, 0.52, 1.6)
+        A.kid(h2, (s * 0.4, 0, 2.6), (0.1, s * 0.85, 0)).box("horn", -0.38, -0.38, 0, 0.76, 0.76, 2.6)
+        w = head.add(Part(f"{side}_whisker", (s * 2.8, -0.4, -18.0), (0.2, s * 0.9, 0)))     # long feelers, thicker at the root
+        w.box("plate", -0.6, -0.6, -0.4, 1.2, 1.2, 1.2)
+        w.box("whisker", -0.42, -0.42, 0, 0.84, 0.84, 3.6)
+        w.box("whisker", -0.34, -0.34, 3.2, 0.68, 0.68, 3.8)
         w2 = w.add(Part(f"{side}_whisker2", (0, 0, 6.8), (0.35, s * 0.2, 0)))
-        w2.box("whisker", -0.3, -0.3, 0, 0.6, 0.6, 7.0, m)
+        w2.box("whisker", -0.29, -0.29, 0, 0.58, 0.58, 7.0)
         w3 = w2.add(Part(f"{side}_whisker3", (0, 0, 6.8), (0.35, s * 0.2, 0)))
-        w3.box("whisker", -0.25, -0.25, 0, 0.5, 0.5, 6.0, m)
+        w3.box("whisker", -0.22, -0.22, 0, 0.44, 0.44, 4.4)
+        w3.box("arc", -0.3, -0.3, 4.2, 0.6, 0.6, 1.8)                            # each ends in a spark
         mane = head.add(Part(f"{side}_mane", (s * 4.0, -1.5, -2.0), (0.2, s * 0.35, s * -0.2)))
-        mane.box("membrane", -0.03, -2.5, 0, 0.06, 6.0, 9.0, m)
+        for k in range(6):                                                    # a mane of ribbons fanning from crown to jaw
+            ribbon(mane, s, (s * (0.4 - 0.5 * abs(k - 3) * 0.3), -3.6 + k * 1.6, 0.2 * k), (0.42 - 0.17 * k, s * (0.28 - 0.05 * (k % 2)), 0), 1.9 - 0.1 * abs(k - 2), 10.5 - 0.9 * abs(k - 2), 3, 0.22)
+    for k in range(3):                                                    # and a crest of them down the nape
+        ribbon(head, (-1) ** k, ((k - 1) * 1.8, -4.8, -1.0), (0.5 - 0.12 * abs(k - 1), (k - 1) * 0.2, (k - 1) * 0.3), 2.2, 9.0, 3, 0.18)
+    jaw = head.add(Part("jaw", (0, 2.6, -5.5), (0.08, 0, 0)))
+    for w, z, d, h in ((8.8, -6.3, 6.8, 2.2), (6.8, -10.0, 4.4, 2.1), (5.4, -13.6, 4.2, 1.9), (4.2, -14.4, 1.4, 1.5)):
+        jaw.box("hide", -w / 2, 0, z, w, h, d)
+    jaw.box("tongue", -2.2, -0.25, -13.0, 4.4, 0.5, 12)
+    tg = A.kid(jaw, (0, -0.4, -4.0), (-0.05, 0, 0))
+    tg.box("tongue", -1.1, -0.35, -5.4, 2.2, 0.7, 5.6)
+    for s in (1, -1):
+        A.kid(tg, (s * 0.45, 0, -5.2), (0.1, s * -0.12, 0)).box("tongue", -0.35, -0.25, -3.4, 0.7, 0.5, 3.6)
+        for k in range(7):
+            A.fang(jaw, "tooth", (s * (1.9 + 0.18 * k), 0.2, -13.6 + k * 1.6), (2.0, 1.1, 1.7, 1.0, 1.4, 0.9, 1.1)[k], 0.65, (0.1, 0, s * 0.1), up=True)
+        for k in range(3):                                                # barbs along the jaw line
+            q = A.kid(jaw, (s * (3.0 + 0.6 * k), 1.6, -9.0 + k * 3.0), (0.5, s * 0.5, 0))
+            q.box("horn", -0.3, -0.3, 0, 0.6, 0.6, 2.8)
+    for k in range(6):                                                    # throat scutes
+        A.kid(jaw, (0, 1.9, -13.0 + k * 2.2), (0.12, 0, 0)).box("belly", -1.9 - 0.3 * k, -0.2, 0, 3.8 + 0.6 * k, 0.9, 2.4)
+    beard = jaw.add(Part("beard", (0, 2.0, -11.5), (0.3, 0, 0)))
+    for k in range(7):
+        A.lock(beard, "whisker", ((k - 3) * 0.55, 0, 0.35 * abs(k - 3)), (0.12 * (k % 3), 0, (3 - k) * -0.05), 0.75, 6.4 - 0.8 * abs(k - 3), 0.6)
     return root
 
 
@@ -589,55 +642,74 @@ def build_serpent_segment():
     "tail", the ribbon-fanned tail tip the renderer draws once after the last link (and hides on the others)."""
     root = Part("root")
     seg = root.add(Part("segment", (0, 16, 0), (0, 0, 0)))
-    seg.box("hide", -5.5, -3.4, -7.0, 11, 6.8, 14)         # wide core
-    seg.box("hide", -3.4, -5.5, -7.0, 6.8, 11, 14)         # tall core
-    seg.box("hide", -4.7, -4.7, -6.5, 9.4, 9.4, 13)        # diagonal fill: octagon-ish section
+    seg.box("hide", -5.3, -2.6, -7.0, 10.6, 5.2, 14)         # wide core
+    seg.box("hide", -2.6, -5.3, -6.9, 5.2, 10.6, 13.8)       # tall core
+    seg.box("hide", -4.1, -4.1, -6.8, 8.2, 8.2, 13.6)        # diagonal fill: octagon-ish section
     seg.box("bone", -4.2, -4.2, -9.0, 8.4, 8.4, 2.5)       # collar tucked under the link ahead
-    for k in range(4):                                     # belly scutes: overlapping bands
-        seg.box("belly", -3.6, 4.9, -6.8 + k * 3.4, 7.2, 0.8, 3.0)
-    for k in range(3):                                     # shingled back scales lifting at their rear edge
-        z = -6.6 + k * 4.4
-        seg.box("plate", -2.8, -6.0, z, 5.6, 0.7, 4.0)
-        seg.box("plate", -1.6, -6.4, z + 1.2, 3.2, 0.5, 2.4)
-    for side, sgn in (("left", 1), ("right", -1)):
-        m = side == "right"
-        x = 5.3 if sgn > 0 else -5.9
-        for k in range(2):                                 # flank scale rows above and below the arc line
-            z = -6.5 + k * 6.5
-            seg.box("scale", x, -2.8, z, 0.6, 2.0, 5.5, m)
-            seg.box("scale", x, 1.0, z + 1.5, 0.6, 1.8, 5.0, m)
-        seg.box("arc", (5.0 if sgn > 0 else -5.6), -0.6, -6.5, 0.6, 1.0, 13, m)  # lateral glow line
-    seg.box("arc", -0.5, -6.6, -6.5, 1.0, 0.4, 13)
-    fin = seg.add(Part("fin", (0, -6.0, -5.5), (-0.2, 0, 0)))
-    fin.box("membrane", -0.03, -4.0, 0, 0.06, 4.0, 10.0)
-    for k in range(2):                                     # fin rays
-        fin.box("horn", -0.3, -4.2 + k * 0.8, 1.0 + k * 5.0, 0.6, 4.2 - k * 1.4, 0.6)
-    for side, sgn in (("left", 1), ("right", -1)):         # flowing ribbon tufts (every third link)
-        rib = seg.add(Part(f"{side}_ribbon", (sgn * 5.4, -0.5, -3), (0, sgn * 0.5, sgn * -0.25)))
-        rib.box("membrane", -0.03, -1.6, 0, 0.06, 3.2, 12.0, side == "right")
-        rib.box("horn", -0.25, -0.25, 0, 0.5, 0.5, 4.0, side == "right")
+    for k in range(4):                                     # belly scutes: overlapping bands turning up at the sides
+        q = A.kid(seg, (0, 5.2, -6.9 + k * 3.4), (0.10, 0, 0))
+        q.box("belly", -3.3, -0.3, 0, 6.6, 1.0, 3.9)
+        for s in (1, -1):
+            A.kid(q, (s * 3.2, 0, 0), (0, 0, s * -0.7)).box("belly", -0.9, -0.4, 0.2, 2.2, 0.9, 3.5)
+    for k in range(4):                                     # ringed rows of shingled scales, each lifting at its rear edge
+        for c in range(7):
+            a = (c - 3) * 0.46 + (0.23 if k % 2 else 0)
+            if abs(a) > 1.45:
+                continue
+            q = A.kid(seg, (math.sin(a) * 5.3, -math.cos(a) * 5.3, -6.8 + k * 3.4), (0, 0, a))
+            q = A.kid(q, rot=(-0.13, 0, 0))
+            big = abs(a) < 0.35
+            q.box("plate" if big else ("scale" if (c + k) % 2 else "hide"), -1.25, -0.6, 0, 2.5, 1.0, 4.0)
+            q.box("plate" if big else "scale", -0.35, -0.95, 0.8, 0.7, 0.6, 2.9)
+    for side, s in (("left", 1), ("right", -1)):
+        A.sb(seg, "arc", s, 5.1, -0.5, -6.6, 0.8, 0.9, 13.2)   # lateral glow line in a channel of raised scales
+        for k in range(4):
+            for y, rz in ((-1.7, 0.25), (0.9, -0.25)):
+                q = A.kid(seg, (s * 5.4, y, -6.6 + k * 3.4), (0, s * 0.10, s * rz))
+                A.sb(q, "scale" if k % 2 else "hide", s, -0.4, 0, 0, 0.9, 1.1, 3.8)
+            A.kid(seg, (s * 4.8, 2.4, -6.4 + k * 3.4), (0, s * 0.10, s * -0.5)).box("scale", -0.4, 0, 0, 0.8, 1.7, 3.6)
+        A.kid(seg, (s * 5.6, 0.0, 0.4), (0, s * 0.5, 0)).box("arc", -0.25, -0.25, 0, 0.5, 0.5, 2.6)            # a spark thorn
+    fin = seg.add(Part("fin", (0, -6.0, -5.5), (-0.2, 0, 0)))    # dorsal fin: rays with skin between, highest in the middle
+    for k in range(5):
+        z, h = 0.2 + k * 2.4, (3.0, 4.4, 5.0, 4.0, 2.6)[k]
+        q = A.kid(fin, (0, 0.6, z), (-0.35, 0, 0))
+        q.box("horn", -0.32, -h * 0.55, -0.32, 0.64, h * 0.6, 0.64)
+        q.box("whisker", -0.2, -h - 0.4, -0.2, 0.4, h * 0.5, 0.4)
+        if k < 4:
+            q.box("ribbon", -0.12, -h * 0.85, 0.2, 0.24, h * 0.85, 2.5)
+    fin.box("arc", -0.35, -0.5, 0.2, 0.7, 0.7, 10.6)
+    for side, s in (("left", 1), ("right", -1)):         # flowing ribbon tufts (every third link)
+        rib = seg.add(Part(f"{side}_ribbon", (s * 5.4, -0.5, -3), (0, s * 0.5, s * -0.25)))
+        rib.box("plate", -0.7, -0.9, -0.8, 1.4, 1.8, 1.6)
+        for k in range(3):
+            ribbon(rib, s, (0, (k - 1) * 0.8, 0), (0.24 * (1 - k), s * 0.12 * (k % 2), 0), 1.7, 12.5 - 2.4 * abs(k - 1), 3, 0.2)
 
     # tail tip: drawn at TAIL_SCALE (StormthreadSerpentRenderer), so its front matches the last, thinnest link;
     # a whip that narrows to a point inside a tall ribbon fan
     tail = root.add(Part("tail", (0, 16, 0), (0, 0, 0)))
-    tail.box("hide", -2.3, -2.3, -8.0, 4.6, 4.6, 8.0)
-    tail.box("hide", -1.8, -1.8, -0.5, 3.6, 3.6, 7.0)
-    tail.box("hide", -1.3, -1.3, 6.0, 2.6, 2.6, 7.0)
-    tail.box("hide", -0.8, -0.8, 12.5, 1.6, 1.6, 6.0)
-    tail.box("hide", -0.45, -0.45, 18.0, 0.9, 0.9, 5.0)
-    tail.box("belly", -1.6, 2.1, -7.5, 3.2, 0.5, 7.0)
-    tail.box("plate", -1.2, -2.7, -7.5, 2.4, 0.5, 13.0)
-    tail.box("arc", -0.4, -3.0, -7.5, 0.8, 0.4, 20.0)
+    for w, z, d in ((4.6, -8.0, 4.4), (4.1, -4.0, 4.4), (3.6, 0.0, 4.0), (3.1, 3.6, 3.8), (2.6, 7.0, 3.6), (2.1, 10.2, 3.4), (1.6, 13.2, 3.4), (1.2, 16.2, 3.4), (0.8, 19.2, 4.4)):
+        for a, c in ((1, 0.64), (0.64, 1), (0.84, 0.84)):
+            tail.box("hide", -w * a / 2, -w * c / 2, z, w * a, w * c, d)
+        q = A.kid(tail, (0, -w * 0.48, z + 0.2), (-0.12, 0, 0))
+        q.box("plate", -w * 0.28, -0.35, 0, w * 0.56, 0.7, d * 0.95)
+        q.box("arc", -0.2, -0.6, 0.3, 0.4, 0.4, d * 0.8)
+        A.kid(tail, (0, w * 0.46, z), (0.1, 0, 0)).box("belly", -w * 0.34, -0.2, 0, w * 0.68, 0.6, d * 0.95)
+        for s in (1, -1):
+            A.kid(tail, (s * w * 0.46, -0.3 * w, z + 0.2), (0, s * 0.1, 0)).box("scale", -0.25, 0, 0, 0.5, w * 0.5, d * 0.9)
     for v, sy in (("upper", -1), ("lower", 1)):
         fan = tail.add(Part(f"tail_fan_{v}", (0, sy * 0.5, 9.0), (sy * -0.5, 0, 0)))
-        fan.box("membrane", -0.03, -11.0 if sy < 0 else 0.0, 0, 0.06, 11.0, 20.0)
-        for k in range(3):                                 # fan rays
-            ln = 11.0 - k * 3.2
-            fan.box("horn", -0.3, -ln if sy < 0 else 0.0, 1.0 + k * 6.0, 0.6, ln, 0.6)
+        for k in range(6):                                 # fan rays sweeping back, skin between, light in the tips
+            ln = (9.0, 11.5, 12.5, 11.5, 9.0, 6.0)[k]
+            q = A.kid(fan, (0, 0, 0.6 + k * 2.5), (sy * (0.95 - 0.12 * k), 0, 0))
+            q.box("horn", -0.3, -0.3, 0, 0.6, 0.6, ln * 0.6)
+            q.box("whisker", -0.2, -0.2, ln * 0.55, 0.4, 0.4, ln * 0.42)
+            q.box("arc", -0.25, -0.25, ln * 0.94, 0.5, 0.5, 1.2)
+            q.box("ribbon", -0.12, -2.6 if sy > 0 else 0, 0.6, 0.24, 2.6, ln * 0.84)
     side = tail.add(Part("tail_fan_side", (0, 0, 14.0), (0, 0, 0)))
-    for nm, sgn in (("left", 1), ("right", -1)):
-        rib = side.add(Part(f"tail_{nm}_ribbon", (sgn * 0.6, 0, 0), (0, sgn * 0.5, 0)))
-        rib.box("membrane", -0.03, -2.0, 0, 0.06, 4.0, 14.0, nm == "right")
+    for nm, s in (("left", 1), ("right", -1)):
+        rib = side.add(Part(f"tail_{nm}_ribbon", (s * 0.6, 0, 0), (0, s * 0.5, 0)))
+        for k in range(3):
+            ribbon(rib, s, (0, (k - 1) * 0.6, 0), (0.22 * (1 - k), s * 0.15 * (k % 2), 0), 1.8, 15.0 - 2.5 * abs(k - 1), 4, 0.2)
     return root
 
 
@@ -1128,15 +1200,15 @@ def main():
     head, seg = build_serpent_head(), build_serpent_segment()
     hroot = Part("root")
     hroot.children = head.children + seg.children   # one texture for both layers
-    print("stormthread uv rows", pack(hroot, 128, 256))
+    print("stormthread uv rows", pack(hroot, 256, 256))
     TW, TH = TEX_W, TEX_H
-    globals()["TEX_W"], globals()["TEX_H"] = 128, 256
+    globals()["TEX_W"], globals()["TEX_H"] = 256, 256
     tex, glow = paint(hroot, SERPENT["pal"], "frost", 7)
     globals()["TEX_W"], globals()["TEX_H"] = TW, TH
     tex.save(TEXDIR / "stormthread_serpent.png")
     glow.save(TEXDIR / "stormthread_serpent_glow.png")
-    layers["createSerpentHead"] = java_layer(head, 128, 256)
-    layers["createSerpentSegment"] = java_layer(seg, 128, 256)
+    layers["createSerpentHead"] = java_layer(head, 256, 256)
+    layers["createSerpentSegment"] = java_layer(seg, 256, 256)
     if prev:
         render(head, tex, {}, view=(35, 15), size=(700, 600), scale=12.0, ground=False,
                center=np.array([0, 16, -6], float)).save(prev / "stormthread_head.png")

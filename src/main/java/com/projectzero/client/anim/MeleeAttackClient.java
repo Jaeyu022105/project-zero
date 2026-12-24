@@ -256,10 +256,14 @@ public final class MeleeAttackClient {
                 if (holdTicks == CHARGED_HOLD_TICKS && !playedChargeCue) {
                     playedChargeCue = true;
                     // Fully charged: a chime and a ring of sparks rising round the stance.
+                    // A second, deeper note and gold sparks when it will release the weapon's art.
+                    boolean art = com.projectzero.combat.mastery.WeaponMasteryService.artReady(player, wc);
                     player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.75F, 1.35F);
+                    if (art) player.playSound(SoundEvents.BEACON_POWER_SELECT, 0.6F, 1.8F);
                     for (int i = 0; i < 14; i++) {
                         double a = i * (Math.PI * 2.0 / 14.0);
-                        player.level().addParticle(net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT,
+                        player.level().addParticle(art ? com.projectzero.fx.Fx.spark(0xFFD36A, 1.4F)
+                                        : net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT,
                                 player.getX() + Math.cos(a) * 0.7, player.getY() + 0.1, player.getZ() + Math.sin(a) * 0.7,
                                 Math.cos(a) * 0.04, 0.18, Math.sin(a) * 0.04);
                     }
@@ -428,6 +432,18 @@ public final class MeleeAttackClient {
         }
     }
 
+    /** Raising the guard during a wind-up pulls the swing, for those who know the weapon ({@link MoveRunner#canFeint}). */
+    public static void feint(LocalPlayer player) {
+        if (activeMove == null || moveTick >= windupTicks || !MoveRunner.canFeint(player, activeClass, activeMove)) return;
+        ModNetwork.sendToServer(new MeleeAttackPacket(true, 0, 0, player.getYRot(), 0.0F));
+        ClientSkillVisuals.remove(player.getId(), ClientSkillVisuals.Kind.ANIM);
+        player.playSound(SoundEvents.PLAYER_ATTACK_NODAMAGE, 0.5F, 1.5F);
+        bufferedInput = null;
+        holdingAttack = false;
+        lastMoveEndTick = player.tickCount;
+        clearMove();
+    }
+
     /** True when the player is either idle or past {@code cancel_from} in recovery, allowing a dodge roll cancel. */
     public static boolean canCancelWithDodge() {
         if (activeMove == null) return true;
@@ -482,7 +498,8 @@ public final class MeleeAttackClient {
                 || anim == PlayerAnim.RUN_SLASH
                 || anim == PlayerAnim.RIPOSTE
                 || (ord >= PlayerAnim.HEAVY_SLASH_1.ordinal() && ord <= PlayerAnim.DAGGER_POUNCE.ordinal())
-                || (ord >= PlayerAnim.BOX_CROSS.ordinal() && ord <= PlayerAnim.HEAVY_METEOR.ordinal());
+                || (ord >= PlayerAnim.BOX_CROSS.ordinal() && ord <= PlayerAnim.HEAVY_METEOR.ordinal())
+                || anim.isArt();
     }
 
     /** An attack that swings the held weapon itself, so its edge leaves a ribbon (gauntlet strikes don't). */

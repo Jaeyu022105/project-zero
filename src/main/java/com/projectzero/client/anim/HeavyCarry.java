@@ -9,17 +9,12 @@ import com.projectzero.combat.WeaponFeelRules;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Client-side carry stance flag for heavy two-handed blades (greatsword, great axe, hammer, scythe)
- * so Claude's future idle/sprint poses can read shoulder-resting vs dragging states
- * (DESIGN-DOCUMENT.md §26a, Task 3).
- *
- * <p>{@code AnimatedPlayerModel.applyHeavyCarry} reads it to blend in {@code PlayerPoses.CARRY_REST} and
- * {@code CARRY_DRAG}.
+ * Whether a heavy two-handed blade (greatsword, great axe, hammer, scythe) is dragged behind a sprinting player
+ * (DESIGN-DOCUMENT.md §26a). {@code AnimatedPlayerModel.applyHeavyCarry} blends in {@code StancePoses.HEAVY_DRAG}.
+ * Resting on the shoulder is a stance: {@link StancePoses}.
  */
 public enum HeavyCarry {
     NONE,
-    /** Idle or walking with a heavy two-handed blade resting on the shoulder. */
-    RESTING,
     /** Sprinting with a heavy two-handed blade dragging behind. */
     DRAGGING;
 
@@ -29,6 +24,6 @@ public enum HeavyCarry {
         if (!WeaponClassRules.isHeavyBlade(wc)) return NONE;
         if (ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM) != null) return NONE;
         if (ClientGuardHandler.isGuarding() || ClientDodgeHandler.isRolling()) return NONE;
-        return player.isSprinting() ? DRAGGING : RESTING;
+        return player.isSprinting() ? DRAGGING : NONE;
     }
 }
