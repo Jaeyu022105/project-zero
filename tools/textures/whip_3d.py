@@ -1,12 +1,12 @@
-"""The leather whip: its own model and textures (owner 2026-12-23: the whip looked like Minecraft's lead).
+"""The leather whip: its own model and textures, built from plain square blocks.
 
-A real bullwhip in parts, all our own design: a brass-capped butt with a wrist loop, a plaited grip between two
-woven knots, and a brass ring where the thong starts. The parts are eight-sided, so the handle reads as round.
+Owner 2026-12-23: the whip looked like Minecraft's lead, so it got its own model; the first one was round and finely
+plaited and looked "too 3d for minecraft". So: square bars only, few parts, and pixels as big as the other items'.
 
   models/item/leather_whip_handle.json   what the hand holds; the thong is drawn by client/anim/WhipRope.java
-  models/item/leather_whip_coiled.json   inventory, ground and item frames: the thong wound in loops
-  textures/item/blades/leather_whip.png        32x32 parts sheet (8x8 tiles)
-  textures/item/blades/leather_whip_thong.png  32x32, repeats along the thong: plait, fall strap, cracker threads
+  models/item/leather_whip_coiled.json   inventory, ground and item frames: the thong wound up
+  textures/item/blades/leather_whip.png        16x16 parts sheet (4x4 tiles)
+  textures/item/blades/leather_whip_thong.png  16x16: columns 0-1 leather, 2 fall, 3 cracker; repeats along the thong
 
 If the top of the handle moves (TOP below), change WhipRope.TOP and TOP_RADIUS with it.
 Run from the repo root: python tools/textures/whip_3d.py [--preview out.png]
@@ -20,122 +20,59 @@ import sys
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from blades_3d import SWORD_DISPLAY, TEX, model_path, rgb, shade, write
+from blades_3d import SWORD_DISPLAY, TEX, model_path, rgb, write
 
 # Leather runs from cool dark brown to warm tan.
-DARK, BROWN, MID, TAN, PALE = 0x2A1812, 0x4A2A1A, 0x6E4226, 0x96602F, 0xBC8444
-BRASS = (0x5E3F16, 0x8E6420, 0xC2923A, 0xEBC868)
-RED, RED_DARK = 0xB0342C, 0x74201E
+DARK, BROWN, MID, TAN = 0x3A2216, 0x553019, 0x7A4A28, 0x9C6634
+BRASS, BRASS_LIGHT, BRASS_DARK = 0xC2923A, 0xE6C060, 0x8E6420
+RED, RED_DARK = 0xB0342C, 0x7E241E
 
-TILES = {"grip": (0, 0), "knot": (1, 0), "brass": (2, 0), "brass_dark": (3, 0),
-         "thong": (0, 1), "strap": (1, 1), "leather": (2, 1), "cracker": (3, 1), "coil": (0, 2)}
-TOP = 11.3
+TILES = {"grip": (0, 0), "wrap": (1, 0), "brass": (2, 0), "thong": (0, 1), "tie": (1, 1), "cracker": (2, 1)}
+TOP = 11.0
 TOP_RADIUS = 0.5
 
-
-def plait(x, y):
-    """Herringbone: strands climb from both edges to a centre ridge, a dark strand after each tan one."""
-    k = (y + (x if x < 4 else 7 - x)) % 8
-    return (DARK, TAN, PALE, TAN, DARK, MID, MID, BROWN)[k]
-
-
-def coil(x, y):
-    """The wound thong, broader and lighter than the plait so the icon still reads at slot size."""
-    return (BROWN, TAN, TAN, PALE, PALE, TAN, MID, MID)[(x + y) % 8]
-
-
-def diamonds(x, y):
-    """The grip's two-colour diamond plait."""
-    d = abs(x % 4 - 1.5) + abs(y % 8 - 3.5)          # one tall diamond per facet, four texels wide
-    return PALE if d < 1.5 else TAN if d < 2.5 else MID if d < 3.5 else BROWN
-
-
-def knot(x, y):
-    """A woven knot: bands passing over and under each other."""
-    over = (x // 4 + y // 4) % 2 == 0
-    k = (x if over else y) % 4
-    return (DARK, MID, PALE, TAN)[k] if over else (DARK, BROWN, TAN, MID)[k]
-
-
-def brass(x, y):
-    return BRASS[(2, 3, 3, 2, 2, 1, 1, 0)[y]] if x not in (6, 7) else BRASS[(1, 2, 2, 1, 1, 1, 0, 0)[y]]
-
-
-def brass_dark(x, y):
-    return BRASS[(1, 2, 1, 1, 0, 1, 0, 0)[y]]
-
-
-def strap(x, y):
-    if x in (0, 7):
-        return DARK
-    return PALE if x == 2 and y % 4 < 2 else (TAN if x < 4 else MID)       # a stitched strap
-
-
-def leather(x, y):
-    return MID if (x * 3 + y) % 8 < 3 else BROWN
-
-
-def cracker(x, y):
-    return (RED, RED_DARK, RED, 0xD25A48)[x % 4]
+# Each row is one row of pixels, top first.
+PIXELS = {
+    "grip": ((BROWN, DARK, BROWN, DARK), (BROWN, BROWN, BROWN, BROWN), (DARK, BROWN, DARK, BROWN), (BROWN, BROWN, BROWN, BROWN)),
+    "wrap": ((TAN, TAN, TAN, MID), (MID, MID, MID, MID), (TAN, TAN, TAN, MID), (MID, MID, MID, MID)),
+    "brass": ((BRASS_LIGHT, BRASS, BRASS_LIGHT, BRASS), (BRASS, BRASS_DARK, BRASS, BRASS_DARK)) * 2,
+    "thong": ((TAN, MID, TAN, MID), (MID, TAN, MID, TAN), (MID, BROWN, MID, BROWN), (BROWN, MID, BROWN, MID)),
+    "tie": ((DARK, DARK, DARK, DARK), (BROWN, BROWN, BROWN, BROWN)) * 2,
+    "cracker": ((RED, RED_DARK, RED, RED_DARK), (RED, RED, RED, RED)) * 2,
+}
 
 
 def sheet():
-    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     for name, (cx, cy) in TILES.items():
-        fn = plait if name == "thong" else globals()["diamonds" if name == "grip" else name]
-        for y in range(8):
-            for x in range(8):
-                img.putpixel((cx * 8 + x, cy * 8 + y), rgb(fn(x, y)) + (255,))
+        for y in range(4):
+            for x in range(4):
+                img.putpixel((cx * 4 + x, cy * 4 + y), rgb(PIXELS[name][y][x]) + (255,))
     return img
 
 
 def thong_sheet():
-    """Columns 0-15 plait (two ridges, once round the thong), 16-23 fall strap, 24-31 cracker threads."""
-    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    for y in range(32):
-        for x in range(16):
-            img.putpixel((x, y), rgb(plait(x % 8, y + (4 if x > 7 else 0))) + (255,))
-        for x in range(8):
-            c = DARK if x == 0 else BROWN if x == 7 else PALE if x in (2, 5) and y % 4 < 2 else TAN if x < 4 else MID
-            img.putpixel((16 + x, y), rgb(c) + (255,))
-            # Threads of different lengths: the tuft thins out to loose ends.
-            loose = y >= 32 - (2, 9, 0, 6, 1, 11, 4, 8)[x]
-            img.putpixel((24 + x, y), (0, 0, 0, 0) if loose else rgb(cracker(x, y)) + (255,))
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        row = PIXELS["thong"][y % 4]
+        for x, c in enumerate((row[0], row[1], MID if y % 2 else BROWN, RED if y % 2 else RED_DARK)):
+            img.putpixel((x, y), rgb(c) + (255,))
     return img
 
 
 # ---------------------------------------------------------------- shapes
 
-def uv(tile, u=4.0, v=4.0):
-    cx, cy = TILES[tile]
-    return [cx * 4, cy * 4, round(cx * 4 + u, 3), round(cy * 4 + v, 3)]
-
-
-def ring(y0, y1, r, tile, cap=None, at=(8.0, 8.0)):
-    """An eight-sided drum round the y axis: four flat bars turned 45 degrees apart, only the ends drawn."""
-    cx, cz = at
-    n = r * math.tan(math.pi / 8)
-    wide = 2.0 if tile in ("grip", "thong") else 4.0       # a facet is narrow: half a tile keeps the pattern readable
-    side = uv(tile, wide, min(4.0, max(1.0, (y1 - y0) * 2.4)))
-    out = []
-    for i in range(4):
-        lift = i * 0.004                                   # the bars' tops overlap: keep them from flickering
-        along_x = i < 3
-        hx, hz = (r, n) if along_x else (n, r)
-        faces = {f: {"uv": side, "texture": "#parts"} for f in (("east", "west") if along_x else ("north", "south"))}
-        for f in ("up", "down"):
-            faces[f] = {"uv": uv(cap or tile), "texture": "#parts"}
-        e = {"from": [cx - hx, y0 - lift, cz - hz], "to": [cx + hx, y1 + lift, cz + hz], "faces": faces}
-        if i in (1, 2):
-            e["rotation"] = {"angle": 45 if i == 1 else -45, "axis": "y", "origin": [cx, 8, cz]}
-        e["from"], e["to"] = [round(v, 3) for v in e["from"]], [round(v, 3) for v in e["to"]]
-        out.append(e)
-    return out
-
-
 def bar(centre, half, tile, angle=0.0, turn=False):
-    """A plain box, turned about z. {@code turn}: its length runs along x, so the pattern is turned too."""
-    f = {n: {"uv": uv(tile), "texture": "#parts"} for n in ("north", "south", "east", "west", "up", "down")}
+    """A plain box, one pixel to a model unit, turned about z. {@code turn}: its length runs along x."""
+    cx, cy = TILES[tile]
+
+    def uv(w, h):
+        return [cx * 4, cy * 4, cx * 4 + max(1, min(4, round(w * 2))), cy * 4 + max(1, min(4, round(h * 2)))]
+    hx, hy, hz = half
+    wide, tall = (hy, hx) if turn else (hx, hy)
+    f = {n: {"uv": uv(wide, tall), "texture": "#parts"} for n in ("north", "south")}
+    f.update({n: {"uv": uv(hz, tall if not turn else hy), "texture": "#parts"} for n in ("east", "west")})
+    f.update({n: {"uv": uv(hz, tall) if turn else uv(hx, hz), "texture": "#parts"} for n in ("up", "down")})
     if turn:
         for n in ("north", "south", "up", "down"):
             f[n]["rotation"] = 90
@@ -146,49 +83,34 @@ def bar(centre, half, tile, angle=0.0, turn=False):
     return e
 
 
-def handle(at=(8.0, 8.0)):
+def handle(x=8.0, z=8.0):
     out = []
-    for y0, y1, r, tile in (
-            (0.3, 0.7, 0.6, "brass_dark"), (0.7, 1.5, 0.98, "brass"), (1.5, 1.9, 0.74, "brass_dark"),   # butt cap
-            (1.9, 2.25, 0.86, "knot"), (2.25, 2.95, 1.02, "knot"), (2.95, 3.3, 0.86, "knot"),           # lower knot
-            (3.3, 5.1, 0.74, "grip"), (5.1, 6.9, 0.7, "grip"), (6.9, 8.7, 0.66, "grip"),                # grip
-            (8.7, 9.0, 0.78, "knot"), (9.0, 9.55, 0.92, "knot"), (9.55, 9.85, 0.78, "knot"),            # upper knot
-            (9.85, 10.2, 0.68, "brass"), (10.2, TOP, TOP_RADIUS, "thong")):
-        out += ring(y0, y1, r, tile, at=at)
+    for y0, y1, r, tile in ((0.5, 2.0, 1.0, "brass"), (2.0, 8.5, 0.75, "grip"), (3.0, 4.0, 0.9, "wrap"),
+                            (5.0, 6.0, 0.9, "wrap"), (7.0, 8.0, 0.9, "wrap"), (8.5, 9.5, 1.0, "brass"),
+                            (9.5, TOP, TOP_RADIUS, "thong")):
+        out.append(bar((x, (y0 + y1) / 2, z), (r, (y1 - y0) / 2, r), tile))
     return out
 
 
-def wrist_loop(at=(8.0, 8.0)):
-    x, z = at
-    return [bar((x - 0.62, -0.75, z), (0.14, 1.15, 0.32), "strap", -22.5), bar((x + 0.62, -0.75, z), (0.14, 1.15, 0.32), "strap", 22.5),
-            bar((x, -1.86, z), (0.98, 0.14, 0.32), "strap", turn=True)]
-
-
-def loop(cx, cy, rx, z, half, start=0, count=16):
-    """Pieces of thong round a circle, 22.5 degrees each (the only turns a block model allows)."""
+def loop(cx, cy, r, z, half):
+    """The thong once round, in eight straight pieces."""
     out = []
-    length = rx * math.tan(math.pi / 16) + half * 0.2
-    for k in range(start, start + count):
-        a = k * 22.5
-        x, y = cx + rx * math.cos(math.radians(a)), cy + rx * math.sin(math.radians(a))
-        quarter = round(a / 90.0 - 1e-6)
-        rest = a - quarter * 90.0
-        flat = quarter % 2 == 1
-        out.append(bar((x, y, z + 0.012 * (k % 2)), (length, half, half) if flat else (half, length, half), "coil", rest, flat))
+    length = r * math.tan(math.pi / 8) + half * 0.4
+    for k in range(8):
+        a = math.radians(k * 45)
+        flat = k % 4 == 2
+        diagonal = 0 if k % 2 == 0 else (45 if k % 4 == 1 else -45)
+        out.append(bar((cx + r * math.cos(a), cy + r * math.sin(a), z + (0.02 if k % 2 else 0)),
+                       (length, half, half) if flat else (half, length, half), "thong", diagonal, flat))
     return out
 
 
 def coiled():
-    at = (12.7, 8.0)
-    out = handle(at)                                       # no wrist loop: it is too fine for an icon
-    # Out of the handle's top, over and round: three loops, each thinner and lying on the one before.
-    out += loop(8.0, 11.2, 4.7, 8.0, 0.8, 0, 16)
-    out += loop(7.7, 10.7, 4.3, 9.0, 0.68, 0, 16)
-    out += loop(8.1, 10.9, 4.9, 7.0, 0.6, 0, 16)
-    # The fall is wound twice round the loops to hold them, and the cracker hangs from it.
-    out += [bar((3.35, 10.3, 8.05), (1.35, 0.4, 1.9), "strap", 0, True), bar((3.4, 11.2, 8.05), (1.35, 0.4, 1.9), "strap", 0, True)]
-    out += [bar((2.4, 8.3, 9.8), (0.28, 2.0, 0.2), "strap"), bar((2.2, 5.4, 9.8), (0.45, 1.3, 0.15), "cracker", -22.5),
-            bar((2.6, 5.4, 9.8), (0.45, 1.3, 0.15), "cracker", 22.5)]
+    out = handle(12.6)
+    out += loop(7.9, 11.0, 4.7, 8.0, 0.9)
+    out += loop(7.9, 10.4, 3.9, 9.3, 0.75)
+    out += [bar((3.4, 10.7, 8.6), (1.4, 0.6, 1.9), "tie", 0, True)]
+    out += [bar((2.6, 8.0, 10.0), (0.4, 2.2, 0.4), "tie"), bar((2.6, 5.0, 10.0), (0.6, 1.0, 0.6), "cracker")]
     return out
 
 
@@ -207,13 +129,13 @@ def main():
     sheet().save(os.path.join(TEX, "leather_whip.png"))
     thong_sheet().save(os.path.join(TEX, "leather_whip_thong.png"))
     tex = "projectzero:item/blades/leather_whip"
-    for name, els, display in (("leather_whip_handle", handle() + wrist_loop(), HANDLE_DISPLAY),
+    for name, els, display in (("leather_whip_handle", handle(), HANDLE_DISPLAY),
                                ("leather_whip_coiled", coiled(), COILED_DISPLAY)):
         for e in els:
             assert all(-16 <= v <= 32 for v in e["from"] + e["to"]), (name, e)
         write(model_path(name, "projectzero"), {
             "credit": "Project Zero, our own design (tools/textures/whip_3d.py)",
-            "texture_size": [32, 32], "gui_light": "front", "textures": {"parts": tex, "particle": tex},
+            "texture_size": [16, 16], "gui_light": "front", "textures": {"parts": tex, "particle": tex},
             "elements": els, "display": display})
         print(f"{name}: {len(els)} cubes")
     write(model_path("leather_whip", "projectzero"), {
@@ -231,7 +153,7 @@ def preview(out):
     tex = np.array(sheet())
     board = Image.new("RGB", (1500, 520), (40, 46, 58))
     for i, (els, yaw, pitch, scale, mid) in enumerate((
-            (handle() + wrist_loop(), 25, 15, 34, 0.3), (coiled(), 0, 0, 26, 0.5), (coiled(), 35, 18, 26, 0.5))):
+            (handle(), 25, 15, 34, 0.3), (coiled(), 0, 0, 26, 0.5), (coiled(), 35, 18, 26, 0.5))):
         quads = []
         for el in els:
             for face, fd in el["faces"].items():
