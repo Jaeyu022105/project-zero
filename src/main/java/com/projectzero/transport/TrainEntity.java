@@ -43,6 +43,10 @@ public class TrainEntity extends Entity {
     private static final EntityDataAccessor<Float> DIST = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> CLIP_LO = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> CLIP_HI = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.INT);
+    /** The bend onto the line's track (stations on the line): from along A0 to A1 the train shifts LAT blocks sideways. */
+    private static final EntityDataAccessor<Integer> MERGE_A0 = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> MERGE_A1 = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> MERGE_LAT = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.INT);
     /** Consist seat index of each passenger, in passenger order ("3,4,10"); missing entries sit in order. */
     /** The server's game time, written every tick: the client never runs the train ahead of the last one it saw. */
     private static final EntityDataAccessor<Long> SERVER_NOW = SynchedEntityData.defineId(TrainEntity.class, EntityDataSerializers.LONG);
@@ -85,6 +89,9 @@ public class TrainEntity extends Entity {
         builder.define(DIST, 0.0F);
         builder.define(CLIP_LO, Integer.MIN_VALUE);
         builder.define(CLIP_HI, Integer.MAX_VALUE);
+        builder.define(MERGE_A0, 0);
+        builder.define(MERGE_A1, 0);
+        builder.define(MERGE_LAT, 0);
         builder.define(SEATS, "");
         builder.define(SERVER_NOW, 0L);
     }
@@ -99,6 +106,36 @@ public class TrainEntity extends Entity {
     public int clipLo() { return entityData.get(CLIP_LO); }
     public int clipHi() { return entityData.get(CLIP_HI); }
     public double dist() { return entityData.get(DIST); }
+
+    /**
+     * Sets the bend onto the line's track: between along coordinates {@code a0} and {@code a1} the train eases
+     * {@code lat} blocks over toward {@link Direction#getClockWise()} of its forward direction (negative: the other
+     * way), so a train on a side track runs on along the line instead of off the end of its rails.
+     */
+    public void setMerge(int a0, int a1, int lat) {
+        entityData.set(MERGE_A0, a0);
+        entityData.set(MERGE_A1, a1);
+        entityData.set(MERGE_LAT, lat);
+    }
+
+    public boolean merges() { return entityData.get(MERGE_LAT) != 0 && !entityData.get(MERGE_A0).equals(entityData.get(MERGE_A1)); }
+
+    /** Sideways shift (blocks, toward the clockwise side of forward) at a world along coordinate. */
+    public double lateralAt(double along) {
+        if (!merges()) return 0;
+        double a0 = entityData.get(MERGE_A0), a1 = entityData.get(MERGE_A1);
+        double t = Math.max(0.0, Math.min(1.0, (along - a0) / (a1 - a0)));
+        return entityData.get(MERGE_LAT) * t * t * (3.0 - 2.0 * t);
+    }
+
+    /** d(lateral)/d(along) at a world along coordinate. */
+    public double lateralSlopeAt(double along) {
+        if (!merges()) return 0;
+        double a0 = entityData.get(MERGE_A0), a1 = entityData.get(MERGE_A1);
+        double t = (along - a0) / (a1 - a0);
+        if (t <= 0 || t >= 1) return 0;
+        return entityData.get(MERGE_LAT) * 6.0 * t * (1.0 - t) / (a1 - a0);
+    }
 
     /** Ticks the whole phase takes. */
     public static double duration(byte phase, double dist) {
@@ -230,11 +267,13 @@ public class TrainEntity extends Entity {
         // tick ahead there: otherwise a seated rider visibly slid back through the carriage at speed
         double o = offsetAt(level().isClientSide() ? 1.0F : 0.0F);
         Direction f = forward();
+        Direction p = f.getClockWise();
+        double lat = lateralAt(along(f, seat.getX(), seat.getZ()) + o);
         Vec3 att = passenger.getVehicleAttachmentPoint(this);
         move.accept(passenger,
-                seat.getX() + 0.5 + f.getStepX() * o - att.x,
+                seat.getX() + 0.5 + f.getStepX() * o + p.getStepX() * lat - att.x,
                 seat.getY() + 0.43 - att.y,
-                seat.getZ() + 0.5 + f.getStepZ() * o - att.z);
+                seat.getZ() + 0.5 + f.getStepZ() * o + p.getStepZ() * lat - att.z);
     }
 
     @Override
@@ -275,7 +314,7 @@ public class TrainEntity extends Entity {
     @Override
     public AABB getBoundingBoxForCulling() {
         TrainConsist c = consist();
-        double r = (c != null ? c.length : 64) + dist() + 8;
+        double r = (c != null ? c.length : 64) + dist() + 8 + Math.abs(entityData.get(MERGE_LAT));
         BlockPos a = anchor();
         return new AABB(a.getX() - r, a.getY() - 3, a.getZ() - r, a.getX() + r, a.getY() + 10, a.getZ() + r);
     }
