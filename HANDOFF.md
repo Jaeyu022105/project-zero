@@ -8510,3 +8510,10 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - RailLine.lotLevel: the station's level is the noise ground under its lot (8 samples behind cell 0), not the run out (a mountain spawn town's halt sat 80 blocks up) nor cell 0; placeLineStation keeps rejecting water, rough ground only logged.
 - Checked on seed 7: the halt's bend rails map cleanly onto the line. Not seen in a client yet (the bend drawing).
 - Open: NPC passengers and a train conductor (owner ask 2026-12-23).
+
+---
+
+### Session Log — 2026-12-24 (Claude: the moon in pixels, §15c)
+- Owner, about the smooth moon of 2026-12-23: "wasnt the sun still blocky? idk about this being blocky". Read as: the moon should be as blocky as the sun (they also called the smooth whip "too 3d for minecraft"). A smooth sun was tried on the branch and taken back; the sun is unchanged.
+- `tools/textures/moon.py` rewritten: a hand-placed 20-pixel face (`FACE`), 42-pixel cells so one moon pixel is as big in the sky as one sun pixel, two-step shadow line, no `.mcmeta` smoothing. The glow code is unchanged.
+- `gradlew build` passes in the cloud. Seen in the real client: all eight phases, moonrise, next to the sun. Not checked: night in a red gate, shader packs.
