@@ -118,6 +118,15 @@ public final class RailLine {
         return cx.length > 0 && maxX >= x0 && minX <= x1 && maxZ >= z0 && minZ <= z1;
     }
 
+    /** True when the centre line comes within {@code m} blocks of the chunk with this corner. */
+    boolean near(int x0, int z0, int m) {
+        if (!touches(x0 - m, z0 - m, x0 + 15 + m, z0 + 15 + m)) return false;
+        for (int i = 0; i < cx.length; i++) {
+            if (cx[i] >= x0 - m && cx[i] <= x0 + 15 + m && cz[i] >= z0 - m && cz[i] <= z0 + 15 + m) return true;
+        }
+        return false;
+    }
+
     // ------------------------------------------------------------------ the route
 
     static RailLine between(RailNetwork.Town child, RailNetwork.Town parent) {

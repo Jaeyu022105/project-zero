@@ -80,6 +80,10 @@ public final class ModTransit {
     /** Laid at the ends of railway bridges; art and data from {@code tools/textures/railway_blocks.py}. */
     public static final RegistryObject<Block> CATTLE_GUARD = block("cattle_guard",
             () -> new CattleGuardBlock(steel(MapColor.METAL)));
+    /** A steel strut from the block's lower back edge to its upper front edge: the slanted beams of truss bridges. */
+    public static final RegistryObject<Block> STEEL_BRACE = block("steel_brace",
+            () -> new FacingPropBlock(steel(MapColor.METAL), new double[][]{
+                    {5, 0, 10, 11, 8, 16}, {5, 4, 4, 11, 12, 12}, {5, 8, 0, 11, 16, 6}}));
 
     // Sold by the machines. Small food, and the drinks give a short lift.
     public static final RegistryObject<Item> GREEN_TEA_BOTTLE = drink("green_tea_bottle", 1, MobEffects.REGENERATION, 5);

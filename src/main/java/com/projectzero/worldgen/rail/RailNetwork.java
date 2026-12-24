@@ -1,6 +1,7 @@
 package com.projectzero.worldgen.rail;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.transport.TrainNetwork;
 import com.projectzero.worldgen.civ.CivilizationStructure;
 import com.projectzero.worldgen.civ.CivilizationTier;
 import com.projectzero.worldgen.civ.CivilizationTierRegistry;
@@ -80,6 +81,8 @@ public final class RailNetwork {
         final Map<String, java.util.concurrent.CompletableFuture<Optional<Town>>> sitesPending = new ConcurrentHashMap<>();
         /** Regions being worked out right now: every other worldgen thread that needs one waits for that one run. */
         final Map<Long, java.util.concurrent.CompletableFuture<List<RailLine>>> regionsPending = new ConcurrentHashMap<>();
+        /** Regions whose work has been handed to {@link #planner()} and has not finished. */
+        final Set<Long> regionsAsked = ConcurrentHashMap.newKeySet();
         /** Chunks generated while their region was still being worked out: they get their track laid live after. */
         final Map<Long, Set<Long>> missed = new java.util.HashMap<>();
         final RailSiteStore store;
@@ -107,8 +110,10 @@ public final class RailNetwork {
     public static void addTown(ServerLevel level, Town t) {
         Net rail = net(level);
         for (Town e : rail.extra) if (e.key().equals(t.key())) return;
-        rail.extra.add(t);
-        rail.regions.clear();
+        synchronized (rail.regions) {
+            rail.extra.add(t);
+            rail.regions.clear();
+        }
     }
 
     // ------------------------------------------------------------------ the towns
@@ -257,13 +262,61 @@ public final class RailNetwork {
         return best;
     }
 
+    /**
+     * The nearest town of a tier that will really be built with a station, so the track and the ticket window agree on
+     * where a line goes. The site check alone passes towns whose plan is turned down later or has no room for a
+     * station: the spawn town's track led to one while its tickets were for another (2026-12-24). With none in reach,
+     * the nearest site of any kind. Only market towns (Tier 2) are checked: a city's plan takes 2-5 s, and the first
+     * region of a new world would take three times as long for the odd city without a station.
+     */
+    private static @Nullable Town nearestServed(ServerLevel level, List<Grid> grids, int tier, int x, int z, int maxDist) {
+        Town first = null;
+        double from = 0;
+        while (true) {
+            Town t = nearest(level, grids, tier, x, z, from, maxDist);
+            if (t == null) return first;
+            if (first == null) first = t;
+            if (tier > 2 || served(level, grids, t)) return t;
+            from = Math.hypot(t.x() - x, t.z() - z) + 1;
+        }
+    }
+
+    private static boolean served(ServerLevel level, List<Grid> grids, Town t) {
+        Net rail = net(level);
+        String key = "served:" + t.key();
+        Optional<Town> known = rail.sites.get(key);
+        if (known == null) {
+            known = plan(level, grids, t).filter(s -> TrainNetwork.findTrainLot(s.plan()) != null).map(s -> t);
+            if (rail.sites.putIfAbsent(key, known) == null) rail.store.noteNew(rail.sites);
+        }
+        return known.isPresent();
+    }
+
+    /** The full plan of a Tier 2+ town on the grid, the same one the structure builds. */
+    private static Optional<CivilizationStructure.EvaluatedSite> plan(ServerLevel level, List<Grid> grids, Town t) {
+        String[] k = t.key().split(":");
+        Grid g = grid(grids, t.tier());
+        if (g == null || k.length != 3) return Optional.empty();
+        long seed = level.getChunkSource().getGeneratorState().getLevelSeed();
+        int spacing = g.placement().spacing();
+        ChunkPos cp = g.placement().getPotentialStructureChunk(seed, Integer.parseInt(k[1]) * spacing, Integer.parseInt(k[2]) * spacing);
+        return CivilizationStructure.evaluateSite(t.tier(), cp, net(level).continent.townSeed(seed),
+                level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState(), g.biomes());
+    }
+
+    /** The planned town the line out of the town near (x, z) leads to, if it has a station: what its tickets are for. */
+    public static Optional<CivilizationStructure.EvaluatedSite> stationUp(ServerLevel level, int x, int z) {
+        return lineOut(level, x, z).flatMap(l -> plan(level, grids(level), l.to))
+                .filter(s -> TrainNetwork.findTrainLot(s.plan()) != null);
+    }
+
     private static Optional<RailLine> parentLine(ServerLevel level, List<Grid> grids, Town child) {
         Net rail = net(level);
         Optional<RailLine> cached = rail.parentLines.get(child.key());
         if (cached != null) return cached;
         Optional<RailLine> line = Optional.empty();
         if (child.tier() < 4) {
-            Town parent = nearest(level, grids, child.tier() + 1, child.x(), child.z(), maxLink(child.tier()));
+            Town parent = nearestServed(level, grids, child.tier() + 1, child.x(), child.z(), maxLink(child.tier()));
             if (parent != null) {
                 // into the parent's own line out where it can, so the parent has one station, on the line
                 RailLine l = null;
@@ -326,7 +379,7 @@ public final class RailNetwork {
             } catch (RuntimeException e) {
                 ProjectZero.LOGGER.warn("Rail network: warming a line failed", e);
             }
-        }, net.minecraft.Util.backgroundExecutor());
+        }, planner());
     }
 
     public static @Nullable Match lineBetween(ServerLevel level, int ax, int az, int bx, int bz) {
@@ -387,20 +440,28 @@ public final class RailNetwork {
             if (rail.regions.containsKey(rk)) return linesNear(level, chunk);
             rail.missed.computeIfAbsent(rk, k -> new java.util.HashSet<>()).add(chunk.toLong());
         }
-        if (!rail.regionsPending.containsKey(rk)) {
+        if (rail.regionsAsked.add(rk)) {
             java.util.concurrent.CompletableFuture.runAsync(() -> {
                 try {
                     List<RailLine> lines = linesNear(level, new ChunkPos(rx * REGION_CHUNKS, rz * REGION_CHUNKS));
                     for (RailLine l : lines) l.heights(level);
-                    lines = rail.regions.getOrDefault(rk, List.of());
-                    Set<Long> missed;
-                    synchronized (rail.missed) {
-                        missed = rail.missed.remove(rk);
+                    Set<Long> missed = null;
+                    rail.regionsAsked.remove(rk);           // from here a new town's chunks may ask again
+                    while (missed == null) {
+                        linesNear(level, new ChunkPos(rx * REGION_CHUNKS, rz * REGION_CHUNKS));
+                        synchronized (rail.missed) {
+                            lines = rail.regions.get(rk);
+                            if (lines != null) {            // else a town was added meanwhile: once more
+                                missed = rail.missed.remove(rk);
+                                if (missed == null) return;
+                            }
+                        }
                     }
-                    if (missed == null || lines.isEmpty()) return;
+                    if (lines.isEmpty()) return;
                     List<RailLine> all = lines;
+                    Set<Long> waiting = missed;
                     level.getServer().execute(() -> {
-                        for (long ck : missed) {
+                        for (long ck : waiting) {
                             ChunkPos c = new ChunkPos(ck);
                             int x0 = c.getMinBlockX(), z0 = c.getMinBlockZ();
                             for (RailLine l : all) {
@@ -412,9 +473,10 @@ public final class RailNetwork {
                         }
                     });
                 } catch (RuntimeException e) {
+                    rail.regionsAsked.remove(rk);
                     ProjectZero.LOGGER.warn("Rail network: region {},{} failed", rx, rz, e);
                 }
-            }, net.minecraft.Util.backgroundExecutor());
+            }, planner());
         }
         return null;
     }
@@ -439,9 +501,16 @@ public final class RailNetwork {
             } else {
                 try {
                     region = rail.regions.get(rk);
-                    if (region == null) {
-                        region = computeRegion(level, Math.floorDiv(chunk.x, REGION_CHUNKS), Math.floorDiv(chunk.z, REGION_CHUNKS));
-                        rail.regions.putIfAbsent(rk, region);
+                    while (region == null) {
+                        // A town added while the region was being worked out is not in the answer: kept, it left the
+                        // spawn town's line cut off where its first chunks ended (2026-12-24). Work it out again.
+                        int towns = rail.extra.size();
+                        List<RailLine> found = computeRegion(level, Math.floorDiv(chunk.x, REGION_CHUNKS), Math.floorDiv(chunk.z, REGION_CHUNKS));
+                        synchronized (rail.regions) {
+                            if (rail.extra.size() != towns) continue;
+                            rail.regions.putIfAbsent(rk, found);
+                        }
+                        region = found;
                     }
                     mine.complete(region);
                 } catch (RuntimeException | Error e) {
@@ -505,6 +574,33 @@ public final class RailNetwork {
     }
 
     // ------------------------------------------------------------------ working sites out side by side
+
+    private static volatile java.util.concurrent.ExecutorService planner;
+
+    /**
+     * Two plain threads that work out regions and lines. Never the game's background pool: a worker there that waits
+     * for the site checks passes the time with other queued work, and when that was a second request for the region
+     * it was itself working out, it waited for itself for good. The region never got its track (the spawn town's line
+     * stopped 390 blocks out) and the game lost most of its chunk workers with it (2026-12-24).
+     */
+    public static java.util.concurrent.ExecutorService planner() {
+        java.util.concurrent.ExecutorService p = planner;
+        if (p == null) {
+            synchronized (RailNetwork.class) {
+                p = planner;
+                if (p == null) {
+                    java.util.concurrent.atomic.AtomicInteger id = new java.util.concurrent.atomic.AtomicInteger();
+                    p = planner = java.util.concurrent.Executors.newFixedThreadPool(2, r -> {
+                        Thread t = new Thread(r, "PZ-RailPlanner-" + id.incrementAndGet());
+                        t.setDaemon(true);
+                        t.setPriority(Thread.MIN_PRIORITY);
+                        return t;
+                    });
+                }
+            }
+        }
+        return p;
+    }
 
     private static volatile java.util.concurrent.ForkJoinPool pool;
 

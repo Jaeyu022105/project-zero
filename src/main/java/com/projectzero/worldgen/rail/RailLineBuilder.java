@@ -1,5 +1,6 @@
 package com.projectzero.worldgen.rail;
 
+import com.projectzero.city.FacingPropBlock;
 import com.projectzero.city.transit.CattleGuardBlock;
 import com.projectzero.registry.ModTransit;
 import com.projectzero.worldgen.civ.CivilizationStructure;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
@@ -91,6 +93,69 @@ public final class RailLineBuilder {
         int townCut = inTown(level, x0, z0, live) ? (line.stationStart() ? RailLine.STATION_RUN + 24 : 0) : line.length();
         if (townCut == 0) return;
         new RailLineBuilder(level, server, line, x0, z0, live).run(townCut);
+    }
+
+    /**
+     * Clears the track again in the chunks round a chunk that has just been decorated. Trees, rock pillars and lakes
+     * spill over a chunk's edge, and those of a chunk decorated after its neighbour landed on the neighbour's
+     * finished track (a lake took fourteen blocks of line away, 2026-12-24).
+     */
+    static void tidyRound(WorldGenLevel level, ServerLevel server, RailLine line, int chunkX, int chunkZ) {
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                int x0 = (chunkX + dx) << 4, z0 = (chunkZ + dz) << 4;
+                if (dx == 0 && dz == 0 || !line.near(x0, z0, 3)) continue;
+                if (!level.getChunk(chunkX + dx, chunkZ + dz).getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) continue;
+                int townCut = inTown(level, x0, z0, false) ? (line.stationStart() ? RailLine.STATION_RUN + 24 : 0) : line.length();
+                if (townCut > 0) new RailLineBuilder(level, server, line, x0, z0, false).tidy(townCut);
+            }
+        }
+    }
+
+    /** Puts back what is missing of the bed and takes away what stands in the trains' way. */
+    private void tidy(int townCut) {
+        boolean mended = false;
+        for (int c = 0; c < 256; c++) {
+            x = x0 + (c & 15);
+            z = z0 + (c >> 4);
+            int best = 13;                                  // rounds to 3
+            for (int j = 0; j < Math.min(n, townCut); j++) {
+                int d = (line.cx[j] - x) * (line.cx[j] - x) + (line.cz[j] - z) * (line.cz[j] - z);
+                if (d < best) {
+                    best = d;
+                    i = j;
+                }
+            }
+            if (best == 13) continue;
+            k = (int) Math.round(Math.sqrt(best));
+            sec = plan.section(i);
+            if (sec.kind == RailPlan.PORTAL || i == 0 || i == n - 1) continue;
+            st = sec.style;
+            y = ys[i];
+            if (gone(y - 1) || gone(y - 2)) {
+                g = ground(level, x, z, false);
+                for (int yy = y - 3; yy > g && ((i & 7) == 0 && k != 1 || yy == y - 3); yy--) body(yy);
+                body(y - 2);
+                ballast();
+                if (sec.kind == RailPlan.BRIDGE) guard();
+                mended = true;
+            }
+            for (int yy = y; yy <= crown(); yy++) {
+                BlockState s = level.getBlockState(new BlockPos(x, yy, z));
+                if (s.isAir() || s.getBlock() instanceof BaseRailBlock || s.is(Blocks.LANTERN) || s.is(Blocks.CHAIN)) continue;
+                if (k == 3 && !softOrPlant(s) || k == 3 && s.is(st.log().getBlock())) continue;   // props and walls
+                set(yy, Blocks.AIR.defaultBlockState());
+                mended = true;
+            }
+        }
+        if (!mended) return;
+        placeRails(level, line.railA, ys, x0, z0, townCut, line.stationStart());
+        placeRails(level, line.railB, ys, x0, z0, townCut, line.stationStart());
+    }
+
+    private boolean gone(int yy) {
+        BlockState s = level.getBlockState(new BlockPos(x, yy, z));
+        return s.isAir() || s.canBeReplaced() || !s.getFluidState().isEmpty();
     }
 
     private void run(int townCut) {
@@ -540,18 +605,25 @@ public final class RailLineBuilder {
         if (q <= 1.5 && k <= 5) pierBlock(g + 1, y - 3);
         else if (q <= 2.5 && k <= 5) mass(g + 1, Math.min(waterTop() + 1, y - 4));
         if (k > 4) return;
-        // panels of eight, so both ends close on a post
-        int panel = Math.max(1, Math.round((len - 1) / 8f));
-        double p = (len - 1) / (double) panel, u = t - Math.floor(t / p + 1e-6) * p;
-        boolean post = Math.round(Math.round(t / p) * p) == t;
+        // panels of nine or a little more, so both ends close on a post and the eight-high braces fit between
+        int panel = Math.max(1, (len - 1) / 9);
+        double p = (len - 1) / (double) panel;
+        int n = (int) (t / p);
+        if (Math.round((n + 1) * p) <= t) n++;
+        if (Math.round(n * p) > t) n--;
+        int lo = (int) Math.round(n * p), hi = (int) Math.round((n + 1) * p);
+        boolean post = t == lo, fore = t * 2 < len;        // the braces climb toward the middle of the bridge
+        int rise = fore ? t - lo - 1 : hi - t - 1;
+        Direction way = Direction.fromDelta(line.dirX(i), 0, line.dirZ(i));
+        BlockState brace = ModTransit.STEEL_BRACE.get().defaultBlockState()
+                .setValue(FacingPropBlock.FACING, way == null ? Direction.NORTH : fore ? way : way.getOpposite());
         BlockState along = lying(st.steel(), true);
         if (k == 4) {
             set(y - 2, along);
             set(y - 1, along);
-            int h = (int) Math.round(Math.abs(u - p / 2) / (p / 2) * 7);
             for (int yy = y; yy <= y + 7; yy++) {
-                boolean brace = yy - y == h || yy - y == h - 1;
-                if (post || brace) set(yy, st.steel());
+                if (post) set(yy, st.steel());
+                else if (yy - y == rise) set(yy, brace);
                 else if (yy == y) set(yy, Blocks.IRON_BARS.defaultBlockState());
             }
             set(y + 8, along);
