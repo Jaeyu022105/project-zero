@@ -1026,6 +1026,7 @@ Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, n
 ### 17e. Items and weapons in full detail (owner rule 2026-12-23)
 
 - **[Built]** Every item and weapon has a detailed 3D model in the hand, on the ground and in item frames, not a flat picture. Detail comes from many small cubes and real materials (bone, fur, metal, gem), never from smooth or round shapes: the owner found a finely rounded whip "too 3d for minecraft".
+- Round bands built from tilted pieces look "too 3d to be minecraft" (owner 2026-12-24, ring and crown). Rings and crowns use whole-pixel cubes with nothing tilted.
 - The inventory keeps the drawn 16x16 icon where the item has one, so slots stay readable.
 - New items get a function in `tools/textures/items_3d.py`; weapons go in `blades_3d.py`, shields in `shields.py`, staffs in `monk_staffs.py`.
 
