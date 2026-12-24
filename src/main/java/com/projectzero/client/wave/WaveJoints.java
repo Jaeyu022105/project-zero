@@ -59,7 +59,8 @@ public final class WaveJoints {
             return sum;
         }
 
-        float bentBy() {
+        /** The angle from the first joint to the last, all together. */
+        public float bentBy() {
             float sum = 0F;
             for (ModelPart j : joints) sum += j.xRot;
             return sum;

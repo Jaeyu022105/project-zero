@@ -95,6 +95,7 @@ public final class HobgoblinPoses {
     }
 
     public static void spearThrust(HumanoidModel<?> model, EnemyAttackPhase phase, float progress) {
+        KinModel.stab(model, phase, progress);
         switch (phase) {
             case WINDUP -> {
                 model.rightArm.xRot = -0.75F;

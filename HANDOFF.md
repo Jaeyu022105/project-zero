@@ -8475,11 +8475,12 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - The planted goblin war totem was still a carved pumpkin on a log; it has a model now (`kin.py` `war_totem`, `GoblinWarTotemRenderer`).
 - Left as they were, already at that level: Varghast, Glasswing, Rainmane, Trimaw, wyverns and drakes, Houzhan, Rootwalker, Old Mossback, Briarhold, Spore Mother, the Pyrehold's demons.
 - Large models: `java_layer(..., name=)` splits a body over several methods (64 KB limit); `WaveMeshes1..N` hold at most 2400 boxes each.
-- **Joints:** `tools/mobs/joints.py` finds knees, ankles, elbows and wrists, names them and hangs cuffs, greaves and held weapons under them, without moving anything at rest. `WaveJoints` bends them for `WaveModel` and `KinModel`. `WaveSway` moves cloth, chains and hair by part name. `WaveModel.habit` holds the idle habits, `elbow` the arm per attack style; a thrust now levels the weapon (`weaponPitch`).
+- **Joints:** `tools/mobs/joints.py` finds knees, ankles, elbows and wrists, names them and hangs cuffs, greaves and held weapons under them, without moving anything at rest. `WaveJoints` bends them for `WaveModel` and `KinModel`. `WaveSway` moves cloth, chains and hair by part name. `WaveModel.habit` holds the idle habits, `elbow` the arm per attack style; a thrust now levels the weapon (`weaponPitch`). In `KinModel` the fixed attack stances of the goblins, hobgoblins and Sentinel now ease from one to the next (`flow`), and `KinModel.stab` brings a spear, knife or staff level.
 - Shade skins of the den bosses were made again (`tools/textures/shade_skins.py`).
 
 **Verification Executed**
 - `compileJava` in the cloud. Real client on a local flat server: each rebuilt mob looked at from two sides, walking and, for a choice of bosses and knights, attacking frame by frame (`tick freeze`, `tick step`).
+- Filming tip: a mob with `NoAI:1b` never counts as standing on the ground, so its legs tuck and it shows no idle habits; use movement speed 0 instead. Animals vanish on a server with `spawn-animals=false`.
 - **Not checked:** frame rate with many mobs on a real graphics card, shader packs, every attack of every mob, the orcs', beasts' and Duskborn's own animators (their limbs still swing from hip and shoulder only).
 
 **Remaining Recommendations**

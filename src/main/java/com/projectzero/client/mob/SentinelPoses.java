@@ -123,6 +123,7 @@ public final class SentinelPoses {
     }
 
     public static void piercingThrust(HumanoidModel<?> model, EnemyAttackPhase phase, float progress) {
+        KinModel.stab(model, phase, progress);
         switch (phase) {
             case WINDUP -> {
                 model.rightArm.xRot = -0.6F;

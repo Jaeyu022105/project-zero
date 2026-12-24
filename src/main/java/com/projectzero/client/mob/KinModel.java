@@ -2,6 +2,8 @@ package com.projectzero.client.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.client.wave.WaveJoints;
+import com.projectzero.combat.enemy.EnemyAttackMob;
+import com.projectzero.combat.enemy.EnemyAttackPhase;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -13,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Our own creature bodies on the humanoid skeleton (DESIGN-DOCUMENT §22g "Mob art overhaul"). Goblins,
@@ -46,6 +49,18 @@ public class KinModel<T extends Mob> extends HumanoidModel<T> {
             {1.9F, 12F, 0F},  // left leg
     };
 
+    /** What the attack poses add to the six bones, carried from frame to frame so that one pose flows into the next. */
+    private static final class Flow {
+        final float[] by = new float[6 * 6 + 1];
+        float age = Float.NaN;
+    }
+
+    private static final Map<Mob, Flow> FLOWS = new WeakHashMap<>();
+    /** Weapons held square to the forearm, which a stab has to bring level. */
+    private static final String[] GRIPS = {"spear", "greatblade", "sword", "knife", "staff"};
+
+    private final ModelPart grip;
+    private float level;
     private final ModelPart[] bones;
     private final PartPose[] rest;
     private final Map<String, ModelPart> named = new HashMap<>();
@@ -85,6 +100,14 @@ public class KinModel<T extends Mob> extends HumanoidModel<T> {
         limbs.put("right_leg", rightLeg);
         limbs.put("left_leg", leftLeg);
         this.joints = new WaveJoints(bends, limbs);
+        ModelPart held = null;
+        for (String name : GRIPS) if (held == null) held = named.get(name);
+        this.grip = held;
+    }
+
+    /** For the pose classes: the weapon points where the blow goes instead of standing up from a raised arm. */
+    static void stab(HumanoidModel<?> model, EnemyAttackPhase phase, float progress) {
+        if (model instanceof KinModel<?> kin) kin.level = phase == EnemyAttackPhase.RECOVER ? 1F - progress : 1F;
     }
 
     /** An extra part by its own name, or null if this build has none. */
@@ -102,7 +125,12 @@ public class KinModel<T extends Mob> extends HumanoidModel<T> {
         }
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         float vanillaTwist = body.yRot;
-        if (poser != null) poser.pose(this, entity, limbSwing, limbSwingAmount, ageInTicks);
+        level = 0F;
+        if (poser != null) {
+            float[] before = turns();
+            poser.pose(this, entity, limbSwing, limbSwingAmount, ageInTicks);
+            flow(entity, before, ageInTicks);
+        }
         for (int i = 0; i < bones.length; i++) {
             ModelPart b = bones[i];
             b.x = rest[i].x + (b.x - HUMAN[i][0]);
@@ -134,6 +162,45 @@ public class KinModel<T extends Mob> extends HumanoidModel<T> {
         WaveJoints.Limb right = joints.limb("right_arm"), left = joints.limb("left_arm");
         if (right != null) right.close(elbow(rightArm.xRot, Math.max(0F, -Mth.cos(w)) * amount * 0.12F, age));
         if (left != null && entity.getOffhandItem().isEmpty()) left.close(elbow(leftArm.xRot, Math.max(0F, Mth.cos(w)) * amount * 0.4F, age + 9F));
+        if (grip != null) {
+            float rest = grip.getInitialPose().xRot, arm = rightArm.xRot + (right != null ? right.bentBy() : 0F);
+            grip.xRot = Mth.lerp(level, rest, -arm);
+        }
+    }
+
+    private float[] turns() {
+        float[] v = new float[bones.length * 6];
+        for (int i = 0; i < bones.length; i++) {
+            ModelPart b = bones[i];
+            int k = i * 6;
+            v[k] = b.xRot; v[k + 1] = b.yRot; v[k + 2] = b.zRot; v[k + 3] = b.x; v[k + 4] = b.y; v[k + 5] = b.z;
+        }
+        return v;
+    }
+
+    /** The poses are written as fixed stances; this eases from one to the next: slowly into a wind-up, at once in the blow. */
+    private void flow(T entity, float[] before, float age) {
+        Flow f = FLOWS.computeIfAbsent(entity, e -> new Flow());
+        float dt = age - f.age;
+        boolean fresh = !(dt >= 0F && dt < 10F);
+        float rate = 0.35F;
+        if (entity instanceof EnemyAttackMob mob) rate = switch (mob.syncedAttackPhase()) {
+            case STRIKE -> 0.85F;
+            case SIGNAL -> 0.55F;
+            default -> 0.35F;
+        };
+        float k = fresh ? 1F : 1F - (float) Math.pow(1F - rate, dt);
+        f.age = age;
+        float[] now = turns();
+        for (int i = 0; i < now.length; i++) f.by[i] += (now[i] - before[i] - f.by[i]) * k;
+        int last = now.length;
+        level = f.by[last] += (level - f.by[last]) * k;
+        for (int i = 0; i < bones.length; i++) {
+            ModelPart b = bones[i];
+            int n = i * 6;
+            b.xRot = before[n] + f.by[n]; b.yRot = before[n + 1] + f.by[n + 1]; b.zRot = before[n + 2] + f.by[n + 2];
+            b.x = before[n + 3] + f.by[n + 3]; b.y = before[n + 4] + f.by[n + 4]; b.z = before[n + 5] + f.by[n + 5];
+        }
     }
 
     private static float elbow(float shoulder, float walk, float age) {

@@ -449,7 +449,7 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
         final float every = 170F, lasts = 46F;
         float clock = age + (e.getId() * 61 % 170), t = clock % every;
         if (t > lasts) return;
-        int pick = Math.floorMod((int) (clock / every) * 31 + e.getId() * 7, 7);
+        int pick = Math.floorMod((int) (clock / every) * 31 + e.getId() * 5, 7);
         float k = Mth.sin(Mth.PI * t / lasts), q = Math.min(1F, k * 1.8F), run = t / lasts * Mth.TWO_PI;
         ModelPart look = neck != null ? neck : head;
         boolean four = quadFront.length > 0 && !joints.wide;
@@ -543,7 +543,7 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
                 float up = coiling ? coil : (1F - rel) * back, hit = coiling ? 0F : rel * back;
                 pincers(coiling ? 0.75F * coil : (0.75F * (1F - rel) - 0.3F * rel) * back);
                 if (look != null) look.xRot += -0.75F * up + 0.35F * hit;
-                if (head != null) { head.xRot += 0.5F * up - 0.1F * hit; head.z -= 3F * hit; }
+                if (head != null) { head.xRot += 0.5F * up - 0.1F * hit; head.z -= 0.8F * hit; }
                 if (jaw != null) jaw.xRot += 0.6F * up;
                 if (body != null) { body.xRot -= 0.22F * up - 0.08F * hit; body.z -= -2F * up + 4F * hit; }
                 if (!segs.isEmpty()) segs.get(0).xRot += 0.22F * up - 0.08F * hit;
