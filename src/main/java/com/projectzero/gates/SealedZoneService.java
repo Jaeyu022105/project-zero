@@ -618,7 +618,6 @@ public final class SealedZoneService {
         for (SealedZoneSavedData.SealedZone z : SealedZoneSavedData.get(level).zones()) {
             list.add(new SealedZoneSyncPacket.ZoneView(z.id, z.center, z.radius, z.rank, z.state.ordinal()));
         }
-        com.projectzero.rite.RiteService.addViews(level, list);
         return new SealedZoneSyncPacket(list);
     }
 

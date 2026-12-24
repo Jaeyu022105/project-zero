@@ -23,60 +23,78 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * What a skipped Daily Rite brings at the next dawn: a warning, then a ring of ground round the Monarch where Tallybacks come
- * up in three waves for a minute and a half. It changes no block and holds nobody; whoever walks out pays with a larger rite.
+ * What a skipped Daily Rite brings at the next dawn: a warning, then the System takes the Monarch to an endless desert
+ * ({@link ReckoningWorld}) where Tallybacks come up in three waves for a minute and a half. An arch behind them leads out.
  */
 final class ReckoningGround {
     enum End { NONE, SURVIVED, CLEARED, LEFT, FELL }
 
     final UUID id = UUID.randomUUID();
-    final UUID owner;
     private int warning = RiteRules.WARNING_SECONDS;
-    private int second, outside, wave, risen;
+    private int second, wave, risen;
     /** Set by the death itself, since a quick respawn could be over before the next second. */
     boolean fell;
-    private @Nullable BlockPos middle;
+    /** Seconds until the way home once it is over, or -1 while it still runs. */
+    private int after = -1;
+    private @Nullable BlockPos arrival;
+    private @Nullable Vec3 arch;
     private @Nullable ServerLevel level;
     private final List<TallybackEntity> beasts = new ArrayList<>();
 
-    ReckoningGround(ServerPlayer player) { this.owner = player.getUUID(); }
-
-    boolean open() { return middle != null; }
-    @Nullable BlockPos middle() { return middle; }
-    @Nullable ServerLevel level() { return level; }
+    boolean open() { return level != null; }
+    boolean over() { return after >= 0; }
+    /** True for the last second before the way home. */
+    boolean homeNow() { return after-- == 0; }
     int warning() { return warning; }
     int left() { return RiteRules.RECKONING_SECONDS - second; }
-    int outside() { return outside; }
-    int wave() { return wave; }
     int foes() { return (int) beasts.stream().filter(b -> b.isAlive() && !b.isRemoved()).count(); }
 
-    /** One second of the warning. True when the ground opens now. */
+    /** One second of the warning. True when the desert takes them now. */
     boolean warn(ServerPlayer player, boolean fit) {
         if (warning > 0) warning--;
+        ServerLevel desert = player.server.getLevel(ReckoningWorld.KEY);
+        if (desert == null) return false;
+        if (warning == 8) arrival = ReckoningWorld.arrival(desert, player.getUUID());        // the ground is made before it is needed
         if (warning > 0 && warning <= 5) player.playNotifySound(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.AMBIENT, 1F, 0.6F);
-        if (warning > 0 || !fit) return false;
-        level = player.serverLevel();
-        middle = player.blockPosition();
-        level.playSound(null, middle, SoundEvents.WARDEN_EMERGE, SoundSource.AMBIENT, 1.6F, 0.7F);
-        dust(level, player.position(), 60, 5);
-        return true;
+        if (warning > 0 && warning <= 4) dust(player.serverLevel(), player.position(), 30, 1.2);
+        return warning == 0 && fit;
+    }
+
+    void take(ServerPlayer player, RiteSavedData.Rite rite) {
+        level = player.server.getLevel(ReckoningWorld.KEY);
+        if (level == null) return;
+        if (arrival == null) arrival = ReckoningWorld.arrival(level, player.getUUID());
+        ReckoningWorld.raiseArch(level, arrival);
+        arch = ReckoningWorld.arch(level, arrival);
+        ReckoningWorld.remember(player, rite);
+        player.stopRiding();
+        player.fallDistance = 0;
+        dust(player.serverLevel(), player.position(), 60, 1);
+        player.teleportTo(level, arrival.getX() + 0.5, arrival.getY() + 0.1, arrival.getZ() + 0.5, 180, 0);
+        level.playSound(null, arrival, SoundEvents.WARDEN_EMERGE, SoundSource.AMBIENT, 1.6F, 0.7F);
     }
 
     /** One second of the reckoning itself. */
     End tick(ServerPlayer player) {
-        if (level == null || middle == null) return End.NONE;
+        if (level == null || arch == null) return End.NONE;
         if (fell || !player.isAlive()) return End.FELL;
-        double out = player.serverLevel() == level ? Mth.length(player.getX() - middle.getX() - 0.5, player.getZ() - middle.getZ() - 0.5) : Double.MAX_VALUE;
-        outside = out > RiteRules.RADIUS + 1.5 ? outside + 1 : 0;
-        if (outside > RiteRules.LEAVE_SECONDS) return End.LEFT;
-        if (wave < RiteRules.WAVE_AT.length && second >= RiteRules.WAVE_AT[wave] && outside == 0) {
+        if (player.serverLevel() != level) return End.LEFT;
+        if (wave < RiteRules.WAVE_AT.length && second >= RiteRules.WAVE_AT[wave]) {
             int w = wave++;
             for (int i = 0; i < RiteRules.WAVE_SMALL[w]; i++) rise(player, false);
             for (int i = 0; i < RiteRules.WAVE_GREAT[w]; i++) rise(player, true);
         }
+        for (TallybackEntity b : beasts) if (b.isAlive() && !b.isRemoved() && b.distanceTo(player) > RiteRules.LEFT_BEHIND) comeUp(b, player);
         second++;
         if (second >= RiteRules.RECKONING_SECONDS) return foes() == 0 && risen > 0 ? End.CLEARED : End.SURVIVED;
         return wave == RiteRules.WAVE_AT.length && risen > 0 && foes() == 0 ? End.CLEARED : End.NONE;
+    }
+
+    /** Every tick: light in the arch, and whether somebody steps into it. */
+    boolean walksOut(ServerPlayer player) {
+        if (level == null || arch == null || over() || player.serverLevel() != level) return false;
+        if (level.getGameTime() % 3 == 0) level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, arch.x, arch.y + 1.8, arch.z, 5, 0.75, 1.3, 0.08, 0.004);
+        return player.isAlive() && ReckoningWorld.inArch(player, arch);
     }
 
     private void rise(ServerPlayer player, boolean great) {
@@ -86,29 +104,34 @@ final class ReckoningGround {
         GateRank rank = RiteRules.rankFor(lv);
         if (great) beast.makeGreat();
         MobScaling.apply(beast, rank, lv);
-        Vec3 at = place(player, beast);
-        if (at == null) return;
         beast.belongTo(id);
-        beast.moveTo(at.x, at.y, at.z, (float) (Mth.atan2(player.getZ() - at.z, player.getX() - at.x) * Mth.RAD_TO_DEG) - 90, 0);
-        beast.yBodyRot = beast.yHeadRot = beast.getYRot();
         beast.setPersistenceRequired();
-        beast.playAction(WaveAnimated.ACT_SPAWN, 22);
+        if (!comeUp(beast, player)) return;
         level.addFreshEntity(beast);
         beast.setTarget(player);
         beasts.add(beast);
         risen++;
-        dust(level, at, 40, 1.2);
-        level.playSound(null, BlockPos.containing(at), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 1.6F, 0.6F);
     }
 
-    /** A dry place with a floor and room to stand, inside the ring and near the player; null when there is none. */
+    /** Breaks out of the sand somewhere near the player. */
+    private boolean comeUp(TallybackEntity beast, ServerPlayer player) {
+        Vec3 at = place(player, beast);
+        if (at == null) return false;
+        beast.moveTo(at.x, at.y, at.z, (float) (Mth.atan2(player.getZ() - at.z, player.getX() - at.x) * Mth.RAD_TO_DEG) - 90, 0);
+        beast.yBodyRot = beast.yHeadRot = beast.getYRot();
+        beast.playAction(WaveAnimated.ACT_SPAWN, 22);
+        dust(level, at, 40, 1.2);
+        level.playSound(null, BlockPos.containing(at), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 1.6F, 0.6F);
+        return true;
+    }
+
+    /** A dry place with a floor and room to stand, near the player; null when there is none. */
     private @Nullable Vec3 place(ServerPlayer player, TallybackEntity beast) {
         RandomSource r = level.random;
         for (int i = 0; i < 40; i++) {
             double a = r.nextDouble() * Mth.TWO_PI, near = i < 24 ? RiteRules.SPAWN_NEAR : 2.5, d = near + r.nextDouble() * ((i < 24 ? RiteRules.SPAWN_FAR : 7) - near);
             double x = player.getX() + Math.cos(a) * d, z = player.getZ() + Math.sin(a) * d;
-            if (Mth.length(x - middle.getX() - 0.5, z - middle.getZ() - 0.5) > RiteRules.RADIUS - 2) continue;
-            for (int y = player.getBlockY() + 4; y > player.getBlockY() - 7; y--) {
+            for (int y = player.getBlockY() + 7; y > player.getBlockY() - 9; y--) {
                 Vec3 at = TallybackEntity.standAt(level, beast, x, y, z);
                 if (at != null) return at;
             }
@@ -116,11 +139,12 @@ final class ReckoningGround {
         return null;
     }
 
-    /** The ground lets go: whatever is left sinks away. */
-    void close() {
+    /** Whatever is left sinks away; {@code linger} leaves the player there to see it. */
+    void close(boolean linger) {
         for (TallybackEntity b : beasts) if (b.isAlive() && !b.isRemoved()) b.sinkAway();
         beasts.clear();
-        if (level != null && middle != null) level.playSound(null, middle, SoundEvents.WARDEN_DIG, SoundSource.AMBIENT, 1.4F, 0.8F);
+        after = linger ? RiteRules.AFTER_SECONDS : 0;
+        if (level != null && arrival != null) level.playSound(null, arrival, SoundEvents.WARDEN_DIG, SoundSource.AMBIENT, 1.4F, 0.8F);
     }
 
     static void dust(ServerLevel level, Vec3 at, int count, double spread) {

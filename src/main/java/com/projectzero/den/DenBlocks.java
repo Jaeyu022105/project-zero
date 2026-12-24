@@ -254,6 +254,10 @@ public final class DenBlocks {
     public static final RegistryObject<Block> PYRE_THRONE = block("pyre_throne", () -> new FacingBlock(
             of(MapColor.TERRACOTTA_BLACK, 2.5F, SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion().lightLevel(s -> 7), Block.box(0, 0, 0, 16, 11, 16), true));
 
+    // ---------------------------------------------------------------- the Reckoning Ground (§24c, tools/textures/den_blocks_6.py)
+    public static final RegistryObject<Block> TALLY_STONE = block("tally_stone", () -> new Block(
+            of(MapColor.SAND, 1.0F, SoundType.STONE).requiresCorrectToolForDrops().lightLevel(s -> 8)));
+
     // ---------------------------------------------------------------- what the monsters leave
     public static final RegistryObject<Item> AMBERJAW_PLATE = part("amberjaw_plate");
     public static final RegistryObject<Item> ACID_GLAND = part("acid_gland");

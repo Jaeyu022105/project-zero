@@ -3,7 +3,6 @@ package com.projectzero.rite;
 import com.projectzero.ProjectZero;
 import com.projectzero.den.mob.TallybackEntity;
 import com.projectzero.den.shade.Shades;
-import com.projectzero.gates.SealedZoneService;
 import com.projectzero.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,6 +17,7 @@ import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -27,6 +27,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 
 /** Counts what a Monarch does towards the Daily Rite, and keeps its clock. */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -39,7 +40,11 @@ public final class RiteEvents {
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent.Post event) {
-        if (event.getServer().getTickCount() % 20 == 0) for (ServerPlayer p : event.getServer().getPlayerList().getPlayers()) RiteService.second(p);
+        boolean second = event.getServer().getTickCount() % 20 == 0;
+        for (ServerPlayer p : List.copyOf(event.getServer().getPlayerList().getPlayers())) {
+            RiteService.tick(p);
+            if (second) RiteService.second(p);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -79,8 +84,10 @@ public final class RiteEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) { if (event.getEntity() instanceof ServerPlayer p) RiteService.joined(p); }
 
-    @SubscribeEvent
-    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) { if (event.getEntity() instanceof ServerPlayer p) SealedZoneService.syncPlayer(p); }
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDrops(LivingDropsEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && RiteService.returnDrops(p, event.getDrops())) event.setCanceled(true);
+    }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) { if (event.getEntity() instanceof ServerPlayer p) RiteService.left(p); }
