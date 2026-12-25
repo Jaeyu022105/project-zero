@@ -2177,20 +2177,36 @@ public final class SettlementPlanner {
         BlockPos door = lot.toWorld(dl[0], 0, dl[1]);
         int fx = lot.facing().getStepX(), fz = lot.facing().getStepZ();
         int half = tierNum >= 3 ? 2 : 1;
-        // Straight out through the bank first.
+        // Straight out through the bank first; with a house or water close in front it turns off before it.
         List<int[]> route = new ArrayList<>();
+        int gap = STATION_STREET_GAP - 1;
         for (int k = 0; k <= STATION_STREET_GAP; k++) {
             int x = door.getX() + fx * k, z = door.getZ() + fz * k;
             if (k > 0 && (insideAnyLot(lotRects, own, x, z)
-                    || sampleWater(x, z, gridOriginX, gridOriginZ, gridSize, step, water))) return false;
+                    || sampleWater(x, z, gridOriginX, gridOriginZ, gridSize, step, water))) {
+                gap = k - 1 - half;
+                if (gap <= half) return false;
+                route.subList(gap + 1, route.size()).clear();
+                break;
+            }
             route.add(new int[]{x, z});
             if (isStreetTile(getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z))) break;
         }
         int[] joined = streetsToSquare(tiles, mapOriginX, mapOriginZ, mapSize, sqX, sqZ);
         int[] from = route.get(route.size() - 1);
         if (streetSteps(joined, mapOriginX, mapOriginZ, mapSize, from[0], from[1]) < 0) {
-            List<int[]> way = stationStreetRoute(tiles, mapOriginX, mapOriginZ, mapSize, from[0], from[1], own, lotRects, railGround,
-                    half, joined, gridOriginX, gridOriginZ, gridSize, step, heights, water);
+            // The station's own keep-out box is wider than its banks: turning off before a house runs inside it.
+            int[] o = lotRects.get(own);
+            List<int[]> rails = new ArrayList<>(railGround);
+            rails.removeIf(q -> q[0] <= o[0] && q[1] <= o[1] && q[2] >= o[2] && q[3] >= o[3]);
+            // Clear of the banks if there is room; with a pond or another house beside the lot, along its front.
+            List<int[]> way = null;
+            for (int g = gap; way == null && g > half; g = g > 2 * half + 2 ? g / 2 : g - 1) {
+                if (g < gap) route.subList(g + 1, route.size()).clear();
+                from = route.get(route.size() - 1);
+                way = stationStreetRoute(tiles, mapOriginX, mapOriginZ, mapSize, from[0], from[1], own, g, lotRects, rails,
+                        half, joined, gridOriginX, gridOriginZ, gridSize, step, heights, water);
+            }
             if (way == null) return false;
             route.addAll(way.subList(1, way.size()));
         }
@@ -2218,7 +2234,8 @@ public final class SettlementPlanner {
                     if (d > half * half + 1) continue;
                     int x = route.get(i)[0] + dx, z = route.get(i)[1] + dz;
                     byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
-                    if (isStreetTile(t) && !out.containsKey(SettlementPlan.columnKey(x, z))) continue;
+                    // Streets of the town keep their own heights; a stray road it crosses is laid again at this one's.
+                    if (streetSteps(joined, mapOriginX, mapOriginZ, mapSize, x, z) >= 0) continue;
                     if (insideAnyRect(lotRects, x, z, 0)) continue;
                     long key = SettlementPlan.columnKey(x, z);
                     if (near.getOrDefault(key, Integer.MAX_VALUE) <= d) continue;
@@ -2233,9 +2250,9 @@ public final class SettlementPlanner {
         return true;
     }
 
-    /** Cheapest way for a street {@code 2 * half + 1} wide, both ends included; null if there is none. */
+    /** Cheapest way for a street {@code 2 * half + 1} wide that keeps {@code gap} blocks from its own station, both ends included; null if there is none. */
     private static @Nullable List<int[]> stationStreetRoute(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, int sx, int sz,
-                                                            int own, List<int[]> lotRects, List<int[]> railGround, int half,
+                                                            int own, int gap, List<int[]> lotRects, List<int[]> railGround, int half,
                                                             int[] joined, int gridOriginX, int gridOriginZ, int gridSize,
                                                             int step, int[] heights, boolean[] water) {
         final int r = STATION_STREET_REACH, w = r * 2 + 1;
@@ -2269,8 +2286,9 @@ public final class SettlementPlanner {
                     int vxl = u % w + dx, vzl = u / w + dz;
                     if ((dx == 0 && dz == 0) || vxl < 0 || vzl < 0 || vxl >= w || vzl >= w) continue;
                     int vx = ux + dx, vz = uz + dz, v = vzl * w + vxl;
-                    if (vx >= o[0] - STATION_STREET_GAP + 1 && vx <= o[2] + STATION_STREET_GAP - 1
-                            && vz >= o[1] - STATION_STREET_GAP + 1 && vz <= o[3] + STATION_STREET_GAP - 1) continue;
+                    if (vx >= o[0] - gap && vx <= o[2] + gap && vz >= o[1] - gap && vz <= o[3] + gap) continue;
+                    boolean bank = vx > o[0] - STATION_STREET_GAP && vx < o[2] + STATION_STREET_GAP
+                            && vz > o[1] - STATION_STREET_GAP && vz < o[3] + STATION_STREET_GAP;
                     if (insideAnyRect(railGround, vx, vz, half) || insideAnyRect(lotRects, vx, vz, half + 1)) continue;
                     byte vt = getTile(tiles, mapOriginX, mapOriginZ, mapSize, vx, vz);
                     if (vt == SettlementPlan.TILE_FARM || vt == SettlementPlan.TILE_ORCHARD || vt == SettlementPlan.TILE_PEN) continue;
@@ -2281,7 +2299,7 @@ public final class SettlementPlanner {
                     double len = dx != 0 && dz != 0 ? 1.41421356 : 1.0;
                     // A street climbs half a block per step; steeper land needs a cutting or a bank, so it costs far more.
                     double climb = Math.abs(smoothHeight(vx, vz, gridOriginX, gridOriginZ, gridSize, step, heights) - uh);
-                    double nd = dist[u] + len + climb * 2.0 + Math.max(0.0, climb - 0.5 * len) * 5.0 + (wall ? 30.0 : 0.0);
+                    double nd = dist[u] + len + climb * 2.0 + Math.max(0.0, climb - 0.5 * len) * 5.0 + (wall ? 30.0 : 0.0) + (bank ? 1.0 : 0.0);
                     if (nd < dist[v]) {
                         dist[v] = nd;
                         prev[v] = u;
