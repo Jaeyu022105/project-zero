@@ -42,6 +42,9 @@ import java.util.Optional;
  *   <li>{@code water_share}: the percentage of the footprint that may be river or pond, for a build that replaces all
  *   of its ground (a pit with a solid rim). The water must lie below the build's ground, so none spills in over the
  *   rim. Default 0: no water at all.</li>
+ *   <li>{@code site}: {@code ground} (default) as above; {@code cliff} looks around the chunk for a steep face and hangs
+ *   the build on it, its local south in the rock; {@code summit} looks for the highest ground nearby and builds on top,
+ *   its local north toward the gentlest slope. {@code min_y} is the lowest ground either will take.</li>
  * </ul>
  */
 public class LandmarkStructure extends Structure {
@@ -52,7 +55,9 @@ public class LandmarkStructure extends Structure {
             Codec.INT.optionalFieldOf("max_relief", 6).forGetter(s -> s.maxRelief),
             Codec.INT.optionalFieldOf("blend", 8).forGetter(s -> s.blend),
             Codec.STRING.listOf().optionalFieldOf("avoid", List.of()).forGetter(s -> s.avoid),
-            Codec.INT.optionalFieldOf("water_share", 0).forGetter(s -> s.waterShare)
+            Codec.INT.optionalFieldOf("water_share", 0).forGetter(s -> s.waterShare),
+            Codec.STRING.optionalFieldOf("site", "ground").forGetter(s -> s.site),
+            Codec.INT.optionalFieldOf("min_y", 0).forGetter(s -> s.minY)
     ).apply(i, LandmarkStructure::new));
 
     private final List<String> templates;
@@ -61,9 +66,11 @@ public class LandmarkStructure extends Structure {
     private final int blend;
     private final List<String> avoid;
     private final int waterShare;
+    private final String site;
+    private final int minY;
 
     public LandmarkStructure(StructureSettings settings, List<String> templates, String baseMode, int maxRelief, int blend,
-                             List<String> avoid, int waterShare) {
+                             List<String> avoid, int waterShare, String site, int minY) {
         super(settings);
         this.templates = templates;
         this.baseMode = baseMode;
@@ -71,6 +78,8 @@ public class LandmarkStructure extends Structure {
         this.blend = Math.max(0, Math.min(LandmarkTemplate.BLEND_MAX, blend));
         this.avoid = avoid;
         this.waterShare = Math.max(0, Math.min(50, waterShare));
+        this.site = site;
+        this.minY = minY;
     }
 
     @Override
@@ -94,6 +103,8 @@ public class LandmarkStructure extends Structure {
         // spread about four chunks; a village over the rim is just as bad). Placement grids and biomes only, so a
         // skipped site is cautious rather than exact.
         if (nearAvoided(ctx, (reach + 64) / 16)) return Optional.empty();
+        if (site.equals("cliff")) return onCliff(ctx, id, t, cx, cz);
+        if (site.equals("summit")) return onSummit(ctx, id, t, cx, cz);
 
         // Sample the ground under the footprint (every 8 blocks).
         List<Integer> heights = new ArrayList<>();
@@ -131,7 +142,101 @@ public class LandmarkStructure extends Structure {
         for (int w : wet) if (w >= baseY - 1) return Optional.empty();   // would spill in
         if (baseY + t.yMin + t.height + 24 >= ctx.heightAccessor().getMaxBuildHeight()) return Optional.empty();
         BlockPos origin = new BlockPos(o[0], baseY, o[1]);
-        return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new LandmarkPiece(id, origin, rot, blend))));
+        return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new LandmarkPiece(id, origin, rot, blend, false))));
+    }
+
+    /** Heights around the chunk's middle, every {@link #GRID} blocks, for the two mountain sites. */
+    private static final int GRID = 8, REACH = 7, SIDE = REACH * 2 + 1;
+
+    private static int[][] heightsAround(GenerationContext ctx, int cx, int cz) {
+        int[][] h = new int[SIDE][SIDE];
+        for (int i = 0; i < SIDE; i++) for (int j = 0; j < SIDE; j++) {
+            h[i][j] = com.projectzero.worldgen.GroundHeights.top(ctx.chunkGenerator(), cx + (i - REACH) * GRID, cz + (j - REACH) * GRID,
+                    Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+        }
+        return h;
+    }
+
+    /** The local directions of a rotated template: which way its south (into the rock) and its east point. */
+    private static final Rotation[] TURNS = Rotation.values();
+
+    /**
+     * A steep face as long as the build is wide: the land in front of it must fall far enough for the halls to hang,
+     * and the land behind must stand high enough to hold their backs, all along the build.
+     */
+    private Optional<GenerationStub> onCliff(GenerationContext ctx, String id, LandmarkTemplate t, int cx, int cz) {
+        int middle = com.projectzero.worldgen.GroundHeights.top(ctx.chunkGenerator(), cx, cz, Heightmap.Types.WORLD_SURFACE_WG,
+                ctx.heightAccessor(), ctx.randomState());
+        if (middle < minY) return Optional.empty();
+        int[][] h = heightsAround(ctx, cx, cz);
+        int half = (t.width / 2 - 6) / GRID, best = Integer.MIN_VALUE, bestY = 0, bi = 0, bj = 0;
+        Rotation turn = Rotation.NONE;
+        for (Rotation rot : TURNS) {
+            int[] south = LandmarkPiece.rotate(rot, 0, 1), east = LandmarkPiece.rotate(rot, 1, 0);
+            for (int i = 0; i < SIDE; i++) for (int j = 0; j < SIDE; j++) {
+                // (i, j) is the build's middle; its front lies one step north of it and two, its back one step south and two
+                int lowBack = Integer.MAX_VALUE, highFront = Integer.MIN_VALUE, lowFront = Integer.MAX_VALUE;
+                boolean fits = true;
+                for (int k = -half; k <= half && fits; k++) {
+                    int fi = i + east[0] * k - south[0], fj = j + east[1] * k - south[1];
+                    int bi2 = i + east[0] * k + south[0] * 2, bj2 = j + east[1] * k + south[1] * 2;
+                    if (fi < 0 || fj < 0 || fi >= SIDE || fj >= SIDE || bi2 < 0 || bj2 < 0 || bi2 >= SIDE || bj2 >= SIDE) {
+                        fits = false;
+                        break;
+                    }
+                    lowBack = Math.min(lowBack, h[bi2][bj2]);
+                    highFront = Math.max(highFront, h[fi][fj]);
+                    lowFront = Math.min(lowFront, h[fi][fj]);
+                }
+                if (!fits || lowBack - highFront < 14 || highFront - lowFront > 34 || lowFront < minY) continue;
+                int score = lowBack - highFront - (highFront - lowFront) / 2;
+                if (score > best) {
+                    best = score;
+                    bestY = highFront + 6;
+                    bi = i;
+                    bj = j;
+                    turn = rot;
+                }
+            }
+        }
+        if (best == Integer.MIN_VALUE || bestY + t.yMin + t.height + 8 >= ctx.heightAccessor().getMaxBuildHeight()) return Optional.empty();
+        int[] o = LandmarkPiece.originFor(cx + (bi - REACH) * GRID, cz + (bj - REACH) * GRID, t, turn);
+        BlockPos origin = new BlockPos(o[0], bestY, o[1]);
+        Rotation rot = turn;
+        return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new LandmarkPiece(id, origin, rot, 0, true))));
+    }
+
+    /** The top of the highest ground nearby, if it is a top: every way out must lead down. */
+    private Optional<GenerationStub> onSummit(GenerationContext ctx, String id, LandmarkTemplate t, int cx, int cz) {
+        int[][] h = heightsAround(ctx, cx, cz);
+        int out = Math.max(1, (Math.max(t.width, t.depth) / 2 + GRID - 1) / GRID);
+        int bi = -1, bj = -1;
+        for (int i = out; i < SIDE - out; i++) for (int j = out; j < SIDE - out; j++) {
+            if (bi < 0 || h[i][j] > h[bi][bj]) {
+                bi = i;
+                bj = j;
+            }
+        }
+        if (bi < 0 || h[bi][bj] < minY) return Optional.empty();
+        int top = h[bi][bj], gentlest = Integer.MIN_VALUE;
+        Rotation turn = Rotation.NONE;
+        for (Rotation rot : TURNS) {
+            int[] north = LandmarkPiece.rotate(rot, 0, -1);
+            int edge = h[bi + north[0] * out][bj + north[1] * out];
+            if (edge > top - 3) return Optional.empty();       // the mountain goes on climbing that way
+            if (edge > gentlest) {
+                gentlest = edge;
+                turn = rot;
+            }
+        }
+        if (top - gentlest > maxRelief) return Optional.empty();
+        // sink into the top a little, so the court is wide ground and not a table on one leg
+        int baseY = top - Math.min(10, (top - gentlest) / 2) + 1;
+        if (baseY + t.yMin + t.height + 24 >= ctx.heightAccessor().getMaxBuildHeight()) return Optional.empty();
+        int[] o = LandmarkPiece.originFor(cx + (bi - REACH) * GRID, cz + (bj - REACH) * GRID, t, turn);
+        BlockPos origin = new BlockPos(o[0], baseY, o[1]);
+        Rotation rot = turn;
+        return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new LandmarkPiece(id, origin, rot, blend, false))));
     }
 
     private boolean nearAvoided(GenerationContext ctx, int range) {

@@ -129,7 +129,7 @@ public final class TownCommands {
         BlockPos pos = BlockPos.containing(src.getPosition());
         long seed = level.getSeed() ^ pos.asLong();
         String name = (customName == null || customName.isBlank())
-                ? data.pickUniqueName(seed)
+                ? data.pickUniqueName(seed, com.projectzero.worldgen.continent.Continent.orFirst(level))
                 : customName.trim();
         BlockPos center = pos.below();
         boolean isFirst = data.spawnTown() == null;

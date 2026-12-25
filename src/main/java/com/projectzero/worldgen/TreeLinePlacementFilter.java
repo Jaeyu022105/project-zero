@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.projectzero.registry.ModFeatures;
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
@@ -35,6 +36,8 @@ public class TreeLinePlacementFilter extends PlacementFilter {
     @Override
     protected boolean shouldPlace(PlacementContext ctx, RandomSource random, BlockPos pos) {
         int y = pos.getY();
+        // The third continent's ranges are twice as high, and pines climb to just above its cloud sea (§36e)
+        if (ctx.getLevel().getLevel().dimension() == Continent.THIRD.dimension()) y -= 62;
         if (y < fromY) return false;
         if (y < startY) return true;
         if (y >= stopY) return false;

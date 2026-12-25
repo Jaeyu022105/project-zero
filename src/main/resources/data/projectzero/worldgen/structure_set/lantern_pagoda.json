@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:lantern_pagoda",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 52,
+    "separation": 24,
+    "salt": 158846203
+  }
+}

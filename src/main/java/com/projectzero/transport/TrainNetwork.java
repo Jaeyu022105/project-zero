@@ -87,7 +87,7 @@ public final class TrainNetwork {
         // Tier 1 has no tier below it: its "down" line runs to the nearest other Tier 1 town, so a new player can buy
         // a ticket from the first halt even when the nearest market town is far off (owner playtest 2026-12-19).
         TrainSavedData.TrainLink down = station.tier() > 1
-                ? resolveTargetTier(level, origin, station.tier() - 1, known, towns)
+                ? resolveDown(level, origin, station.tier(), known, towns)
                 : resolveNearestTier1(level, origin, known, towns);
         TrainSavedData.StationRecord updated = station.withLinks(up, down);
         TrainSavedData.get(level).putStation(updated);
@@ -112,7 +112,7 @@ public final class TrainNetwork {
         String id = station.townId();
         java.util.concurrent.CompletableFuture.supplyAsync(() -> {
             TrainSavedData.TrainLink up = tier < 4 ? resolveUp(level, centre, origin, tier + 1, known, towns) : null;
-            TrainSavedData.TrainLink down = tier > 1 ? resolveTargetTier(level, origin, tier - 1, known, towns)
+            TrainSavedData.TrainLink down = tier > 1 ? resolveDown(level, origin, tier, known, towns)
                     : resolveNearestTier1(level, origin, known, towns);
             return new TrainSavedData.TrainLink[]{up, down};
         }, RailNetwork.planner()).whenComplete((links, ex) -> level.getServer().execute(() -> {
@@ -157,6 +157,12 @@ public final class TrainNetwork {
                 : resolveTargetTier(level, origin, targetTier, known, towns);
     }
 
+    /** Down the line. The smallest towns with trains run to another town of their own size (§36f). */
+    private static @Nullable TrainSavedData.TrainLink resolveDown(ServerLevel level, BlockPos origin, int tier,
+            java.util.List<TrainSavedData.StationRecord> known, java.util.List<TownSavedData.TownRecord> towns) {
+        return resolveTargetTier(level, origin, Math.max(tier - 1, Continent.orFirst(level).railFrom()), known, towns);
+    }
+
     private static @Nullable TrainSavedData.TrainLink resolveTargetTier(ServerLevel level, BlockPos origin, int targetTier,
             java.util.List<TrainSavedData.StationRecord> known, java.util.List<TownSavedData.TownRecord> towns) {
         if (targetTier == 1) {
@@ -165,7 +171,10 @@ public final class TrainNetwork {
         // Scan the tier's placement cells outward and take the nearest town that really has a station
         // (findNearestMapStructure stopped at the first candidate even when the planner rejected it).
         CivilizationStructure.EvaluatedSite site = com.projectzero.worldgen.civ.CivilizationSiteIndex.findNearestSite(
-                level, targetTier, origin, TrainRules.LINE_SEARCH_RADIUS_CHUNKS, p -> findTrainLot(p) != null);
+                level, targetTier, origin, TrainRules.LINE_SEARCH_RADIUS_CHUNKS, p -> {
+                    SettlementPlan.BuildingLot lot = findTrainLot(p);
+                    return lot != null && Math.hypot(lot.centerX() - origin.getX(), lot.centerZ() - origin.getZ()) >= MIN_LINE_LENGTH;
+                });
         if (site == null) {
             ProjectZero.LOGGER.warn("Train line: no Tier {} town with a station within {} chunks of {}",
                     targetTier, TrainRules.LINE_SEARCH_RADIUS_CHUNKS, origin.toShortString());
@@ -239,7 +248,7 @@ public final class TrainNetwork {
         SettlementPlan.BuildingLot lot = plan.lots.size() < FrontierTownStructure.MIN_LOTS ? null : findTrainLot(plan);
         if (lot == null) return null;
         TrainStationLayout.LotGeom geom = TrainStationLayout.LotGeom.fromLot(lot);
-        String name = TownRules.TOWN_NAMES.get(Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.TOWN_NAMES.size()));
+        String name = TownRules.names(continent).get(Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.names(continent).size()));
         String id = "worldgen_t1_" + cp.x + "_" + cp.z;
         TownSavedData.TownRecord existing = findTownNear(towns, plan.squareCenter, 96);
         if (existing != null) {

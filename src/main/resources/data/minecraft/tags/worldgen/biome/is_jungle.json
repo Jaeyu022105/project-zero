@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "projectzero:rainveil_jungle"
+    "projectzero:rainveil_jungle",
+    "projectzero:whisper_bamboo",
+    "projectzero:cloud_columns"
   ]
 }

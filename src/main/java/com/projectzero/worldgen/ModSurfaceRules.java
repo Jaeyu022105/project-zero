@@ -21,6 +21,7 @@ public final class ModSurfaceRules {
     private static final SurfaceRules.RuleSource ANDESITE = SurfaceRules.state(Blocks.ANDESITE.defaultBlockState());
     private static final SurfaceRules.RuleSource TUFF = SurfaceRules.state(Blocks.TUFF.defaultBlockState());
     private static final SurfaceRules.RuleSource CALCITE = SurfaceRules.state(Blocks.CALCITE.defaultBlockState());
+    private static final SurfaceRules.RuleSource DIORITE = SurfaceRules.state(Blocks.DIORITE.defaultBlockState());
     private static final SurfaceRules.RuleSource ROCK_BANDS = buildRockBands(0, 47);
 
     // Built lazily (blocks registered by then): surface rules are created during common setup.
@@ -52,6 +53,55 @@ public final class ModSurfaceRules {
         return SurfaceRules.sequence(
                 SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(midY), 2), buildRockBands(mid, hi)),
                 buildRockBands(lo, mid - 1));
+    }
+
+    /** The third continent's rock, y 64..568: grey stone below, paler granite the higher it stands. */
+    private static SurfaceRules.RuleSource buildPaleBands(int lo, int hi) {
+        if (lo == hi) {
+            boolean high = lo > 26;
+            return switch (Math.floorMod(lo * 7 + lo / 5, 11)) {
+                case 0, 6 -> SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.2D), high ? CALCITE : TUFF), high ? DIORITE : ANDESITE);
+                case 2, 9 -> high ? DIORITE : ANDESITE;
+                case 4 -> SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.CALCITE, -0.2D), high ? CALCITE : DIORITE), STONE);
+                default -> SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.4D), ANDESITE), STONE);
+            };
+        }
+        int mid = (lo + hi + 1) / 2;
+        return SurfaceRules.sequence(
+                SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(64 + mid * 6), 2), buildPaleBands(mid, hi)),
+                buildPaleBands(lo, mid - 1));
+    }
+
+    /**
+     * Ground of the third continent (§36e), after bedrock and before vanilla's grass and dirt. Rock on everything steep,
+     * whichever way it faces; snow lies above y 286 to 306 with rock ribs through it; under that a belt of scree.
+     * The stone columns keep their green tops, and the highlands (y ~200) stay grass.
+     */
+    public static SurfaceRules.RuleSource skyRock() {
+        return skySurface(buildPaleBands(0, 83));
+    }
+
+    /** The third continent's snow above y 286 to 306 and scree below it (§36e); its stone columns keep their green tops. */
+    public static SurfaceRules.RuleSource skyCaps() {
+        SurfaceRules.RuleSource rock = buildPaleBands(0, 83);
+        return SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(240), 0), skySurface(
+                SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.isBiome(ModBiomes.CLOUD_COLUMNS)),
+                        SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), SurfaceRules.sequence(
+                                SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient("projectzero:sky_snow",
+                                        VerticalAnchor.absolute(286), VerticalAnchor.absolute(306))), SurfaceRules.sequence(
+                                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.55D), rock), SNOW_BLOCK)),
+                                SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient("projectzero:sky_scree",
+                                        VerticalAnchor.absolute(246), VerticalAnchor.absolute(290))),
+                                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.15D), rock)))))));
+    }
+
+    private static SurfaceRules.RuleSource skySurface(SurfaceRules.RuleSource rule) {
+        return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
+                SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(66), 0),
+                        SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(0, true, CaveSurface.FLOOR), rule)));
     }
 
     private static SurfaceRules.RuleSource state(net.minecraft.world.level.block.Block b) {

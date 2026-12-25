@@ -36,6 +36,10 @@ public final class BuildingRecipes {
         RandomSource rng = RandomSource.create(lot.variantSeed());
         BuildingKit.BuildCtx ctx = new BuildingKit.BuildCtx(level, lot, pal, clip, rng);
 
+        if (pal.isTemple() && TempleBuildings.build(ctx)) { // the third continent's civic buildings (§36e)
+            ctx.finish();
+            return ctx.markers;
+        }
         boolean kingdom = pal.isKingdom(); // the first continent's cities have their own civic buildings (§36c)
         switch (lot.type()) {
             case ASSOCIATION_OFFICE -> buildAssociationPad(ctx);
@@ -73,6 +77,8 @@ public final class BuildingRecipes {
             case TRAIN_STATION -> buildTrainStationLot(ctx);
             case SUBWAY_ENTRANCE -> SubwayStation.build(ctx);
             case AIRPORT -> Airport.build(ctx);
+            case AIRSHIP_DOCK -> TempleBuildings.airshipDock(ctx);
+            case CABLE_STATION -> TempleBuildings.cableStation(ctx);
             case APARTMENT_BLOCK -> ModernBuildings.apartmentBlock(ctx);
             case OFFICE_BLOCK -> ModernBuildings.officeBlock(ctx);
             case DEPARTMENT_STORE -> {
@@ -561,6 +567,10 @@ public final class BuildingRecipes {
         ctx.set(cx + 1, 2, cz, BuildingKit.pottedFlower(ctx.pal.flowerB(), ctx.rng));
         BuildingKit.buildHipRoof(ctx, 2, 2, w - 3, d - 3, 7, false);
         // Hung right under the roof's front eave.
+        if (ctx.pal.isTemple()) { // that eave is too thin to hang from: a rafter end
+            ctx.set(2, 7, 1, Blocks.MANGROVE_PLANKS.defaultBlockState());
+            ctx.set(w - 3, 7, 1, Blocks.MANGROVE_PLANKS.defaultBlockState());
+        }
         BuildingKit.hangLantern(ctx, 2, 6, 1);
         BuildingKit.hangLantern(ctx, w - 3, 6, 1);
         // Quiet keeper bed tucked behind apse

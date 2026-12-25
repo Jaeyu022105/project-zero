@@ -181,7 +181,7 @@ public final class RailNetwork {
     private static void loadStore(ServerLevel level) {
         Net rail = net(level);
         if (rail.storeLoaded) return;
-        StringBuilder b = new StringBuilder("3;");           // counts up when the check itself changes
+        StringBuilder b = new StringBuilder("4;");           // counts up when the check itself changes
         for (Grid g : grids(level)) {
             b.append(g.tier()).append('/').append(g.placement().spacing()).append('/').append(g.placement().separation())
                     .append('/').append(g.biomes() == null ? "*" : g.biomes().size()).append(';');
@@ -237,6 +237,7 @@ public final class RailNetwork {
                             QuartPos.fromBlock(score.centerY()), QuartPos.fromBlock(z), rs.sampler());
                     ok = g.biomes().contains(b);
                 }
+                ok = ok && com.projectzero.worldgen.civ.TownPrecedence.roomForHamlet(x, z, rail.continent.townSeed(seed), gen, level, rs);
             } else if (ok) {
                 // Same settled centre the structure itself uses (it may sit off the cell's start chunk)
                 Optional<CivilizationStructure.SiteCenter> c = CivilizationStructure.findCenter(
@@ -360,6 +361,20 @@ public final class RailNetwork {
     /** The plan of a Tier 2+ town on the grid, wherever it is. Slow: for {@link #planner()} only. */
     public static Optional<CivilizationStructure.EvaluatedSite> plan(ServerLevel level, Town t) {
         return plan(level, grids(level), t);
+    }
+
+    /** The plan and name of a town of any tier on the grid, or empty when it will not be built. Slow, like {@link #plan}. */
+    public static Optional<FrontierTownStructure.Site> planned(ServerLevel level, Town t) {
+        if (t.tier() > 1) {
+            return plan(level, t).map(s -> new FrontierTownStructure.Site(s.plan(), s.anchor(), s.townName()));
+        }
+        String[] k = t.key().split(":");
+        Grid g = grid(grids(level), 1);
+        if (g == null || k.length != 3) return Optional.empty();
+        long seed = level.getChunkSource().getGeneratorState().getLevelSeed();
+        int spacing = g.placement().spacing();
+        ChunkPos cp = g.placement().getPotentialStructureChunk(seed, Integer.parseInt(k[1]) * spacing, Integer.parseInt(k[2]) * spacing);
+        return FrontierTownStructure.evaluate(level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState(), seed, cp);
     }
 
     /** Parent towns looked at, from the nearest, for a line with room for the child's station. */
@@ -693,7 +708,7 @@ public final class RailNetwork {
     public static Optional<RailLine> lineOut(ServerLevel level, int x, int z) {
         List<Grid> grids = grids(level);
         for (Town t : net(level).extra) if (Math.hypot(t.x() - x, t.z() - z) < 400) return parentLine(level, grids, t);
-        for (int tier = 1; tier <= 4; tier++) {
+        for (int tier = Continent.orFirst(level).railFrom(); tier <= 4; tier++) {
             Town t = nearest(level, grids, tier, x, z, 400);
             if (t != null) return parentLine(level, grids, t);
         }
@@ -747,7 +762,7 @@ public final class RailNetwork {
                 best = t;
             }
         }
-        for (int tier = 1; tier <= 4; tier++) {
+        for (int tier = Continent.orFirst(level).railFrom(); tier <= 4; tier++) {
             Town t = nearest(level, grids, tier, x, z, 400);
             if (t == null) continue;
             double d = Math.hypot(t.x() - x, t.z() - z);
@@ -917,7 +932,7 @@ public final class RailNetwork {
         List<RailLine> out = new ArrayList<>();
         List<Grid> cellGrid = new ArrayList<>();
         List<int[]> cells = new ArrayList<>();
-        for (int tier = 1; tier <= 4; tier++) {
+        for (int tier = Continent.orFirst(level).railFrom(); tier <= 4; tier++) {
             Grid g = grid(grids, tier);
             if (g == null) continue;
             int spacing = g.placement().spacing() * 16;

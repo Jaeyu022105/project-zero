@@ -1,0 +1,12 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "lantern_pagoda"
+  ],
+  "max_relief": 12,
+  "blend": 8,
+  "biomes": "#projectzero:has_structure/lantern_pagoda",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

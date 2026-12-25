@@ -276,6 +276,19 @@ def windplume():
                 if 0 <= x < 16 and (k == 0 or (y + k) % 2 == 0): top.putpixel((x, y), rgba("fbf8ee" if k == 0 else "dcdccc" if abs(k) == 1 else "b8bcae"))
     save("windplume_top", top); save("windplume_bottom", low)
 
+def terrace_rice():
+    """Tufts of rice: bright upright blades, a few bent over with a pale ear."""
+    im = canvas(); d = ImageDraw.Draw(im); r = random.Random(4)
+    for x in (2, 5, 8, 11, 13):
+        for k in range(3):
+            tip = x + r.randint(-2, 2)
+            d.line((x, 15, tip, r.randint(4, 8)), fill=rgba(r.choice(("6fae3a", "8cc84a", "a8d860", "5a9632"))))
+    for x, y in ((3, 4), (9, 3), (12, 5)):                        # ears, nodding to one side
+        for k, c in enumerate(("e8dc8a", "d8c468", "e8dc8a", "c8b058")): im.putpixel((min(15, x + k // 2), y + k), rgba(c))
+    for x in range(1, 15):
+        if im.getpixel((x, 15))[3]: im.putpixel((x, 15), rgba("4a7e30"))
+    save("terrace_rice", im)
+
 def glowcap_shelf():
     im = canvas(rgba("6a4a86")); d = ImageDraw.Draw(im)          # cap: growth rings, pale rim
     for r, c in ((8, "7e589c"), (6, "946cb0"), (4, "a884c4"), (2, "8a62a8")): d.ellipse((8 - r, 13 - r, 7 + r, 12 + r), outline=rgba(c))
@@ -316,7 +329,7 @@ def model(name, tex, elements):
          "textures": {k: P + "block/" + v for k, v in tex.items()}, "elements": elements})
 
 def models():
-    for n in ("elfbell", "cragroot", "dewcup", "rimebloom", "snowcotton"):
+    for n in ("elfbell", "cragroot", "dewcup", "rimebloom", "snowcotton", "terrace_rice"):
         dump(A / f"models/block/{n}.json", {"parent": "minecraft:block/cross", "render_type": "minecraft:cutout", "textures": {"cross": f"{P}block/{n}"}})
     for h in ("top", "bottom"):
         dump(A / f"models/block/windplume_{h}.json", {"parent": "minecraft:block/cross", "render_type": "minecraft:cutout", "textures": {"cross": f"{P}block/windplume_{h}"}})
@@ -362,8 +375,9 @@ PLANTS = {
     "blade_aloe": ("Blade Aloe", "tsingy", 2, 14, 6), "tidebulb": ("Tidebulb", "karst_bay", 3, 24, 6), "sulfur_spikes": ("Sulfur Spikes", "geyser_basin", 2, 16, 4),
     "rimebloom": ("Rimebloom", "ice_cathedral", 2, 16, 5), "snowcotton": ("Snowcotton", "crystal_tundra", 2, 22, 5), "marshlight": ("Marshlight", "sunken_marsh", 2, 12, 6),
     "windplume": ("Windplume", "shattered_plateau", 3, 40, 6), "glowcap_shelf": ("Glowcap Shelf", None, 0, 0, 0),
+    "terrace_rice": ("Terrace Rice", None, 0, 0, 0),
 }
-FLAT = ("elfbell", "dewcup", "rimebloom", "snowcotton")   # these show their plant drawing; the rest have an icon of their own
+FLAT = ("elfbell", "dewcup", "rimebloom", "snowcotton", "terrace_rice")   # these show their plant drawing; the rest have an icon of their own
 
 def data():
     lang_f = A / "lang/en_us.json"; lang = json.loads(lang_f.read_text()); before = dict(lang)
@@ -405,6 +419,7 @@ def data():
     shapeless("gunpowder_from_sulfur_spikes", [P + "sulfur_spikes", P + "sulfur_spikes", "minecraft:charcoal"], "minecraft:gunpowder", 2)
     shapeless("white_wool_from_snowcotton", [P + "snowcotton"] * 4, "minecraft:white_wool")
     shapeless("feather_from_windplume", [P + "windplume"] * 2, "minecraft:feather")
+    shapeless("bread_from_terrace_rice", [P + "terrace_rice"] * 4, "minecraft:bread")
     shapeless("frost_arrows_from_rimebloom", [P + "rimebloom"] + ["minecraft:arrow"] * 4, "minecraft:tipped_arrow", 4, {"minecraft:potion_contents": {"potion": "minecraft:slowness"}})
     dump(D / "projectzero/recipe/lantern_from_marshlight.json", {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["NNN", "NMN", "NNN"],
          "key": {"N": ING("minecraft:iron_nugget"), "M": ING(P + "marshlight")}, "result": {"id": "minecraft:lantern", "count": 2}})
@@ -412,5 +427,5 @@ def data():
     if P + "sulfur_spikes" not in t["values"]: t["values"].append(P + "sulfur_spikes"); dump(tag, t)
 
 if __name__ == "__main__":
-    for f in (elfbell, cragroot, dewcup, blade_aloe, tidebulb, sulfur_spikes, rimebloom, snowcotton, marshlight, windplume, glowcap_shelf): f()
+    for f in (elfbell, cragroot, dewcup, blade_aloe, tidebulb, sulfur_spikes, rimebloom, snowcotton, marshlight, windplume, glowcap_shelf, terrace_rice): f()
     models(); data()

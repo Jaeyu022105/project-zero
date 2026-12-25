@@ -16,7 +16,9 @@ public enum Continent {
     /** The overworld. Its towns are one huge kingdom (§36c). */
     FIRST(1, Level.OVERWORLD, 0L),
     /** The advanced continent: every town, from the smallest up, is modern (§36b). */
-    SECOND(2, ResourceKey.create(Registries.DIMENSION, ProjectZero.id("continent_two")), 0x5EC07D2C0A7134B9L);
+    SECOND(2, ResourceKey.create(Registries.DIMENSION, ProjectZero.id("continent_two")), 0x5EC07D2C0A7134B9L),
+    /** Mountain and sky temples: ranges that rise through a sea of clouds, temple towns in the valleys (§36e). */
+    THIRD(3, ResourceKey.create(Registries.DIMENSION, ProjectZero.id("continent_three")), 0x3A91C6E85D20F74BL);
 
     private final int number;
     private final ResourceKey<Level> dimension;
@@ -38,6 +40,14 @@ public enum Continent {
     public long townSeed(long worldSeed) {
         return worldSeed ^ salt;
     }
+
+    /** The other way round: the world seed behind {@link #townSeed}. */
+    public long worldSeed(long townSeed) {
+        return townSeed ^ salt;
+    }
+
+    /** The smallest civilization tier with trains. The third continent's hamlets are reached on foot (owner 2026-12-26). */
+    public int railFrom() { return this == THIRD ? 2 : 1; }
 
     public String translationKey() { return "continent.projectzero." + number; }
 
@@ -71,6 +81,7 @@ public enum Continent {
             Continent c = byNumber(source.continentNumber());
             if (c != null) return c;
         }
+        if (generator.getBiomeSource() instanceof SkyBiomeSource) return THIRD;
         return FIRST;
     }
 }

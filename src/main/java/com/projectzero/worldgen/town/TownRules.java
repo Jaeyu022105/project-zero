@@ -58,6 +58,18 @@ public final class TownRules {
     public static final double REACH_SHED_RADIUS = 4.5;
     public static final double REACH_AWAKENING_STONE_RADIUS = 4.5;
 
+    /** Names of the third continent's temple towns (our own, like the rest). */
+    private static final List<String> TEMPLE_TOWN_NAMES = List.of(
+            "Nine Bells", "Jadewater", "High Lantern", "Cloudgate", "Quiet Ladder", "Redleaf Court", "Cranesrest",
+            "Mistbell", "Old Cedar Gate", "Stillwater Steps", "White Heron", "Pinewind", "Peachbank", "Lotus Ferry",
+            "Thousand Steps", "Paper Moon", "Incense Hill", "Kitesfall", "Bamboo Ford", "Morning Drum", "Snowbell",
+            "Dragon's Rest", "Silkmere", "Tea Hollow", "Silver Carp", "Windprayer", "Lantern Bend", "Ricegold");
+
+    /** The names towns of this continent are given. */
+    public static List<String> names(com.projectzero.worldgen.continent.Continent continent) {
+        return continent.number() == 3 ? TEMPLE_TOWN_NAMES : TOWN_NAMES;
+    }
+
     /** Original Project Zero Frontier Town names (never copied from any existing game or book). */
     public static final List<String> TOWN_NAMES = List.of(
             "Ashwick Hollow",

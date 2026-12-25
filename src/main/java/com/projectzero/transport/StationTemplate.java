@@ -48,7 +48,13 @@ public final class StationTemplate {
     /** Steam termini of the first continent's kingdom: its Tier 3 cities and its capital (§36c). */
     public static final String STATION_DUCAL = "station_ducal";
     public static final String STATION_ROYAL = "station_royal";
-    private static final String[] LIVE_IDS = {HALT_V2, STATION_V2, STATION_TOKYO, STATION_GRAND, STATION_METRO, STATION_DUCAL, STATION_ROYAL};
+    /** The third continent's steam stations by tier (§36e): the same track plans under jade roofs. */
+    public static final String HALT_TEMPLE = "halt_temple";
+    public static final String STATION_TEMPLE = "station_temple";
+    public static final String STATION_MONASTERY = "station_monastery";
+    public static final String STATION_SKY = "station_sky";
+    private static final String[] LIVE_IDS = {HALT_V2, STATION_V2, STATION_TOKYO, STATION_GRAND, STATION_METRO, STATION_DUCAL, STATION_ROYAL,
+            HALT_TEMPLE, STATION_TEMPLE, STATION_MONASTERY, STATION_SKY};
 
     /** Lot sizes; must match the JSON written by tools/worldgen/stations.py (checked on load). */
     public static final int HALT_OLD_W = 27, HALT_OLD_D = 20;
@@ -194,11 +200,14 @@ public final class StationTemplate {
         };
     }
 
-    /** The second continent's small towns get the one-island commuter station; its cities the Tokyo-style ones; the kingdom's cities get steam termini (§36). */
+    /** The second continent's small towns get the one-island commuter station; its cities the Tokyo-style ones; the kingdom's cities get steam termini, and the third continent has its own (§36). */
     public static String idFor(com.projectzero.worldgen.continent.Continent continent, int tier, boolean fullStation) {
         if (continent == com.projectzero.worldgen.continent.Continent.SECOND && tier < 3) return STATION_METRO;
         if (continent == com.projectzero.worldgen.continent.Continent.FIRST && tier >= 3 && fullStation) {
             return tier == 3 ? STATION_DUCAL : STATION_ROYAL;
+        }
+        if (continent == com.projectzero.worldgen.continent.Continent.THIRD) {
+            return !fullStation ? HALT_TEMPLE : tier < 3 ? STATION_TEMPLE : tier == 3 ? STATION_MONASTERY : STATION_SKY;
         }
         return idForTier(tier, fullStation);
     }

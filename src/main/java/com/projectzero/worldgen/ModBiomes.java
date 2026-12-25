@@ -84,6 +84,41 @@ public final class ModBiomes {
     /** Rocky coast. */
     public static final ResourceKey<Biome> BASALT_SHORE = key("basalt_shore");
 
+    // ---- The third continent (§36e). Laid out by worldgen/continent/SkyBiomeSource; the data comes from
+    // tools/worldgen/continent_three.py.
+    /** Soft green valley floors between the ranges; most temple towns stand here. */
+    public static final ResourceKey<Biome> JADE_VALE = key("jade_vale");
+    /** Hills cut into farm terraces, some of them flooded. */
+    public static final ResourceKey<Biome> LADDER_FIELDS = key("ladder_fields");
+    /** Wet lowland of ponds, willows and lotus. */
+    public static final ResourceKey<Biome> LOTUS_MERE = key("lotus_mere");
+    /** Warm valleys under pink blossom. */
+    public static final ResourceKey<Biome> PEACHBLOOM_HOLLOW = key("peachbloom_hollow");
+    /** Woods of red maple. */
+    public static final ResourceKey<Biome> REDMAPLE_WOODS = key("redmaple_woods");
+    /** Dense bamboo that never stops rustling. */
+    public static final ResourceKey<Biome> WHISPER_BAMBOO = key("whisper_bamboo");
+    /** Huge old conifers over moss. */
+    public static final ResourceKey<Biome> OLD_CEDAR_SHADE = key("old_cedar_shade");
+    /** The flanks of the ranges: bent pines on pale rock, often inside the cloud sea. */
+    public static final ResourceKey<Biome> MISTPINE_SLOPES = key("mistpine_slopes");
+    /** High flat grassland under a big sky. */
+    public static final ResourceKey<Biome> PRAYER_STEPPE = key("prayer_steppe");
+    /** The cold end of the highlands. */
+    public static final ResourceKey<Biome> STILLSNOW_PLATEAU = key("stillsnow_plateau");
+    /** Sheer stone columns that rise out of deep woods through the cloud sea. */
+    public static final ResourceKey<Biome> CLOUD_COLUMNS = key("cloud_columns");
+    /** White peaks standing out of the clouds. */
+    public static final ResourceKey<Biome> CLOUD_SEA_PEAKS = key("cloud_sea_peaks");
+
+    private static final java.util.Set<ResourceKey<Biome>> CONTINENT_THREE = java.util.Set.of(
+            JADE_VALE, LADDER_FIELDS, LOTUS_MERE, PEACHBLOOM_HOLLOW, REDMAPLE_WOODS, WHISPER_BAMBOO, OLD_CEDAR_SHADE,
+            MISTPINE_SLOPES, PRAYER_STEPPE, STILLSNOW_PLATEAU, CLOUD_COLUMNS, CLOUD_SEA_PEAKS);
+
+    public static boolean isContinentThree(ResourceKey<Biome> biome) {
+        return CONTINENT_THREE.contains(biome);
+    }
+
     private static final java.util.Set<ResourceKey<Biome>> CONTINENT_TWO = java.util.Set.of(
             EMERALD_DOWNS, HEATHER_MOOR, AMBERWOOD, BLOSSOM_VALE, GLOAMWOOD,
             DROWNED_GROVE, FROSTPINE_HEIGHTS, PALEFIR_WILDS, WHITE_REACH, COPPER_STEPPE,

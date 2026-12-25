@@ -38,7 +38,13 @@
     "projectzero:drowned_grove",
     "projectzero:frostpine_heights",
     "projectzero:copper_steppe",
-    "projectzero:greywind_heights"
+    "projectzero:greywind_heights",
+    "projectzero:jade_vale",
+    "projectzero:ladder_fields",
+    "projectzero:lotus_mere",
+    "projectzero:redmaple_woods",
+    "projectzero:old_cedar_shade",
+    "projectzero:prayer_steppe"
   ],
   "spawners": [
     {

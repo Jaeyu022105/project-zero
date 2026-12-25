@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:continent_three_hamlet",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 192,
+    "separation": 128,
+    "salt": 611904277
+  }
+}

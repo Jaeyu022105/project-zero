@@ -1,0 +1,12 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "hanging_cloister"
+  ],
+  "site": "cliff",
+  "min_y": 100,
+  "biomes": "#projectzero:has_structure/hanging_cloister",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

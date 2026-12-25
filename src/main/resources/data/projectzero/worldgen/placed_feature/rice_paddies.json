@@ -1,0 +1,9 @@
+{
+  "feature": "projectzero:rice_paddies",
+  "placement": [
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "OCEAN_FLOOR_WG"
+    }
+  ]
+}

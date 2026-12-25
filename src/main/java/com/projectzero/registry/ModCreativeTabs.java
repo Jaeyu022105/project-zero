@@ -117,6 +117,7 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.SNOWCOTTON.get());
                         output.accept(ModNature.MARSHLIGHT.get());
                         output.accept(ModNature.WINDPLUME.get());
+                        output.accept(ModNature.RICE.get());
                         output.accept(ModItems.BLOOD_FIBRE.get());
                         output.accept(ModNature.BLOOD_GRASS.get());
                         output.accept(ModNature.TALL_BLOOD_GRASS.get());

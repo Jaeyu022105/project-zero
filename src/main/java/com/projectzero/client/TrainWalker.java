@@ -152,7 +152,7 @@ public final class TrainWalker implements TrainRiders.ClientHook {
     }
 
     private static boolean safe(TrainConsist c, double x, double y, double z) {
-        return x > 0.3 && x < c.length - 0.3 && z > 0.3 && z < 4.7 && TrainBox.floorUnder(c, x, y, z, 2.5);
+        return x > 0.3 && x < c.length - 0.3 && z > 0.3 && z < c.width - 0.3 && TrainBox.floorUnder(c, x, y, z, 2.5);
     }
 
     @Override

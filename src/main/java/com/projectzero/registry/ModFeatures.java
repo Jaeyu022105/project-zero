@@ -166,6 +166,12 @@ public final class ModFeatures {
     public static final RegistryObject<Feature<net.minecraft.world.level.levelgen.feature.LakeFeature.Configuration>> TOWN_SAFE_LAKE =
             FEATURES.register("town_safe_lake", com.projectzero.worldgen.TownSafeLakeFeature::new);
 
+    /** Third continent (§36e): bent, flat-topped mountain pines, and flooded farm terraces. */
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> MOUNTAIN_PINE =
+            FEATURES.register("mountain_pine", com.projectzero.worldgen.MountainPineFeature::new);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> RICE_PADDY =
+            FEATURES.register("rice_paddy", com.projectzero.worldgen.RicePaddyFeature::new);
+
     public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<?>> TREE_DECORATORS =
             DeferredRegister.create(net.minecraft.core.registries.Registries.TREE_DECORATOR_TYPE, ProjectZero.MOD_ID);
     /** Buttress roots at the base of a tree (see worldgen/RootsDecorator). */

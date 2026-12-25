@@ -460,6 +460,9 @@ public final class SettlementBuilder {
         data.registerTown(record);
         com.projectzero.transport.TrainNetwork.registerStationFromPlan(level, record, plan);
         com.projectzero.transport.FlightService.registerAirport(level, record, plan);
+        com.projectzero.transport.AirshipService.registerDock(level, record, plan);
+        com.projectzero.transport.CableCarService.registerStation(level, record, plan);
+        com.projectzero.worldgen.path.Footpaths.registerHamlet(level, record, plan);
         TownService.onTownFinalized(level, record);
         return record;
     }
@@ -567,7 +570,7 @@ public final class SettlementBuilder {
             case CIVIC_HALL, CITY_HALL, OFFICE_BLOCK -> workplaces.get(TownJob.CLERK).add(spot);
             case RESEARCH_INSTITUTE -> workplaces.get(TownJob.SCHOLAR).add(spot);
             case FISH_MARKET -> workplaces.get(TownJob.FISHMONGER).add(spot);
-            case GRANARY, WAREHOUSE, QUAY, TRAIN_HALT, TRAIN_STATION, SUBWAY_ENTRANCE, AIRPORT ->
+            case GRANARY, WAREHOUSE, QUAY, TRAIN_HALT, TRAIN_STATION, SUBWAY_ENTRANCE, AIRPORT, AIRSHIP_DOCK, CABLE_STATION ->
                     workplaces.get(TownJob.CARTER).add(spot);
             case FARMHOUSE_BARN, WATERMILL -> workplaces.get(TownJob.FARMER).add(spot);
             default -> {}
@@ -580,6 +583,8 @@ public final class SettlementBuilder {
             case TRAIN_STATION -> "train_station";
             case SUBWAY_ENTRANCE -> "subway";
             case AIRPORT -> "airport";
+            case AIRSHIP_DOCK -> "airship";
+            case CABLE_STATION -> "cable_car";
             default -> null;
         };
     }
@@ -757,6 +762,8 @@ public final class SettlementBuilder {
             case TRAIN_STATION -> "Train Station";
             case SUBWAY_ENTRANCE -> "Subway";
             case AIRPORT -> "Airport";
+            case AIRSHIP_DOCK -> "Airship Dock";
+            case CABLE_STATION -> "Cable Car";
             case CLOCK_TOWER -> "Clock Tower";
             case ROW_HOUSE -> "Row House";
             case ALCHEMIST_SHOP -> "Alchemist";

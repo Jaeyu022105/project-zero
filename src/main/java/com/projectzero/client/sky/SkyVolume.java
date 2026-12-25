@@ -117,6 +117,7 @@ public final class SkyVolume {
         shader.safeGetUniform("Cloud").set(SkyState.coverage, SkyState.cloudBase, SkyState.cloudThickness,
                 Math.max(SkyState.rain, SkyState.thunder));
         shader.safeGetUniform("Layers").set(SkyState.seaStrength, SkyState.seaY, SkyState.thunder, SkyState.evolve);
+        shader.safeGetUniform("Sea").set(SkyState.seaThick, SkyState.seaHole, SkyState.seaBillow, SkyState.lift);
         shader.safeGetUniform("Look").set(haze, SkyState.dusk, SkyState.day, status == CloudStatus.FANCY ? 1F : 0.5F);
 
         RenderSystem.setShader(() -> shader);
@@ -221,10 +222,16 @@ public final class SkyVolume {
         float wet = Math.max(SkyState.rain, SkyState.thunder);
         if (wet > 0.02F && y > base + 1F && y < base + 12F) best = Math.max(best, wet * 0.8F);
         float sea = SkyState.seaStrength;
-        if (sea > 0.02F && y < SkyState.seaY && y > SkyState.seaY - 28F) {
+        float thick = SkyState.seaThick;
+        if (sea > 0.02F && y < SkyState.seaY && y > SkyState.seaY - thick + 2F) {
             float sn = sample(0, x / 2048F + 0.37F + dx * 0.4F, z / 2048F + 0.71F + dz * 0.4F);
-            float sd = Mth.clamp((sn - 0.42F) / 0.2F, 0F, 1F) * sea;
-            best = Math.max(best, sd * sstep(SkyState.seaY + 1F, SkyState.seaY - 5F, y) * 1.2F);
+            float sd = Mth.clamp((sn - SkyState.seaHole) / 0.2F, 0F, 1F) * sea;
+            float top = SkyState.seaY;
+            if (SkyState.seaBillow > 0F) {
+                float b = sample(1, x / 1024F + dx, z / 1024F + dz) * 0.6F + sample(1, x / 384F - dx, z / 384F - dz) * 0.4F;
+                top -= SkyState.seaBillow * (1F - sstep(0.30F, 0.68F, b));
+            }
+            best = Math.max(best, sd * sstep(top + 1F, top - 5F, y) * 1.2F);
         }
         return Mth.clamp(best, 0F, 1F);
     }

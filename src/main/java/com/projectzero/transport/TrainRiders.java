@@ -257,7 +257,7 @@ public final class TrainRiders {
         p.budget = Math.min(6.0, p.budget + PACE * Math.max(0, now - p.reportedAt));
         p.reportedAt = now;
         double flat = Math.hypot(x - p.x, z - p.z);
-        boolean inside = x > 0 && x < c.length && z > 0 && z < 5 && y > 0.5 && y < c.height + 1;
+        boolean inside = x > 0 && x < c.length && z > 0 && z < c.width && y > 0.5 && y < c.height + 1;
         if (!inside || flat > p.budget || Math.abs(y - p.y) > 3.0
                 || !TrainBox.free(c, TrainBox.person(x, y, z).deflate(0.04))) {
             p.rev++;

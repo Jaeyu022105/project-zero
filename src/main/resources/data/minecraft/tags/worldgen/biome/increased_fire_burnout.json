@@ -2,6 +2,9 @@
   "replace": false,
   "values": [
     "projectzero:drowned_grove",
-    "projectzero:rainveil_jungle"
+    "projectzero:rainveil_jungle",
+    "projectzero:lotus_mere",
+    "projectzero:whisper_bamboo",
+    "projectzero:cloud_sea_peaks"
   ]
 }

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:flat_cache",
+  "argument": {
+    "type": "minecraft:cache_2d",
+    "argument": {
+      "type": "projectzero:sky_land",
+      "noise": "projectzero:continent_three/land",
+      "ranges": "projectzero:continent_three/ranges",
+      "part": "continents"
+    }
+  }
+}

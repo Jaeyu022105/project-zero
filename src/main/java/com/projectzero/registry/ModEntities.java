@@ -96,6 +96,28 @@ public final class ModEntities {
                             .clientTrackingRange(16)
                             .updateInterval(2)
                             .build("line_train"));
+    /** An airship between two cities of the third continent (§36f); drawn from its consist, never saved. */
+    public static final RegistryObject<EntityType<com.projectzero.transport.AirshipEntity>> AIRSHIP =
+            ENTITIES.register("airship",
+                    () -> EntityType.Builder.<com.projectzero.transport.AirshipEntity>of(
+                                    com.projectzero.transport.AirshipEntity::new, MobCategory.MISC)
+                            .sized(1.0F, 1.0F)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .noSummon()
+                            .noSave()
+                            .build("airship"));
+    /** A cable car between a town and a peak (§36f); like the airship. */
+    public static final RegistryObject<EntityType<com.projectzero.transport.CableCarEntity>> CABLE_CAR =
+            ENTITIES.register("cable_car",
+                    () -> EntityType.Builder.<com.projectzero.transport.CableCarEntity>of(
+                                    com.projectzero.transport.CableCarEntity::new, MobCategory.MISC)
+                            .sized(1.0F, 1.0F)
+                            .clientTrackingRange(14)
+                            .updateInterval(1)
+                            .noSummon()
+                            .noSave()
+                            .build("cable_car"));
     public static final RegistryObject<EntityType<com.projectzero.transport.TrainEntity>> TRAIN =
             ENTITIES.register("train",
                     () -> EntityType.Builder.<com.projectzero.transport.TrainEntity>of(

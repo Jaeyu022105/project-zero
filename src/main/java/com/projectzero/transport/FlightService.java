@@ -1,5 +1,6 @@
 package com.projectzero.transport;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.projectzero.ProjectZero;
 import com.projectzero.association.AssociationService;
@@ -14,6 +15,7 @@ import com.projectzero.worldgen.civ.SettlementPlan;
 import com.projectzero.worldgen.civ.building.Airport;
 import com.projectzero.worldgen.civ.building.BuildingType;
 import com.projectzero.worldgen.continent.Continent;
+import com.projectzero.worldgen.rail.RailNetwork;
 import com.projectzero.worldgen.town.TownSavedData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -45,7 +47,10 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Flights between the continents (DESIGN-DOCUMENT §16f, §16g, §36d). A passenger walks through the terminal and over
  * the bridge, sits down in the plane, and after a short countdown everyone seated takes off together: the fare is taken
- * at departure, so getting up again costs nothing. The flight itself is {@link FlightRide}.
+ * at departure, so getting up again costs nothing. An airport flies to the continents next to its own. The plane lands at
+ * a capital only for passengers who have all been there; before that it comes down at the small {@link Airstrip} by a
+ * hamlet, whose plane only flies home (§36f, owner 2026-12-26). A seated passenger who uses a seat again picks the next of
+ * the places the plane can go. The flight itself is {@link FlightRide}.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class FlightService {
@@ -62,6 +67,22 @@ public final class FlightService {
     private static final class Boarding {
         long departAt = -1;
         boolean free;
+        /** Lands at the capital whoever is aboard. */
+        boolean anywhere;
+        /** Where this plane is bound for. */
+        Way to;
+
+        Boarding(Way to) {
+            this.to = to;
+        }
+    }
+
+    /** One of the places a plane can go: a continent's capital, or the strip by a hamlet there. */
+    private record Way(int continent, boolean strip) {
+        Component text() {
+            return Component.translatable(strip ? "flight.projectzero.strip" : "flight.projectzero.capital",
+                    Component.translatable("continent.projectzero." + continent));
+        }
     }
 
     private static final Map<String, Boarding> BOARDING = new HashMap<>();
@@ -70,6 +91,35 @@ public final class FlightService {
 
     private static String key(ServerLevel level, AirportSavedData.Airport a) {
         return level.dimension().location() + "|" + a.townId();
+    }
+
+    private static String key(ServerLevel level, AirportSavedData.Airport a, Way to) {
+        return key(level, a) + "|" + to.continent() + (to.strip() ? "s" : "");
+    }
+
+    /** The continents a plane flies to from here: the next one first, then the one before. */
+    private static int[] neighbours(ServerLevel level) {
+        int here = Continent.orFirst(level).number(), last = Continent.values().length;
+        return here == 1 ? new int[]{2} : here == last ? new int[]{here - 1} : new int[]{here + 1, here - 1};
+    }
+
+    /** Where this plane can go with these passengers aboard, the best first. */
+    private static List<Way> ways(ServerLevel level, AirportSavedData.Airport a, List<ServerPlayer> riders) {
+        List<Way> l = new ArrayList<>();
+        if (a.strip()) {
+            for (AirportSavedData.Route r : a.routes()) l.add(new Way(r.continent(), r.strip()));
+            return l;
+        }
+        for (int c : neighbours(level)) {
+            if (known(riders, c)) l.add(new Way(c, false));
+            l.add(new Way(c, true));
+        }
+        return l;
+    }
+
+    private static boolean known(List<ServerPlayer> riders, int continent) {
+        for (ServerPlayer p : riders) if (!CapitalsVisited.has(p, continent)) return false;
+        return true;
     }
 
     private static String seatId(AirportSavedData.Airport a) {
@@ -84,7 +134,11 @@ public final class FlightService {
     }
 
     /** Where passengers are put if the plane is not there: the lounge end of the boarding bridge. */
-    static BlockPos lounge(TrainStationLayout.LotGeom lot) {
+    static BlockPos lounge(AirportSavedData.Route at) {
+        return at.strip() ? Airstrip.arrivals(at.lot()) : lounge(at.lot());
+    }
+
+    private static BlockPos lounge(TrainStationLayout.LotGeom lot) {
         return lot.toWorld(Airport.PLANE_X + Airliner.DOOR_X0, Airliner.FLOOR + 1, 15);
     }
 
@@ -103,7 +157,7 @@ public final class FlightService {
         AirportSavedData data = AirportSavedData.get(level);
         AirportSavedData.Airport known = data.byTown(town.id());
         data.put(new AirportSavedData.Airport(town.id(), town.name(), TrainStationLayout.LotGeom.fromLot(lot),
-                known != null ? known.route() : null));
+                known != null ? known.routes() : List.of()));
     }
 
     private static @Nullable AirportSavedData.Route nearestAirport(ServerLevel level, BlockPos from) {
@@ -125,20 +179,19 @@ public final class FlightService {
     }
 
     /**
-     * Works out where the plane of {@code a} flies: the capital nearest the middle of the next continent (the last one
-     * flies back to the first). Planning a capital takes seconds, so it runs off the server thread.
+     * Works out where the plane of {@code a} lands: at the capital nearest the middle of the other continent, or at the
+     * strip by the hamlet nearest it. Planning a capital takes seconds, so it runs off the server thread.
      */
-    private static void findRoute(ServerLevel level, AirportSavedData.Airport a) {
-        String key = key(level, a);
-        if (a.route() != null || NO_ROUTE.contains(key) || !SEARCHING.add(key)) return;
-        int here = Continent.orFirst(level).number();
-        ServerLevel there = levelOf(level, here >= Continent.values().length ? 1 : here + 1);
+    private static void findRoute(ServerLevel level, AirportSavedData.Airport a, Way to) {
+        String key = key(level, a, to);
+        if (a.to(to.continent(), to.strip()) != null || NO_ROUTE.contains(key) || !SEARCHING.add(key)) return;
+        ServerLevel there = levelOf(level, to.continent());
         if (there == null || there == level) {
             SEARCHING.remove(key);
             NO_ROUTE.add(key);
             return;
         }
-        CompletableFuture.supplyAsync(() -> nearestAirport(there, BlockPos.ZERO), net.minecraft.Util.backgroundExecutor())
+        CompletableFuture.supplyAsync(() -> to.strip() ? Airstrip.find(there) : nearestAirport(there, BlockPos.ZERO), RailNetwork.planner())
                 .whenComplete((route, ex) -> level.getServer().execute(() -> {
                     SEARCHING.remove(key);
                     if (ex != null) ProjectZero.LOGGER.warn("Flights: no route worked out from {}", a.townName(), ex);
@@ -148,7 +201,7 @@ public final class FlightService {
                     }
                     AirportSavedData data = AirportSavedData.get(level);
                     AirportSavedData.Airport now = data.at(a.lot());
-                    if (now != null && now.route() == null) data.put(now.withRoute(route));
+                    if (now != null) data.put(now.with(route));
                 }));
     }
 
@@ -173,20 +226,51 @@ public final class FlightService {
 
     private static boolean trySit(ServerPlayer player, BlockPos pos) {
         ServerLevel level = player.serverLevel();
-        if (!Continent.isContinent(level) || player.getVehicle() != null) return false;
+        if (!Continent.isContinent(level)) return false;
+        if (player.getVehicle() != null) return turnRound(player, level, pos);
         for (AirportSavedData.Airport a : AirportSavedData.get(level).all()) {
             int seat = seatAt(a.lot(), pos);
             if (seat < 0) continue;
             if (!level.getEntitiesOfClass(TrainSeatEntity.class, new net.minecraft.world.phys.AABB(pos)).isEmpty()) return true;
-            Component refusal = refusal(player, level, a);
+            Boarding b = BOARDING.get(key(level, a));
+            List<Way> ways = ways(level, a, List.of(player));
+            if (ways.isEmpty()) return true;
+            Way to = b != null ? b.to : ways.get(0);
+            Component refusal = refusal(player, level, to.continent());
             if (refusal != null) {
                 SystemNotices.system(player, NoticeType.WARNING, refusal);
                 return true;
             }
             sit(player, level, pos, a.lot(), seatId(a), seat);
-            BOARDING.computeIfAbsent(key(level, a), k -> new Boarding());
-            findRoute(level, a);
+            if (b == null) BOARDING.put(key(level, a), new Boarding(to));
+            findRoute(level, a, to);
             SystemNotices.system(player, NoticeType.QUEST, Component.translatable("notice.projectzero.flight.boarded", seat + 1, FARE));
+            if (to.strip()) {
+                SystemNotices.system(player, NoticeType.QUEST, Component.translatable("notice.projectzero.flight.to_strip",
+                        Component.translatable("continent.projectzero." + to.continent())));
+            }
+            if (ways.size() > 1) {
+                SystemNotices.system(player, NoticeType.QUEST, Component.translatable("notice.projectzero.flight.can_turn", to.text()));
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** A seated passenger uses a seat of their plane: it is bound for the next of the places it can go from now on. */
+    private static boolean turnRound(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        if (!(player.getVehicle() instanceof TrainSeatEntity own)) return false;
+        for (AirportSavedData.Airport a : AirportSavedData.get(level).all()) {
+            if (!own.stationTownId().equals(seatId(a)) || seatAt(a.lot(), pos) < 0) continue;
+            List<Way> ways = ways(level, a, seated(level, a));
+            Boarding b = BOARDING.get(key(level, a));
+            if (b == null || ways.size() < 2) return true;
+            b.to = ways.get((ways.indexOf(b.to) + 1) % ways.size());
+            b.departAt = -1;
+            findRoute(level, a, b.to);
+            for (ServerPlayer p : seated(level, a)) {
+                SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.flight.turned", b.to.text()));
+            }
             return true;
         }
         return false;
@@ -202,13 +286,12 @@ public final class FlightService {
     }
 
     /** Why this player may not fly from here, or null. Money is checked again when the plane leaves. */
-    private static @Nullable Component refusal(ServerPlayer player, ServerLevel level, AirportSavedData.Airport a) {
+    private static @Nullable Component refusal(ServerPlayer player, ServerLevel level, int to) {
         if (player.isCreative()) return null;
         if (!AssociationService.registered(player) || !AssociationService.hasLicense(player)) {
             return Component.translatable("dialogue.projectzero.flight.need_license");
         }
-        int here = Continent.orFirst(level).number();
-        boolean outbound = a.route() != null ? a.route().continent() > here : here < Continent.values().length;
+        boolean outbound = to > Continent.orFirst(level).number();
         HunterRank rank = AssociationService.rank(player);
         if (outbound && rank.ordinal() < OUTBOUND_RANK.ordinal()) {
             return Component.translatable("dialogue.projectzero.flight.rank_too_low", OUTBOUND_RANK.name(), rank.name());
@@ -241,8 +324,22 @@ public final class FlightService {
         List<ServerPlayer> riders = seated(level, a);
         if (riders.isEmpty()) return true;
         long now = level.getGameTime();
-        if (a.route() == null) {
-            if (NO_ROUTE.contains(key(level, a))) {
+        if (!b.to.strip() && !a.strip() && !b.anywhere && !known(riders, b.to.continent())) {
+            // somebody sat down who has not been to that capital yet: they all go in by the strip
+            b.to = new Way(b.to.continent(), true);
+            b.departAt = -1;
+            findRoute(level, a, b.to);
+            for (ServerPlayer p : riders) SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.flight.turned", b.to.text()));
+        }
+        AirportSavedData.Route route = a.to(b.to.continent(), b.to.strip());
+        if (route == null) {
+            if (b.to.strip() && NO_ROUTE.contains(key(level, a, b.to))) {       // no level ground by any hamlet: the capital after all
+                b.to = new Way(b.to.continent(), false);
+                b.anywhere = true;
+                findRoute(level, a, b.to);
+                return false;
+            }
+            if (NO_ROUTE.contains(key(level, a, b.to))) {
                 for (ServerPlayer p : riders) {
                     p.stopRiding();
                     SystemNotices.system(p, NoticeType.WARNING, Component.translatable("notice.projectzero.flight.no_route"));
@@ -258,14 +355,14 @@ public final class FlightService {
         long left = b.departAt - now;
         if (left > 0) {
             if (left % 20 == 0) for (ServerPlayer p : riders) {
-                p.displayClientMessage(Component.translatable("notice.projectzero.flight.countdown", a.route().townName(),
-                        Component.translatable("continent.projectzero." + a.route().continent()), left / 20), true);
+                p.displayClientMessage(Component.translatable(route.strip() ? "notice.projectzero.flight.countdown_strip"
+                        : "notice.projectzero.flight.countdown", route.townName(), Component.translatable("continent.projectzero." + route.continent()), left / 20), true);
             }
             return false;
         }
         List<ServerPlayer> flying = new ArrayList<>();
         for (ServerPlayer p : riders) {
-            Component refusal = b.free ? null : refusal(p, level, a);
+            Component refusal = b.free ? null : refusal(p, level, b.to.continent());
             if (refusal != null) {
                 p.stopRiding();
                 SystemNotices.system(p, NoticeType.WARNING, refusal);
@@ -274,8 +371,8 @@ public final class FlightService {
             }
         }
         if (flying.isEmpty()) return true;
-        ServerLevel there = levelOf(level, a.route().continent());
-        if (there == null || !FlightRide.start(level, a, there, flying)) {
+        ServerLevel there = levelOf(level, route.continent());
+        if (there == null || !FlightRide.start(level, a, route, there, flying)) {
             for (ServerPlayer p : flying) {
                 p.stopRiding();
                 SystemNotices.system(p, NoticeType.WARNING, Component.translatable("notice.projectzero.flight.no_route"));
@@ -299,14 +396,20 @@ public final class FlightService {
 
     /**
      * {@code /pz airport tp}: to the lounge of the nearest capital's airport on this continent.
-     * {@code /pz airport fly}: sits you in the nearest known plane and leaves at once, with no fare or rank.
+     * {@code /pz airport fly}: sits you in the nearest known plane and leaves at once, with no fare or rank;
+     * a continent's number after it picks between two flights, and {@code capital} or {@code strip} where it lands there
+     * (without either it goes where you may land by the rules).
      */
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("pz").requires(src -> src.hasPermission(2))
                 .then(Commands.literal("airport")
                         .then(Commands.literal("tp").executes(ctx -> teleport(ctx.getSource())))
-                        .then(Commands.literal("fly").executes(ctx -> fly(ctx.getSource())))));
+                        .then(Commands.literal("fly").executes(ctx -> fly(ctx.getSource(), 0, null))
+                                .then(Commands.argument("continent", IntegerArgumentType.integer(1, Continent.values().length))
+                                        .executes(ctx -> fly(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "continent"), null))
+                                        .then(Commands.literal("capital").executes(ctx -> fly(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "continent"), false)))
+                                        .then(Commands.literal("strip").executes(ctx -> fly(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "continent"), true)))))));
     }
 
     private static int teleport(CommandSourceStack src) throws CommandSyntaxException {
@@ -314,7 +417,7 @@ public final class FlightService {
         ServerLevel level = src.getLevel();
         BlockPos from = player.blockPosition();
         src.sendSuccess(() -> Component.literal("Looking for the nearest capital, this can take a minute..."), false);
-        CompletableFuture.supplyAsync(() -> nearestAirport(level, from), net.minecraft.Util.backgroundExecutor())
+        CompletableFuture.supplyAsync(() -> nearestAirport(level, from), RailNetwork.planner())
                 .whenComplete((route, ex) -> level.getServer().execute(() -> {
                     if (ex != null) ProjectZero.LOGGER.warn("Airport search failed", ex);
                     if (route == null) {
@@ -323,7 +426,7 @@ public final class FlightService {
                     }
                     remember(level, route, null);
                     if (player.isRemoved()) return;
-                    BlockPos p = lounge(route.lot());
+                    BlockPos p = lounge(route);
                     level.getChunk(p.getX() >> 4, p.getZ() >> 4);
                     BlockPos safe = TrainService.findSafeArrivalSpot(level, p, 0);
                     player.teleportTo(level, safe.getX() + 0.5, safe.getY(), safe.getZ() + 0.5, player.getYRot(), 0.0F);
@@ -332,13 +435,13 @@ public final class FlightService {
         return 1;
     }
 
-    private static int fly(CommandSourceStack src) throws CommandSyntaxException {
+    private static int fly(CommandSourceStack src, int to, @Nullable Boolean strip) throws CommandSyntaxException {
         ServerPlayer player = src.getPlayerOrException();
         ServerLevel level = src.getLevel();
         AirportSavedData.Airport best = null;
         double bestD = 256.0 * 256.0;
         for (AirportSavedData.Airport a : AirportSavedData.get(level).all()) {
-            double d = lounge(a.lot()).distSqr(player.blockPosition());
+            double d = planeToWorld(a.lot(), 0, 0, 0).distSqr(player.blockPosition());
             if (d < bestD) {
                 bestD = d;
                 best = a;
@@ -353,9 +456,19 @@ public final class FlightService {
         BlockPos at = planeToWorld(best.lot(), s.x(), s.y(), s.z());
         player.teleportTo(level, at.getX() + 0.5, at.getY() + 0.4, at.getZ() + 0.5, player.getYRot(), 0.0F);
         sit(player, level, at, best.lot(), seatId(best), 0);
-        BOARDING.computeIfAbsent(key(level, best), k -> new Boarding()).free = true;
-        NO_ROUTE.remove(key(level, best));
-        findRoute(level, best);
+        List<Way> ways = new ArrayList<>(ways(level, best, List.of(player)));
+        if (strip != null && !best.strip()) for (int c : neighbours(level)) ways.add(new Way(c, strip));
+        Way bound = ways.stream().filter(w -> (to == 0 || w.continent() == to) && (strip == null || w.strip() == strip)).findFirst().orElse(null);
+        if (bound == null) {
+            src.sendFailure(Component.literal("No plane flies there from here."));
+            return 0;
+        }
+        Boarding b = new Boarding(bound);
+        b.free = true;
+        b.anywhere = strip != null;
+        BOARDING.put(key(level, best), b);
+        NO_ROUTE.remove(key(level, best, bound));
+        findRoute(level, best, bound);
         return 1;
     }
 
@@ -363,7 +476,7 @@ public final class FlightService {
     static void remember(ServerLevel level, AirportSavedData.Route found, @Nullable AirportSavedData.Route back) {
         AirportSavedData data = AirportSavedData.get(level);
         AirportSavedData.Airport known = data.at(found.lot());
-        if (known == null) data.put(new AirportSavedData.Airport(found.townId(), found.townName(), found.lot(), back));
-        else if (known.route() == null && back != null) data.put(known.withRoute(back));
+        if (known == null) data.put(new AirportSavedData.Airport(found.townId(), found.townName(), found.lot(), List.of()).with(back));
+        else if (back != null) data.put(known.with(back));
     }
 }

@@ -39,14 +39,18 @@ public final class TrainConsist {
     private static final Map<String, TrainConsist> CACHE = new HashMap<>();
 
     public final String id;
-    public final int length, height, yMin;
+    public final int length, height, yMin, width;
+    /** An airship's {x, z} at the middle of its gangway and how many rows its deck's edge lies from there; null for trains. */
+    public final int @Nullable [] anchor;
     private final List<Cell> cells;
     public final List<StationTemplate.Seat> seats;
     public final List<Post> posts;
     private final Map<Long, BlockState> byPos = new HashMap<>();
 
     private TrainConsist(String id, int length, int height, int yMin, List<Cell> cells, List<StationTemplate.Seat> seats,
-                         List<Post> posts) {
+                         List<Post> posts, int width, int @Nullable [] anchor) {
+        this.width = width;
+        this.anchor = anchor;
         this.id = id;
         this.length = length;
         this.height = height;
@@ -126,7 +130,12 @@ public final class TrainConsist {
                         look != null ? look : Direction.WEST, a.get(4).getAsString()));
             }
         }
-        return new TrainConsist(id, w, h, yMin, cells, seats, posts);
+        int[] anchor = null;
+        if (m != null && m.has("anchor")) {
+            JsonArray a = m.getAsJsonArray("anchor");
+            anchor = new int[]{a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()};
+        }
+        return new TrainConsist(id, w, h, yMin, cells, seats, posts, d, anchor);
     }
 
     // ------------------------------------------------------------------ world frame

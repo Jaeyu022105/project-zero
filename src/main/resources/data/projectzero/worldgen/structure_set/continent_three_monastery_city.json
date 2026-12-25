@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:continent_three_monastery_city",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 480,
+    "separation": 320,
+    "salt": 905513269
+  }
+}

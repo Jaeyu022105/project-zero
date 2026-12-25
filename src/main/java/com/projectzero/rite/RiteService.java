@@ -223,10 +223,10 @@ public final class RiteService {
         if (l != null && l.ground != null && l.ground.walksOut(p)) end(p, l, rite(p), ReckoningGround.End.LEFT);
     }
 
-    /** Anywhere on the two continents, in the Nether or the End, but not out of a sealed zone. Dungeons are waited out. */
+    /** Anywhere on the continents, in the Nether or the End, but not out of a sealed zone. Dungeons are waited out. */
     private static boolean fit(ServerPlayer p) {
         var dim = p.level().dimension();
-        return (dim == Level.OVERWORLD || dim == Level.NETHER || dim == Level.END || dim.location().equals(com.projectzero.ProjectZero.id("continent_two")))
+        return (dim == Level.OVERWORLD || dim == Level.NETHER || dim == Level.END || com.projectzero.worldgen.continent.Continent.isContinent(p.level()))
                 && !p.isPassenger() && !SealedZoneService.isTrappedInSealedZone(p);
     }
 

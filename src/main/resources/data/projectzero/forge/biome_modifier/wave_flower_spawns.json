@@ -7,7 +7,9 @@
     "minecraft:sunflower_plains",
     "projectzero:spirit_bamboo",
     "projectzero:heather_moor",
-    "projectzero:blossom_vale"
+    "projectzero:blossom_vale",
+    "projectzero:peachbloom_hollow",
+    "projectzero:prayer_steppe"
   ],
   "spawners": [
     {

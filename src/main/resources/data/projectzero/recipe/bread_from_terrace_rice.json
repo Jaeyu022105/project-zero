@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "projectzero:terrace_rice"
+    },
+    {
+      "item": "projectzero:terrace_rice"
+    },
+    {
+      "item": "projectzero:terrace_rice"
+    },
+    {
+      "item": "projectzero:terrace_rice"
+    }
+  ],
+  "result": {
+    "id": "minecraft:bread",
+    "count": 1
+  }
+}
