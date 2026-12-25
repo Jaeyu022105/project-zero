@@ -258,18 +258,11 @@ public class LineTrainEntity extends Entity implements WalkableTrain {
 
     // ------------------------------------------------------------------ geometry
 
-    /**
-     * World position of consist cell (cx, cy, cz)'s bottom centre with the head at distance {@code head}, and the
-     * yaw angle (radians, about +y) that turns the consist's local frame (forward = -x) onto the path.
-     */
-    public static double[] place(LinePath p, double head, double cx, double cy, double cz) {
-        double d = head - cx - 0.5;
-        Vec3 c = p.at(d);
-        double[] t = p.tangent(d);
-        double lx = t[1], lz = -t[0];          // the forward direction's left (counter-clockwise)
-        double side = cz - 2.0;                // consist rows z 0..4, the rails' centre is row 2
-        double yaw = Math.atan2(t[1], -t[0]);
-        return new double[]{c.x + lx * side, c.y + 1.0 + cy, c.z + lz * side, yaw};
+    /** Where the train's cars lie with the head at distance {@code head}; null while the path or the train is unknown. */
+    public TrainCars.@Nullable OnLine cars(double head) {
+        LinePath p = path();
+        TrainConsist c = consist();
+        return p == null || c == null ? null : TrainCars.onLine(c, p, head);
     }
 
     // ------------------------------------------------------------------ the riders
@@ -282,12 +275,12 @@ public class LineTrainEntity extends Entity implements WalkableTrain {
 
     @Override
     public double @Nullable [] world(double x, double y, double z) {
-        LinePath p = path();
         // The client draws a rider between where this put them last tick and this tick, and LineTrainRenderer draws
         // the train between distPrev and distNow the same way, so the rider goes at distNow. (TrainEntity puts its
         // riders a tick ahead because its renderer runs ahead on the clock; copying that here sat riders a tick's
         // run ahead of their seat, into the table, owner playtest 2026-12-21.)
-        return p == null ? null : place(p, level().isClientSide() ? distNow : entityData.get(DIST), x - 0.5, y, z - 0.5);
+        TrainCars.OnLine cars = cars(level().isClientSide() ? distNow : entityData.get(DIST));
+        return cars == null ? null : cars.at(x, y, z);
     }
 
     @Override

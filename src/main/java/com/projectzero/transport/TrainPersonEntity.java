@@ -144,6 +144,10 @@ public class TrainPersonEntity extends TownsfolkEntity {
     @Override
     public boolean isPushable() { return false; }
 
+    /** Someone in a seat is in the way like the seat is; those on their feet let people by in the narrow aisle. */
+    @Override
+    public boolean canBeCollidedWith() { return isAlive() && syncedAnim().trainSeat(); }
+
     @Override
     public boolean canBeLeashed() { return false; }
 

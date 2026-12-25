@@ -154,13 +154,10 @@ public class TrainEntity extends Entity implements WalkableTrain {
         return entityData.get(MERGE_LAT) * t * t * (3.0 - 2.0 * t);
     }
 
-    /** d(lateral)/d(along) at a world along coordinate. */
-    public double lateralSlopeAt(double along) {
-        if (!merges()) return 0;
-        double a0 = entityData.get(MERGE_A0), a1 = entityData.get(MERGE_A1);
-        double t = (along - a0) / (a1 - a0);
-        if (t <= 0 || t >= 1) return 0;
-        return entityData.get(MERGE_LAT) * 6.0 * t * (1.0 - t) / (a1 - a0);
+    /** How the car at consist point (x, z) stands off a straight train whose head is at {@code front} ({@link TrainCars#inStation}). */
+    public double[] lean(double front, double x, double z) {
+        TrainConsist c = consist();
+        return c == null ? new double[3] : TrainCars.inStation(this, c, front, x, z);
     }
 
     /** Ticks the whole phase takes. */
@@ -324,9 +321,11 @@ public class TrainEntity extends Entity implements WalkableTrain {
         Direction f = forward(), p = f.getClockWise();
         Vec3 at = TrainCrewLive.at(anchor(), f, x - 0.5, y, z - 0.5);
         double along = f.getStepX() * (at.x - 0.5) + f.getStepZ() * (at.z - 0.5) + o;
-        double lat = lateralAt(along), slope = lateralSlopeAt(along);
-        double tx = f.getStepX() + p.getStepX() * slope, tz = f.getStepZ() + p.getStepZ() * slope;
-        return new double[]{at.x + f.getStepX() * o + p.getStepX() * lat, at.y, at.z + f.getStepZ() * o + p.getStepZ() * lat,
+        double[] lean = lean(along + x, x, z);
+        double cos = Math.cos(lean[2]), sin = Math.sin(lean[2]);
+        double tx = f.getStepX() * cos + p.getStepX() * sin, tz = f.getStepZ() * cos + p.getStepZ() * sin;
+        double on = o + lean[0], lat = lean[1];
+        return new double[]{at.x + f.getStepX() * on + p.getStepX() * lat, at.y, at.z + f.getStepZ() * on + p.getStepZ() * lat,
                 Math.atan2(tz, -tx)};
     }
 

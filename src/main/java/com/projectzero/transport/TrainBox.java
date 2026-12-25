@@ -96,9 +96,29 @@ public final class TrainBox {
         return !free(c, feet);
     }
 
+    /** The people of the train who keep their place, for {@link #collide}: those in the seats and the engine crew. */
+    public static List<VoxelShape> people(WalkableTrain t) {
+        TrainConsist c = t.consist();
+        if (c == null) return List.of();
+        List<VoxelShape> out = new ArrayList<>();
+        java.util.Set<Integer> booked = t.ticketSeats();
+        for (TrainCrew.Member m : TrainCrew.of(c, t.crew(), booked).members) {
+            // the conductor walks the aisle and steps aside instead
+            if (m.route() != null || m.seat() >= 0 && booked.contains(m.seat())) continue;
+            out.add(Shapes.create(person(m.x() + 0.5, m.y(), m.z() + 0.5)));
+        }
+        return out;
+    }
+
     /** How much of {@code move} a box can make, stepping up onto low things while {@code onGround}. */
     public static Vec3 collide(TrainConsist c, AABB box, Vec3 move, boolean onGround) {
+        return collide(c, box, move, onGround, List.of());
+    }
+
+    /** The same with more in the way ({@code others}, in the train's frame). */
+    public static Vec3 collide(TrainConsist c, AABB box, Vec3 move, boolean onGround, List<VoxelShape> others) {
         List<VoxelShape> shapes = near(c, box.expandTowards(move.x, move.y, move.z).expandTowards(0, STEP, 0).inflate(1.0E-3));
+        shapes.addAll(others);
         Vec3 got = slide(shapes, box, move);
         boolean blocked = got.x != move.x || got.z != move.z;
         if (!blocked || !onGround) return got;

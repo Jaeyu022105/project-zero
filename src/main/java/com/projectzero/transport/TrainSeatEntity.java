@@ -5,6 +5,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -58,6 +61,31 @@ public class TrainSeatEntity extends Entity {
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity entity, net.minecraft.world.entity.EntityDimensions dimensions, float partialTick) {
         return new Vec3(0.0, 0.15, 0.0);
+    }
+
+    /** Up into the aisle, not onto the cushion: between its back, its arms and the table there is no way out of a seat. */
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        BlockPos seat = blockPosition();
+        Vec3 best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                BlockPos at = seat.offset(dx, 0, dz);
+                double floor = level().getBlockFloorHeight(at);
+                // the floor itself or a carpet on it: not the next cushion, not a table
+                if (!DismountHelper.isBlockFloorValid(floor) || Math.abs(floor) > 0.2) continue;
+                Vec3 to = Vec3.upFromBottomCenterOf(at, floor);
+                if (!DismountHelper.canDismountTo(level(), passenger, passenger.getLocalBoundsForPose(Pose.STANDING).move(to))) continue;
+                double d = dx * dx + dz * dz;
+                if (d < bestD) {
+                    bestD = d;
+                    best = to;
+                }
+            }
+        }
+        return best != null ? best : super.getDismountLocationForPassenger(passenger);
     }
 
     @Override
