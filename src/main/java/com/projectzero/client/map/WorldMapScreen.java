@@ -34,11 +34,13 @@ public final class WorldMapScreen extends Screen {
     private double centerX, centerZ;
     private boolean dragging;
     private double dragX, dragY;
-    /** Height of a legend row and where the buttons under the rows start. */
-    private static final int ROW = 15, HOME = 110;
+    /** Height of a legend row, of a button, and the space between the blocks of the side panel. */
+    private static final int ROW = 15, BUTTON = 15, GAP = 4;
     private long lastClickAt;
     private double lastClickX, lastClickY;
-    private int mapX, mapY, mapW, mapH, sideX;
+    private int mapX, mapY, mapW, mapH;
+    /** Side panel: its box, its first legend row, and its two rows of buttons. */
+    private int sideX, sideRight, sideBottom, rowsY, viewY, homeY;
     private int caveLayerY;
     private boolean caveLayer;
     private List<Component> hoverTooltip;
@@ -92,24 +94,26 @@ public final class WorldMapScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         String dimension = mc.level == null ? "UNKNOWN" : dimensionName(mc.level);
         String coords = mc.player == null ? "" : String.format("X %d   Y %d   Z %d", mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ());
-        g.drawString(font, Component.translatable("screen.projectzero.world_map").getString().toUpperCase(), 24, 19, LABEL, false);
-        g.drawCenteredString(font, dimension, width / 2, 19, 0xFFFFFFFF);
+        String title = Component.translatable("screen.projectzero.world_map").getString().toUpperCase();
+        g.drawString(font, title, 24, 19, LABEL, false);
+        // Halfway between its neighbours, so long coordinates never run into it.
+        centered(g, dimension, (24 + font.width(title) + width - 24 - font.width(coords)) / 2, 19, 0xFFFFFFFF);
         g.drawString(font, coords, width - 24 - font.width(coords), 19, MUTED, false);
         g.fill(22, 34, width - 22, 35, 0x803FD0FF);
         drawMap(g, mouseX, mouseY);
         drawSidePanel(g, mouseX, mouseY);
-        int objY = height - 42;
+        int objY = height - 37;
         Component storyLine = com.projectzero.client.story.ClientStoryCache.objectiveLine();
         if (WorldMapMarkers.objectiveLine() != null) {
-            String objective = font.plainSubstrByWidth(WorldMapMarkers.objectiveLine().getString(), Math.max(0, width - 48));
-            g.drawString(font, objective, 24, storyLine != null ? objY - 10 : objY, 0xFF7FE8FF, false);
+            g.drawString(font, fit(WorldMapMarkers.objectiveLine().getString(), mapW), 24, storyLine != null ? objY - 11 : objY, 0xFF7FE8FF, false);
         }
         // Main story track beneath Association bounty line (§24f) — TODO(claude-art): story icon.
         if (storyLine != null) {
-            String story = "◆ " + font.plainSubstrByWidth(storyLine.getString(), Math.max(0, width - 60));
-            g.drawString(font, story, 24, objY, com.projectzero.story.StoryRules.STORY_MARKER_ARGB, false);
+            g.drawString(font, fit("◆ " + storyLine.getString(), mapW), 24, objY, com.projectzero.story.StoryRules.STORY_MARKER_ARGB, false);
         }
-        g.drawString(font, Component.translatable("screen.projectzero.world_map.close").getString(), 24, height - 24, MUTED, false);
+        String keys = Component.translatable("screen.projectzero.world_map.close").getString();
+        if (relief()) keys += "     " + Component.translatable("screen.projectzero.world_map.turn").getString();
+        g.drawString(font, fit(keys, mapW), 24, height - 24, MUTED, false);
         if (hoverTooltip != null) g.renderComponentTooltip(font, hoverTooltip, mouseX, mouseY);
     }
 
@@ -138,7 +142,9 @@ public final class WorldMapScreen extends Screen {
         if (!relief()) drawScale(g);
         drawPlaceUnderMouse(g, mc, mouseX, mouseY);
         String layer = Component.translatable(caveLayer ? "screen.projectzero.world_map.cave_layer" : "screen.projectzero.world_map.surface_layer").getString();
-        g.drawString(font, layer, mapX + 7, mapY + mapH - 12, MUTED, false);
+        // On its own dark plate, like the place name: snow and sea are both too close to any one text color.
+        g.fill(mapX + 3, mapY + 3, mapX + font.width(layer) + 12, mapY + 16, 0xB0071321);
+        g.drawString(font, layer, mapX + 8, mapY + 6, 0xFFD8F4FF, false);
     }
 
     private void drawTiles(GuiGraphics g) {
@@ -238,7 +244,8 @@ public final class WorldMapScreen extends Screen {
         if (!ClientExploration.discovered(mc.level.dimension().location(), x, z)) return;
         String text = "X " + x + "  Z " + z;
         short top = MapTileCache.heightAt(x, z);
-        if (top != MapTileCache.NO_HEIGHT) text += "  Y " + (top - 1);
+        String height = top == MapTileCache.NO_HEIGHT ? "" : "  Y " + (top - 1);
+        text += height;
         BlockPos pos = new BlockPos(x, top == MapTileCache.NO_HEIGHT ? 64 : top, z);
         if (mc.level.hasChunkAt(pos)) {
             text += "   " + mc.level.getBiome(pos).unwrapKey().map(key -> Component.translatable(
@@ -246,7 +253,9 @@ public final class WorldMapScreen extends Screen {
         }
         text += "   " + Component.translatable("screen.projectzero.world_map.away",
                 Math.round(Math.hypot(at[0] - mc.player.getX(), at[1] - mc.player.getZ()))).getString();
-        text = font.plainSubstrByWidth(text, mapW - 60);
+        // On a small window the height goes first; the place and how far it is matter more.
+        if (font.width(text) > mapW - 18) text = text.replace(height, "");
+        text = fit(text, mapW - 18);
         int w = font.width(text);
         g.fill(mapX + mapW - w - 12, mapY + mapH - 16, mapX + mapW - 3, mapY + mapH - 3, 0xB0071321);
         g.drawString(font, text, mapX + mapW - w - 7, mapY + mapH - 13, 0xFFD8F4FF, false);
@@ -395,40 +404,61 @@ public final class WorldMapScreen extends Screen {
     }
 
     private void drawSidePanel(GuiGraphics g, int mouseX, int mouseY) {
-        g.fill(sideX, mapY - 2, width - 22, mapY + mapH + 2, 0xB8081420);
-        g.renderOutline(sideX, mapY - 2, width - 22 - sideX, mapH + 4, 0x803FD0FF);
-        int y = mapY + 8;
-        g.drawString(font, Component.translatable("screen.projectzero.world_map.markers").getString(), sideX + 8, y, LABEL, false);
+        g.fill(sideX, mapY - 2, sideRight, sideBottom, 0xB8081420);
+        g.renderOutline(sideX, mapY - 2, sideRight - sideX, sideBottom - mapY + 2, 0x803FD0FF);
+        g.drawString(font, Component.translatable("screen.projectzero.world_map.markers").getString(), sideX + 8, mapY + 5, LABEL, false);
         String[] names = {
                 "screen.projectzero.world_map.gates", "screen.projectzero.world_map.zones",
                 "screen.projectzero.world_map.waypoints", "screen.projectzero.world_map.players",
                 "screen.projectzero.world_map.objective", "screen.projectzero.world_map.creatures"};
+        int hovered = rowAt(mouseX, mouseY);
         for (int i = 0; i < names.length; i++) {
-            int rowY = y + 20 + i * ROW;
-            int c = visible[i] ? LABEL : MUTED;
-            legendIcon(g, i, sideX + 11.5F, rowY + 3.5F, visible[i]);
-            g.drawString(font, Component.translatable(names[i]).getString(), sideX + 20, rowY, c, false);
-            if (mouseX >= sideX + 6 && mouseX <= width - 28 && mouseY >= rowY - 3 && mouseY <= rowY + 12) {
-                g.fill(sideX + 5, rowY - 3, width - 27, rowY + 12, 0x203FD0FF);
-            }
+            int rowY = rowsY + i * ROW;
+            if (i == hovered) g.fill(sideX + 5, rowY, sideRight - 5, rowY + ROW, 0x203FD0FF);
+            legendIcon(g, i, sideX + 11.5F, rowY + 6.5F, visible[i]);
+            g.drawString(font, Component.translatable(names[i]).getString(), sideX + 20, rowY + 3, visible[i] ? LABEL : MUTED, false);
         }
-        int homeY = y + HOME;
-        g.fill(sideX + 7, homeY, width - 29, homeY + 16, 0xFF0D2733);
-        g.renderOutline(sideX + 7, homeY, width - sideX - 36, 16, FRAME);
+        g.fill(sideX + 7, viewY - GAP - 1, sideRight - 7, viewY - GAP, 0x403FD0FF);
         boolean model = com.projectzero.config.ClientConfig.MAP_RELIEF.get();
-        g.fill(sideX + 7, homeY + 18, width - 29, homeY + 34, 0xFF0D2733);
-        g.renderOutline(sideX + 7, homeY + 18, width - sideX - 36, 16, model ? FRAME : 0x803FD0FF);
-        g.drawCenteredString(font, Component.translatable(model ? "screen.projectzero.world_map.view_model" : "screen.projectzero.world_map.view_flat").getString(), (sideX + width - 29) / 2, homeY + 22, model ? LABEL : MUTED);
-        g.drawCenteredString(font, Component.translatable("screen.projectzero.world_map.center").getString(), (sideX + width - 29) / 2, homeY + 4, LABEL);
+        int left = sideX + 7, right = sideRight - 7, middle = (left + right) / 2;
+        button(g, left, viewY, middle, "screen.projectzero.world_map.view_model", model, mouseX, mouseY);
+        button(g, middle, viewY, right, "screen.projectzero.world_map.view_flat", !model, mouseX, mouseY);
+        button(g, left, homeY, right, "screen.projectzero.world_map.center", true, mouseX, mouseY);
         String zoomText = Component.translatable("screen.projectzero.world_map.zoom", zoom() < 1D ? "1/" + Math.round(1D / zoom()) : String.valueOf((int) zoom())).getString();
-        g.drawString(font, zoomText, sideX + 8, homeY + 40, MUTED, false);
-        if (relief() && homeY + 58 < height - 10) g.drawString(font, Component.translatable("screen.projectzero.world_map.turn").getString(), sideX + 8, homeY + 50, MUTED, false);
+        g.drawString(font, fit(zoomText, right - left), left + 1, homeY + BUTTON + GAP + 1, MUTED, false);
+    }
+
+    private void button(GuiGraphics g, int x0, int y, int x1, String key, boolean lit, int mouseX, int mouseY) {
+        boolean over = inside(mouseX, mouseY, x0, y, x1, y + BUTTON);
+        g.fill(x0, y, x1, y + BUTTON, lit ? over ? 0xFF15465A : 0xFF0D3140 : over ? 0xFF0D2733 : 0xFF081724);
+        g.renderOutline(x0, y, x1 - x0, BUTTON, lit ? FRAME : 0x603FD0FF);
+        centered(g, Component.translatable(key).getString(), (x0 + x1) / 2, y + 4, lit ? LABEL : MUTED);
+    }
+
+    private void centered(GuiGraphics g, String text, int x, int y, int color) {
+        g.drawString(font, text, x - font.width(text) / 2, y, color, false);
+    }
+
+    /** The text, or as much of it as fits followed by dots. */
+    private String fit(String text, int most) {
+        return font.width(text) <= most ? text : font.plainSubstrByWidth(text, Math.max(0, most - font.width("..."))) + "...";
+    }
+
+    private static boolean inside(double x, double y, int x0, int y0, int x1, int y1) {
+        return x >= x0 && x < x1 && y >= y0 && y < y1;
+    }
+
+    /** The legend row under the mouse, or -1. */
+    private int rowAt(double mouseX, double mouseY) {
+        if (!inside(mouseX, mouseY, sideX + 5, rowsY, sideRight - 5, rowsY + visible.length * ROW)) return -1;
+        return (int) ((mouseY - rowsY) / ROW);
     }
 
     private void drawScale(GuiGraphics g) {
         int blocks = Math.max(1, (int) Math.round(96D / zoom()));
         int px = Math.max(4, (int) Math.round(blocks * zoom()));
         int x = mapX + mapW - px - 12, y = mapY + 12;
+        g.fill(x - 5, y - 6, x + px + 5, y + 17, 0xB0071321);
         g.fill(x, y, x + px, y + 2, 0xFFFFFFFF);
         g.fill(x, y - 2, x + 2, y + 4, 0xFFFFFFFF);
         g.fill(x + px - 2, y - 2, x + px, y + 4, 0xFFFFFFFF);
@@ -446,8 +476,17 @@ public final class WorldMapScreen extends Screen {
     }
 
     private void layout() {
-        mapX = 22; mapY = 48; mapW = Math.max(120, width - 188); mapH = Math.max(80, height - 92);
+        mapX = 22; mapY = 48; mapW = Math.max(120, width - 188); mapH = Math.max(80, height - 94);
+        // Two quest lines under the map need one line more room than one.
+        if (WorldMapMarkers.objectiveLine() != null && com.projectzero.client.story.ClientStoryCache.objectiveLine() != null) mapH -= 11;
         sideX = mapX + mapW + 14;
+        sideRight = width - 22;
+        // Everything in the panel hangs from its top, and the panel runs down beside the quest and key lines:
+        // 240 is the lowest a window ever gets, and it all has to fit there.
+        rowsY = mapY + 16;
+        viewY = rowsY + visible.length * ROW + 2 * GAP + 1;
+        homeY = viewY + BUTTON + GAP;
+        sideBottom = Math.max(mapY + mapH + 2, homeY + BUTTON + 2 * GAP + 9);
     }
 
     private boolean isContinentView() { return zoomIndex == zoomLevels.length - 1; }
@@ -473,19 +512,19 @@ public final class WorldMapScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && mouseX >= sideX && mouseX < width - 22) {
-            int row = (int) ((mouseY - (mapY + 8 + 17)) / ROW);
-            if (row >= 0 && row < visible.length) {
+        if (button == 0) {
+            int row = rowAt(mouseX, mouseY);
+            if (row >= 0) {
                 visible[row] = !visible[row];
                 return true;
             }
-            int homeY = mapY + 8 + HOME;
-            if (mouseY >= homeY + 18 && mouseY <= homeY + 34) {
-                com.projectzero.config.ClientConfig.MAP_RELIEF.set(!com.projectzero.config.ClientConfig.MAP_RELIEF.get());
+            int left = sideX + 7, right = sideRight - 7;
+            if (inside(mouseX, mouseY, left, viewY, right, viewY + BUTTON)) {
+                com.projectzero.config.ClientConfig.MAP_RELIEF.set(mouseX < (left + right) / 2);
                 com.projectzero.config.ClientConfig.MAP_RELIEF.save();
                 return true;
             }
-            if (mouseY >= homeY && mouseY <= homeY + 16) { centerOnPlayer(); return true; }
+            if (inside(mouseX, mouseY, left, homeY, right, homeY + BUTTON)) { centerOnPlayer(); return true; }
         }
         if (button == 0 && mouseX >= mapX && mouseX <= mapX + mapW && mouseY >= mapY && mouseY <= mapY + mapH) {
             long now = System.currentTimeMillis();
