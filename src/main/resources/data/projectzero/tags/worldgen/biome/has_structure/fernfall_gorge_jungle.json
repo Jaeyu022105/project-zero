@@ -4,6 +4,8 @@
     "minecraft:jungle",
     "minecraft:sparse_jungle",
     "minecraft:bamboo_jungle",
-    "projectzero:rainveil_jungle"
+    "projectzero:rainveil_jungle",
+    "projectzero:whisper_bamboo",
+    "projectzero:cloud_columns"
   ]
 }

@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:continent_three_sky_capital",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 800,
+    "separation": 560,
+    "salt": 118240873,
+    "exclusion_zone": {
+      "other_set": "projectzero:continent_three_monastery_city",
+      "chunk_count": 16
+    }
+  }
+}

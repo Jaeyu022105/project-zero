@@ -336,6 +336,10 @@ public final class ModNature {
             () -> new com.projectzero.nature.WindplumeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.TALL_GRASS)
                     .mapColor(MapColor.QUARTZ)));
 
+    /** Third continent (§36e): rice in the flooded farm terraces. */
+    public static final RegistryObject<Block> RICE = block("terrace_rice",
+            () -> new com.projectzero.nature.TerraceRiceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SHORT_GRASS).mapColor(MapColor.PLANT)));
+
     /** A plant that is planted when used on the ground and eaten otherwise. */
     private static RegistryObject<Block> edible(String name, Supplier<Block> make, net.minecraft.world.food.FoodProperties food) {
         RegistryObject<Block> b = ModBlocks.BLOCKS.register(name, make);

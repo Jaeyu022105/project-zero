@@ -50,7 +50,7 @@ public final class GroundHeights {
 
     @SuppressWarnings("unchecked")
     private static SoftReference<Column>[] slots() {
-        return new SoftReference[2];          // the two continents
+        return new SoftReference[3];          // the three continents
     }
 
     /** Same as {@link ChunkGenerator#getFirstOccupiedHeight}: the y of the top block. */
@@ -83,6 +83,7 @@ public final class GroundHeights {
         }
         try {
             Column c = new Column(((NoiseBasedChunkGenerator) gen).generatorSettings().value(), h, rs);
+            slots[2] = slots[1];
             slots[1] = slots[0];
             slots[0] = new SoftReference<>(c);
             return c;

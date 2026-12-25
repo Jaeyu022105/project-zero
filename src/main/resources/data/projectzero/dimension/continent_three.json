@@ -1,0 +1,10 @@
+{
+  "type": "projectzero:sky_continent",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "projectzero:continent_three",
+    "biome_source": {
+      "type": "projectzero:sky_continent"
+    }
+  }
+}
