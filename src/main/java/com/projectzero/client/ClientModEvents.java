@@ -380,6 +380,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            com.projectzero.mobs.flight.Downdraft.foam = com.projectzero.client.mob.WaterFoam::add;
             MenuScreens.register(ModMenus.ACCESSORIES.get(), AccessoryScreen::new);
             MenuScreens.register(ModMenus.BACKPACK.get(), BackpackScreen::new);
             MenuScreens.register(ModMenus.WYVERN_INVENTORY.get(), com.projectzero.client.mount.WyvernInventoryScreen::new);

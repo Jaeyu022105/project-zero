@@ -45,6 +45,9 @@ public final class EnemyAttackController {
     private float lockedYaw = 0.0F;
     private @Nullable Vec3 lockedTargetPos;
     private boolean firedProjectileThisStrike = false;
+    /** The blow of this strike still has to reach the ground (§40). */
+    private boolean rippleDue = false;
+    private boolean leftGround = false;
 
     private final Set<UUID> hitThisStrike = new HashSet<>();
     private boolean hitAnythingThisStrike = false;
@@ -278,6 +281,7 @@ public final class EnemyAttackController {
                 } else {
                     performStrikeHitCheck(atk);
                 }
+                tickRipple(atk);
                 // A clean parry that breaks poise will stagger the mob mid-strike.
                 if (PoiseService.isStaggered(mob)) {
                     enterStagger();
@@ -362,6 +366,8 @@ public final class EnemyAttackController {
             hitThisStrike.clear();
             hitAnythingThisStrike = false;
             firedProjectileThisStrike = false;
+            rippleDue = atk.ripple() > 0.0;
+            leftGround = !mob.onGround();
         }
         sync();
         playPhaseSound(atk, nextPhase);
@@ -416,6 +422,27 @@ public final class EnemyAttackController {
         mob.yBodyRot = next;
         mob.yHeadRot = next;
     }
+
+    /**
+     * Sends the ground rolling away from a blow that lands on it. Short strikes land as they start; a leap lands when
+     * its feet touch down again, or at the latest when the strike runs out.
+     */
+    private void tickRipple(EnemyAttack atk) {
+        if (!rippleDue || !(mob.level() instanceof ServerLevel level)) return;
+        if (!mob.onGround()) leftGround = true;
+        boolean last = phaseTick + 1 >= phaseDuration;
+        if (phaseDuration > SHORT_STRIKE_TICKS && !last && !(leftGround && mob.onGround())) return;
+        rippleDue = false;
+        Vec3 at = mob.position();
+        if (!atk.isArea()) {
+            float rad = lockedYaw * Mth.DEG_TO_RAD;
+            double out = atk.reach() * 0.6;
+            at = at.add(-Mth.sin(rad) * out, 0.0, Mth.cos(rad) * out);
+        }
+        com.projectzero.fx.GroundRipple.send(level, at, atk.ripple());
+    }
+
+    private static final int SHORT_STRIKE_TICKS = 6;
 
     private void applyLockedYaw() {
         if (!owner.lockFacingDuringAttack()) return;
@@ -514,7 +541,8 @@ public final class EnemyAttackController {
         if (!(mob.level() instanceof ServerLevel level)) return;
 
         double reach = atk.reach();
-        AABB box = mob.getBoundingBox().inflate(reach + 1.0, EnemyAttackRules.HITBOX_VERTICAL_MARGIN, reach + 1.0);
+        AABB box = mob.getBoundingBox().inflate(reach + 1.0, Math.max(EnemyAttackRules.HITBOX_VERTICAL_MARGIN,
+                owner.verticalReach(atk) + 0.3), reach + 1.0);
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, box, e ->
                 e != mob && e.isAlive() && !e.isSpectator() && isValidVictim(e));
 
@@ -544,8 +572,9 @@ public final class EnemyAttackController {
             if (horizDist > effectiveReach) continue;
 
             // Vertical overlap check.
-            double mobMinY = mob.getY() - 0.8;
-            double mobMaxY = mob.getY() + mob.getBbHeight() + 0.8;
+            double vertical = owner.verticalReach(atk);
+            double mobMinY = mob.getY() - vertical;
+            double mobMaxY = mob.getY() + mob.getBbHeight() + vertical;
             if (target.getY() > mobMaxY || (target.getY() + target.getBbHeight()) < mobMinY) continue;
 
             if (!atk.isArea() && horizDist > 0.25) {

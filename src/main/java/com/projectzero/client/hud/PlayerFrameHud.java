@@ -215,16 +215,17 @@ public final class PlayerFrameHud {
             y = lineY;
         }
 
-        // Wyvern fire: held R pours a flame stream until this runs dry (owner, 2026-12-12).
-        if (player.getVehicle() instanceof com.projectzero.mobs.wyvern.YoungWyvernEntity wyvern
-                && wyvern.getControllingPassenger() == player && wyvern.isTamed()) {
-            float fr = wyvern.fireReserveRatio();
+        // The held breath: it never cuts out, but once this runs low it burns thin (owner, 2026-12-26).
+        if (player.getVehicle() instanceof com.projectzero.mobs.flight.BreathStream.Breather breather
+                && breather.breathElement() != null
+                && player.getVehicle().getControllingPassenger() == player) {
+            float fr = breather.breathReserve();
             fireShown += (fr - fireShown) * ease;
             int frY = lineY;
             float frX = mpX - (frY - mpY) * LEAN;
             int frW = BAR_W - 24;
-            boolean dry = wyvern.isFireExhausted();
-            int frColor = dry ? FIRE_DRY : (wyvern.isBreathingFire() ? FIRE_HOT : FIRE_FILL);
+            boolean dry = com.projectzero.mobs.flight.BreathStream.strength(fr) < 0.75F;
+            int frColor = dry ? FIRE_DRY : (breather.isBreathing() ? FIRE_HOT : FIRE_FILL);
             HudShapes.slant(g, frX - 1, frY - 1, frW + 2, 4, 4 * LEAN, 0x90000000);
             HudShapes.slant(g, frX, frY, frW, 2, 2 * LEAN, BAR_BG);
             HudShapes.slant(g, frX, frY, frW * fireShown, 2, 2 * LEAN, frColor);

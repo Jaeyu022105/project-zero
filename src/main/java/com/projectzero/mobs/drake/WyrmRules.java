@@ -98,6 +98,8 @@ public final class WyrmRules {
     public static final double HAILWING_ARMOR = 8.0;
     public static final double HAILWING_SPEED = 0.31;
     public static final double HAILWING_CRUISE_ALTITUDE = 15.0;
+    /** A rider's held breath: damage per pulse (4 a second) as a share of attack damage. */
+    public static final float RIDER_BREATH_DAMAGE = 0.20F;
     /** Shorter puff cone than Rimecrest's 11.0-block breath. */
     public static final double HAILWING_BREATH_RANGE = 7.5;
     public static final int HAILWING_SLOW_TICKS = 70;

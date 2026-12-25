@@ -4,7 +4,7 @@
   "signal": 0,
   "strike": 3,
   "end_pose": 2,
-  "recover": 3,
+  "recover": 2,
   "reach": 4.8,
   "arc": 100,
   "damage": 1.15,
@@ -16,7 +16,7 @@
   "min_range": 0.0,
   "max_range": 5.0,
   "weight": 0,
-  "cooldown": 4,
+  "cooldown": 0,
   "min_phase": 1,
   "sounds": {
     "windup": "minecraft:entity.ender_dragon.growl",

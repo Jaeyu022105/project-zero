@@ -16,7 +16,9 @@ import net.minecraftforge.event.network.CustomPayloadEvent;
  */
 public record WardStatePacket(int entityId, boolean active, byte[] hp, int event, int panel, int element) {
     public static final int EVENT_NONE = 0, EVENT_RAISE = 1, EVENT_HIT = 2, EVENT_PERFECT = 3, EVENT_SHATTER = 4,
-            EVENT_BREAK = 5, EVENT_REGROW = 6, EVENT_DROP = 7;
+            EVENT_BREAK = 5, EVENT_REGROW = 6, EVENT_DROP = 7,
+            /** A blow broke the panel and part of it reached the caster. */
+            EVENT_PIERCE = 8;
 
     public static void encode(WardStatePacket m, FriendlyByteBuf buf) {
         buf.writeVarInt(m.entityId);

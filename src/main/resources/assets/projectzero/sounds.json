@@ -568,5 +568,32 @@
         "attenuation_distance": 28
       }
     ]
+  },
+  "wyrm.breath_fire": {
+    "subtitle": "subtitles.projectzero.wyrm.breath",
+    "sounds": [
+      {
+        "name": "projectzero:wyrm/breath_fire",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "wyrm.breath_frost": {
+    "subtitle": "subtitles.projectzero.wyrm.breath",
+    "sounds": [
+      {
+        "name": "projectzero:wyrm/breath_frost",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "wyrm.breath_venom": {
+    "subtitle": "subtitles.projectzero.wyrm.breath",
+    "sounds": [
+      {
+        "name": "projectzero:wyrm/breath_venom",
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

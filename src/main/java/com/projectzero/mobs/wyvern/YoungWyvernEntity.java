@@ -4,6 +4,7 @@ import com.projectzero.combat.enemy.EnemyApproachGoal;
 import com.projectzero.combat.enemy.EnemyAttack;
 import com.projectzero.combat.enemy.EnemyAttackController;
 import com.projectzero.combat.enemy.EnemyAttackMob;
+import com.projectzero.mobs.flight.BreathStream;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.network.WyvernAttackPacket;
 import com.projectzero.registry.ModItems;
@@ -74,7 +75,8 @@ import java.util.UUID;
  * (young -> juvenile -> adult), accept a saddle, and can be ridden: young and juvenile glide on the
  * ground/hops, while adults fly with a momentum-based flight model.
  */
-public class YoungWyvernEntity extends Monster implements EnemyAttackMob, OwnableEntity, HasCustomInventoryScreen {
+public class YoungWyvernEntity extends Monster implements EnemyAttackMob, OwnableEntity, HasCustomInventoryScreen,
+        BreathStream.Breather {
     public static final String MOB_KEY = "young_wyvern";
 
     private static final EntityDataAccessor<String> DATA_ATTACK_ID =
@@ -107,8 +109,6 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     private static final EntityDataAccessor<Float> DATA_FIRE_RESERVE =
             SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_BREATHING_FIRE =
-            SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Boolean> DATA_FIRE_EXHAUSTED =
             SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_FLAPPING =
             SynchedEntityData.defineId(YoungWyvernEntity.class, EntityDataSerializers.BOOLEAN);
@@ -147,11 +147,11 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     private float climb = 0.0F;
     private float climbO = 0.0F;
     private float clientStamina = WyvernRidingRules.MAX_FLIGHT_STAMINA;
-    /** Held-R flame stream (server): last tick the key counts as held, ticks to next bolt, regen pause. */
-    private long fireHeldUntil = 0L;
-    private int fireStreamCooldown = 0;
-    private int fireRegenDelay = 0;
-    private int fireStreamShots = 0;
+    /** The rider's held fire breath: reserve, damage and the breathing pose (BreathStream). */
+    private final BreathStream breath = new BreathStream(this, this, WyvernRidingRules.BREATH_DAMAGE);
+    /** Held bites run as a combo: left, right, then a rake with both wing claws. */
+    private int riderCombo;
+    private long riderComboAt;
     private boolean clientFlapping = false;
     private int flapSoundTicks = 0;
     private int wallCrashCooldown = 0;
@@ -252,9 +252,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         builder.define(DATA_GROWTH_STAGE, WyvernGrowthStage.YOUNG.index());
         builder.define(DATA_SADDLED, false);
         builder.define(DATA_FLIGHT_STAMINA, WyvernRidingRules.MAX_FLIGHT_STAMINA);
-        builder.define(DATA_FIRE_RESERVE, WyvernRidingRules.MAX_FIRE);
+        builder.define(DATA_FIRE_RESERVE, BreathStream.MAX);
         builder.define(DATA_BREATHING_FIRE, false);
-        builder.define(DATA_FIRE_EXHAUSTED, false);
         builder.define(DATA_FLAPPING, false);
         builder.define(DATA_AIRBORNE_FLIGHT, false);
     }
@@ -393,19 +392,30 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         return Mth.clamp(flightStamina() / WyvernRidingRules.MAX_FLIGHT_STAMINA, 0.0F, 1.0F);
     }
 
-    /** Fire left for the rider's held-R flame stream, 0..1 (HUD line under MP). */
-    public float fireReserveRatio() {
-        return Mth.clamp(this.entityData.get(DATA_FIRE_RESERVE) / WyvernRidingRules.MAX_FIRE, 0.0F, 1.0F);
-    }
-
-    /** True while the flame stream is pouring out (model holds the jaw open, neck forward). */
-    public boolean isBreathingFire() {
+    /** True while the held breath is pouring out (the model holds the jaw open, neck forward). */
+    @Override
+    public boolean isBreathing() {
         return this.entityData.get(DATA_BREATHING_FIRE);
     }
 
-    /** True after the fire ran dry, until it has refilled to {@link WyvernRidingRules#FIRE_RESUME}. */
-    public boolean isFireExhausted() {
-        return this.entityData.get(DATA_FIRE_EXHAUSTED);
+    /** Fire left for the rider's held breath, 0..1 (HUD line under MP). */
+    @Override
+    public float breathReserve() {
+        return Mth.clamp(this.entityData.get(DATA_FIRE_RESERVE) / BreathStream.MAX, 0.0F, 1.0F);
+    }
+
+    @Override public BreathStream breath() { return breath; }
+    @Override public BreathStream.Element breathElement() { return BreathStream.Element.FIRE; }
+    @Override public Vec3 breathMouth() { return mouthPosition(); }
+    @Override public boolean breathSpares(Entity other) { return isFriendlyTo(other); }
+
+    /** Along the nose in free flight, else where the rider looks. */
+    @Override
+    public Vec3 breathAim() {
+        LivingEntity rider = getControllingPassenger();
+        boolean free = this.level().isClientSide() ? freeFlight : serverFreeFlight;
+        if (rider == null || free && canFly()) return Vec3.directionFromRotation(tiltPitch, this.getYRot());
+        return rider.getLookAngle();
     }
 
     /** True while the rider is actively flapping the wyvern's wings (synced for Claude's model). */
@@ -638,20 +648,34 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
     public void triggerRiderAttack(ServerPlayer rider, byte kind) {
         if (!isTamed() || !isOwnedBy(rider) || getControllingPassenger() != rider) return;
         // Rider attacks use quicker rider versions so holding the button keeps attacking (owner, 2026-12-07).
-        // Fire: the client repeats this packet while R is held; each one keeps the flame stream going a few
-        // ticks longer, and the stream pours bolts until R is let go or the fire runs out (owner, 2026-12-12).
+        // Fire: the client repeats this packet while R is held; each one keeps the breath going a few ticks
+        // longer, so it is one unbroken stream until R is let go (owner, 2026-12-26).
         if (kind == WyvernAttackPacket.FIREBALL) {
-            fireHeldUntil = this.level().getGameTime() + WyvernRidingRules.FIRE_HOLD_GRACE;
+            breath.hold();
             return;
         }
         // Primary left-click: tail whip if an enemy is behind and none in front, otherwise bite in front.
         if (hasEnemyBehind() && !hasEnemyInFront()) {
-            if (!attackController.tryStartAttack("tail_whip")) {
-                attackController.tryStartAttack("rider_bite");
-            }
+            if (!attackController.tryStartAttack("tail_whip")) riderBite();
         } else {
-            attackController.tryStartAttack("rider_bite");
+            riderBite();
         }
+    }
+
+    private static final String[] RIDER_COMBO = {"rider_bite", "rider_left_bite", "rider_rake"};
+
+    private void riderBite() {
+        long now = this.level().getGameTime();
+        if (now - riderComboAt > WyvernRidingRules.COMBO_RESET) riderCombo = 0;
+        if (!attackController.tryStartAttack(RIDER_COMBO[riderCombo])) return;
+        riderComboAt = now;
+        riderCombo = (riderCombo + 1) % RIDER_COMBO.length;
+    }
+
+    /** From the saddle the jaws and claws reach things a little above or below, since both sides are moving. */
+    @Override
+    public double verticalReach(EnemyAttack attack) {
+        return this.isVehicle() ? 2.5 : EnemyAttackMob.super.verticalReach(attack);
     }
 
     private boolean hasEnemyBehind() {
@@ -1496,7 +1520,6 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         this.setDeltaMovement(vx, vy, vz);
         this.move(MoverType.SELF, this.getDeltaMovement());
         this.calculateEntityAnimation(false);
-        skimWater(airspeed);
 
         // Client-side immediate stop on high-speed wall hit (server applies damage).
         if (this.horizontalCollision && prevSpeed >= WyvernRidingRules.WALL_CRASH_SPEED) {
@@ -1585,7 +1608,6 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         this.setDeltaMovement(path);
         this.move(MoverType.SELF, path);
         this.calculateEntityAnimation(false);
-        skimWater(airspeed);
         return true;
     }
 
@@ -1657,7 +1679,6 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         this.setDeltaMovement(vx, vy, vz);
         this.move(MoverType.SELF, this.getDeltaMovement());
         this.calculateEntityAnimation(false);
-        skimWater(airspeed);
 
         boolean slowEnough = airspeed <= WyvernRidingRules.HOVER_ENTER_SPEED
                 && hoverTransitionTicks >= (WyvernRidingRules.HOVER_TRANSITION_TICKS / 2);
@@ -1777,42 +1798,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         this.setDeltaMovement(vx, vy, vz);
         this.move(MoverType.SELF, this.getDeltaMovement());
         this.calculateEntityAnimation(false);
-        skimWater(0.6);
     }
 
-    /** Spray off the water when flying fast and low over it (client side, controlling rider). */
-    private void skimWater(double speed) {
-        if (!this.level().isClientSide() || speed < 0.45) return;
-        BlockPos.MutableBlockPos pos = this.blockPosition().mutable();
-        for (int i = 0; i < 4; i++) {
-            pos.move(0, -1, 0);
-            if (!this.level().getFluidState(pos).is(FluidTags.WATER)) continue;
-            if (!this.level().getBlockState(pos.above()).isAir()) return;
-            double surface = pos.getY() + 1.0;
-            float yawRad = this.getYRot() * Mth.DEG_TO_RAD;
-            for (int k = 0; k < 3 + (int) (speed * 4); k++) {
-                double off = (this.random.nextDouble() - 0.5) * this.getBbWidth() * 1.6;
-                double px = this.getX() + Mth.cos(yawRad) * off;
-                double pz = this.getZ() + Mth.sin(yawRad) * off;
-                this.level().addParticle(ParticleTypes.SPLASH, px, surface, pz, 0.0, 0.2, 0.0);
-                if (i <= 1) {
-                    // low enough to plough the surface: a wake thrown up behind it
-                    Vec3 dm = this.getDeltaMovement();
-                    this.level().addParticle(ParticleTypes.CLOUD, px - dm.x * 2.0, surface + 0.2, pz - dm.z * 2.0,
-                            -dm.x * 0.1, 0.06, -dm.z * 0.1);
-                    this.level().addParticle(ParticleTypes.FISHING, px, surface, pz, 0.0, 0.0, 0.0);
-                }
-                if (i == 0 && this.random.nextInt(3) == 0) {
-                    this.level().addParticle(ParticleTypes.BUBBLE_POP, px, surface + 0.1, pz, 0.0, 0.05, 0.0);
-                }
-            }
-            if (i <= 1 && this.random.nextInt(6) == 0) {
-                this.level().playLocalSound(this.getX(), surface, this.getZ(), SoundEvents.GENERIC_SPLASH,
-                        SoundSource.NEUTRAL, 0.35F, 1.2F + this.random.nextFloat() * 0.3F, false);
-            }
-            return;
-        }
-    }
 
     private boolean wasInWaterFx = false;
     private int dripTicks = 0;
@@ -2034,68 +2021,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
             lastServerHorizSpeed = 0.0;
         }
         this.entityData.set(DATA_FLIGHT_STAMINA, stamina);
-        tickFireStream(ridden ? controller : null);
-    }
-
-    /**
-     * Held-R flame stream: a bolt every {@link WyvernRidingRules#FIRE_STREAM_INTERVAL} ticks out of the mouth
-     * while the rider holds the key, each costing fire; empty means exhausted until it refills to
-     * {@link WyvernRidingRules#FIRE_RESUME}. Fire refills after a short pause once the stream stops.
-     */
-    private void tickFireStream(@Nullable LivingEntity rider) {
-        long now = this.level().getGameTime();
-        float fire = this.entityData.get(DATA_FIRE_RESERVE);
-        boolean exhausted = this.entityData.get(DATA_FIRE_EXHAUSTED);
-        if (fireStreamCooldown > 0) fireStreamCooldown--;
-        boolean held = rider != null && isTamed() && now <= fireHeldUntil;
-        boolean breathing = held && !exhausted && fire >= WyvernRidingRules.FIRE_COST_PER_BOLT;
-        if (breathing) {
-            fireRegenDelay = WyvernRidingRules.FIRE_REGEN_DELAY;
-            if (fireStreamCooldown <= 0) {
-                fireStreamCooldown = WyvernRidingRules.FIRE_STREAM_INTERVAL;
-                fire -= WyvernRidingRules.FIRE_COST_PER_BOLT;
-                shootStreamBolt(rider);
-                if (fire < WyvernRidingRules.FIRE_COST_PER_BOLT) {
-                    exhausted = true;
-                    breathing = false;
-                    this.level().playSound(null, this.blockPosition(), SoundEvents.FIRE_EXTINGUISH,
-                            SoundSource.NEUTRAL, 0.7F, 0.8F);
-                }
-            }
-        } else if (fireRegenDelay > 0) {
-            fireRegenDelay--;
-        } else {
-            fire = Math.min(WyvernRidingRules.MAX_FIRE, fire + WyvernRidingRules.FIRE_REGEN);
-            if (exhausted && fire >= WyvernRidingRules.FIRE_RESUME) exhausted = false;
-        }
-        if (!held) fireHeldUntil = 0L;
-        this.entityData.set(DATA_FIRE_RESERVE, Math.max(0.0F, fire));
-        this.entityData.set(DATA_FIRE_EXHAUSTED, exhausted);
-        this.entityData.set(DATA_BREATHING_FIRE, breathing);
-    }
-
-    private void shootStreamBolt(LivingEntity rider) {
-        if (!(this.level() instanceof ServerLevel level)) return;
-        Vec3 origin = mouthPosition();
-        Vec3 dir = riderFireDirection(rider);
-        float dmg = (float) Math.max(0.5, this.getAttributeValue(Attributes.ATTACK_DAMAGE)
-                * WyvernRidingRules.FIRE_STREAM_DAMAGE);
-        WyvernBoltEntity bolt = new WyvernBoltEntity(level, this, dmg, true, WyvernRidingRules.FIRE_STREAM_KNOCKBACK);
-        bolt.setPos(origin.x, origin.y, origin.z);
-        bolt.setNoGravity(true);
-        bolt.shoot(dir.x, dir.y, dir.z, WyvernRidingRules.FIRE_STREAM_SPEED, WyvernRidingRules.FIRE_STREAM_SPREAD);
-        // carry the wyvern's own speed so the stream doesn't fall behind in a dive
-        bolt.setDeltaMovement(bolt.getDeltaMovement().add(this.getDeltaMovement()));
-        level.addFreshEntity(bolt);
-        if ((++fireStreamShots & 1) == 0) {
-            level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.BLAZE_SHOOT, SoundSource.NEUTRAL,
-                    0.55F, 0.75F + this.random.nextFloat() * 0.2F);
-        }
-    }
-
-    private Vec3 riderFireDirection(LivingEntity rider) {
-        if (serverFreeFlight && canFly()) return Vec3.directionFromRotation(tiltPitch, this.getYRot());
-        return rider.getLookAngle();
+        this.entityData.set(DATA_BREATHING_FIRE, breath.tickServer(ridden && isTamed()));
+        this.entityData.set(DATA_FIRE_RESERVE, breath.reserve());
     }
 
     private boolean hasWallInFront() {
@@ -2126,6 +2053,7 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
         swimO = swim;
         swim += ((this.isInWater() ? 1F : 0F) - swim) * 0.15F;
         tickFlightEffects();
+        breath.tickClient(isBreathing());
 
         wingFoldO = wingFold;
         boolean folded = this.onGround() || this.isInWater() || this.isCalm() || this.isSitting();
@@ -2232,9 +2160,8 @@ public class YoungWyvernEntity extends Monster implements EnemyAttackMob, Ownabl
                 : WyvernRidingRules.MAX_FLIGHT_STAMINA;
         this.entityData.set(DATA_FLIGHT_STAMINA, savedStamina);
         this.clientStamina = savedStamina;
-        this.entityData.set(DATA_FIRE_RESERVE, tag.contains("FireReserve")
-                ? Mth.clamp(tag.getFloat("FireReserve"), 0.0F, WyvernRidingRules.MAX_FIRE)
-                : WyvernRidingRules.MAX_FIRE);
+        breath.setReserve(tag.contains("FireReserve") ? tag.getFloat("FireReserve") : BreathStream.MAX);
+        this.entityData.set(DATA_FIRE_RESERVE, breath.reserve());
         if (tag.contains("Saddle", CompoundTag.TAG_COMPOUND)) {
             setSaddleStack(ItemStack.parseOptional(this.registryAccess(), tag.getCompound("Saddle")));
         } else {

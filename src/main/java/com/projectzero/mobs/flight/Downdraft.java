@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  * §13: the downdraft ripples water, leaves a wake and spray, and flattens grass when flying low). Client only,
  * vanilla particles, shared by every dragon kind. Each wingbeat sends a ring of air out across whatever is under
  * the body: ripples and spray on water, torn leaves off a canopy, grass and petals blown flat, sand and snow
- * dust. Fast and low over water it also leaves a wake.
+ * dust. Fast and low over water it also leaves a wake of foam.
  */
 public final class Downdraft {
     private Downdraft() {}
@@ -64,6 +64,8 @@ public final class Downdraft {
                 if (water) {
                     // ripples running out across the surface, with spray thrown off the crests
                     level.addParticle(ParticleTypes.FISHING, x, surfaceY + 0.1, z, ox * out, 0.0, oz * out);
+                    if (foam != null && r.nextInt(3) == 0) foam.add(level, x, surfaceY, z, ox * out * 0.6, oz * out * 0.6,
+                            0.8F, (float) Math.min(0.8, push));
                     if (r.nextDouble() < push) level.addParticle(ParticleTypes.SPLASH, x, surfaceY + 0.15, z, ox * out, 0.15, oz * out);
                     if (push > 0.5 && r.nextInt(3) == 0)
                         level.addParticle(ParticleTypes.CLOUD, x, surfaceY + 0.3, z, ox * out * 0.6, 0.02, oz * out * 0.6);
@@ -100,15 +102,56 @@ public final class Downdraft {
             }
         }
 
-        // the wake: fast and low over water, a V of wash spreading out behind the body
-        if (water && h < 3.0 * Math.max(1.0, scale) && speed > 0.45) {
-            double fx = vel.x / speed, fz = vel.z / speed;
+        if (water && speed > 0.3) wake(e, r, vel.x / speed, vel.z / speed, speed, h, surfaceY, span, scale);
+    }
+
+    /** Height above water, at scale 1, where the first foam shows. Well clear of a landing. */
+    private static final double FOAM_FROM = 8.5;
+
+    /** Lays foam on the water; set by the client (WaterFoam), so nothing here loads client classes. */
+    public interface Foam {
+        void add(Level level, double x, double y, double z, double vx, double vz, float size, float strength);
+    }
+
+    public static Foam foam;
+
+    /**
+     * The wake of a low pass (owner 2026-12-26): two lines of foam spreading in a V behind the wings, with churned
+     * water between them. It starts faint well above the water and is full at 3 to 5 blocks up, so a rider sees it
+     * without having to all but touch the sea.
+     */
+    private static void wake(Entity e, RandomSource r, double fx, double fz, double speed, double h, double surface,
+                             double span, float scale) {
+        double low = 1.0 - Mth.clamp((h / Math.max(1.0, scale) - 3.5) / (FOAM_FROM - 3.5), 0.0, 1.0);
+        if (low <= 0.0) return;
+        Level level = e.level();
+        double wide = span * 0.75, fast = Math.min(1.0, speed / 1.2);
+        int steps = 1 + (int) (speed * 1.5);
+        for (int i = 0; i < steps; i++) {
+            // spread along this tick's path, so the lines stay whole at any speed
+            double back = speed * i / steps + r.nextDouble() * 0.3;
+            double x = e.getX() - fx * back, z = e.getZ() - fz * back;
             for (int side = -1; side <= 1; side += 2) {
-                double sx = -fz * side, sz = fx * side;
-                double x = e.getX() - fx * span * 0.6 + sx * span * 0.3, z = e.getZ() - fz * span * 0.6 + sz * span * 0.3;
-                level.addParticle(ParticleTypes.FISHING, x, surfaceY + 0.1, z, sx * 0.12, 0.0, sz * 0.12);
-                if (r.nextInt(2) == 0) level.addParticle(ParticleTypes.SPLASH, x, surfaceY + 0.1, z, sx * 0.1, 0.1, sz * 0.1);
+                double sx = -fz * side, sz = fx * side, off = wide * (0.8 + r.nextDouble() * 0.3);
+                double out = 0.05 + 0.07 * fast;
+                if (foam != null) foam.add(level, x + sx * off, surface, z + sz * off, sx * out, sz * out,
+                        (float) (0.9 + 0.9 * low + r.nextDouble() * 0.4), (float) (0.25 + 0.7 * low));
+                if (r.nextDouble() < low * low * 0.8) {
+                    level.addParticle(ParticleTypes.SPLASH, x + sx * off, surface + 0.1, z + sz * off, sx * 0.15, 0.2 + 0.2 * low, sz * 0.15);
+                }
+                if (low > 0.8 && r.nextInt(5) == 0) {
+                    level.addParticle(ParticleTypes.CLOUD, x + sx * off, surface + 0.3, z + sz * off, sx * 0.06, 0.05, sz * 0.06);
+                }
             }
+            if (low > 0.35 && r.nextDouble() < low * 0.8) {
+                double off = (r.nextDouble() - 0.5) * wide * 1.3;
+                if (foam != null) foam.add(level, x - fz * off, surface, z + fx * off, 0.0, 0.0,
+                        (float) (0.7 + r.nextDouble() * 0.6), (float) (0.5 * low));
+            }
+        }
+        if (low > 0.7 && r.nextInt(9) == 0) {
+            level.playLocalSound(e.getX(), surface, e.getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.NEUTRAL,
+                    (float) (0.18 * low), 1.2F + r.nextFloat() * 0.3F, false);
         }
     }
 

@@ -71,6 +71,7 @@ public final class MagicHudFx {
             g.setColor(1F, 1F, 1F, 1F);
             com.mojang.blaze3d.systems.RenderSystem.disableBlend();
         }
+        wardBar(g, w, h);
         if (ClientMagicFx.flashTicks > 0) {
             float k = Math.max(0F, (ClientMagicFx.flashTicks - partial) / ClientMagicFx.flashTotal) * ClientMagicFx.flashStrength;
             if (ClientConfig.SPELL_FLASHES.get()) {
@@ -85,6 +86,25 @@ public final class MagicHudFx {
             float k = Math.max(0F, (ClientMagicFx.crackTicks - partial) / ClientMagicFx.crackTotal) * ClientMagicFx.crackStrength;
             int a = (int) (200 * k);
             if (a > 4) cracks(g, w, h, (a << 24) | 0x7FD8FF);
+        }
+    }
+
+    /** The ward's durability under the crosshair: one small plate per panel, left to right, while it is up or damaged. */
+    private static void wardBar(GuiGraphics g, int w, int h) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientWardCache.ownId = mc.player == null ? -1 : mc.player.getId();
+        float[] hp = ClientWardCache.ownHp;
+        if (hp.length == 0 || mc.options.hideGui || mc.player == null) return;
+        boolean hurt = false;
+        for (float v : hp) hurt |= v < 0.995F;
+        if (!ClientWardCache.isWarding(mc.player.getId()) && !(hurt && ClientWardCache.ownAge < 200) && ClientWardCache.ownAge > 20) return;
+        int pw = 9, gap = 2, x = (w - hp.length * (pw + gap) + gap) / 2, y = h / 2 + 14;
+        for (float v : hp) {
+            g.fill(x, y, x + pw, y + 4, 0xA0101A26);
+            int fill = Math.round((pw - 2) * v);
+            int color = v > 0.6F ? 0xFF7FD8FF : v > 0.3F ? 0xFFFFC46A : 0xFFFF6A5A;
+            if (fill > 0) g.fill(x + 1, y + 1, x + 1 + fill, y + 3, color);
+            x += pw + gap;
         }
     }
 

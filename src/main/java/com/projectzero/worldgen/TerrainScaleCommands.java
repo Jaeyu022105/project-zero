@@ -92,7 +92,7 @@ public final class TerrainScaleCommands {
                 router.continents().compute(ctx), router.erosion().compute(ctx), router.ridges().compute(ctx),
                 router.depth().compute(ctx));
         StringBuilder sb = new StringBuilder(line);
-        for (String id : new String[]{"river_mask", "lake_basin", "alpine_ridge", "rolling_hills"}) {
+        for (String id : new String[]{"river_mask", "lake_basin", "great_ranges", "rolling_hills"}) {
             var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.NOISE,
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("projectzero", id));
             try {
@@ -116,12 +116,13 @@ public final class TerrainScaleCommands {
         int n = radius * 2 / step + 1;
         int[][] h = new int[n][n];
         long t0 = System.nanoTime();
-        for (int iz = 0; iz < n; iz++) {
+        // GroundHeights keeps its state per thread, so the rows can be shared out
+        java.util.stream.IntStream.range(0, n).parallel().forEach(iz -> {
             for (int ix = 0; ix < n; ix++) {
                 h[iz][ix] = GroundHeights.top(gen, cx - radius + ix * step, cz - radius + iz * step,
                         Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
             }
-        }
+        });
         long ms = (System.nanoTime() - t0) / 1_000_000L;
         int sea = gen.getSeaLevel();
 
