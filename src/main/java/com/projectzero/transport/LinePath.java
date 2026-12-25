@@ -90,6 +90,19 @@ public final class LinePath {
         return new Vec3(x[i] + (x[i + 1] - x[i]) * t, y[i] + (y[i + 1] - y[i]) * t, z[i] + (z[i + 1] - z[i]) * t);
     }
 
+    /** The rail centre round distance s, over a few blocks: rides evenly over the corners between the cells. */
+    public Vec3 smooth(double s) {
+        double x = 0, y = 0, z = 0;
+        for (int i = -4; i <= 4; i++) {
+            Vec3 p = at(s + i * 0.5);
+            double w = (5 - Math.abs(i)) / 25.0;
+            x += p.x * w;
+            y += p.y * w;
+            z += p.z * w;
+        }
+        return new Vec3(x, y, z);
+    }
+
     /** Unit forward direction (x, z) at distance s, taken over a few blocks so the curve's stair cells read smooth. */
     public double[] tangent(double s) {
         Vec3 a = at(s - 2.0), b = at(s + 2.0);

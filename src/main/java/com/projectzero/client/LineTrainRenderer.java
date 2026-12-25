@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.transport.LinePath;
 import com.projectzero.transport.LineTrainEntity;
+import com.projectzero.transport.TrainCars;
 import com.projectzero.transport.TrainConsist;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -148,6 +149,20 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
         return new Q(q, ((col >> 16) & 255) / 255.0F, ((col >> 8) & 255) / 255.0F, (col & 255) / 255.0F);
     }
 
+    /**
+     * Where one column of the train lies: the middle of its floor, its turn, and how it leans along the train to meet
+     * the next one (on a slope the floor would show the track through every joint).
+     */
+    private record Column(double x, double y, double z, double turn, org.joml.@org.jetbrains.annotations.Nullable Matrix4f slant) {
+        static Column at(TrainCars.OnLine cars, double x) {
+            double[] m = cars.at(x, 0, 2.5);
+            double up = cars.at(x + 0.5, 0, 2.5)[1] - cars.at(x - 0.5, 0, 2.5)[1];
+            return new Column(m[0], m[1], m[2], m[3], Math.abs(up) < 1.0E-4 ? null : new org.joml.Matrix4f().m01((float) up));
+        }
+
+        Column lowered(double by) { return new Column(x, y - by, z, turn, slant); }
+    }
+
     @Override
     public void render(LineTrainEntity e, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int packedLight) {
         TrainConsist c = e.consist();
@@ -163,19 +178,30 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
         // One place and turn per consist column (x): every block of a column shares it. Each cell's pose and light
         // are worked out once here and reused for every render type it draws in (they used to be redone per type,
         // with a new rotation and a boxed light lookup for every block every frame).
-        Map<Integer, double[]> cols = new HashMap<>();
-        Map<Integer, org.joml.Matrix4f> slants = new HashMap<>();
+        TrainCars.OnLine cars = TrainCars.onLine(c, p, head);
+        Map<Integer, Column> cols = new HashMap<>();
         Set<RenderType> types = new LinkedHashSet<>();
         for (Cell cm : mesh) {
             types.addAll(cm.quads.keySet());
-            cols.computeIfAbsent(cm.x, x -> LineTrainEntity.place(p, head, x, 0, 2));
-            // on a slope each column leans to meet its neighbours, or the floor showed the track through every joint
-            slants.computeIfAbsent(cm.x, x -> {
-                double a = LineTrainEntity.place(p, head, x - 0.5, 0, 2)[1], b = LineTrainEntity.place(p, head, x + 0.5, 0, 2)[1];
-                double mid = cols.get(x)[1];
-                return Math.abs(b - a) < 1.0E-4 && Math.abs(a - mid) < 1.0E-4 ? null
-                        : new org.joml.Matrix4f().m01((float) (b - a)).m31((float) ((a + b) / 2 - mid));
+            cols.computeIfAbsent(cm.x, x -> Column.at(cars, x + 0.5));
+        }
+        // a gangway opens like a fan on a curve: two more folds of it close the gaps to the cars
+        List<Cell> folds = new ArrayList<>();
+        Map<Integer, Column[]> fan = new HashMap<>();
+        for (Cell cm : mesh) {
+            if (!TrainCars.gangway(c, cm.x)) continue;
+            Column[] f = fan.computeIfAbsent(cm.x, x -> {
+                Column a = Column.at(cars, x + 0.15), b = Column.at(cars, x + 0.85);
+                return Math.abs(Math.IEEEremainder(a.turn - b.turn, 2 * Math.PI)) < 0.02 ? new Column[0]
+                        : new Column[]{a.lowered(0.004), b.lowered(0.008)};
             });
+            if (f.length > 0) folds.add(cm);
+        }
+        int whole = mesh.size();
+        if (!folds.isEmpty()) {
+            mesh = new ArrayList<>(mesh);
+            mesh.addAll(folds);
+            mesh.addAll(folds);
         }
         int n = mesh.size();
         PoseStack.Pose[] poses = new PoseStack.Pose[n];
@@ -187,11 +213,11 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
         Quaternionf turn = new Quaternionf();
         for (int k = 0; k < n; k++) {
             Cell cm = mesh.get(k);
-            double[] col = cols.get(cm.x);
-            double a = col[3];
+            Column col = k < whole ? cols.get(cm.x) : fan.get(cm.x)[(k - whole) / folds.size()];
+            double a = col.turn;
             // the rotation below also carries this cell sideways to its row; the light is read there
             double side = cm.z - 2.0;
-            at.set(Mth.floor(col[0] + Math.sin(a) * side), Mth.floor(col[1] + cm.y + 0.5), Mth.floor(col[2] + Math.cos(a) * side));
+            at.set(Mth.floor(col.x + Math.sin(a) * side), Mth.floor(col.y + cm.y + 0.5), Mth.floor(col.z + Math.cos(a) * side));
             long key = at.asLong();
             int lc = light.get(key);
             if (lc == Integer.MIN_VALUE) {
@@ -200,11 +226,10 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
             }
             lights[k] = lc;
             pose.pushPose();
-            pose.translate(col[0] - ex, col[1] - ey, col[2] - ez);
+            pose.translate(col.x - ex, col.y - ey, col.z - ez);
             // into the consist's frame: forward is -x, left is +z, this column's centre line at the origin
             pose.mulPose(turn.identity().rotateY((float) a));
-            org.joml.Matrix4f slant = slants.get(cm.x);
-            if (slant != null) pose.last().pose().mul(slant);
+            if (col.slant != null) pose.last().pose().mul(col.slant);
             float bx = -0.5F, by = cm.y, bz = (float) (side - 0.5);
             if (cm.wheel) {
                 float cx = cm.wx - cm.x - 0.5F, cy = cm.wy, cz = cm.wz - 2.5F;
@@ -228,7 +253,7 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
             }
         }
         TrainCrewRenderer.render(e, c, e.crew(), e.ticketSeats(), e.round(partialTick), (x, y, z) -> {
-            double[] w = LineTrainEntity.place(p, head, x, y, z);
+            double[] w = cars.at(x + 0.5, y, z + 0.5);
             w[3] = -Math.toDegrees(w[3]);
             return w;
         }, ex, ey, ez, partialTick, pose, buffers);

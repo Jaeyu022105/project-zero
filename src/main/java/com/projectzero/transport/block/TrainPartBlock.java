@@ -27,7 +27,11 @@ import java.util.Map;
  */
 public class TrainPartBlock extends HorizontalDirectionalBlock {
     public enum Kind {
-        SEAT(new double[][]{{0, 0, 1, 16, 8, 16}, {0, 8, 12, 16, 16, 16}}),
+        // as tall as they look: backs that ended at the top of their own block let people climb through the upholstery
+        SEAT(new double[][]{{0, 0, 1, 16, 8, 16}, {0, 8, 1, 1.5, 12, 15}, {14.5, 8, 1, 16, 12, 15}, {0, 8, 12, 16, 20, 16}}),
+        PLUSH_SEAT(new double[][]{{0, 0, 1, 16, 8, 16}, {0, 8, 1, 1.5, 12, 15}, {14.5, 8, 1, 16, 12, 15}, {0, 8, 12, 16, 24, 16},
+                {3, 24, 13, 13, 28, 16}}),
+        DRIVER_SEAT(new double[][]{{2, 0, 1.5, 14, 8, 13}, {0.4, 8, 4.5, 2, 12.4, 13}, {14, 8, 4.5, 15.6, 12.4, 13}, {2, 8, 12, 14, 24, 15}}),
         TABLE(new double[][]{{0, 11, 3, 16, 12.5, 16}, {7, 0, 9, 9, 11, 11}}),
         RACK(new double[][]{{0, 8, 6, 16, 11, 16}}),
         CEILING_LIGHT(new double[][]{{0, 14.5, 4, 16, 16, 12}}),

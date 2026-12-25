@@ -30,6 +30,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderHighlightEvent;
@@ -42,6 +43,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Walking about in a moving train (DESIGN-DOCUMENT §16f), client side. The passenger stays a passenger, so the game's
@@ -67,6 +70,8 @@ public final class TrainWalker implements TrainRiders.ClientHook {
     private boolean onGround, wasSitting;
     private float bob, bobBefore;
     private boolean walking;
+    private List<Object> peopleOf = List.of();
+    private List<VoxelShape> people = List.of();
 
     private static boolean local(Entity e) {
         return e instanceof LocalPlayer && e == Minecraft.getInstance().player;
@@ -92,7 +97,7 @@ public final class TrainWalker implements TrainRiders.ClientHook {
             ticked = p.tickCount;
             double ox = x, oy = y, oz = z;
             double[] here = t.world(x, y, z);
-            if (here != null) step(c, p, here[3]);
+            if (here != null) step(t, c, p, here[3]);
             boolean moved = Math.abs(x - ox) + Math.abs(y - oy) + Math.abs(z - oz) > 1.0E-4;
             if (moved || ++quiet >= 20) {
                 quiet = 0;
@@ -102,7 +107,7 @@ public final class TrainWalker implements TrainRiders.ClientHook {
         return new double[]{x, y, z};
     }
 
-    private void step(TrainConsist c, LocalPlayer p, double turn) {
+    private void step(WalkableTrain t, TrainConsist c, LocalPlayer p, double turn) {
         double ahead = p.input.forwardImpulse, left = p.input.leftImpulse;
         double len = Math.hypot(ahead, left);
         if (len > 1) {
@@ -117,7 +122,7 @@ public final class TrainWalker implements TrainRiders.ClientHook {
         if (onGround && p.input.jumping) vy = 0.42;
         AABB box = TrainBox.person(x, y, z);
         Vec3 want = new Vec3(vx, vy, vz);
-        Vec3 got = TrainBox.collide(c, box, want, onGround);
+        Vec3 got = TrainBox.collide(c, box, want, onGround, people(t));
         // nobody walks out through a gap between the cars
         if (!safe(c, x + got.x, y + got.y, z + got.z)) {
             Vec3 alongX = new Vec3(got.x, got.y, 0), alongZ = new Vec3(0, got.y, got.z);
@@ -134,6 +139,16 @@ public final class TrainWalker implements TrainRiders.ClientHook {
         double f = onGround ? FRICTION : AIR_FRICTION;
         vx *= f;
         vz *= f;
+    }
+
+    /** Worked out again only when the train or its ticket holders change. */
+    private List<VoxelShape> people(WalkableTrain t) {
+        List<Object> now = List.of(t.consist().id, t.crew(), Set.copyOf(t.ticketSeats()));
+        if (!now.equals(peopleOf)) {
+            peopleOf = now;
+            people = TrainBox.people(t);
+        }
+        return people;
     }
 
     private static boolean safe(TrainConsist c, double x, double y, double z) {

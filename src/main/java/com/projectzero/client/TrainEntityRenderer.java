@@ -190,8 +190,10 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
         org.joml.Quaternionf spin = new org.joml.Quaternionf().rotateAxis((float) o,
                 f.getStepZ(), 0.0F, -f.getStepX());
         // a train on a station's side track bends over onto the line's track past the platforms: each column of
-        // the train follows the bend, turned to its heading, its cells across the train kept square to it
+        // the train follows the bend, each car in one piece on its two bogies
         boolean merges = e.merges();
+        double front = anchorAlong + o + 0.5;
+        Map<Integer, double[]> leans = new HashMap<>();
         Direction side = f.getClockWise();
         int[] mid = TrainConsist.offset(f, 0, 0, 2);
         double midLat = mid[0] * side.getStepX() + mid[2] * side.getStepZ();
@@ -203,10 +205,10 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
                 int lc = light.get(cm.along);
                 pose.pushPose();
                 if (merges) {
-                    double A = anchorAlong + cm.along + o;
-                    double th = Math.atan(e.lateralSlopeAt(A));
+                    double[] lean = leans.computeIfAbsent(cm.along, k -> e.lean(front, 0.5 - k, 2.5));
+                    double th = lean[2];
                     double l = cm.dx * side.getStepX() + cm.dz * side.getStepZ() - midLat;
-                    double sh = -l * Math.sin(th), lt = e.lateralAt(A) + l * (Math.cos(th) - 1.0);
+                    double sh = lean[0] - l * Math.sin(th), lt = lean[1] + l * (Math.cos(th) - 1.0);
                     pose.translate(f.getStepX() * sh + side.getStepX() * lt, 0.0, f.getStepZ() * sh + side.getStepZ() * lt);
                     if (th != 0.0) {
                         pose.translate(cm.dx + 0.5, 0.0, cm.dz + 0.5);
@@ -234,10 +236,10 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
         TrainCrewRenderer.render(e, c, e.crew(), e.takenSeats(), -1, (x, y, z) -> {
             double A = anchorAlong - x + o;
             if (A < lo || A > hi + 0.999) return null;
-            double l = -z - midLat, th = Math.atan(e.lateralSlopeAt(A));   // rows count away from the clockwise side
-            double fwd = o - x - l * Math.sin(th), lat = l * Math.cos(th) + midLat + e.lateralAt(A);
+            double[] lean = e.lean(front, x + 0.5, z + 0.5);
+            double fwd = o - x + lean[0], lat = -z + lean[1];              // rows count away from the clockwise side
             return new double[]{a.getX() + 0.5 + f.getStepX() * fwd + side.getStepX() * lat, a.getY() + y,
-                    a.getZ() + 0.5 + f.getStepZ() * fwd + side.getStepZ() * lat, turn + Math.toDegrees(th)};
+                    a.getZ() + 0.5 + f.getStepZ() * fwd + side.getStepZ() * lat, turn + Math.toDegrees(lean[2])};
         }, a.getX() + 0.5, a.getY() + 1.0, a.getZ() + 0.5, partialTick, pose, buffers);
         pose.popPose();
         super.render(e, yaw, partialTick, pose, buffers, packedLight);

@@ -272,7 +272,7 @@ public final class ModBlocks {
                     .isSuffocating((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)));
     public static final RegistryObject<Block> COACH_SEAT = BLOCKS.register("coach_seat",
             () -> new com.projectzero.transport.block.TrainPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
-                    .strength(1.5F).sound(SoundType.WOOL).noOcclusion(), com.projectzero.transport.block.TrainPartBlock.Kind.SEAT));
+                    .strength(1.5F).sound(SoundType.WOOL).noOcclusion(), com.projectzero.transport.block.TrainPartBlock.Kind.PLUSH_SEAT));
     public static final RegistryObject<Block> TRAIN_SEAT = BLOCKS.register("train_seat",
             () -> new com.projectzero.transport.block.TrainPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN)
                     .strength(1.5F).sound(SoundType.WOOL).noOcclusion(), com.projectzero.transport.block.TrainPartBlock.Kind.SEAT));
@@ -315,7 +315,7 @@ public final class ModBlocks {
                     .strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false), true));
     public static final RegistryObject<Block> DRIVER_SEAT = BLOCKS.register("driver_seat",
             () -> new com.projectzero.transport.block.TrainPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE)
-                    .strength(1.5F).sound(SoundType.WOOL).noOcclusion(), com.projectzero.transport.block.TrainPartBlock.Kind.SEAT));
+                    .strength(1.5F).sound(SoundType.WOOL).noOcclusion(), com.projectzero.transport.block.TrainPartBlock.Kind.DRIVER_SEAT));
     public static final RegistryObject<Block> TRAIN_SLIDING_DOOR = BLOCKS.register("train_sliding_door",
             () -> new com.projectzero.transport.block.TrainSlidingDoorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
                     .strength(3.0F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.DESTROY)));
