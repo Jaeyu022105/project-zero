@@ -10,6 +10,8 @@ Last updated: **2026-12-25**
 
 ## Done
 
+- **Train fronts and driver's cabs (2026-12-25, §16f):** new city train face with a full driver's desk, new steam engine front and a cab you can step into, working controls, horn and whistle. Awaiting the owner's look.
+- **Station street, lava and cargo wagon (2026-12-25, §16a 2c-2e):** a real street from the station into town, no open lava in towns, a proper wagon in the cart yard. Needs a new world; awaiting the owner's look.
 - **Town ground and trees (2026-12-25, §16a):** no more pits where trees were cleared, no bare trunks, the woods beside a town stay. Needs a new world; awaiting the owner's look.
 - **Items and weapons in full detail (2026-12-23, §17e):** 205 flat items are now blocky 3D models in the hand, on the ground and in frames; plain weapons, staffs and shields redesigned. Awaiting the owner's look.
 - **Moon to match the sun (2026-12-23, §15c):** pixel disc with the sun's size and grain, eight lit phases, glow that clouds hide. Awaiting the owner's look.
@@ -366,4 +368,5 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-24 (Jaime): the track over water and through mountains needs real bridges, tunnels and waterways, with some stretches raised for a view where mobs cannot get to. Five kinds of bridge, tunnels, viaducts and cattle guards (§16f). Needs a new world. Not looked at by the owner yet.
 - 2026-12-24 (Jaime): "they use shift to get off their seats but if they want to skip the train ride they press a line on the wall that triggers a bell and all passengers will skip the train ride". Walk the moving train; a red bell cord skips for everyone; no cutscene, the same train runs in to a random free platform and leaves once everyone is off (§16f). Not playtested by the owner yet.
 - 2026-12-25 (Jaime): "unless we generate new tracks for our trains ourselves and add like the levers they will use to switch tracks alongside the lights to indicate which side the train will go", and "yes" to players pulling the levers. Our own smooth track, switches with a lever and light, stations that sit on their lines, no sea stacks on the bridges (§16f). Needs a new world. Not looked at by the owner yet.
+- 2026-12-25 (Jaime): "the train stations looks not connected to the rest of the city like its pathway is also missing", and yes to rebuilding the parked cargo wagon as a real wagon (§16a 2c, 2e). Built.
 - 2026-12-25 (Jaime): "i can phase through this part when the train is moving and when the train shakes as part of the ride, it shakes per block not as whole". Seat backs and passengers are solid, and each coach moves as one piece (§16f). Not looked at by the owner yet.

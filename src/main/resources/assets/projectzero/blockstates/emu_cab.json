@@ -1,0 +1,274 @@
+{
+ "variants": {
+  "col=0,facing=north,on=false,row=0": {
+   "model": "projectzero:block/emu_cab_00"
+  },
+  "col=0,facing=north,on=true,row=0": {
+   "model": "projectzero:block/emu_cab_00_on"
+  },
+  "col=0,facing=north,on=false,row=1": {
+   "model": "projectzero:block/emu_cab_01"
+  },
+  "col=0,facing=north,on=true,row=1": {
+   "model": "projectzero:block/emu_cab_01_on"
+  },
+  "col=0,facing=north,on=false,row=2": {
+   "model": "projectzero:block/emu_cab_02"
+  },
+  "col=0,facing=north,on=true,row=2": {
+   "model": "projectzero:block/emu_cab_02_on"
+  },
+  "col=1,facing=north,on=false,row=0": {
+   "model": "projectzero:block/emu_cab_10"
+  },
+  "col=1,facing=north,on=true,row=0": {
+   "model": "projectzero:block/emu_cab_10_on"
+  },
+  "col=1,facing=north,on=false,row=1": {
+   "model": "projectzero:block/emu_cab_11"
+  },
+  "col=1,facing=north,on=true,row=1": {
+   "model": "projectzero:block/emu_cab_11_on"
+  },
+  "col=1,facing=north,on=false,row=2": {
+   "model": "projectzero:block/emu_cab_12"
+  },
+  "col=1,facing=north,on=true,row=2": {
+   "model": "projectzero:block/emu_cab_12_on"
+  },
+  "col=2,facing=north,on=false,row=0": {
+   "model": "projectzero:block/emu_cab_20"
+  },
+  "col=2,facing=north,on=true,row=0": {
+   "model": "projectzero:block/emu_cab_20_on"
+  },
+  "col=2,facing=north,on=false,row=1": {
+   "model": "projectzero:block/emu_cab_21"
+  },
+  "col=2,facing=north,on=true,row=1": {
+   "model": "projectzero:block/emu_cab_21_on"
+  },
+  "col=2,facing=north,on=false,row=2": {
+   "model": "projectzero:block/emu_cab_22"
+  },
+  "col=2,facing=north,on=true,row=2": {
+   "model": "projectzero:block/emu_cab_22_on"
+  },
+  "col=0,facing=east,on=false,row=0": {
+   "model": "projectzero:block/emu_cab_00",
+   "y": 90
+  },
+  "col=0,facing=east,on=true,row=0": {
+   "model": "projectzero:block/emu_cab_00_on",
+   "y": 90
+  },
+  "col=0,facing=east,on=false,row=1": {
+   "model": "projectzero:block/emu_cab_01",
+   "y": 90
+  },
+  "col=0,facing=east,on=true,row=1": {
+   "model": "projectzero:block/emu_cab_01_on",
+   "y": 90
+  },
+  "col=0,facing=east,on=false,row=2": {
+   "model": "projectzero:block/emu_cab_02",
+   "y": 90
+  },
+  "col=0,facing=east,on=true,row=2": {
+   "model": "projectzero:block/emu_cab_02_on",
+   "y": 90
+  },
+  "col=1,facing=east,on=false,row=0": {
+   "model": "projectzero:block/emu_cab_10",
+   "y": 90
+  },
+  "col=1,facing=east,on=true,row=0": {
+   "model": "projectzero:block/emu_cab_10_on",
+   "y": 90
+  },
+  "col=1,facing=east,on=false,row=1": {
+   "model": "projectzero:block/emu_cab_11",
+   "y": 90
+  },
+  "col=1,facing=east,on=true,row=1": {
+   "model": "projectzero:block/emu_cab_11_on",
+   "y": 90
+  },
+  "col=1,facing=east,on=false,row=2": {
+   "model": "projectzero:block/emu_cab_12",
+   "y": 90
+  },
+  "col=1,facing=east,on=true,row=2": {
+   "model": "projectzero:block/emu_cab_12_on",
+   "y": 90
+  },
+  "col=2,facing=east,on=false,row=0": {
+   "model": "projectzero:block/emu_cab_20",
+   "y": 90
+  },
+  "col=2,facing=east,on=true,row=0": {
+   "model": "projectzero:block/emu_cab_20_on",
+   "y": 90
+  },
+  "col=2,facing=east,on=false,row=1": {
+   "model": "projectzero:block/emu_cab_21",
+   "y": 90
+  },
+  "col=2,facing=east,on=true,row=1": {
+   "model": "projectzero:block/emu_cab_21_on",
+   "y": 90
+  },
+  "col=2,facing=east,on=false,row=2": {
+   "model": "projectzero:block/emu_cab_22",
+   "y": 90
+  },
+  "col=2,facing=east,on=true,row=2": {
+   "model": "projectzero:block/emu_cab_22_on",
+   "y": 90
+  },
+  "col=0,facing=south,on=false,row=0": {
+   "model": "projectzero:block/emu_cab_00",
+   "y": 180
+  },
+  "col=0,facing=south,on=true,row=0": {
+   "model": "projectzero:block/emu_cab_00_on",
+   "y": 180
+  },
+  "col=0,facing=south,on=false,row=1": {
+   "model": "projectzero:block/emu_cab_01",
+   "y": 180
+  },
+  "col=0,facing=south,on=true,row=1": {
+   "model": "projectzero:block/emu_cab_01_on",
+   "y": 180
+  },
+  "col=0,facing=south,on=false,row=2": {
+   "model": "projectzero:block/emu_cab_02",
+   "y": 180
+  },
+  "col=0,facing=south,on=true,row=2": {
+   "model": "projectzero:block/emu_cab_02_on",
+   "y": 180
+  },
+  "col=1,facing=south,on=false,row=0": {
+   "model": "projectzero:block/emu_cab_10",
+   "y": 180
+  },
+  "col=1,facing=south,on=true,row=0": {
+   "model": "projectzero:block/emu_cab_10_on",
+   "y": 180
+  },
+  "col=1,facing=south,on=false,row=1": {
+   "model": "projectzero:block/emu_cab_11",
+   "y": 180
+  },
+  "col=1,facing=south,on=true,row=1": {
+   "model": "projectzero:block/emu_cab_11_on",
+   "y": 180
+  },
+  "col=1,facing=south,on=false,row=2": {
+   "model": "projectzero:block/emu_cab_12",
+   "y": 180
+  },
+  "col=1,facing=south,on=true,row=2": {
+   "model": "projectzero:block/emu_cab_12_on",
+   "y": 180
+  },
+  "col=2,facing=south,on=false,row=0": {
+   "model": "projectzero:block/emu_cab_20",
+   "y": 180
+  },
+  "col=2,facing=south,on=true,row=0": {
+   "model": "projectzero:block/emu_cab_20_on",
+   "y": 180
+  },
+  "col=2,facing=south,on=false,row=1": {
+   "model": "projectzero:block/emu_cab_21",
+   "y": 180
+  },
+  "col=2,facing=south,on=true,row=1": {
+   "model": "projectzero:block/emu_cab_21_on",
+   "y": 180
+  },
+  "col=2,facing=south,on=false,row=2": {
+   "model": "projectzero:block/emu_cab_22",
+   "y": 180
+  },
+  "col=2,facing=south,on=true,row=2": {
+   "model": "projectzero:block/emu_cab_22_on",
+   "y": 180
+  },
+  "col=0,facing=west,on=false,row=0": {
+   "model": "projectzero:block/emu_cab_00",
+   "y": 270
+  },
+  "col=0,facing=west,on=true,row=0": {
+   "model": "projectzero:block/emu_cab_00_on",
+   "y": 270
+  },
+  "col=0,facing=west,on=false,row=1": {
+   "model": "projectzero:block/emu_cab_01",
+   "y": 270
+  },
+  "col=0,facing=west,on=true,row=1": {
+   "model": "projectzero:block/emu_cab_01_on",
+   "y": 270
+  },
+  "col=0,facing=west,on=false,row=2": {
+   "model": "projectzero:block/emu_cab_02",
+   "y": 270
+  },
+  "col=0,facing=west,on=true,row=2": {
+   "model": "projectzero:block/emu_cab_02_on",
+   "y": 270
+  },
+  "col=1,facing=west,on=false,row=0": {
+   "model": "projectzero:block/emu_cab_10",
+   "y": 270
+  },
+  "col=1,facing=west,on=true,row=0": {
+   "model": "projectzero:block/emu_cab_10_on",
+   "y": 270
+  },
+  "col=1,facing=west,on=false,row=1": {
+   "model": "projectzero:block/emu_cab_11",
+   "y": 270
+  },
+  "col=1,facing=west,on=true,row=1": {
+   "model": "projectzero:block/emu_cab_11_on",
+   "y": 270
+  },
+  "col=1,facing=west,on=false,row=2": {
+   "model": "projectzero:block/emu_cab_12",
+   "y": 270
+  },
+  "col=1,facing=west,on=true,row=2": {
+   "model": "projectzero:block/emu_cab_12_on",
+   "y": 270
+  },
+  "col=2,facing=west,on=false,row=0": {
+   "model": "projectzero:block/emu_cab_20",
+   "y": 270
+  },
+  "col=2,facing=west,on=true,row=0": {
+   "model": "projectzero:block/emu_cab_20_on",
+   "y": 270
+  },
+  "col=2,facing=west,on=false,row=1": {
+   "model": "projectzero:block/emu_cab_21",
+   "y": 270
+  },
+  "col=2,facing=west,on=true,row=1": {
+   "model": "projectzero:block/emu_cab_21_on",
+   "y": 270
+  },
+  "col=2,facing=west,on=false,row=2": {
+   "model": "projectzero:block/emu_cab_22",
+   "y": 270
+  },
+  "col=2,facing=west,on=true,row=2": {
+   "model": "projectzero:block/emu_cab_22_on",
+   "y": 270
+  }
+ }
+}

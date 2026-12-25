@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/grain_sacks"
+    },
+    "facing=east": {
+      "model": "projectzero:block/grain_sacks",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/grain_sacks",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/grain_sacks",
+      "y": 270
+    }
+  }
+}

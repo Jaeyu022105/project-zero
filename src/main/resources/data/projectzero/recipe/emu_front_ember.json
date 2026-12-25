@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GGG",
+    "BDB",
+    " B "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:black_stained_glass"
+    },
+    "B": {
+      "item": "projectzero:train_body"
+    },
+    "D": {
+      "item": "minecraft:orange_dye"
+    }
+  },
+  "result": {
+    "id": "projectzero:emu_front_ember",
+    "count": 1
+  }
+}

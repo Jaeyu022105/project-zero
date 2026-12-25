@@ -186,6 +186,12 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TRAIN_BOGIE.get());
                         output.accept(ModItems.LOCO_WHEEL.get());
                         output.accept(ModItems.TRAIN_SLIDING_DOOR.get());
+                        output.accept(ModItems.EMU_FRONT_AZURE.get());
+                        output.accept(ModItems.EMU_FRONT_EMBER.get());
+                        output.accept(ModItems.LOCO_FRONT.get());
+                        output.accept(ModItems.EMU_CAB.get());
+                        output.accept(ModItems.LOCO_CAB.get());
+                        output.accept(ModItems.DRIVER_SEAT.get());
                         output.accept(ModItems.HUNTER_LICENSE.get());
                         output.accept(ModItems.ASSOCIATION_CHARTER.get());
                         output.accept(ModItems.BOUNTY_BOARD.get());

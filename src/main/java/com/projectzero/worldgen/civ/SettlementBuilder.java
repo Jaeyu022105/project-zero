@@ -78,6 +78,11 @@ public final class SettlementBuilder {
         int rock = clearFeatureRock(level, plan, sampler);
         if (rock > 0) ProjectZero.LOGGER.info("Cleared {} feature rock blocks from the site of '{}'", rock, townName);
 
+        // 0d. A lava pool that was here first would lie open between the houses and set them alight (owner playtest
+        //     2026-12-25). Worldgen towns don't need this: TownSafeLakeFeature keeps lava lakes out of town areas.
+        int pools = LavaPools.fill(level, plan, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        if (pools > 0) ProjectZero.LOGGER.info("Filled {} lava pool(s) on the site of '{}'", pools, townName);
+
         // 1. Place roads, bridges, market square, terraced farms, orchards, pens, hedges, lamps & benches
         SettlementTerrainBuilder.placeTerrainOverlay(level, plan, null);
 

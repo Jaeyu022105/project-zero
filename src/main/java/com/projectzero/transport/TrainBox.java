@@ -96,15 +96,15 @@ public final class TrainBox {
         return !free(c, feet);
     }
 
-    /** The people of the train who keep their place, for {@link #collide}: those in the seats and the engine crew. */
+    /** The people of the train who keep their place, for {@link #collide}: those who sit. */
     public static List<VoxelShape> people(WalkableTrain t) {
         TrainConsist c = t.consist();
         if (c == null) return List.of();
         List<VoxelShape> out = new ArrayList<>();
         java.util.Set<Integer> booked = t.ticketSeats();
         for (TrainCrew.Member m : TrainCrew.of(c, t.crew(), booked).members) {
-            // the conductor walks the aisle and steps aside instead
-            if (m.route() != null || m.seat() >= 0 && booked.contains(m.seat())) continue;
+            // those on their feet let people by: the aisle and the engine's cab are too narrow for two
+            if (m.seat() < 0 && !m.act().seated() || booked.contains(m.seat())) continue;
             out.add(Shapes.create(person(m.x() + 0.5, m.y(), m.z() + 0.5)));
         }
         return out;

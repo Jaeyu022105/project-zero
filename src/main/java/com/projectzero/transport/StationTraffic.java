@@ -759,6 +759,7 @@ public final class StationTraffic {
         ts.outRiders = riders;
         s.level.playSound(null, a, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.9F, 1.2F);
         s.level.playSound(null, a, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.7F, 1.4F);
+        com.projectzero.transport.block.TrainControlsBlock.soundHorn(s.level, a.above(2).getCenter(), !c.id.startsWith("emu"));
         if (line != null) {
             ts.onLine = line;      // the same train all the way: it is out of the station's hands now
             return;

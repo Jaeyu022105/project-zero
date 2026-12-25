@@ -162,6 +162,10 @@ public final class ModFeatures {
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> INLAND_LAKE =
             FEATURES.register("inland_lake", com.projectzero.worldgen.InlandLakeFeature::new);
 
+    /** Vanilla's lake, kept out of towns: data/minecraft/worldgen/configured_feature/lake_lava.json uses it (§16a). */
+    public static final RegistryObject<Feature<net.minecraft.world.level.levelgen.feature.LakeFeature.Configuration>> TOWN_SAFE_LAKE =
+            FEATURES.register("town_safe_lake", com.projectzero.worldgen.TownSafeLakeFeature::new);
+
     public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType<?>> TREE_DECORATORS =
             DeferredRegister.create(net.minecraft.core.registries.Registries.TREE_DECORATOR_TYPE, ProjectZero.MOD_ID);
     /** Buttress roots at the base of a tree (see worldgen/RootsDecorator). */

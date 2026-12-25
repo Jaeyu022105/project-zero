@@ -314,6 +314,8 @@ public final class SettlementVegetationGuard {
         for (int dz = -TILE_MARGIN; dz <= TILE_MARGIN; dz++) {
             for (int dx = -TILE_MARGIN; dx <= TILE_MARGIN; dx++) {
                 if (plan.tileAt(wx + dx, wz + dz) != SettlementPlan.TILE_NONE) return true;
+                if (!plan.stationStreet.isEmpty() && !plan.onTileMap(wx + dx, wz + dz)
+                        && plan.stationStreet.containsKey(SettlementPlan.columnKey(wx + dx, wz + dz))) return true;
             }
         }
         for (int[] r : margins) {

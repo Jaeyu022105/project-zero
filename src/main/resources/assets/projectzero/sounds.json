@@ -550,5 +550,23 @@
         "volume": 1.0
       }
     ]
+  },
+  "train.horn": {
+    "subtitle": "subtitles.projectzero.train.horn",
+    "sounds": [
+      {
+        "name": "projectzero:train/horn",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "train.whistle": {
+    "subtitle": "subtitles.projectzero.train.whistle",
+    "sounds": [
+      {
+        "name": "projectzero:train/whistle",
+        "attenuation_distance": 28
+      }
+    ]
   }
 }
