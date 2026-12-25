@@ -126,7 +126,7 @@ public record SkyLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part) 
     }
 
     private double mass(int x, int z, double continents, double columns) {
-        double m = smooth(-0.50, 0.10, at(x, z, 4200, 4) + 0.4 * at(x, z, 1700, 5)) * smooth(-0.5, -0.2, continents);
+        double m = smooth(-0.72, -0.05, at(x, z, 4200, 4) + 0.4 * at(x, z, 1700, 5)) * smooth(-0.5, -0.2, continents);
         return m * (1.0 - 0.9 * columns);
     }
 
@@ -136,7 +136,7 @@ public record SkyLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part) 
         return m <= 0.0 ? 0.0 : m * (0.25 + 0.75 * smooth(25, 330, river(x, z)));
     }
 
-    private static final RangeShape.Settings GREAT = new RangeShape.Settings(2300, 600, 0.183, 74, 290);
+    private static final RangeShape.Settings GREAT = new RangeShape.Settings(2000, 590, 0.115, 78, 300);
 
     private void work(Column c, int x, int z) {
         double continents = continents(x, z), land = smooth(-0.62, -0.42, continents);
@@ -153,6 +153,9 @@ public record SkyLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part) 
         hills = Math.max(hills, farms);
         double y = 80 + (7 + 20 * hills) * at(x, z, 520, 20) + (3 + 7 * hills) * at(x, z, 190, 21) + 14 * hills + 112 * highland
                 + farms * 26 * Math.max(0.0, at(x, z, 640, 24) + 0.35);
+        // wooded hills in between, in some regions: long rounded backs up to 75 blocks over the plain
+        double wild = smooth(-0.15, 0.30, at(x, z, 3100, 25)) * (1 - highland) * (1 - columns) * (1 - farms);
+        if (wild > 0.0) y += wild * 75 * RangeShape.sq(Math.max(0.0, 1.0 - 1.7 * Math.abs(at(x, z, 900, 26) + 0.2 * at(x, z, 260, 27))));
         double range = land <= 0.0 ? -100 : RangeShape.height(ranges, GREAT, this::rangeMass, x, z);
         y += range >= 14 ? range : range <= -14 ? 0 : RangeShape.sq(range + 14) / 56;
         if (farms > 0.0 && y < 190) y += (stepped(y) - y) * farms;

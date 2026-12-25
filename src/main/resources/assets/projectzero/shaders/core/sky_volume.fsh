@@ -19,6 +19,7 @@ uniform vec3 SkyCol;
 uniform vec3 FogCol;
 uniform vec4 Cloud;         // coverage, base y, thickness, wet
 uniform vec4 Layers;        // sea strength, sea top y, thunder, evolve
+uniform vec4 Sea;           // thickness, noise value where holes open, billow height, lift of the high clouds
 uniform float MoonGlow;     // 0 new moon or day, 1 clear full moon night
 uniform vec4 Look;          // haze distance, dusk, day, quality (1 fancy, 0.5 fast)
 
@@ -95,19 +96,34 @@ float cumulus(vec3 p, float d, out float h01) {
     return max(dens, deck);
 }
 
-/** Low cloud sea: a soft flat-topped layer below seaY. */
-float sea(vec3 p) {
-    float top = Layers.y;
-    float k = sstep(top + 1.0, top - 5.0, p.y) * sstep(top - 30.0, top - 18.0, p.y);
+/** Top of the cloud sea at a place: flat, or heaped into billows. */
+float seaTop(vec2 xz) {
+    if (Sea.z <= 0.0) return Layers.y;
+    float b = tex(xz / 1024.0 + drift).g * 0.6 + tex(xz / 384.0 - drift).g * 0.4;
+    return Layers.y - Sea.z * (1.0 - sstep(0.30, 0.68, b));
+}
+
+/** Low cloud sea: a soft layer below seaY. h is how lit the point is: near the top, and not behind a higher billow. */
+float sea(vec3 p, out float h) {
+    float top = seaTop(p.xz);
+    float floor0 = Layers.y - Sea.x;
+    h = 0.5;
+    float k = sstep(top + 1.0, top - 5.0, p.y) * sstep(floor0, floor0 + 12.0, p.y);
     if (k <= 0.0) return 0.0;
     float n = tex(p.xz / 2048.0 + vec2(0.37, 0.71) + drift * 0.4).r;
-    float d = clamp((n - 0.42) / 0.2, 0.0, 1.0) * Layers.x;
+    float d = clamp((n - Sea.y) / 0.2, 0.0, 1.0) * Layers.x;
     if (d < 0.01) return 0.0;
+    if (Sea.z > 0.0) {
+        vec2 toLight = LightDir.xz / max(length(LightDir.xz), 0.05);
+        float over = seaTop(p.xz + toLight * 26.0) - p.y - 26.0 * max(LightDir.y, 0.12);
+        h = sstep(-Sea.x * 0.75, 0.0, p.y - Layers.y) * (1.0 - 0.75 * sstep(-10.0, 12.0, over));
+    }
     return clamp(d * k * 1.2 - detail(p + 5.0) * 0.35, 0.0, 1.0) * 0.8;
 }
 
-/** Thin altocumulus flakes around y 340-352. */
+/** Thin altocumulus flakes around y 340-352 (plus the lift). */
 float alto(vec3 p) {
+    p.y -= Sea.w;
     float k = sstep(338.0, 342.0, p.y) * sstep(354.0, 348.0, p.y);
     if (k <= 0.0) return 0.0;
     float c = 0.18 + 0.22 * (0.5 + 0.5 * sin(Layers.w * 0.9 + 0.7)) + Cloud.w * 0.25;
@@ -168,6 +184,7 @@ void march(float y0, float y1, int kind, float maxSteps) {
         t1 = max(a, b);
     }
     t1 = min(t1, min(sceneDist, 9000.0));
+    if (kind == 1 && Sea.z > 0.0) t1 = min(t1, t0 + 1100.0);     // thick enough to stop the eye well before that
     if (t1 <= t0) return;
     float len = t1 - t0;
     float n = clamp(len / 6.0, 8.0, maxSteps);
@@ -188,13 +205,13 @@ void march(float y0, float y1, int kind, float maxSteps) {
                 if (dh <= 0.0 || dh >= 1.0) { t += dt; continue; }
             }
         }
-        float d = kind == 0 ? cumulus(p, cov, h) : kind == 1 ? sea(p) : alto(p);
+        float d = kind == 0 ? cumulus(p, cov, h) : kind == 1 ? sea(p, h) : alto(p);
         if (d > 0.003) {
-            float l = kind == 0 ? lightTo(p) : 0.75 + 0.25 * h;
+            float l = kind == 0 ? lightTo(p) : kind == 1 && Sea.z > 0.0 ? 0.10 + 0.90 * h : 0.75 + 0.25 * h;
             float powder = 1.0 - exp(-d * 4.0);
-            vec3 amb = mix(ShadeCol * 0.8, SkyCol * 0.45 + LightCol * 0.2, clamp(h * 1.1 + (kind == 1 ? 0.6 : 0.0), 0.0, 1.0));
+            vec3 amb = mix(ShadeCol * 0.8, SkyCol * 0.45 + LightCol * 0.2, clamp(h * 1.1 + (kind == 1 && Sea.z <= 0.0 ? 0.6 : 0.0), 0.0, 1.0));
             vec3 lit = LightCol * l * (0.35 + 0.6 * phase) * mix(0.45, 1.0, powder);
-            vec3 c = aerial(amb + lit, t);
+            vec3 c = aerial(amb + lit, kind == 1 && Sea.z > 0.0 ? t * 0.3 : t);
             float a = 1.0 - exp(-d * SIGMA * dt);
             col += trans * a * c;
             trans *= 1.0 - a;
@@ -205,8 +222,8 @@ void march(float y0, float y1, int kind, float maxSteps) {
 
 /** High cirrus on a plane at y 430: streaks stretched along x of the noise. */
 void cirrus() {
-    if (trans < 0.02 || rd.y <= 0.0 || cam.y > 430.0) return;
-    float t = (430.0 - cam.y) / rd.y;
+    if (trans < 0.02 || rd.y <= 0.0 || cam.y > 430.0 + Sea.w) return;
+    float t = (430.0 + Sea.w - cam.y) / rd.y;
     if (t > sceneDist) return;
     vec2 xz = (cam + rd * t).xz;
     float c = 0.3 + 0.25 * (0.5 + 0.5 * sin(Layers.w * 0.61 + 2.2)) - Layers.z * 0.3;
@@ -242,19 +259,19 @@ void main() {
     bool up = rd.y >= 0.0;
     if (cam.y < Layers.y || !up) {
         if (up) {
-            march(Layers.y - 32.0, Layers.y + 2.0, 1, 24.0 * q);
+            march(Layers.y - Sea.x - 2.0, Layers.y + 2.0, 1, (Sea.z > 0.0 ? 44.0 : 24.0) * q);
             march(base, top, 0, 44.0 * q);
-            march(338.0, 354.0, 2, 10.0 * q);
+            march(338.0 + Sea.w, 354.0 + Sea.w, 2, 10.0 * q);
             cirrus();
         } else {
-            march(338.0, 354.0, 2, 10.0 * q);
+            march(338.0 + Sea.w, 354.0 + Sea.w, 2, 10.0 * q);
             march(base, top, 0, 44.0 * q);
-            march(Layers.y - 32.0, Layers.y + 2.0, 1, 24.0 * q);
+            march(Layers.y - Sea.x - 2.0, Layers.y + 2.0, 1, (Sea.z > 0.0 ? 44.0 : 24.0) * q);
         }
     } else {
-        march(Layers.y - 32.0, Layers.y + 2.0, 1, 24.0 * q);
+        march(Layers.y - Sea.x - 2.0, Layers.y + 2.0, 1, (Sea.z > 0.0 ? 44.0 : 24.0) * q);
         march(base, top, 0, 44.0 * q);
-        march(338.0, 354.0, 2, 10.0 * q);
+        march(338.0 + Sea.w, 354.0 + Sea.w, 2, 10.0 * q);
         cirrus();
     }
 

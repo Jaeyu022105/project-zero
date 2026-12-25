@@ -54,6 +54,10 @@ public final class SkyState {
     public static float cloudBase, cloudThickness;
     /** Low cloud sea strength (0..1) and its top height. */
     public static float seaStrength, seaY;
+    /** How thick the cloud sea is, the noise value where it opens into holes, and how high its billows stand (blocks). */
+    public static float seaThick, seaHole, seaBillow;
+    /** How far the high thin clouds are lifted, for the taller sky of the third continent. */
+    public static float lift;
     /** Wind push this frame, in blocks, and the unit wind direction. */
     public static double windOffX, windOffZ;
     public static float windDirX = 1, windDirZ = 0;
@@ -69,6 +73,11 @@ public final class SkyState {
         if (level == null || !com.projectzero.worldgen.continent.Continent.isContinent(level)) return false;
         if (shaderMod == null) shaderMod = ModList.get().isLoaded("iris") || ModList.get().isLoaded("oculus");
         return !shaderMod;
+    }
+
+    /** The third continent, whose valleys lie under a sea of clouds. */
+    public static boolean skyLand(ClientLevel level) {
+        return level.dimension() == com.projectzero.worldgen.continent.Continent.THIRD.dimension();
     }
 
     public static boolean cloudsOn(ClientLevel level) {
@@ -109,7 +118,8 @@ public final class SkyState {
         boolean seaDay = Math.floorMod(dayIndex * 2654435761L, 100L) < 45;
         float morning = dayTime >= 22500 ? (dayTime - 22500) / 1500F : dayTime < 3500 ? 1F - Mth.clamp((dayTime - 2000) / 1500F, 0F, 1F) : 0F;
         float seaTarget = Math.max(seaDay ? morning : 0F, level.getRainLevel(1F) * 0.55F * (1F - level.getThunderLevel(1F)));
-        sea += (seaTarget - sea) * 0.004F;
+        if (skyLand(level)) sea = 1F;                 // the third continent's cloud sea never lifts (§36e)
+        else sea += (seaTarget - sea) * 0.004F;
 
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         float target = !ClientConfig.REALISTIC_CLOUDS.get() ? 0F
@@ -164,6 +174,21 @@ public final class SkyState {
         float s = Mth.lerp(partial, seaO, sea);
         seaStrength = s * (1F - thunder);
         seaY = 168F - rain * 10F;
+        seaThick = 30F;
+        seaHole = 0.42F;
+        seaBillow = 0F;
+        lift = 0F;
+        if (skyLand(level)) {
+            seaStrength = s;
+            seaY = com.projectzero.worldgen.terrain.SkyLandFunction.CLOUD_SEA;
+            seaThick = 34F;
+            seaHole = 0.45F - wet * 0.15F;            // rain closes the holes
+            seaBillow = 26F;
+            lift = 260F;
+            // The peaks are the reason to be up here, so little else hangs above the sea on a clear day.
+            coverage = Mth.clamp(0.16F + drift * 0.6F + rain * 0.6F + thunder * 0.2F, 0.05F, 0.97F);
+            cloudBase = 500F - rain * 40F;
+        }
 
         windOffX = Mth.lerp(partial, windXO, windX);
         windOffZ = Mth.lerp(partial, windZO, windZ);

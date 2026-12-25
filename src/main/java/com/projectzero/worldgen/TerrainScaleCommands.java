@@ -188,10 +188,35 @@ public final class TerrainScaleCommands {
             Path out = dir.resolve("terrain_" + level.getSeed() + "_" + cx + "_" + cz + "_r" + radius + ".png");
             ImageIO.write(shade(h, sea, step), "png", out.toFile());
             src.sendSuccess(() -> Component.literal("  map: " + out.toAbsolutePath()), false);
+            Path biomes = dir.resolve("biomes_" + level.getSeed() + "_" + cx + "_" + cz + "_r" + radius + ".png");
+            String shares = biomeMap(level, h, cx - radius, cz - radius, step, biomes);
+            src.sendSuccess(() -> Component.literal("  biomes: " + shares), false);
         } catch (IOException | RuntimeException e) {
             ProjectZero.LOGGER.warn("Could not write terrain map", e);
         }
         return 1;
+    }
+
+    /** Draws which biome lies at each sampled column (its grass colour, or a colour from its name) and lists the shares. */
+    private static String biomeMap(ServerLevel level, int[][] h, int x0, int z0, int step, Path out) throws IOException {
+        var source = level.getChunkSource().getGenerator().getBiomeSource();
+        var sampler = level.getChunkSource().randomState().sampler();
+        int n = h.length;
+        BufferedImage img = new BufferedImage(n, n, BufferedImage.TYPE_INT_RGB);
+        java.util.Map<String, Integer> count = new java.util.HashMap<>();
+        for (int iz = 0; iz < n; iz++) {
+            for (int ix = 0; ix < n; ix++) {
+                var biome = source.getNoiseBiome((x0 + ix * step) >> 2, h[iz][ix] >> 2, (z0 + iz * step) >> 2, sampler);
+                String name = biome.unwrapKey().map(k -> k.location().getPath()).orElse("?");
+                count.merge(name, 1, Integer::sum);
+                img.setRGB(ix, iz, java.awt.Color.HSBtoRGB((name.hashCode() * 0x9E3779B9 >>> 16) / 65536F,
+                        0.45F + (name.hashCode() * 0x5BD1E995 >>> 30) * 0.15F, 0.55F + (name.hashCode() * 0x1B873593 >>> 30) * 0.13F));
+            }
+        }
+        ImageIO.write(img, "png", out.toFile());
+        return count.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue())
+                .map(e -> String.format("%s %.1f%%", e.getKey(), 100.0 * e.getValue() / (n * n)))
+                .collect(java.util.stream.Collectors.joining(", "));
     }
 
     /** Height colours (water, lowland greens, upland browns, rock, snow) with hill shading from the north-west. */
