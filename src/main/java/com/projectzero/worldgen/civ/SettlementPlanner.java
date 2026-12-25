@@ -2202,7 +2202,7 @@ public final class SettlementPlanner {
             // Clear of the banks if there is room; with a pond or another house beside the lot, along its front.
             List<int[]> way = null;
             for (int g = gap; way == null && g > half; g = g > 2 * half + 2 ? g / 2 : g - 1) {
-                if (g < gap) route.subList(g + 1, route.size()).clear();
+                if (g < gap && g + 1 < route.size()) route.subList(g + 1, route.size()).clear(); // it may have stopped short of the gap
                 from = route.get(route.size() - 1);
                 way = stationStreetRoute(tiles, mapOriginX, mapOriginZ, mapSize, from[0], from[1], own, g, lotRects, rails,
                         half, joined, gridOriginX, gridOriginZ, gridSize, step, heights, water);
