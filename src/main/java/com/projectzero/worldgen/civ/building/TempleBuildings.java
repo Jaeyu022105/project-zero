@@ -591,7 +591,6 @@ final class TempleBuildings {
     /** Terminal: a long two-roofed hall whose upper floor is level with the plane's cabin, a pagoda over the door. */
     static void terminal(BuildingKit.BuildCtx ctx, int x0, int z0, int x1, int z1, int h, int stairX, int doorX) {
         hall(ctx, x0, z0, x1, z1, 0, 2, h, 0, JADE, false, stairX);
-        stairFlight(ctx, stairX, z1 - 1, 0, h, Blocks.SPRUCE_STAIRS);
         pagoda(ctx, doorX, z0 + 4, 4, 2 * h + 2, 2, 6, VERMILION, true);
         portal(ctx, doorX, 0, z0);
     }
@@ -600,6 +599,45 @@ final class TempleBuildings {
     static void watchPagoda(BuildingKit.BuildCtx ctx, int cx, int cz) {
         pagoda(ctx, cx, cz, 5, 0, 4, 7, VERMILION, true);
         for (int y = 1; y <= 3; y++) ctx.set(cx, y, cz - 5, AIR);
+    }
+
+    /**
+     * The airship dock (§36f): a three-storey hall whose top floor opens onto a pier on red posts, and the ship itself
+     * moored at its end over a paved yard. {@link com.projectzero.transport.AirshipDock} says where the ship lies.
+     */
+    static void airshipDock(BuildingKit.BuildCtx ctx) {
+        int w = com.projectzero.transport.AirshipDock.WIDTH, d = com.projectzero.transport.AirshipDock.DEPTH;
+        int deck = com.projectzero.transport.AirshipDock.DECK, cx = com.projectzero.transport.AirshipDock.SHIP_X;
+        int end = com.projectzero.transport.AirshipDock.PIER_END, back = 13;
+        Airport.grade(ctx, w, d);
+        for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) {
+            boolean yard = x > 3 && x < w - 4 && z < d - 3, line = x == 4 || x == w - 5 || z == d - 4;
+            ctx.set(x, 0, z, !yard ? Blocks.GRASS_BLOCK.defaultBlockState() : line ? STONE : (x + z) % 9 == 0 ? STONE : lime());
+        }
+        hall(ctx, cx - 12, 2, cx + 12, back, 0, 3, 5, 0, JADE, false, cx - 9);
+        portal(ctx, cx, 0, 2);
+        // the pier: planks between red rails, on posts, straight out of the top floor
+        for (int z = back - 1; z < end; z++) for (int x = cx - 3; x <= cx + 3; x++) {
+            boolean side = Math.abs(x - cx) == 3, in = z <= back;
+            if (in && side) continue;
+            ctx.set(x, deck, z, side ? beam() : PLANK);
+            if (z == back) {
+                for (int y = 1; y <= 4; y++) ctx.set(x, deck + y, z, y == 4 ? beam() : Math.abs(x - cx) == 2 ? POST : AIR);
+                continue;
+            }
+            if (in) continue;
+            for (int y = 1; y <= 4; y++) ctx.set(x, deck + y, z, AIR);
+            if (side || z == end - 1 && Math.abs(x - cx) == 2) ctx.set(x, deck + 1, z, Blocks.MANGROVE_FENCE.defaultBlockState());
+            if (side && (z - back) % 5 == 4) {
+                for (int y = 1; y < deck; y++) ctx.set(x, y, z, POST);
+                ctx.set(x, deck + 2, z, lamp(false));
+            }
+        }
+        com.projectzero.transport.TrainConsist ship = com.projectzero.transport.TrainConsist.get(
+                com.projectzero.transport.AirshipDock.homeShip(ctx.lot.centerX(), ctx.lot.centerZ()));
+        if (ship == null) return;
+        net.minecraft.world.level.block.Rotation turn = com.projectzero.transport.TrainConsist.rotationFor(ctx.worldDir(Direction.WEST));
+        com.projectzero.transport.AirshipDock.blocks(ship, (c, s) -> ctx.set(c[0], c[1], c[2], s.rotate(turn)));
     }
 
     /** Hangar: open to the field, red posts under one long roof. */

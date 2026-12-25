@@ -59,7 +59,6 @@ public final class Airport {
         fence(ctx, kingdom);
         if (ctx.pal.isTemple()) { // §36e; the field, the fence and the bridge are the kingdom's
             TempleBuildings.terminal(ctx, TERM_X0, TERM_Z0, TERM_X1, TERM_Z1, H, stairX(), PLANE_X);
-            stairFlight(ctx, stairX(), TERM_Z1 - 2, 0, H, Blocks.SPRUCE_STAIRS);
             rooms(ctx, Blocks.MANGROVE_SLAB, Blocks.MANGROVE_STAIRS);
             TempleBuildings.watchPagoda(ctx, 105, 9);
             TempleBuildings.hangar(ctx, 4, 28, 4, 26);
@@ -134,7 +133,7 @@ public final class Airport {
     }
 
     /** Levels the whole field at the lot floor: cuts hills and fills hollows (and shallow water) with stone. */
-    private static void grade(BuildingKit.BuildCtx ctx, int w, int d) {
+    static void grade(BuildingKit.BuildCtx ctx, int w, int d) {
         for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
             BlockPos base = ctx.world(x, 0, z);
             if (ctx.clip != null && !ctx.clip.isInside(base)) continue;

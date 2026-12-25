@@ -41,6 +41,9 @@ public enum Continent {
         return worldSeed ^ salt;
     }
 
+    /** The smallest civilization tier with trains. The third continent's hamlets are reached on foot (owner 2026-12-26). */
+    public int railFrom() { return this == THIRD ? 2 : 1; }
+
     public String translationKey() { return "continent.projectzero." + number; }
 
     public static @Nullable Continent byNumber(int number) {

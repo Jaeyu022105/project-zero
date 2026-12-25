@@ -6,7 +6,8 @@
 
 y = 0 is the deck the passengers stand on. They fly toward +x.
 
-Run:  python tools/worldgen/airships.py --functions OUT_DIR     (one .mcfunction each, to look at them in the game)
+Run:  python tools/worldgen/airships.py                          (writes data/projectzero/trains/airship_*.json)
+      python tools/worldgen/airships.py --functions OUT_DIR      (one .mcfunction each, to look at them in the game)
 """
 import math
 import sys
@@ -43,6 +44,36 @@ def sausage(t, x0, x1, cy, cz, r, skin, blunt=0.30, tall=1.0):
                 if within(x, y, z) and not all(within(x + a, y + b, z + d) for a, b, d in
                                                ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))):
                     t.set(x, y, z, skin(x, (y - cy) / max(1, radius(x) * tall), math.atan2(z - cz, y - cy)))
+
+
+def fit_out(t, x, z, seats, cords, side):
+    """
+    What makes a ship one that carries people: the middle of its gangway side (x, with the deck's middle row z and its
+    edge `side` rows from it), seats that look ahead, and the bell cord on the posts.
+    """
+    for k in (-1, 0, 1):
+        for y in (1, 2):
+            t.c.pop((x + k, y, z + side), None)
+    for sx, sz in seats:
+        t.set(sx, 1, sz, st(P + "train_seat", facing="east"))
+    for cx, cy, cz, facing in cords:
+        t.set(cx, cy, cz, st(P + "train_cord", facing=facing, handle="true"))
+    t.markers = {"seats": [[sx, 1, sz, "east"] for sx, sz in seats], "anchor": [x, z, side]}
+
+
+def turned(t):
+    """The whole ship turned half round: a consist's head is at x = 0 (TrainConsist.java)."""
+    opposite = {"north": "south", "south": "north", "east": "west", "west": "east"}
+    out = Template(t.id, t.w, t.d, t.ymin, t.ymax)
+    for (x, y, z), s in t.c.items():
+        if s and s != AIR:
+            name, props = s
+            out.set(t.w - 1 - x, y, t.d - 1 - z, (name, tuple((k, opposite[v] if k == "facing" and v in opposite else v) for k, v in props)))
+    out.keep_all = True
+    x, z, side = t.markers["anchor"]
+    out.markers = {"seats": [[t.w - 1 - a, b, t.d - 1 - c, opposite[f]] for a, b, c, f in t.markers["seats"]],
+                   "anchor": [t.w - 1 - x, t.d - 1 - z, side]}
+    return out
 
 
 def propeller(t, x, y, z, r=3):
@@ -121,6 +152,8 @@ def airship_lantern():
             t.set(x, y1 - 1, cz + s, wool("yellow"))
             for k in range(2, 5):
                 t.set(x, y1 - k, cz + s, st("crimson_fence"))
+    fit_out(t, m, cz, [(m + a, cz + b) for a in (-7, -5, 5, 7) for b in (-1, 1)],
+            [(m - 4, 3, cz - 1, "south"), (m + 4, 3, cz + 1, "north")], 4)
     return t
 
 
@@ -196,6 +229,8 @@ def airship_junk():
         for s in (-1, 1):
             t.box(3 + k // 2, cy, cz + s * (4 + k), 11 - k // 3, cy, cz + s * (4 + k), cloth)
     propeller(t, m - 18, 0, cz, 3)
+    fit_out(t, m, cz, [(m + a, cz + b) for a in (2, 4, 6) for b in (-3, 3)] + [(m - 2, cz + b) for b in (-3, 3)],
+            [(m - 3, 2, cz, "east"), (m + 8, 2, cz, "west")], 5)
     return t
 
 
@@ -321,6 +356,8 @@ def airship_dragon():
         block(12 - k // 2, 1 - (k > 1) - (k > 3) - (k > 5), 4 + k // 2 + (k > 3), wool("yellow"))
     for k in range(3):
         block(6 + k, -5 - (2 - k) // 1, 0, wool("orange"))
+    fit_out(t, bx - 3, cz, [(bx + a, cz + b) for a in (-7, 1, 3, 5) for b in (-1, 1)],
+            [(bx - 1, 5, cz, "west"), (bx - 5, 5, cz, "east")], 3)
     return t
 
 
@@ -328,15 +365,17 @@ BUILDERS = {f.__name__: f for f in (airship_lantern, airship_junk, airship_drago
 
 
 def main():
-    out = Path(sys.argv[sys.argv.index("--functions") + 1])
-    out.mkdir(parents=True, exist_ok=True)
+    out = Path(sys.argv[sys.argv.index("--functions") + 1]) if "--functions" in sys.argv else None
     for name, fn in BUILDERS.items():
         t = fn()
-        t.connect()
-        cells = sorted(((k, s) for k, s in t.c.items() if s and s != AIR), key=lambda e: (e[0][1], e[0]))
-        (out / f"{name}.mcfunction").write_text("\n".join(
-            f"setblock ~{x - t.w // 2} ~{y} ~{z - t.d // 2} {state_str(s)} strict".replace(" strict", "") for (x, y, z), s in cells) + "\n")
-        print(name, len(cells))
+        if out:
+            t.connect()
+            out.mkdir(parents=True, exist_ok=True)
+            cells = sorted(((k, s) for k, s in t.c.items() if s and s != AIR), key=lambda e: (e[0][1], e[0]))
+            (out / f"{name}.mcfunction").write_text("\n".join(
+                f"setblock ~{x - t.w // 2} ~{y} ~{z - t.d // 2} {state_str(s)}" for (x, y, z), s in cells) + "\n")
+        else:
+            print(name, turned(t).write("src/main/resources/data/projectzero/trains"), "bytes")
 
 
 if __name__ == "__main__":

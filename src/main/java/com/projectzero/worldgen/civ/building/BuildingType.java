@@ -41,6 +41,8 @@ public enum BuildingType {
     TRAIN_STATION("train_station", "gate_yard", 47, 24, 0, false, 'X'),
     SUBWAY_ENTRANCE("subway_entrance", "residential", SubwayStation.WIDTH, SubwayStation.LENGTH, 0, false, 'v'),
     AIRPORT("airport", "outskirts", Airport.WIDTH, Airport.DEPTH, 0, false, 'J'),
+    /** The third continent's cities (§36f): the airship itself lies over the back of the lot. */
+    AIRSHIP_DOCK("airship_dock", "outskirts", com.projectzero.transport.AirshipDock.WIDTH, com.projectzero.transport.AirshipDock.DEPTH, 0, false, 'z'),
     // Tier 3 mid-century city (§16j)
     APARTMENT_BLOCK("apartment_block", "main_avenue", 15, 12, 10, true, 'a'),
     OFFICE_BLOCK("office_block", "main_avenue", 13, 13, 0, false, 'o'),
@@ -105,13 +107,13 @@ public enum BuildingType {
             case GRAND_HQ -> 196;
             case CATHEDRAL -> 72;
             case CLOCK_TOWER -> 50;
-            case KEEP -> 56;
+            case KEEP, AIRSHIP_DOCK -> 56;
             default -> 42;
         };
     }
 
     public boolean isTransportLot() {
-        return this == TRAIN_HALT || this == TRAIN_STATION || this == SUBWAY_ENTRANCE || this == AIRPORT;
+        return this == TRAIN_HALT || this == TRAIN_STATION || this == SUBWAY_ENTRANCE || this == AIRPORT || this == AIRSHIP_DOCK;
     }
 
     /**

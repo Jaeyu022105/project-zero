@@ -693,7 +693,7 @@ public final class RailNetwork {
     public static Optional<RailLine> lineOut(ServerLevel level, int x, int z) {
         List<Grid> grids = grids(level);
         for (Town t : net(level).extra) if (Math.hypot(t.x() - x, t.z() - z) < 400) return parentLine(level, grids, t);
-        for (int tier = 1; tier <= 4; tier++) {
+        for (int tier = Continent.orFirst(level).railFrom(); tier <= 4; tier++) {
             Town t = nearest(level, grids, tier, x, z, 400);
             if (t != null) return parentLine(level, grids, t);
         }
@@ -747,7 +747,7 @@ public final class RailNetwork {
                 best = t;
             }
         }
-        for (int tier = 1; tier <= 4; tier++) {
+        for (int tier = Continent.orFirst(level).railFrom(); tier <= 4; tier++) {
             Town t = nearest(level, grids, tier, x, z, 400);
             if (t == null) continue;
             double d = Math.hypot(t.x() - x, t.z() - z);
@@ -917,7 +917,7 @@ public final class RailNetwork {
         List<RailLine> out = new ArrayList<>();
         List<Grid> cellGrid = new ArrayList<>();
         List<int[]> cells = new ArrayList<>();
-        for (int tier = 1; tier <= 4; tier++) {
+        for (int tier = Continent.orFirst(level).railFrom(); tier <= 4; tier++) {
             Grid g = grid(grids, tier);
             if (g == null) continue;
             int spacing = g.placement().spacing() * 16;

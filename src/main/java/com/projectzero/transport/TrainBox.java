@@ -99,7 +99,7 @@ public final class TrainBox {
     /** The people of the train who keep their place, for {@link #collide}: those who sit. */
     public static List<VoxelShape> people(WalkableTrain t) {
         TrainConsist c = t.consist();
-        if (c == null) return List.of();
+        if (c == null || t.crew() == 0L) return List.of();
         List<VoxelShape> out = new ArrayList<>();
         java.util.Set<Integer> booked = t.ticketSeats();
         for (TrainCrew.Member m : TrainCrew.of(c, t.crew(), booked).members) {
@@ -149,7 +149,7 @@ public final class TrainBox {
         double[] best = null;
         double bestD = Double.MAX_VALUE;
         for (int dx = -2; dx <= 2; dx++) {
-            for (double z : new double[]{2.5, 1.5, 3.5}) {
+            for (double z : new double[]{c.width / 2.0, c.width / 2.0 - 1, c.width / 2.0 + 1}) {
                 double x = seat.x() + 0.5 + dx;
                 double y = seat.y() + 1.0;                   // fall from here onto whatever the floor is
                 AABB box = person(x, y, z);
@@ -157,7 +157,7 @@ public final class TrainBox {
                 y += collide(c, box, new Vec3(0, -1.5, 0), false).y;
                 if (!floorUnder(c, x, y, z, 0.05) || y < 0.9) continue;
                 // one along from the seat, the way it looks: the conductor stops right beside it to see the ticket
-                double d = Math.abs(dx - seat.look().getStepX()) * 2 + (z - seat.z() - 0.5) * (z - seat.z() - 0.5) + (z == 2.5 ? 0 : 3);
+                double d = Math.abs(dx - seat.look().getStepX()) * 2 + (z - seat.z() - 0.5) * (z - seat.z() - 0.5) + (z == c.width / 2.0 ? 0 : 3);
                 if (d < bestD) {
                     bestD = d;
                     best = new double[]{x, y, z};

@@ -375,7 +375,7 @@ public final class SettlementPlanner {
 
         // Tier 4 reserves room beyond the outer walls for the graded airport strip
         // and Tier 3 room for a station when the streets leave none inside.
-        int extraMargin = tierNum >= 4 ? 132 : tierNum == 3 ? 72 : 28;
+        int extraMargin = tierNum >= 4 ? 132 : tierNum == 3 ? tier.continent() == 3 ? 104 : 72 : 28; // §36f: airship docks
         int canvasHalf = effectiveRadius + extraMargin;
         int gridOriginX = anchorX - canvasHalf;
         int gridOriginZ = anchorZ - canvasHalf;
@@ -682,7 +682,7 @@ public final class SettlementPlanner {
         // else, and a town's walls and buildings can (owner playtest 2026-12-24: most stations stood apart from their
         // line). Null leaves it to the searches further down.
         List<int[]> railGround = new ArrayList<>();
-        SettlementPlan.BuildingLot lineHalt = placeLineStation(lots, occupiedBoxes, railGround,
+        SettlementPlan.BuildingLot lineHalt = tierNum < tier.continentOf().railFrom() ? null : placeLineStation(lots, occupiedBoxes, railGround,
                 tierNum == 1 ? BuildingType.TRAIN_HALT : BuildingType.TRAIN_STATION, tierNum == 1 ? "outskirts" : "gate_yard",
                 tier.continentOf(), tierNum, tierNum > 1, sqX, sqZ, effectiveRadius, bridges, tiles, mapOriginX, mapOriginZ, mapSize, rng);
 
@@ -1300,7 +1300,7 @@ public final class SettlementPlanner {
         }
 
         // Tier 1 TRAIN_HALT at the town edge on the trade road near the cart yard (ONLY if it fits without moving anything!)
-        if (tierNum == 1 && lineHalt == null && !modern) {
+        if (tierNum == 1 && lineHalt == null && !modern && tier.continentOf().railFrom() == 1) {
             placeHalt(lots, occupiedBoxes, tier.continentOf(), cartGx, cartGz, sqX, sqZ, mainDirX, mainDirZ, perpDirX, perpDirZ,
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
         }
@@ -1314,7 +1314,7 @@ public final class SettlementPlanner {
         Set<Integer> streetLots = new HashSet<>();
         for (int li = 0; li < lots.size(); li++) {
             BuildingType lt = lots.get(li).type();
-            if ((lt == BuildingType.TRAIN_STATION || lt == BuildingType.TRAIN_HALT)
+            if ((lt == BuildingType.TRAIN_STATION || lt == BuildingType.TRAIN_HALT || lt == BuildingType.AIRSHIP_DOCK)
                     && layStationStreet(sampler, tiles, mapOriginX, mapOriginZ, mapSize, sqX, sqZ, lots, li, lotRects, railGround,
                     tierNum, gridOriginX, gridOriginZ, gridSize, step, heights, water, stationStreet)) streetLots.add(li);
         }
@@ -2631,6 +2631,22 @@ public final class SettlementPlanner {
             }
         }
 
+        // 2b. The third continent's cities are linked by airship (§36f): the dock goes outside the walls, away from the airport.
+        if (tierNum >= 3 && continent == Continent.THIRD) {
+            int w = com.projectzero.transport.AirshipDock.WIDTH, dep = com.projectzero.transport.AirshipDock.DEPTH;
+            double from = Math.atan2(mainDirZ, mainDirX) + Math.PI;
+            SettlementPlan.BuildingLot dock = null;
+            for (int k = 0; dock == null && k < 3 * 24 * 5; k++) {
+                int i = k / 5 % 24, out = 34 + k % 5 * 10;
+                double ang = from + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * Math.PI / 12.0;
+                int ax = sqX + (int) Math.round(Math.cos(ang) * (effectiveRadius + out));
+                int az = sqZ + (int) Math.round(Math.sin(ang) * (effectiveRadius + out));
+                dock = tryCommitAirportLot(lots, occupied, BuildingType.AIRSHIP_DOCK, ax, az, w, dep, facingToward(ax, az, sqX, sqZ), k / 120,
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, rng);
+            }
+            if (dock == null) ProjectZero.LOGGER.info("Tier {} airship dock dropped at ({}, {}): no room outside the walls", tierNum, sqX, sqZ);
+        }
+
         // 3. Airport: ONLY Tier 4, strictly OUTSIDE the walls! One size, so the standard plane always fits (§36d). It is the
         //    only way to the next continent, so each pass accepts rougher ground, the last one shallow water too.
         if (tierNum == 4) {
@@ -2647,7 +2663,7 @@ public final class SettlementPlanner {
                         Direction face = facingToward(ax, az, sqX, sqZ);
                         // The terminal faces the city; a runway across that direction is the second choice.
                         for (Direction candidateFace : new Direction[]{face, face.getClockWise()}) {
-                            airport = tryCommitAirportLot(lots, occupied, ax, az, w, dep, candidateFace, pass,
+                            airport = tryCommitAirportLot(lots, occupied, BuildingType.AIRPORT, ax, az, w, dep, candidateFace, pass,
                                     gridOriginX, gridOriginZ, gridSize, step, heights, water, rng);
                             if (airport != null) break outer;
                         }
@@ -2809,7 +2825,7 @@ public final class SettlementPlanner {
     }
 
     private static @Nullable SettlementPlan.BuildingLot tryCommitAirportLot(
-            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
+            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, BuildingType type,
             int cx, int cz, int w, int d, Direction facing, int pass,
             int gridOriginX, int gridOriginZ, int gridSize, int step,
             int[] heights, boolean[] water, RandomSource rng) {
@@ -2853,7 +2869,7 @@ public final class SettlementPlanner {
         if (floorY < TownRules.MIN_SURFACE_Y || floorY > TownRules.MAX_SURFACE_Y + 34) return null;
 
         SettlementPlan.BuildingLot lot = new SettlementPlan.BuildingLot(
-                lots.size(), BuildingType.AIRPORT, "outskirts", cx, floorY, cz, w, d, facing, rng.nextLong());
+                lots.size(), type, "outskirts", cx, floorY, cz, w, d, facing, rng.nextLong());
         lots.add(lot);
         occupied.add(new int[]{minX, minZ, maxX, maxZ});
         return lot;
@@ -3502,7 +3518,7 @@ public final class SettlementPlanner {
                 lots.size(), type, district, cx, floorY, cz, w, d, facing, rng.nextLong());
 
         // Never commit a building whose front door would open straight into another building or stone wall!
-        if (!allowRoadOverlap && type != BuildingType.QUAY && type != BuildingType.AIRPORT && type != BuildingType.MARKET_STALL) {
+        if (!allowRoadOverlap && type != BuildingType.QUAY && type != BuildingType.AIRPORT && type != BuildingType.AIRSHIP_DOCK && type != BuildingType.MARKET_STALL) {
             int[] dl = type.doorOutsideLocal(w, d);
             BlockPos doorOut = candidate.toWorld(dl[0], 0, dl[1]);
             int dox = doorOut.getX(), doz = doorOut.getZ();

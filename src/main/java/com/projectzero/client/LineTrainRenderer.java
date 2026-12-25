@@ -43,12 +43,12 @@ import java.util.Set;
  * turned to the line's direction there, so a long train follows a curve car by car instead of sticking out of it.
  */
 public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
-    private record Q(BakedQuad quad, float r, float g, float b) {}
+    record Q(BakedQuad quad, float r, float g, float b) {}
 
-    private static final class Cell {
+    static final class Cell {
         final int x, y, z;
         final Map<RenderType, List<Q>> quads = new HashMap<>();
-        boolean wheel;
+        boolean wheel, glows;
         float wx, wy, wz;   // wheel centre in the consist's frame
 
         Cell(int x, int y, int z) {
@@ -80,7 +80,7 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
     }
 
     /** The consist baked in its own frame (forward = local west, so cell offsets are the consist's x, y, z). */
-    private static List<Cell> mesh(TrainConsist c) {
+    static List<Cell> mesh(TrainConsist c) {
         List<Cell> m = MESHES.get(c.id);
         if (m != null) return m;
         Direction f = Direction.WEST;
@@ -95,6 +95,7 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
             BlockState st = states.get(BlockPos.asLong(cell.x(), cell.y(), cell.z()));
             if (st == null || st.getRenderShape() != RenderShape.MODEL) continue;
             Cell cm = new Cell(cell.x(), cell.y(), cell.z());
+            cm.glows = st.getLightEmission() > 0;
             cm.wheel = st.getBlock() instanceof com.projectzero.transport.block.LocoWheelBlock;
             BakedModel model = dispatcher.getBlockModel(st);
             rand.setSeed(42L);
