@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "sky_river_court"
+  ],
+  "base": "max",
+  "max_relief": 26,
+  "blend": 12,
+  "biomes": "#projectzero:has_structure/sky_river_court",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

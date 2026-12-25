@@ -36,6 +36,13 @@ public final class LandmarkTemplate {
     /** A hidden ruin's sealed door (template-local); its dungeon rank is rolled when it is placed. */
     public record Seal(int x, int y, int z) {}
 
+    /** A ladder carried down the outside of a stilt to the ground: its column, and the way it faces. */
+    public record Ladder(int x, int z, net.minecraft.core.Direction facing) {}
+    /** Steps from an edge of the build out and down (toward local north) until they meet the land; y is the first tread. */
+    public record Steps(int x0, int x1, int y, int z, String material) {}
+    /** The home of a lair lord: its heart (template-local), who lives there, the rank and the arena radius. */
+    public record Lair(int x, int y, int z, String lord, String rank, double radius) {}
+
     public final String id;
     public final int width, height, depth, yMin;
     private final BlockState[] palette;
@@ -45,6 +52,9 @@ public final class LandmarkTemplate {
     private final int[] colBottom, colTop;
     public final List<Chest> chests;
     public final List<Seal> seals = new ArrayList<>();
+    public final List<Ladder> ladders = new ArrayList<>();
+    public final List<Steps> steps = new ArrayList<>();
+    public @Nullable Lair lair;
     /** False when the template says its bottom layer is deep enough already (markers.piers = false). */
     private boolean piers = true;
     /** Columns per side around the footprint where the ground is eased toward the build's base. */
@@ -188,6 +198,25 @@ public final class LandmarkTemplate {
                 JsonArray a = e.getAsJsonArray();
                 t.seals.add(new Seal(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()));
             }
+        }
+        if (m.has("ladders")) {
+            for (JsonElement e : m.getAsJsonArray("ladders")) {
+                JsonArray a = e.getAsJsonArray();
+                t.ladders.add(new Ladder(a.get(0).getAsInt(), a.get(1).getAsInt(),
+                        net.minecraft.core.Direction.byName(a.get(2).getAsString())));
+            }
+        }
+        if (m.has("stairs")) {
+            for (JsonElement e : m.getAsJsonArray("stairs")) {
+                JsonArray a = e.getAsJsonArray();
+                t.steps.add(new Steps(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt(), a.get(4).getAsString()));
+            }
+        }
+        if (m.has("lair")) {
+            JsonObject l = m.getAsJsonObject("lair");
+            JsonArray a = l.getAsJsonArray("pos");
+            t.lair = new Lair(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), l.get("lord").getAsString(),
+                    l.get("rank").getAsString(), l.get("radius").getAsDouble());
         }
         if (m.has("piers")) t.piers = m.get("piers").getAsBoolean();
         return t;

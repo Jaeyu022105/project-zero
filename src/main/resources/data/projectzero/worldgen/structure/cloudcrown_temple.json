@@ -1,0 +1,14 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "cloudcrown_temple"
+  ],
+  "site": "summit",
+  "min_y": 235,
+  "max_relief": 40,
+  "blend": 4,
+  "biomes": "#projectzero:has_structure/cloudcrown_temple",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

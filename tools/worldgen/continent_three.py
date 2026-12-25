@@ -71,6 +71,16 @@ TOWNS = {
     'continent_three_sky_capital': (4, 800, 560, 118240873, 'continent_three_monastery_city'),
 }
 
+# name: (biomes, site settings, spacing and separation in chunks, salt)
+TEMPLES = {
+    'hanging_cloister': (['mistpine_slopes', 'cloud_sea_peaks', 'cloud_columns'], dict(site='cliff', min_y=100), 26, 12, 771203951),
+    'cloudcrown_temple': (['cloud_sea_peaks', 'mistpine_slopes'], dict(site='summit', min_y=235, max_relief=40, blend=4), 30, 14, 330981727),
+    'lantern_pagoda': (['jade_vale', 'peachbloom_hollow', 'redmaple_woods', 'prayer_steppe', 'whisper_bamboo', 'old_cedar_shade', 'ladder_fields'],
+                       dict(max_relief=12, blend=8), 52, 24, 158846203),
+    'sky_river_court': (['prayer_steppe', 'stillsnow_plateau', 'mistpine_slopes', 'cloud_sea_peaks'],
+                        dict(base='max', max_relief=26, blend=12), 44, 20, 604417889),
+}
+
 
 def part(name):
     return {'type': 'projectzero:sky_land', 'noise': PREFIX + '/land', 'ranges': PREFIX + '/ranges', 'part': name}
@@ -176,6 +186,29 @@ def biomes():
         two.write(f'worldgen/biome/{name}.json', biome)
 
 
+def temples():
+    for name, (where, site, spacing, separation, salt) in TEMPLES.items():
+        two.write(f'tags/worldgen/biome/has_structure/{name}.json',
+                  {'replace': False, 'values': ['projectzero:' + b for b in where]})
+        two.write(f'worldgen/structure/{name}.json', dict(
+            type='projectzero:landmark', templates=[name], **site, biomes=f'#projectzero:has_structure/{name}',
+            step='surface_structures', spawn_overrides={}, terrain_adaptation='none'))
+        two.write(f'worldgen/structure_set/{name}.json', {
+            'structures': [{'structure': 'projectzero:' + name, 'weight': 1}],
+            'placement': {'type': 'minecraft:random_spread', 'spacing': spacing, 'separation': separation, 'salt': salt}})
+    # what the monks left behind
+    def item(name, weight, low=1, high=1):
+        return {'type': 'minecraft:item', 'name': name, 'weight': weight, 'functions': [
+            {'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': low, 'max': high}}]}
+    two.write('loot_table/chests/sky_temple.json', {'type': 'minecraft:chest', 'pools': [
+        {'rolls': {'type': 'minecraft:uniform', 'min': 4, 'max': 7}, 'entries': [
+            item('minecraft:candle', 10, 1, 4), item('minecraft:paper', 10, 2, 7), item('minecraft:ink_sac', 6, 1, 3),
+            item('projectzero:terrace_rice', 10, 2, 8), item('minecraft:honey_bottle', 5, 1, 2), item('minecraft:book', 8, 1, 3),
+            item('minecraft:gold_ingot', 7, 1, 5), item('minecraft:emerald', 6, 1, 4)]},
+        {'rolls': 1, 'entries': [item('minecraft:golden_apple', 6), item('minecraft:experience_bottle', 8, 2, 6),
+                                 item('minecraft:name_tag', 5), item('minecraft:diamond', 4, 1, 3), item('minecraft:amethyst_shard', 8, 2, 8)]}]})
+
+
 def dimension():
     kind = two.read(os.path.join(two.DATA, 'minecraft', 'dimension_type', 'overworld.json'))
     kind.update(height=HEIGHT, logical_height=HEIGHT, min_y=MIN_Y)
@@ -199,5 +232,6 @@ if __name__ == '__main__':
     two.tags()
     two.wildlife()
     two.towns()
+    temples()
     dimension()
     print('Continent 3:', len(BIOMES), 'biomes,', len(TOWNS), 'town tiers')
