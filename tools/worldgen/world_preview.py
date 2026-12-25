@@ -5,6 +5,7 @@ src/main/resources), so what you see is what the block looks like in game, minus
 `gradlew runServer`: force-load some chunks, `save-all flush`, `stop`, then draw them from the region files.
 
   python tools/worldgen/world_preview.py region WORLD_DIR X0 Y0 Z0 X1 Y1 Z1 OUT.png --eye X Y Z --look X Y Z
+  python tools/worldgen/world_preview.py train TRAIN_ID OUT.png --eye X Y Z --look X Y Z
   python tools/worldgen/world_preview.py template LANDMARK_ID OUT.png --eye X Y Z --look X Y Z
 
 Template coordinates: the landmark's own x and z, y = 0 at the first block above the ground (flat grass around it).
@@ -29,6 +30,7 @@ RES = Path("src/main/resources")
 JAR = Path.home() / ".gradle/caches/forge_gradle/minecraft_repo/versions/1.21.1/client.jar"
 FACES = {"down": (0, -1, 0), "up": (0, 1, 0), "north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0)}
 GRASS, FOLIAGE, WATER = (0.42, 0.68, 0.27), (0.32, 0.58, 0.19), (0.22, 0.50, 0.72)
+TEX = 128          # every texture is brought to this size (the train cabs use 128 px sheets)
 FIXED_LEAVES = ("azalea", "cherry", "skywood", "baobab", "bamboo", "thornwood")
 
 
@@ -51,7 +53,7 @@ class Assets:
         if rid not in self.tex_id:
             raw = self.read("textures", rid, "png")
             im = Image.open(io.BytesIO(raw)).convert("RGBA") if raw else Image.new("RGBA", (16, 16), (200, 0, 200, 255))
-            im = im.crop((0, 0, im.width, im.width)).resize((16, 16), Image.NEAREST)
+            im = im.crop((0, 0, im.width, im.width)).resize((TEX, TEX), Image.NEAREST)
             self.tex_id[rid] = len(self.tex)
             self.tex.append(np.asarray(im, np.uint8))
         return self.tex_id[rid]
@@ -179,8 +181,8 @@ def spin(p, rx, ry):
 
 
 # ---------------------------------------------------------------- sources
-def from_template(tid, pad=26):
-    d = json.loads((RES / f"data/projectzero/landmarks/{tid}.json").read_text())
+def from_template(tid, pad=26, folder="landmarks"):
+    d = json.loads((RES / f"data/projectzero/{folder}/{tid}.json").read_text())
     w, h, dep = d["size"]
     cells = np.repeat(np.array(d["blocks"][1::2]), np.array(d["blocks"][0::2])).reshape(h, dep, w)
     y0 = min(d["y_min"], -4)
@@ -397,7 +399,7 @@ def raster(P, UV, T, C, tex, img, zb, cam, R, f, water, far):
                         continue
                     uu = (wa * UV[i, ia, 0] / v[ia, 2] + wb * UV[i, ib, 0] / v[ib, 2] + wc * UV[i, ic, 0] / v[ic, 2]) * d
                     vv = (wa * UV[i, ia, 1] / v[ia, 2] + wb * UV[i, ib, 1] / v[ib, 2] + wc * UV[i, ic, 1] / v[ic, 2]) * d
-                    t = tex[T[i], min(15, max(0, int(vv * 16))), min(15, max(0, int(uu * 16)))]
+                    t = tex[T[i], min(TEX - 1, max(0, int(vv * TEX))), min(TEX - 1, max(0, int(uu * TEX)))]
                     haze = min(0.6, max(0.0, (d - far * 0.35) / far))
                     if water:
                         a = 0.72
@@ -438,7 +440,7 @@ def draw(g, names, origin, eye, look, out, size=(1200, 800), fov=65, jar=JAR):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["region", "template"])
+    ap.add_argument("mode", choices=["region", "template", "train"])
     ap.add_argument("args", nargs="+")
     ap.add_argument("--eye", nargs=3, type=float, required=True)
     ap.add_argument("--look", nargs=3, type=float, required=True)
@@ -448,6 +450,8 @@ def main():
     a = ap.parse_intermixed_args()
     if a.mode == "template":
         world = from_template(a.args[0])
+    elif a.mode == "train":
+        world = from_template(a.args[0], 6, "trains")
     else:
         world = from_region(a.args[0], *map(int, a.args[1:7]))
     draw(*world, a.eye, a.look, a.args[-1], tuple(a.size), a.fov, a.jar)

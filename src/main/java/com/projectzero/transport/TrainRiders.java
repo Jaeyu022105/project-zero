@@ -1,17 +1,22 @@
 package com.projectzero.transport;
 
 import com.projectzero.registry.ModBlocks;
+import com.projectzero.transport.block.TrainControlsBlock;
 import com.projectzero.ui.NoticeType;
 import com.projectzero.ui.SystemNotices;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -274,8 +279,11 @@ public final class TrainRiders {
         return true;
     }
 
-    /** The use key on a block of the moving train: the bell cord, or a free seat. True when the places changed. */
-    boolean use(WalkableTrain train, ServerPlayer player, BlockPos cell) {
+    /**
+     * The use key on a block of the moving train: the bell cord, the cab door, the driver's controls or a free seat.
+     * {@code hit}: where that block was hit, in the train's frame. True when the places changed.
+     */
+    boolean use(WalkableTrain train, ServerPlayer player, BlockPos cell, Vec3 hit) {
         Place p = get(player);
         TrainConsist c = train.consist();
         if (p == null || c == null || c.seats.isEmpty()) return false;
@@ -288,6 +296,25 @@ public final class TrainRiders {
             train.pullCord(player);
             return false;
         }
+        if (s.getBlock() instanceof TrainControlsBlock controls) {
+            double[] w = train.world(cell.getX() + 0.5, cell.getY() + 0.5, cell.getZ() + 0.5);
+            if (w == null || !(player.level() instanceof ServerLevel level)) return false;
+            TrainControlsBlock.Control what = controls.control(s, hit);
+            TrainControlsBlock.work(level, new Vec3(w[0], w[1], w[2]), what, player.getRandom().nextBoolean(), player);
+            return false;
+        }
+        if (cabDoor(c, cell)) {
+            // the doors of a moving train stay shut as blocks, so this one is stepped through
+            if (!p.standing()) return false;
+            double x = cell.getX() + (p.x < cell.getX() + 0.5 ? 1.5 : -0.5), z = cell.getZ() + 0.5;
+            if (!TrainBox.free(c, TrainBox.person(x, cell.getY() - (upper(s) ? 1 : 0), z).deflate(0.04))) return false;
+            p.x = x;
+            p.y = cell.getY() - (upper(s) ? 1 : 0);
+            p.z = z;
+            p.rev++;
+            player.level().playSound(null, player, SoundEvents.COPPER_DOOR_OPEN, SoundSource.BLOCKS, 0.7F, 1.2F);
+            return true;
+        }
         int seat = seatAt(c, cell);
         if (seat < 0 || !p.standing() && seat == p.seat) return false;
         if (taken(train, c, seat, p)) {
@@ -297,6 +324,16 @@ public final class TrainRiders {
         p.seat = seat;
         p.rev++;
         return true;
+    }
+
+    private static boolean upper(BlockState s) {
+        return s.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER;
+    }
+
+    /** The door in the middle of the car between the passengers and the driver's cab. */
+    public static boolean cabDoor(TrainConsist c, BlockPos cell) {
+        BlockState s = c.stateAt(cell.getX(), cell.getY(), cell.getZ());
+        return cell.getZ() == 2 && s != null && s.is(ModBlocks.TRAIN_SLIDING_DOOR.get());
     }
 
     /** The seat whose block is this cell, or the cell above it (a sitter's back rest); -1: none. */

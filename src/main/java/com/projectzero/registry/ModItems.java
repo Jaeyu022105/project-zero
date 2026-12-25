@@ -476,6 +476,18 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.TRAIN_BOGIE.get(), new Item.Properties()));
     public static final RegistryObject<Item> LOCO_WHEEL = ITEMS.register("loco_wheel",
             () -> new BlockItem(ModBlocks.LOCO_WHEEL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> EMU_FRONT_AZURE = ITEMS.register("emu_front_azure",
+            () -> new BlockItem(ModBlocks.EMU_FRONT_AZURE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> EMU_FRONT_EMBER = ITEMS.register("emu_front_ember",
+            () -> new BlockItem(ModBlocks.EMU_FRONT_EMBER.get(), new Item.Properties()));
+    public static final RegistryObject<Item> LOCO_FRONT = ITEMS.register("loco_front",
+            () -> new BlockItem(ModBlocks.LOCO_FRONT.get(), new Item.Properties()));
+    public static final RegistryObject<Item> EMU_CAB = ITEMS.register("emu_cab",
+            () -> new BlockItem(ModBlocks.EMU_CAB.get(), new Item.Properties()));
+    public static final RegistryObject<Item> LOCO_CAB = ITEMS.register("loco_cab",
+            () -> new BlockItem(ModBlocks.LOCO_CAB.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DRIVER_SEAT = ITEMS.register("driver_seat",
+            () -> new BlockItem(ModBlocks.DRIVER_SEAT.get(), new Item.Properties()));
     public static final RegistryObject<Item> TRAIN_SLIDING_DOOR = ITEMS.register("train_sliding_door",
             () -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.TRAIN_SLIDING_DOOR.get(), new Item.Properties()));
     /** Rideable bicycle item (§34h); places and picks up a BicycleEntity. */

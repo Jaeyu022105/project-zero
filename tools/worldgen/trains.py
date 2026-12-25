@@ -43,10 +43,11 @@ def strip_unrenderable(t):
 # Where the engine crew stands: [x, y, z, look, what they do] (TrainCrew.java). The conductor needs no marker, he
 # walks the aisle the carriages leave free.
 CREW = {
-    "steam_country": [[7, 1, 1, "west", "drive"], [7, 1, 3, "north", "stoke"]],
-    "steam_express": [[9, 1, 1, "west", "drive"], [9, 1, 3, "north", "stoke"]],
-    "emu_azure": [[2, 1, 1, "west", "drive_seated"]],
-    "emu_ember": [[2, 1, 1, "west", "drive_seated"]],
+    # the driver on the left, the stoker before the fire door; the right side stays free for a visitor
+    "steam_country": [[7, 1, 3, "west", "drive"], [7, 1, 2, "west", "stoke"]],
+    "steam_express": [[10, 1, 3, "west", "drive"], [10, 1, 2, "west", "stoke"]],
+    "emu_azure": [[2, 1, 3, "west", "drive_seated"]],
+    "emu_ember": [[2, 1, 3, "west", "drive_seated"]],
 }
 
 
@@ -110,8 +111,8 @@ def steam_express():
 # the band colours, the cab face and the roof gear are Project Zero's.
 CAR = 20
 LIVERIES = {
-    "emu_azure": {"band": pz("train_body_stripe"), "accent": B("cyan_concrete")},
-    "emu_ember": {"band": B("orange_concrete"), "accent": B("orange_terracotta")},
+    "emu_azure": {"band": pz("train_body_stripe"), "front": "emu_front_azure"},
+    "emu_ember": {"band": B("orange_concrete"), "front": "emu_front_ember"},
 }
 
 
@@ -217,37 +218,38 @@ def commuter_car(t, x0, kind, liv, seats, panto=False):
         t.set(x, 3, 2, body)
         t.set(x, 1, 2, AIR)
         t.set(x, 2, 2, AIR)
-    # the cab: black glass face, two headlights, the destination board, a driver's desk
+    # the cab: the face of the train (emu_front), the driver's desk right behind the windscreen, his seat on the left,
+    # the switches over the glass, a door switch on each side wall
     if cab_w or cab_e:
         fx = x0 if cab_w else xe
         inward = 1 if cab_w else -1
-        out = "west" if cab_w else "east"
+        out, back = ("west", "east") if cab_w else ("east", "west")
         for z in range(5):
-            t.set(fx, 0, z, B("polished_blackstone"))
-            t.set(fx, 1, z, B("pearlescent_froglight") if z in (0, 4) else liv["accent"])
-            t.set(fx, 2, z, B("black_stained_glass") if 1 <= z <= 3 else body)
-            t.set(fx, 3, z, B("black_stained_glass") if z in (1, 3) else body)
-            t.set(fx, 4, z, S.slab("smooth_quartz") if z in (0, 4) else body)
-        t.set(fx, 3, 2, B("ochre_froglight"))                       # destination board
-        t.set(fx, -1, 2, st("chain", axis="x", waterlogged="false"))   # coupler
+            for y in range(5):
+                t.set(fx, y, z, pz(liv["front"], col=z if cab_w else 4 - z, row=y, facing=out))
+        t.set(fx, -1, 2, B("polished_deepslate"))
         t.set(fx, -1, 1, B("polished_blackstone"))
         t.set(fx, -1, 3, B("polished_blackstone"))
+        left = 3 if cab_w else 1                                    # the driver's left
         for z in (1, 2, 3):
+            c = abs(z - left)
+            t.set(fx + inward, 1, z, pz("emu_cab", col=c, row=0, facing=out, on="false"))
+            t.set(fx + inward, 2, z, AIR)
+            t.set(fx + inward, 3, z, pz("emu_cab", col=c, row=2, facing=out, on="false"))
             for y in (1, 2, 3):
-                t.set(fx + inward, y, z, AIR)
                 t.set(fx + 2 * inward, y, z, AIR)
-        t.set(fx + inward, 1, 1, S.slab("polished_blackstone", "top"))   # desk
-        t.set(fx + inward, 1, 2, S.slab("polished_blackstone", "top"))
-        t.set(fx + 2 * inward, 1, 1, S.stairs("gray_wool" if False else "polished_blackstone",
-                                              "east" if cab_w else "west"))
-        # partition behind the cab with a window and a door
+        t.set(fx + 2 * inward, 1, left, pz("driver_seat", facing=out))
+        t.set(fx + 2 * inward, 2, 1, pz("emu_cab", col=0, row=1, facing="north", on="false"))
+        t.set(fx + 2 * inward, 2, 3, pz("emu_cab", col=0, row=1, facing="south", on="false"))
+        t.set(fx + 2 * inward, 3, 2, pz("train_ceiling_light", facing="north"))
+        # partition behind the cab with a window and a sliding door
         px = fx + 3 * inward
         for z in (1, 3):
             t.set(px, 1, z, body)
             t.set(px, 2, z, win)
             t.set(px, 3, z, body)
-        t.set(px, 1, 2, st("iron_door", facing=out, half="lower", hinge="left", open="false", powered="false"))
-        t.set(px, 2, 2, st("iron_door", facing=out, half="upper", hinge="left", open="false", powered="false"))
+        for y, half in ((1, "lower"), (2, "upper")):
+            t.set(px, y, 2, pz("train_sliding_door", facing=back, half=half, hinge="left", open="false", powered="false"))
         t.set(px, 3, 2, body)
         # cab side windows
         for z in (0, 4):

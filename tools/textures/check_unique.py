@@ -33,6 +33,7 @@ SAME_NATURE = [
     r"(?:red|green|blue)_awning",            # one awning, three dyes
     r"(?:(?:red|green|blue)_awning_valance|(?:green|ochre)_parasol_fringe)",  # one scalloped hem, by dye
     r"(?:green|ochre)_parasol",              # one parasol, two dyes
+    r"emu_front_(?:azure|ember)(?:_dust)?",  # one train front, two line liveries
     r"monster_crystal_[a-es]",               # one crystal, recolored per rank
 ]
 # A GUI slot icon is the ghost of the item that goes in it.

@@ -30,7 +30,8 @@ PZ_PARTIAL = {"projectzero:rope_rail", "projectzero:bridge_board", "projectzero:
               "projectzero:loco_wheel", "projectzero:train_sliding_door",
               "projectzero:escalator", "projectzero:elevator_shaft", "projectzero:elevator_door", "projectzero:elevator_panel",
               "projectzero:vending_machine", "projectzero:tea_vending_machine", "projectzero:snack_vending_machine",
-              "projectzero:recycling_bin", "projectzero:line_sign", "projectzero:exit_sign"}
+              "projectzero:recycling_bin", "projectzero:line_sign", "projectzero:exit_sign",
+              "projectzero:emu_cab", "projectzero:loco_cab", "projectzero:driver_seat"}
 
 
 def st(name, **props):
@@ -318,6 +319,12 @@ def _turn(cells, facing):
 def pz_cells(n, p):
     full = range(R)
     f = p.get("facing", "north")
+    if n.endswith("emu_cab"):   # a desk under the windscreen; the switches above are thin
+        row = p.get("row", "0")
+        return _turn({(a, b, c) for a in full for b in full for c in (0, 1)} if row == "0" else
+                     {(a, R - 1, 0) for a in full} if row == "2" else {(R - 1, b, 0) for b in full}, f)
+    if n.endswith("loco_cab"):
+        return {(a, b, c) for a in full for b in full for c in full}
     if n.endswith("_seat"):     # cushion low, backrest at the south
         cells = {(a, b, c) for a in full for b in (0, 1) for c in range(0, R)}
         cells |= {(a, b, R - 1) for a in full for b in (2, 3)}

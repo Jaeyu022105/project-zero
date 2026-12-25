@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
@@ -1049,8 +1050,8 @@ public final class TrainService {
     }
 
     /** A passenger right-clicked something in a moving train (TrainUsePacket). */
-    public static void onUseAboard(ServerPlayer sp, BlockPos cell) {
-        if (sp.getVehicle() instanceof WalkableTrain t && t.holdsRiders() && t.riders().use(t, sp, cell)) t.syncPlaces();
+    public static void onUseAboard(ServerPlayer sp, BlockPos cell, Vec3 hit) {
+        if (sp.getVehicle() instanceof WalkableTrain t && t.holdsRiders() && t.riders().use(t, sp, cell, hit)) t.syncPlaces();
     }
 
     /** The bell at the end of the cord. */

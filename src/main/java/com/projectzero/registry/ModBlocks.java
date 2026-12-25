@@ -295,6 +295,27 @@ public final class ModBlocks {
     public static final RegistryObject<Block> LOCO_WHEEL = BLOCKS.register("loco_wheel",
             () -> new com.projectzero.transport.block.LocoWheelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
                     .strength(4.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
+    public static final RegistryObject<Block> EMU_FRONT_AZURE = BLOCKS.register("emu_front_azure",
+            () -> new com.projectzero.transport.block.TrainFrontBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+                    .strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)
+                    .lightLevel(com.projectzero.transport.block.TrainFrontBlock::light), false));
+    public static final RegistryObject<Block> EMU_FRONT_EMBER = BLOCKS.register("emu_front_ember",
+            () -> new com.projectzero.transport.block.TrainFrontBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+                    .strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)
+                    .lightLevel(com.projectzero.transport.block.TrainFrontBlock::light), false));
+    public static final RegistryObject<Block> LOCO_FRONT = BLOCKS.register("loco_front",
+            () -> new com.projectzero.transport.block.TrainFrontBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)
+                    .lightLevel(com.projectzero.transport.block.TrainFrontBlock::light), true));
+    public static final RegistryObject<Block> EMU_CAB = BLOCKS.register("emu_cab",
+            () -> new com.projectzero.transport.block.TrainControlsBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
+                    .strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false), false));
+    public static final RegistryObject<Block> LOCO_CAB = BLOCKS.register("loco_cab",
+            () -> new com.projectzero.transport.block.TrainControlsBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
+                    .strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false), true));
+    public static final RegistryObject<Block> DRIVER_SEAT = BLOCKS.register("driver_seat",
+            () -> new com.projectzero.transport.block.TrainPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE)
+                    .strength(1.5F).sound(SoundType.WOOL).noOcclusion(), com.projectzero.transport.block.TrainPartBlock.Kind.SEAT));
     public static final RegistryObject<Block> TRAIN_SLIDING_DOOR = BLOCKS.register("train_sliding_door",
             () -> new com.projectzero.transport.block.TrainSlidingDoorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
                     .strength(3.0F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.DESTROY)));
