@@ -4,6 +4,7 @@ import com.projectzero.ProjectZero;
 import com.projectzero.network.LineTrainPathPacket;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.TrainFadePacket;
+import com.projectzero.transport.track.Points;
 import com.projectzero.worldgen.rail.RailLine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -390,6 +391,16 @@ public class LineTrainEntity extends Entity implements WalkableTrain {
         }
     }
 
+    /** Whether a train on its way along a line is over this box. */
+    static boolean trainOver(ServerLevel level, net.minecraft.world.phys.AABB box) {
+        for (LineTrainEntity e : ACTIVE) {
+            if (e.level() != level || e.isRemoved() || e.legs.isEmpty()) continue;
+            LinePath p = e.leg().path;
+            for (double d = Math.max(0, e.head - e.trainLength()); d <= e.head + POINTS_HELD; d += 4) if (box.contains(p.at(d))) return true;
+        }
+        return false;
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -441,6 +452,7 @@ public class LineTrainEntity extends Entity implements WalkableTrain {
                 if (sp.getVehicle() == this) tickets.tick(sp, places.homeSeat(sp), (int) round(0), link.destTownName());
             }
         }
+        if (now % 5 == 0 && darkAt < 0) points(level);
         if (lastLeg() || cordAt >= 0) askForPlatform(level, now);
         if (darkAt >= 0) {
             if (now - darkAt >= (dark == Dark.SKIP ? CORD_BLACK : FADE_BLACK)) {
@@ -518,23 +530,109 @@ public class LineTrainEntity extends Entity implements WalkableTrain {
         TrainStationLayout.LotGeom g = link.destLot();
         if (berth != null) {
             StationTraffic.keepBerth(level, g, berth);
+            if (!lastLeg() || darkAt >= 0) return;
+            double out = last.path.distOf(berthKeep) - head;
+            StationTemplate.Track other = out > POINTS_HELD ? StationTraffic.berthByHand(level, g, berth, entityData.get(CONSIST)) : null;
+            if (other != null) {
+                berth = null;
+                toPlatform(level, last, g, other, lineOnly);
+            } else if (out <= POINTS_HELD && out > 0) {
+                StationTraffic.holdPoints(level, g, berth);
+            }
             return;
         }
         if (now % 10 != 0) return;
         StationTemplate.Track t = StationTraffic.berth(level, g, entityData.get(CONSIST));
         if (t == null) return;
-        LineRide.Berthed b = LineRide.intoStation(last.path, last.endLine, g, StationTemplate.forGeom(g), t);
+        toPlatform(level, last, g, t, last.path);
+    }
+
+    /** Carries {@code line}, the last leg's own path without any track in the station, on to the platform {@code t}. */
+    private void toPlatform(ServerLevel level, LineRide.Leg last, TrainStationLayout.LotGeom g, StationTemplate.Track t, LinePath line) {
+        LineRide.Berthed b = LineRide.intoStation(line, last.endLine, g, StationTemplate.forGeom(g), t);
         if (b == null) {
             StationTraffic.giveUpBerth(level, g, t);
             noPlatform = true;
             return;
         }
+        lineOnly = line;
+        berthKeep = b.keep();
         last.path = b.path();
         last.end = b.stop();
         signal = last.path.distOf(b.keep()) - SIGNAL;
         berth = t;
         if (lastLeg()) sendPath(level, b.keep());
         if (debug) ProjectZero.LOGGER.info("Line train {} has the platform at track z {} (stop {})", getId(), t.z, t.stop);
+    }
+
+    // ------------------------------------------------------------------ points on the way
+
+    /** Points are set this far ahead, and from {@link #POINTS_HELD} on nobody can throw them under the train. */
+    private static final double POINTS_SET = 92, POINTS_HELD = 34, POINTS_LOOK = 900;
+    /** The last line's path without the track into the station, and how much of it the way to the platform keeps. */
+    private @Nullable LinePath lineOnly;
+    private int berthKeep;
+    /** The other way at the points ahead, being worked out in case a player has set them for it. */
+    private final Map<BlockPos, java.util.concurrent.CompletableFuture<LineRide.Detour>> detours = new java.util.HashMap<>();
+
+    /**
+     * Sets the points ahead for this train's way. Where it could go either way and a player has set them for the
+     * other one, it goes there.
+     */
+    private void points(ServerLevel level) {
+        LineRide.Leg leg = leg();
+        for (LineRide.Fork f : LineRide.forks(level, leg, head, POINTS_LOOK)) {
+            int cell = LineRide.cellAt(leg.path, f.tip());
+            if (cell < 0) continue;
+            double out = leg.path.distOf(cell) - head;
+            if (out < -trainLength() || leg.path.distOf(cell) > leg.end) continue;
+            boolean choice = f.facing() && cordAt < 0;
+            if (choice && out > POINTS_HELD) detours.computeIfAbsent(f.tip(), t -> LineRide.detour(level, f, position(), trainLength()));
+            if (out > POINTS_SET) continue;
+            int hand = Points.byHand(level, f.tip());
+            if (choice && out > POINTS_HELD && hand >= 0 && hand != f.route()) {
+                var other = detours.get(f.tip());
+                if (!other.isDone()) continue;          // not worked out yet: there is still time
+                if (divert(level, f, other)) return;
+            }
+            if (debug && hand >= 0 && hand != f.route()) {
+                ProjectZero.LOGGER.info("Line train {}: points at {} set by hand for {}, taken for {} (choice {}, {} blocks out)", getId(),
+                        f.tip().toShortString(), hand, f.route(), choice, (int) out);
+            }
+            if (out > 0 || f.facing()) Points.set(level, f.tip(), f.route());
+        }
+    }
+
+    /** Off the other way at the points {@code f}, to the town that line leads to. */
+    private boolean divert(ServerLevel level, LineRide.Fork f, java.util.concurrent.CompletableFuture<LineRide.Detour> found) {
+        LineRide.Detour d;
+        try {
+            d = found.join();
+        } catch (RuntimeException ex) {
+            ProjectZero.LOGGER.warn("Line train: the other way at {} could not be worked out", f.tip().toShortString(), ex);
+            return false;
+        }
+        List<LineRide.Leg> other = d == null ? null : LineRide.over(leg(), d, f.tip());
+        if (other == null || link == null) {
+            if (debug) ProjectZero.LOGGER.info("Line train {}: no way over the points at {}: {}", getId(), f.tip().toShortString(),
+                    d == null ? "no station there" : "the lines do not meet");
+            return false;
+        }
+        if (berth != null) StationTraffic.giveUpBerth(level, link.destLot(), berth);
+        berth = null;
+        noPlatform = false;
+        waited = 0;
+        List<LineRide.Leg> on = new ArrayList<>(legs.subList(0, legNo));
+        on.addAll(other);
+        legs = on;
+        TrainSavedData.TrainLink was = link;
+        link = d.link();
+        Points.set(level, f.tip(), 1 - f.route());
+        sendPath(level, LineRide.cellAt(leg().path, f.tip()) + 1);
+        TrainService.rerouted(level, was, link, riderPlayers(level));
+        ProjectZero.LOGGER.info("Line train {} sent to {} instead of {} by the points at {}", getId(), link.destTownName(), was.destTownName(),
+                f.tip().toShortString());
+        return true;
     }
 
     /** One tick of driving. True when the train is gone (it stands at its platform as blocks, or set everyone down). */

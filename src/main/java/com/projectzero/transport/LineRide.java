@@ -13,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -34,6 +35,8 @@ final class LineRide {
         double start, end;
         /** The town line whose station end this leg sets out from / runs into; null: a tunnel at the town's edge. */
         final @Nullable RailLine startLine, endLine;
+        /** The town line it runs along, and which way. */
+        final RailNetwork.Match on;
         /** This leg stops, or sets out, out in the open: the middle of a very long journey is left out there. */
         boolean cutEnd, cutStart;
 
@@ -43,9 +46,11 @@ final class LineRide {
             end = o.end;
             startLine = o.startLine;
             endLine = o.endLine;
+            on = o.on;
         }
 
-        private Leg(LinePath path, @Nullable RailLine startLine, @Nullable RailLine endLine, int trainLength) {
+        private Leg(RailNetwork.Match on, LinePath path, @Nullable RailLine startLine, @Nullable RailLine endLine, int trainLength) {
+            this.on = on;
             this.path = path;
             this.startLine = startLine;
             this.endLine = endLine;
@@ -65,12 +70,93 @@ final class LineRide {
         for (int i = 0; i < n; i++) {
             int to = m.reversed() ? n - 1 - i : i;
             int j = i < n0 ? i : line.joinIndex - 1 - (i - n0);
-            x[to] = LinePath.fine(i < n0 ? line.centreX(j) : up.centreX(j));
-            z[to] = LinePath.fine(i < n0 ? line.centreZ(j) : up.centreZ(j));
+            x[to] = (int) Math.round(LinePath.FINE * (i < n0 ? line.middleX(j) : up.middleX(j)));
+            z[to] = (int) Math.round(LinePath.FINE * (i < n0 ? line.middleZ(j) : up.middleZ(j)));
             y[to] = i < n0 ? y0[j] : uy[j];
         }
         RailLine child = line.stationStart() ? line : null;
-        return new Leg(new LinePath(x, z, y), m.reversed() ? up : child, m.reversed() ? child : up, trainLength);
+        return new Leg(m, new LinePath(x, z, y), m.reversed() ? up : child, m.reversed() ? child : up, trainLength);
+    }
+
+    // ------------------------------------------------------------------ the points on the way
+
+    /**
+     * A set of points on the way, where another line runs into this one: the way this train goes over them, and
+     * whether it comes to them from the side where it could go either way.
+     */
+    record Fork(RailLine child, BlockPos tip, int route, boolean facing) {}
+
+    /** The points along {@code leg} within {@code reach} of the train's head. */
+    static List<Fork> forks(ServerLevel level, Leg leg, double head, double reach) {
+        List<Fork> out = new ArrayList<>();
+        RailLine line = leg.on.line(), up = line.joins;
+        Vec3 at = leg.path.at(head), far = leg.path.at(head + reach);
+        java.util.Set<RailLine> near = new java.util.LinkedHashSet<>();
+        for (Vec3 v : new Vec3[]{at, far}) near.addAll(RailNetwork.knownOrAsk(level, ((int) Math.floor(v.x)) >> 4, ((int) Math.floor(v.z)) >> 4));
+        for (RailLine c : near) {
+            if (c.joins == null) continue;
+            boolean here = same(c.joins, line), own = same(c, line);
+            if (!here && (up == null || !same(c.joins, up))) continue;
+            if (!here && !own && c.joinIndex >= line.joinIndex) continue;     // beyond where this one leaves it
+            int j = c.joinIndex, x = c.joins.centreX(j), z = c.joins.centreZ(j);
+            if (Math.abs(x - at.x) > reach || Math.abs(z - at.z) > reach) continue;
+            // lines run from their own town out; the branch parts from the parent's line in that direction
+            out.add(new Fork(c, new BlockPos(x, c.joins.heights(level)[j], z), own ? 1 : 0,
+                    here ? !leg.on.reversed() : leg.on.reversed()));
+        }
+        return out;
+    }
+
+    /** The first town's line is worked out twice, for its plan and for the network: the same line in two objects. */
+    private static boolean same(RailLine a, RailLine b) {
+        return a == b || a.length() == b.length() && a.centreX(0) == b.centreX(0) && a.centreZ(0) == b.centreZ(0)
+                && a.centreX(a.length() - 1) == b.centreX(b.length() - 1) && a.centreZ(a.length() - 1) == b.centreZ(b.length() - 1);
+    }
+
+    /** Where the train goes instead when the points lie the other way: the leg from their tip on, and the town there. */
+    record Detour(Leg leg, TrainSavedData.TrainLink link) {}
+
+    /** Works out the other way at a set of points, off the server thread. */
+    static java.util.concurrent.CompletableFuture<Detour> detour(ServerLevel level, Fork fork, Vec3 from, int trainLength) {
+        RailLine to = fork.route() == 0 ? fork.child() : fork.child().joins;
+        RailNetwork.Match m = new RailNetwork.Match(to, fork.route() == 0);
+        RailNetwork.Town town = fork.route() == 0 ? to.from : to.to;
+        List<TrainSavedData.StationRecord> known = new ArrayList<>(TrainSavedData.get(level).allStations());
+        List<com.projectzero.worldgen.town.TownSavedData.TownRecord> towns = new ArrayList<>(com.projectzero.worldgen.town.TownSavedData.get(level).all());
+        return java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            TrainSavedData.TrainLink link = TrainNetwork.linkToTown(level, town, BlockPos.containing(from), known, towns);
+            return link == null ? null : new Detour(leg(level, m, trainLength), link);
+        }, RailNetwork.planner());
+    }
+
+    /** The cell of a path that lies in the middle of this column, or -1. */
+    static int cellAt(LinePath p, BlockPos at) {
+        int x = LinePath.fine(at.getX()), z = LinePath.fine(at.getZ());
+        for (int i = 0; i < p.size(); i++) if (p.fineX[i] == x && p.fineZ[i] == z) return i;
+        return -1;
+    }
+
+    /**
+     * {@code now} up to the tip of the points and the detour from there on; null when the two do not meet there. The
+     * middle of a very long detour is left out like that of any journey.
+     */
+    static @Nullable List<Leg> over(Leg now, Detour d, BlockPos tip) {
+        LinePath a = now.path, b = d.leg().path;
+        int i = cellAt(a, tip), j = cellAt(b, tip);
+        if (i < 0 || j < 0) return null;
+        Leg out = new Leg(d.leg());
+        out.path = a.withTail(i + 1, Arrays.copyOfRange(b.fineX, j + 1, b.size()), Arrays.copyOfRange(b.fineZ, j + 1, b.size()),
+                Arrays.copyOfRange(b.railY, j + 1, b.size()));
+        out.start = now.start;
+        out.end = out.path.length() - (b.length() - d.leg().end);
+        double tipAt = a.distOf(i);
+        if (out.end - tipAt < END_RUN * 2.5) return List.of(out);
+        Leg back = new Leg(d.leg());
+        back.start = back.end - END_RUN;
+        back.cutStart = true;
+        out.end = tipAt + END_RUN;
+        out.cutEnd = true;
+        return List.of(out, back);
     }
 
     /**

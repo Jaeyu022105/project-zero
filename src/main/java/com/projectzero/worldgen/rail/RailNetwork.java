@@ -12,6 +12,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
@@ -81,6 +82,8 @@ public final class RailNetwork {
         final Map<String, java.util.concurrent.CompletableFuture<Optional<Town>>> sitesPending = new ConcurrentHashMap<>();
         /** Regions being worked out right now: every other worldgen thread that needs one waits for that one run. */
         final Map<Long, java.util.concurrent.CompletableFuture<List<RailLine>>> regionsPending = new ConcurrentHashMap<>();
+        /** Regions a train has asked for ({@link #knownOrAsk}). */
+        final Set<Long> wanted = ConcurrentHashMap.newKeySet();
         /** Regions whose work has been handed to {@link #planner()} and has not finished. */
         final Set<Long> regionsAsked = ConcurrentHashMap.newKeySet();
         /** Chunks generated while their region was still being worked out: they get their track laid live after. */
@@ -312,6 +315,11 @@ public final class RailNetwork {
                 .filter(s -> TrainNetwork.findTrainLot(s.plan()) != null);
     }
 
+    /** The plan of a Tier 2+ town on the grid, wherever it is. Slow: for {@link #planner()} only. */
+    public static Optional<CivilizationStructure.EvaluatedSite> plan(ServerLevel level, Town t) {
+        return plan(level, grids(level), t);
+    }
+
     private static Optional<RailLine> parentLine(ServerLevel level, List<Grid> grids, Town child) {
         Net rail = net(level);
         Optional<RailLine> cached = rail.parentLines.get(child.key());
@@ -323,12 +331,12 @@ public final class RailNetwork {
                 // into the parent's own line out where it can, so the parent has one station, on the line
                 RailLine l = null;
                 Optional<RailLine> up = parentLine(level, grids, parent);
-                if (up.isPresent()) l = RailLine.joining(child, parent, up.get());
+                if (up.isPresent()) l = RailLine.joining(level, child, parent, up.get());
                 if (l != null) {
                     ProjectZero.LOGGER.info("Rail network: line from {} ({}, {}) joins the line out of {} at {}, {}",
                             child.key(), child.x(), child.z(), parent.key(), l.centreX(l.length() - 1), l.centreZ(l.length() - 1));
                 }
-                line = Optional.of(l != null ? l : RailLine.between(child, parent));
+                line = Optional.of(l != null ? l : RailLine.between(level, child, parent));
             }
         }
         rail.parentLines.putIfAbsent(child.key(), line);
@@ -533,10 +541,35 @@ public final class RailNetwork {
         return null;
     }
 
+    /** Whether no line runs within {@code m} blocks of here; false too while the lines hereabouts are not worked out. */
+    public static boolean clearOfLines(ServerLevel level, BlockPos at, int m) {
+        List<RailLine> region = net(level).regions.get(ChunkPos.asLong(Math.floorDiv(at.getX() >> 4, REGION_CHUNKS),
+                Math.floorDiv(at.getZ() >> 4, REGION_CHUNKS)));
+        if (region == null) return !com.projectzero.worldgen.continent.Continent.isContinent(level);
+        for (RailLine l : region) if (l.near(at.getX() - 8, at.getZ() - 8, m - 8)) return false;
+        return true;
+    }
+
     /** The lines of a chunk's region when they are worked out already, else none; never starts any work. */
-    static List<RailLine> known(ServerLevel level, int chunkX, int chunkZ) {
+    public static List<RailLine> known(ServerLevel level, int chunkX, int chunkZ) {
         List<RailLine> r = net(level).regions.get(ChunkPos.asLong(Math.floorDiv(chunkX, REGION_CHUNKS), Math.floorDiv(chunkZ, REGION_CHUNKS)));
         return r == null ? List.of() : r;
+    }
+
+    /**
+     * {@link #known}, but starts the work off the server thread where nothing is known yet: in land that was made
+     * before the server last started nobody else asks.
+     */
+    public static List<RailLine> knownOrAsk(ServerLevel level, int chunkX, int chunkZ) {
+        Net rail = net(level);
+        long rk = ChunkPos.asLong(Math.floorDiv(chunkX, REGION_CHUNKS), Math.floorDiv(chunkZ, REGION_CHUNKS));
+        List<RailLine> r = rail.regions.get(rk);
+        if (r != null) return r;
+        if (rail.wanted.add(rk)) {
+            java.util.concurrent.CompletableFuture.runAsync(() -> linesNear(level, new ChunkPos(chunkX, chunkZ)), planner())
+                    .whenComplete((v, e) -> rail.wanted.remove(rk));
+        }
+        return List.of();
     }
 
     public static List<RailLine> linesNear(ServerLevel level, ChunkPos chunk) {

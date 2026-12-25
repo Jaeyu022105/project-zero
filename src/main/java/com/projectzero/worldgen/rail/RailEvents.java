@@ -9,7 +9,6 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -78,7 +77,7 @@ public final class RailEvents {
         LevelReader level = event.getLevel();
         if (level.getBrightness(LightLayer.SKY, at) < 8 || !level.hasChunksAt(at.offset(-4, 0, -4), at.offset(4, 0, 4))) return;
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-4, -2, -4), at.offset(4, 1, 4))) {
-            if (level.getBlockState(p).getBlock() instanceof BaseRailBlock) {
+            if (com.projectzero.transport.track.TrackBlock.isTrack(level.getBlockState(p))) {
                 event.setResult(Event.Result.DENY);
                 return;
             }

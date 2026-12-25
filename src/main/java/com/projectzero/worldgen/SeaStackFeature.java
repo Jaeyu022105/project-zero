@@ -26,6 +26,8 @@ public class SeaStackFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         if (com.projectzero.worldgen.civ.TownZones.touchesTown(ctx, ctx.origin(), 16)) return false;
         WorldGenLevel level = ctx.level();
+        // never where a railway bridge crosses: cut stacks were left standing on and over the deck (owner playtest 2026-12-24)
+        if (!com.projectzero.worldgen.rail.RailNetwork.clearOfLines(level.getLevel(), ctx.origin(), 22)) return false;
         RandomSource r = ctx.random();
         BlockPos o = ctx.origin();
         int sea = level.getSeaLevel();

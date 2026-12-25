@@ -2,6 +2,9 @@ package com.projectzero.worldgen.rail;
 
 import com.projectzero.city.FacingPropBlock;
 import com.projectzero.city.transit.CattleGuardBlock;
+import com.projectzero.transport.track.TrackBlock;
+import com.projectzero.transport.track.TrackLayer;
+import com.projectzero.worldgen.continent.Continent;
 import com.projectzero.registry.ModTransit;
 import com.projectzero.worldgen.civ.CivilizationStructure;
 import com.projectzero.worldgen.civ.SettlementPlanner;
@@ -11,17 +14,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LanternBlock;
-import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -58,6 +58,9 @@ public final class RailLineBuilder {
     private int x, z, i, k, y, g;
     /** Which side of the track: -1 or 1 (0 on the centre line). */
     private int side;
+    private final ServerLevel server;
+    /** The other lines hereabouts, and the one this line runs into. */
+    private final List<RailLine> near;
     private RailPlan.Section sec;
     private RailStyle st;
 
@@ -71,7 +74,8 @@ public final class RailLineBuilder {
         this.z0 = z0;
         this.live = live;
         java.util.Arrays.fill(other, Integer.MIN_VALUE);
-        List<RailLine> near = new ArrayList<>(RailNetwork.known(server, x0 >> 4, z0 >> 4));
+        this.server = server;
+        near = new ArrayList<>(RailNetwork.known(server, x0 >> 4, z0 >> 4));
         if (line.joins != null && !near.contains(line.joins)) near.add(line.joins);
         for (RailLine o : near) {
             if (o == line || !o.touches(x0 - 4, z0 - 4, x0 + 19, z0 + 19)) continue;
@@ -90,7 +94,7 @@ public final class RailLineBuilder {
     public static void build(WorldGenLevel level, ServerLevel server, RailLine line, int x0, int z0, boolean live) {
         // A chunk of a town is left alone, but for the station's run out: that leaves the town's "_line" station
         // lot straight onto the line, and the town's plan keeps its buildings off it.
-        int townCut = inTown(level, x0, z0, live) ? (line.stationStart() ? RailLine.STATION_RUN + 24 : 0) : line.length();
+        int townCut = inTown(level, x0, z0, live) ? townEnd(line) : line.length();
         if (townCut == 0) return;
         new RailLineBuilder(level, server, line, x0, z0, live).run(townCut);
     }
@@ -106,7 +110,7 @@ public final class RailLineBuilder {
                 int x0 = (chunkX + dx) << 4, z0 = (chunkZ + dz) << 4;
                 if (dx == 0 && dz == 0 || !line.near(x0, z0, 3)) continue;
                 if (!level.getChunk(chunkX + dx, chunkZ + dz).getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) continue;
-                int townCut = inTown(level, x0, z0, false) ? (line.stationStart() ? RailLine.STATION_RUN + 24 : 0) : line.length();
+                int townCut = inTown(level, x0, z0, false) ? townEnd(line) : line.length();
                 if (townCut > 0) new RailLineBuilder(level, server, line, x0, z0, false).tidy(townCut);
             }
         }
@@ -142,15 +146,14 @@ public final class RailLineBuilder {
             }
             for (int yy = y; yy <= crown(); yy++) {
                 BlockState s = level.getBlockState(new BlockPos(x, yy, z));
-                if (s.isAir() || s.getBlock() instanceof BaseRailBlock || s.is(Blocks.LANTERN) || s.is(Blocks.CHAIN)) continue;
+                if (s.isAir() || TrackBlock.isTrack(s) || s.is(Blocks.LANTERN) || s.is(Blocks.CHAIN)) continue;
                 if (k == 3 && !softOrPlant(s) || k == 3 && s.is(st.log().getBlock())) continue;   // props and walls
                 set(yy, Blocks.AIR.defaultBlockState());
                 mended = true;
             }
         }
         if (!mended) return;
-        placeRails(level, line.railA, ys, x0, z0, townCut, line.stationStart());
-        placeRails(level, line.railB, ys, x0, z0, townCut, line.stationStart());
+        placeTrack(townCut);
     }
 
     private boolean gone(int yy) {
@@ -203,8 +206,7 @@ public final class RailLineBuilder {
                 default -> bed();
             }
         }
-        placeRails(level, line.railA, ys, x0, z0, townCut, line.stationStart());
-        placeRails(level, line.railB, ys, x0, z0, townCut, line.stationStart());
+        placeTrack(townCut);
         poles(lo, hi);
         for (BlockPos p : joints) join(p, true);
     }
@@ -232,7 +234,7 @@ public final class RailLineBuilder {
         if (oy != Integer.MIN_VALUE && yy >= oy - 2 && yy <= oy + 7 && (k > 3 || Math.abs(oy - y) > 1)) return;
         BlockPos p = new BlockPos(x, yy, z);
         // another line's rails (where two lines meet) stay
-        if (oy != Integer.MIN_VALUE && level.getBlockState(p).getBlock() instanceof BaseRailBlock) return;
+        if (oy != Integer.MIN_VALUE && TrackBlock.isTrack(level.getBlockState(p))) return;
         level.setBlock(p, s, 2);
         if (joins(s)) joints.add(p);
     }
@@ -249,7 +251,7 @@ public final class RailLineBuilder {
     private void air(int from, int to) {
         for (int yy = from; yy <= to; yy++) {
             BlockState s = level.getBlockState(new BlockPos(x, yy, z));
-            if (!s.isAir() && !(s.getBlock() instanceof BaseRailBlock)) set(yy, Blocks.AIR.defaultBlockState());
+            if (!s.isAir() && !(TrackBlock.isTrack(s))) set(yy, Blocks.AIR.defaultBlockState());
         }
     }
 
@@ -745,67 +747,63 @@ public final class RailLineBuilder {
 
     // ------------------------------------------------------------------ rails
 
-    private static void placeRails(WorldGenLevel level, List<int[]> rail, int[] ys, int x0, int z0, int townCut,
-                                   boolean stationStart) {
-        int n = rail.size();
-        for (int j = 0; j < n; j++) {
-            int[] c = rail.get(j);
-            if (c[0] < x0 || c[0] > x0 + 15 || c[1] < z0 || c[1] > z0 + 15) continue;
-            int y = ys[c[2]];
-            int[] prev = j > 0 ? rail.get(j - 1) : null;
-            int[] next = j + 1 < n ? rail.get(j + 1) : null;
-            // the rails stop short of the plugged tunnel end
-            // (at a station end they run from the first cell, straight on from the station's own rails)
-            if (c[2] >= townCut || (c[2] < 2 && !stationStart) || c[2] > ys.length - 3) continue;
-            RailShape shape = shape(c, prev, next, y, prev != null ? ys[prev[2]] : y, next != null ? ys[next[2]] : y);
-            level.setBlock(new BlockPos(c[0], y, c[1]), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, shape), 2);
+    /** Track of every line that runs through this chunk, worked out together so they join where they meet. */
+    private void placeTrack(int townCut) {
+        TrackLayer track = new TrackLayer();
+        boolean town = townCut < n;
+        addTrack(track, line, townCut);
+        for (RailLine o : near) if (o != line) addTrack(track, o, town ? townEnd(o) : o.length());
+        track.place(level, p -> p.getX() >= x0 && p.getX() <= x0 + 15 && p.getZ() >= z0 && p.getZ() <= z0 + 15);
+    }
+
+    private void addTrack(TrackLayer track, RailLine l, int cut) {
+        int m = 8;
+        if (!l.touches(x0 - m, z0 - m, x0 + 15 + m, z0 + 15 + m)) return;
+        double[] e = l.plan(server).edges;
+        boolean concrete = l.from.tier() >= 3 || Continent.orFirst(server) == Continent.SECOND;
+        // where other lines run into this one
+        java.util.BitSet points = new java.util.BitSet();
+        for (RailLine c : near) {
+            if (c.joins != l) continue;
+            int j = c.joinIndex;
+            if (j < 0 || j + RailLine.POINTS_LEN >= l.length() || j >= cut) continue;
+            points.set(j, j + RailLine.POINTS_LEN);
+            if (Math.max(Math.abs(l.cx[j] - x0 - 8), Math.abs(l.cz[j] - z0 - 8)) > 48) continue;
+            int dx = l.dirX[j], dz = l.dirZ[j];
+            boolean right = c.joinsFrom(-dz, dx);
+            int ax = right ? dz : -dz, az = right ? -dx : dx;             // away from the branch
+            List<BlockPos> stands = List.of(new BlockPos(l.cx[j + 2] + ax * 3, onBed(e, j + 2), l.cz[j + 2] + az * 3));
+            List<BlockPos> signals = List.of(new BlockPos(l.cx[j - 8] + ax * 3, onBed(e, j - 8), l.cz[j - 8] + az * 3));
+            track.turnout(new TrackLayer.Turnout(l.cx[j], l.plan(server).y[j], l.cz[j], dx, dz, right, RailLine.POINTS_LEN,
+                    List.of(RailLine::off), q -> {
+                        int i = Math.max(0, Math.min(e.length - 2, j + (int) q));
+                        return e[i] + (e[i + 1] - e[i]) * (j + q - i);
+                    }, concrete, stands, signals));
+        }
+        int from = l.stationStart() ? 0 : 2, to = Math.min(cut, l.joinsLine() ? l.arcStart : l.length() - 2);
+        for (int i = from; i < to; i++) {
+            if (points.get(i) || i >= l.arcStart && i <= l.arcEnd) continue;
+            if (l.cx[i] < x0 - 4 || l.cx[i] > x0 + 19 || l.cz[i] < z0 - 4 || l.cz[i] > z0 + 19) continue;
+            track.straight(l.cx[i], l.cz[i], l.dirX[i], l.dirZ[i], e[i], e[i + 1], concrete);
+        }
+        if (l.arcStart <= l.arcEnd && cut > l.arcEnd) {
+            List<double[]> run = l.curve(e);
+            for (double[] q : run) {
+                if (q[0] < x0 - 6 || q[0] > x0 + 22 || q[1] < z0 - 6 || q[1] > z0 + 22) continue;
+                track.curve(run, concrete);
+                break;
+            }
         }
     }
 
-    private static String dir(int[] from, int[] to) {
-        int dx = Integer.signum(to[0] - from[0]), dz = Integer.signum(to[1] - from[1]);
-        if (dx > 0) return "E";
-        if (dx < 0) return "W";
-        return dz > 0 ? "S" : "N";
+    /** The lowest block that stands clear of the bed at cell {@code i}, slope and all. */
+    private static int onBed(double[] edges, int i) {
+        return (int) Math.ceil(Math.max(edges[i], edges[i + 1]) - 1e-6);
     }
 
-    private static RailShape shape(int[] c, int[] prev, int[] next, int y, int yPrev, int yNext) {
-        String a = prev != null ? dir(c, prev) : null;
-        String b = next != null ? dir(c, next) : null;
-        if (b != null && yNext > y) return ascending(b);
-        if (a != null && yPrev > y) return ascending(a);
-        if (a == null) a = opposite(b);
-        if (b == null) b = opposite(a);
-        if (a == null) return RailShape.EAST_WEST;
-        String pair = a.compareTo(b) < 0 ? a + b : b + a;
-        return switch (pair) {
-            case "EW" -> RailShape.EAST_WEST;
-            case "NS" -> RailShape.NORTH_SOUTH;
-            case "ES" -> RailShape.SOUTH_EAST;
-            case "SW" -> RailShape.SOUTH_WEST;
-            case "NW" -> RailShape.NORTH_WEST;
-            case "EN" -> RailShape.NORTH_EAST;
-            default -> (a.equals("E") || a.equals("W")) ? RailShape.EAST_WEST : RailShape.NORTH_SOUTH;
-        };
-    }
-
-    private static String opposite(String d) {
-        if (d == null) return null;
-        return switch (d) {
-            case "E" -> "W";
-            case "W" -> "E";
-            case "N" -> "S";
-            default -> "N";
-        };
-    }
-
-    private static RailShape ascending(String d) {
-        return switch (d) {
-            case "E" -> RailShape.ASCENDING_EAST;
-            case "W" -> RailShape.ASCENDING_WEST;
-            case "N" -> RailShape.ASCENDING_NORTH;
-            default -> RailShape.ASCENDING_SOUTH;
-        };
+    /** Where a line's own works stop inside a town: after the run out of its station, or at once. */
+    private static int townEnd(RailLine l) {
+        return l.stationStart() ? RailLine.STATION_RUN + 24 : 0;
     }
 
     // ------------------------------------------------------------------ towns
@@ -814,7 +812,7 @@ public final class RailLineBuilder {
     private static boolean inTown(WorldGenLevel level, int x0, int z0, boolean live) {
         for (int dx = 0; dx <= 16; dx += 8) {
             for (int dz = 0; dz <= 16; dz += 8) {
-                if (SettlementPlanner.findCachedPlanCovering(com.projectzero.worldgen.continent.Continent.orFirst(level.getLevel()), x0 + dx, z0 + dz) != null) return true;
+                if (SettlementPlanner.findCachedPlanCovering(Continent.orFirst(level.getLevel()), x0 + dx, z0 + dz) != null) return true;
             }
         }
         if (!live) {

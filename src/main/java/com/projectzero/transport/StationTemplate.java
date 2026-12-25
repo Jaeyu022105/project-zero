@@ -58,7 +58,9 @@ public final class StationTemplate {
      *  past lineside fences and signals into a tunnel mouth (stations.py LONG). Tried first by the planner. */
     public static final String LONG_SUFFIX = "_long";
     /** Lots that sit on the town's line out: open track onto the real line at local +x, a carriage shed at x 0. */
-    public static final String LINE_SUFFIX = "_line";
+    public static final String LINE_SUFFIX = "_main";
+    /** The first cut of those lots, still standing in older worlds. */
+    public static final String OLD_LINE_SUFFIX = "_line";
     public static final int HALT_EXT = 16, STATION_EXT = 20;
 
     public record Seat(int x, int y, int z, Direction look) {}
@@ -204,7 +206,8 @@ public final class StationTemplate {
     /** True for the live-train looks (their size comes from their JSON). */
     public static boolean isLive(String id) {
         String base = id.endsWith(LONG_SUFFIX) ? id.substring(0, id.length() - LONG_SUFFIX.length())
-                : id.endsWith(LINE_SUFFIX) ? id.substring(0, id.length() - LINE_SUFFIX.length()) : id;
+                : id.endsWith(LINE_SUFFIX) ? id.substring(0, id.length() - LINE_SUFFIX.length())
+                : id.endsWith(OLD_LINE_SUFFIX) ? id.substring(0, id.length() - OLD_LINE_SUFFIX.length()) : id;
         for (String l : LIVE_IDS) if (l.equals(base)) return true;
         return false;
     }
@@ -248,7 +251,7 @@ public final class StationTemplate {
                 ? new String[]{STATION_V2, STATION_TOKYO, STATION_GRAND, STATION_METRO, STATION_DUCAL, STATION_ROYAL, STATION_OLD, STATION_MODERN}
                 : new String[]{HALT_V2, STATION_METRO, HALT_OLD};
         for (String base : ids) {
-            for (String id : new String[]{base, base + LONG_SUFFIX, base + LINE_SUFFIX}) {
+            for (String id : new String[]{base, base + LONG_SUFFIX, base + LINE_SUFFIX, base + OLD_LINE_SUFFIX}) {
                 if (w == widthOf(id) && d == depthOf(id)) return get(id);
             }
         }
@@ -314,8 +317,76 @@ public final class StationTemplate {
                 }
             }
         }
+        if (hasPoints()) {
+            layPoints(ctx.level, TrainStationLayout.LotGeom.fromLot(ctx.lot), p -> ctx.clip == null || ctx.clip.isInside(p));
+        }
         BuildingKit.blendLotEdges(ctx, this::solidTopAt,
                 com.projectzero.worldgen.civ.SettlementPlan.BuildingLot.STATION_BANK);
+    }
+
+    // ------------------------------------------------------------------ the points
+
+    /** Whether this station's tracks run together onto the line over points of its own. */
+    public boolean hasPoints() {
+        return id.endsWith(LINE_SUFFIX) && lineEnd != null && firstMerge() != null;
+    }
+
+    private @Nullable Track firstMerge() {
+        for (Track t : tracks) if (t.merge != null) return t;
+        return null;
+    }
+
+    /** The block at the tip of the points: the middle of the line where the platforms' tracks part from it. */
+    public BlockPos pointsTip(TrainStationLayout.LotGeom g) {
+        return g.toWorld(firstMerge().merge[1], -1, lineEnd[1] + 2);
+    }
+
+    /** The way the points lie for track {@code index}: 0 the line's own, then the branches in track order. */
+    public int routeOf(int index) {
+        int r = 0;
+        for (Track t : tracks) {
+            if (t.merge != null) r++;
+            if (t.index == index) return t.merge == null ? 0 : r;
+        }
+        return 0;
+    }
+
+    /** Lays the points and the bends to the platforms, with their levers and signal. */
+    public void layPoints(net.minecraft.world.level.LevelAccessor level, TrainStationLayout.LotGeom g, java.util.function.Predicate<BlockPos> in) {
+        Track any = firstMerge();
+        if (any == null) return;
+        int near = any.merge[1], far = any.merge[0], length = far - near + 1, z = lineEnd[1];
+        Direction out = g.worldDir(Direction.EAST), toBranch = g.worldDir(any.merge[2] < 0 ? Direction.SOUTH : Direction.NORTH);
+        BlockPos tip = pointsTip(g);
+        List<com.projectzero.transport.track.TrackLayer.Sideways> branches = new ArrayList<>();
+        List<BlockPos> stands = new ArrayList<>();
+        int away = any.merge[2] < 0 ? z - 1 : z + 5;           // the line's other side
+        for (Track t : tracks) {
+            if (t.merge == null) continue;
+            double over = Math.abs(t.merge[2]);
+            branches.add(s -> over * com.projectzero.transport.track.TrackShape.ease((s - 0.5) / (far - near)));
+            stands.add(g.toWorld(near + 2 * branches.size(), 1, away));
+        }
+        com.projectzero.transport.track.TrackLayer layer = new com.projectzero.transport.track.TrackLayer();
+        boolean concrete = id.contains("metro") || id.contains("tokyo") || id.contains("grand");
+        layer.turnout(new com.projectzero.transport.track.TrackLayer.Turnout(tip.getX(), tip.getY(), tip.getZ(), out.getStepX(), out.getStepZ(),
+                toBranch == out.getClockWise(), length, branches, s -> tip.getY(), concrete, stands, List.of(g.toWorld(0, 1, away))));
+        for (int x = 0; x < near; x++) {
+            BlockPos p = g.toWorld(x, -1, z + 2);
+            layer.straight(p.getX(), p.getZ(), out.getStepX(), out.getStepZ(), p.getY(), p.getY(), concrete);
+        }
+        layer.place(level, in);
+    }
+
+    /** Plain grass with nothing of the station on it. */
+    public boolean isLawn(int x, int z) {
+        BlockState ground = localState(x, 0, z);
+        if (ground == null || !ground.is(net.minecraft.tags.BlockTags.DIRT)) return false;
+        for (int y = 1; y < yMin + height; y++) {
+            BlockState s = localState(x, y, z);
+            if (s != null && !s.isAir()) return false;
+        }
+        return true;
     }
 
     /** The highest full block of this template at a column, relative to the floor (0 when only the floor). */

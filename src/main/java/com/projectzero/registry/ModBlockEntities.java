@@ -15,6 +15,16 @@ public final class ModBlockEntities {
             DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ProjectZero.MOD_ID);
 
     @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.projectzero.transport.track.TrackBendBlockEntity>> TRACK_BEND =
+            BLOCK_ENTITIES.register("track_bend", () -> BlockEntityType.Builder.of(
+                    com.projectzero.transport.track.TrackBendBlockEntity::new, ModTransit.TRACK_BEND.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.projectzero.transport.track.SwitchStandBlockEntity>> SWITCH_STAND =
+            BLOCK_ENTITIES.register("switch_stand", () -> BlockEntityType.Builder.of(
+                    com.projectzero.transport.track.SwitchStandBlockEntity::new, ModTransit.SWITCH_STAND.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<GateBlockEntity>> GATE_PORTAL =
             BLOCK_ENTITIES.register("gate_portal",
                     () -> BlockEntityType.Builder.of(GateBlockEntity::new, ModBlocks.GATE_PORTAL.get()).build(null));

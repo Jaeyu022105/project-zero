@@ -313,12 +313,26 @@ public final class SettlementVegetationGuard {
         boolean walkable(int wx, int wz) {
             if (beforeBuild) return true;
             for (int[] r : frames) {
-                if (wx >= r[0] && wx <= r[2] && wz >= r[1] && wz <= r[3]) return false;
+                if (wx >= r[0] && wx <= r[2] && wz >= r[1] && wz <= r[3]) return onStationLawn(wx, wz);
             }
             byte t = plan.tileAt(wx, wz);
             if (plan.modern && plan.tier >= 3 && SkywalkPlanner.isPostColumn(plan, wx, wz)) return false;
             return t != SettlementPlan.TILE_PALISADE && t != SettlementPlan.TILE_BRIDGE && t != SettlementPlan.TILE_PEN
                     && t != SettlementPlan.TILE_STONE_WALL && t != SettlementPlan.TILE_INNER_WALL;
+        }
+
+        /** The grass beside a station's track: big enough for wild trees, which lost their leaves but kept their trunks. */
+        private boolean onStationLawn(int wx, int wz) {
+            for (SettlementPlan.BuildingLot lot : plan.lots) {
+                if (lot.type() != com.projectzero.worldgen.civ.building.BuildingType.TRAIN_STATION
+                        && lot.type() != com.projectzero.worldgen.civ.building.BuildingType.TRAIN_HALT) continue;
+                com.projectzero.transport.TrainStationLayout.LotGeom g = com.projectzero.transport.TrainStationLayout.LotGeom.fromLot(lot);
+                com.projectzero.transport.StationTemplate tpl = com.projectzero.transport.StationTemplate.forGeom(g);
+                if (tpl == null) continue;
+                int[] l = g.toLocal(new BlockPos(wx, lot.floorY(), wz));
+                if (tpl.isLawn(l[0], l[2])) return true;
+            }
+            return false;
         }
 
         final Set<Long> attachedLeaves = new HashSet<>();
@@ -419,7 +433,8 @@ public final class SettlementVegetationGuard {
                 }
             }
             // Nothing built outside a house is this tall: it is a trunk, even with a root on the paving or its leaves gone.
-            boolean trunk = high - low >= TALL_TRUNK;
+            // Nor does a station keep posts on its lawn: what stands there is a tree whose leaves an earlier pass took.
+            boolean trunk = high - low >= TALL_TRUNK || !beforeBuild && onStationLawn(start.getX(), start.getZ());
             if (paved && !trunk) keep = true;
             // A leafless cluster is usually a built post, so it stays, except on a live build, where nothing of the town
             // stands yet: there it is a stump or a fallen log, and it would end up as a pillar in a street.

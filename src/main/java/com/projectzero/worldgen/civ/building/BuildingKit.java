@@ -439,6 +439,9 @@ public final class BuildingKit {
                 || s.is(net.minecraftforge.common.Tags.Blocks.ORES);
     }
 
+    /** Tallest earth bank built up beside a lot, in blocks. */
+    private static final int MAX_BANK = 5;
+
     private static void gradeColumn(BuildCtx ctx, int lx, int lz, int cutTo, int fillTo) {
         BlockPos base = ctx.world(lx, 0, lz);
         if (ctx.clip != null && (base.getX() < ctx.clip.minX() || base.getX() > ctx.clip.maxX()
@@ -470,6 +473,9 @@ public final class BuildingKit {
                 ctx.setWorld(topPos, Blocks.GRASS_BLOCK.defaultBlockState());
             }
         } else if (fillTo > 0 && surf < fillTo) {
+            // where the land falls away under the lot its own foundation stands clear: a bank that high was a set of
+            // ragged earth pillars, whole only where the ground happened to be within reach
+            if (fillTo - surf > MAX_BANK) return;
             // Built up from what is there: a grass bank on grass, a sand bank on a beach (owner playtest 2026-12-19).
             boolean soil = surfState.is(net.minecraft.tags.BlockTags.DIRT);
             BlockState body = soil ? Blocks.DIRT.defaultBlockState() : surfState;
