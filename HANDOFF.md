@@ -8652,12 +8652,12 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 **Changes Made**
 - `tools/textures/menu_screens.py` `mend`: the gate is measured as the slight ellipse it is, and the whole ring, halo and edge are drawn afresh in one go, at night and at sunset. Run it only on the original plates (`git show 94acf83:<path>`).
 - `LoadingArt`: the dark fade behind the text starts below the gate; it used to dull the lower half of the ring.
+- `MenuScene.gateGlow` takes the zoom and drift the picture is drawn with. The breathing light used to stand still while the loading picture drifted, which showed as a second ring beside the first.
 
 **Verification Executed**
-- `gradlew compileJava processResources` in the cloud, and the new pictures looked at as pictures.
-- **Not checked yet (paused by the owner):** the title and world loading screen in the real client, and a full build.
+- `gradlew build` in the cloud; title (sunset) and world loading screen seen in the real client at 1280x720.
 
 **Remaining Recommendations**
-1. Look at both screens in the client, then merge branch `claude/project-thread-6n7blz`.
+1. None for the ring.
 
 ---
