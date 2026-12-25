@@ -157,6 +157,9 @@ public final class SettlementTerrainBuilder {
         while (y > floor) {
             BlockState st = level.getBlockState(m.set(wx, y, wz));
             if (isTerrainGround(st)) return y;
+            // Mycelium, clay, tuff and the like are ground too, and so is a tree's root lying in the soil: going past
+            // them put the road one block down there, a pit in every patch (owner playtest 2026-12-24).
+            if (y <= fallbackY + 1 && (TreeGround.isNaturalGround(st) || TreeGround.isRoot(level, m, st, p -> true))) return y;
             y--;
         }
         return fallbackY;

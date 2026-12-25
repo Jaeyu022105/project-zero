@@ -61,7 +61,9 @@ final class MenuScene {
     }
 
     /** The gate in the plates: centre and radius on a 1280x720 picture. */
-    static final float GATE_X = 922F, GATE_Y = 373F, GATE_R = 139F;
+    static final float GATE_X = 922F, GATE_Y = 373F, GATE_R = 139.5F;
+    /** The painted gate is a little wider than high. */
+    private static final float GATE_SQUASH = .966F;
     private static final float GX = 36.5F, GY = -1.7F, GATE_Z = -100F;
     private static final int LINKS = 30;
 
@@ -152,24 +154,24 @@ final class MenuScene {
      */
     void draw(GuiGraphics g, int w, int h, Kind kind, float t, float age, Wolf wolf) {
         MenuBackdrop.cover(g, kind.plate, w, h, 1.015F, 0F, 0F, 1F);
-        if (kind != Kind.DAY) gateGlow(w, h, t, kind.glow);
+        if (kind != Kind.DAY) gateGlow(w, h, t, kind.glow, 1.015F, 0F);
         else motes(g, w, h, t, 0xFFFFFF, .5F);
         g.flush();
         mobs(g, w, h, kind, t, age, wolf);
         if (kind == Kind.SUNSET && wolf.roar >= 0F) roarFx(w, h, wolf);
     }
 
-    /** Light breathing round the gate and dust spiralling into it. */
-    static void gateGlow(int w, int h, float t, int rgb) {
-        float k = scale(w, h), cx = gateX(w, h), cy = gateY(w, h), r = GATE_R * k;
-        Matrix4f m = new Matrix4f();
+    /** Light breathing round the gate and dust spiralling into it. Zoom and dx are those the picture is drawn with, so the light stays on the ring. */
+    static void gateGlow(int w, int h, float t, int rgb, float zoom, float dx) {
+        float k = scale(w, h) * zoom, cx = 0F, cy = 0F, r = GATE_R * k;
+        Matrix4f m = new Matrix4f().translate(w / 2F + (GATE_X - 640F) * k + dx * w, h / 2F + (GATE_Y - 360F) * k, 0F).scale(1F, GATE_SQUASH, 1F);
         RenderSystem.enableBlend();
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         BufferBuilder b = PanelFx.quads();
         float breath = 1F + .02F * sin(t * 2.1F), a = .5F + .12F * sin(t * 2.1F);
-        ring(b, m, cx, cy, r * .985F, r * 1.10F * breath, PanelFx.argb(a, rgb), PanelFx.argb(.16F, rgb));
+        ring(b, m, cx, cy, r, r * 1.10F * breath, PanelFx.argb(a, rgb), PanelFx.argb(.16F, rgb));
         ring(b, m, cx, cy, r * 1.10F * breath, r * 1.45F * breath, PanelFx.argb(.16F, rgb), PanelFx.argb(0F, rgb));
         for (int i = 0; i < 46; i++) {
             float p = (t * .42F * (.6F + rnd(i) * .8F) + rnd(i + 70)) % 1F, an = rnd(i + 20) * 6.28F + p * 1.4F;
