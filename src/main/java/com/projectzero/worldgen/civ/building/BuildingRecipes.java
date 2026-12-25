@@ -36,6 +36,10 @@ public final class BuildingRecipes {
         RandomSource rng = RandomSource.create(lot.variantSeed());
         BuildingKit.BuildCtx ctx = new BuildingKit.BuildCtx(level, lot, pal, clip, rng);
 
+        if (pal.isTemple() && TempleBuildings.build(ctx)) { // the third continent's civic buildings (§36e)
+            ctx.finish();
+            return ctx.markers;
+        }
         boolean kingdom = pal.isKingdom(); // the first continent's cities have their own civic buildings (§36c)
         switch (lot.type()) {
             case ASSOCIATION_OFFICE -> buildAssociationPad(ctx);

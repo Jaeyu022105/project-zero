@@ -41,7 +41,11 @@ public final class CivilizationTierRegistry extends SimpleJsonResourceReloadList
             "data/projectzero/civilizations/continent2_tier1_commuter_town.json",
             "data/projectzero/civilizations/continent2_tier2_borough.json",
             "data/projectzero/civilizations/continent2_tier3_city.json",
-            "data/projectzero/civilizations/continent2_tier4_metropolis.json"
+            "data/projectzero/civilizations/continent2_tier4_metropolis.json",
+            "data/projectzero/civilizations/continent3_tier1_hamlet.json",
+            "data/projectzero/civilizations/continent3_tier2_temple_town.json",
+            "data/projectzero/civilizations/continent3_tier3_monastery_city.json",
+            "data/projectzero/civilizations/continent3_tier4_sky_capital.json"
     };
 
     public static final CivilizationTierRegistry INSTANCE = new CivilizationTierRegistry();

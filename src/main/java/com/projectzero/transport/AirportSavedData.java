@@ -34,9 +34,20 @@ public final class AirportSavedData extends SavedData {
         }
     }
 
-    public record Airport(String townId, String townName, TrainStationLayout.LotGeom lot, @Nullable Route route) {
-        public Airport withRoute(@Nullable Route r) {
-            return new Airport(townId, townName, lot, r);
+    /** An airport and the flights it knows: at most one to each neighbouring continent. */
+    public record Airport(String townId, String townName, TrainStationLayout.LotGeom lot, List<Route> routes) {
+        /** The flight to this continent, or null while it has not been worked out. */
+        public @Nullable Route to(int continent) {
+            for (Route r : routes) if (r.continent() == continent) return r;
+            return null;
+        }
+
+        /** With this flight added; one that is known already stays as it is. */
+        public Airport with(@Nullable Route r) {
+            if (r == null || to(r.continent()) != null) return this;
+            List<Route> l = new java.util.ArrayList<>(routes);
+            l.add(r);
+            return new Airport(townId, townName, lot, List.copyOf(l));
         }
 
         boolean sameField(TrainStationLayout.LotGeom g) {
@@ -64,12 +75,12 @@ public final class AirportSavedData extends SavedData {
         return null;
     }
 
-    /** Stores an airport. A record of the same field under another id (made by an arrival) gives way and hands on its route. */
+    /** Stores an airport. A record of the same field under another id (made by an arrival) gives way and hands on its flights. */
     public void put(Airport airport) {
         Airport old = at(airport.lot());
         if (old != null) {
             airports.remove(old.townId());
-            if (airport.route() == null) airport = airport.withRoute(old.route());
+            for (Route r : old.routes()) airport = airport.with(r);
         }
         airports.put(airport.townId(), airport);
         setDirty();
@@ -83,7 +94,9 @@ public final class AirportSavedData extends SavedData {
             t.putString("TownId", a.townId());
             t.putString("TownName", a.townName());
             t.put("Lot", saveLot(a.lot()));
-            if (a.route() != null) t.put("Route", a.route().save());
+            ListTag routes = new ListTag();
+            for (Route r : a.routes()) routes.add(r.save());
+            t.put("Routes", routes);
             list.add(t);
         }
         tag.put("Airports", list);
@@ -97,8 +110,11 @@ public final class AirportSavedData extends SavedData {
             CompoundTag t = list.getCompound(i);
             String id = t.getString("TownId");
             if (id.isEmpty()) continue;
-            data.airports.put(id, new Airport(id, t.getString("TownName"), loadLot(t.getCompound("Lot")),
-                    t.contains("Route") ? Route.load(t.getCompound("Route")) : null));
+            Airport a = new Airport(id, t.getString("TownName"), loadLot(t.getCompound("Lot")), List.of());
+            if (t.contains("Route")) a = a.with(Route.load(t.getCompound("Route"))); // worlds from before the third continent
+            ListTag routes = t.getList("Routes", Tag.TAG_COMPOUND);
+            for (int k = 0; k < routes.size(); k++) a = a.with(Route.load(routes.getCompound(k)));
+            data.airports.put(id, a);
         }
         return data;
     }

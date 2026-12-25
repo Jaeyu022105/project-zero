@@ -60,7 +60,7 @@ public class FrontierTownStructure extends Structure {
         }
 
         BlockPos anchor = new BlockPos(x, score.centerY(), z);
-        String name = TownRules.TOWN_NAMES.get(Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.TOWN_NAMES.size()));
+        String name = TownRules.names(continent).get(Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.names(continent).size()));
 
         return Optional.of(new GenerationStub(plan.squareCenter, builder -> {
             // 1. Chunk-clipped terrain overlay piece (roads, bridges, square, terraced farms, hedges, props)
@@ -72,12 +72,15 @@ public class FrontierTownStructure extends Structure {
         }));
     }
 
-    /** Land the second continent's towns stand on (the first continent's list is by name, below). */
+    /** Land the second and third continents' towns stand on (the first continent's list is by name, below). */
     private static final TagKey<Biome> CONTINENT_TWO_TOWNS = TagKey.create(Registries.BIOME,
             ProjectZero.id("has_structure/continent_two_town"));
 
+    private static final TagKey<Biome> CONTINENT_THREE_TOWNS = TagKey.create(Registries.BIOME,
+            ProjectZero.id("has_structure/continent_three_town"));
+
     public static boolean isAllowedTemperateBiome(Holder<Biome> biome) {
-        if (biome.is(CONTINENT_TWO_TOWNS)) return true;
+        if (biome.is(CONTINENT_TWO_TOWNS) || biome.is(CONTINENT_THREE_TOWNS)) return true;
         ResourceKey<Biome> key = biome.unwrapKey().orElse(null);
         if (key == null) return false;
         String path = key.location().getPath();

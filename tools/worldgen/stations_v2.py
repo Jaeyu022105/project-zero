@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from stationkit import Template, st, AIR, preview  # noqa: E402
 import stations as S  # noqa: E402
 import trains as T  # noqa: E402
+import temples as G  # noqa: E402
 
 OUT = S.OUT
 B = st
@@ -947,15 +948,82 @@ def station_royal():
     return royal("station_royal", 3, 64)
 
 
+# ---------------------------------------------------------------- the third continent (DESIGN-DOCUMENT §36e)
+PZ = "projectzero:"
+TEMPLE_FAMILIES = {                       # building material -> its counterpart in the temple towns, shape kept
+    "deepslate_tile": PZ + "jade_roof_tile", "spruce": "mangrove", "dark_oak": "mangrove", "brick": PZ + "slate_roof_tile",
+    "polished_blackstone": "mangrove", "mossy_stone_brick": "stone_brick"}
+TEMPLE_BLOCKS = {
+    "deepslate_tiles": PZ + "jade_roof_tiles", "bricks": "calcite", "spruce_planks": "calcite", "dark_oak_planks": PZ + "court_lacquer",
+    "mossy_stone_bricks": "stone_bricks", "cobblestone": "stone_bricks", "cobblestone_wall": "stone_brick_wall",
+    "polished_andesite": PZ + "limestone", "polished_blackstone": PZ + "court_lacquer", "chiseled_stone_bricks": PZ + "limestone",
+    "lantern": PZ + "spirit_lantern", "polished_blackstone_wall": "mangrove_fence", "iron_bars": "iron_bars"}
+
+
+def temple_state(s, y):
+    n, p = s
+    if ":" in n:
+        return s
+    if n == "dark_oak_planks" and y < 4:
+        return "mangrove_planks", p
+    if n in TEMPLE_BLOCKS:
+        n = TEMPLE_BLOCKS[n]
+        if n == "mangrove_fence":
+            p = tuple((k, "true" if v in ("low", "tall") else "false" if v == "none" else v) for k, v in p if k != "up")
+        return n, p
+    if n.endswith("_log"):
+        return "stripped_mangrove_log", p
+    if y >= 4 and n in ("dark_oak_stairs", "dark_oak_slab", "spruce_stairs", "spruce_slab"):   # roofs and canopies
+        return PZ + "slate_roof_tile" + n[n.rindex("_"):], p
+    for shape in ("_stairs", "_slab", "_fence", "_door", "_trapdoor"):
+        fam = TEMPLE_FAMILIES.get(n[:-len(shape)]) if n.endswith(shape) else None
+        if fam and not (":" in fam and shape not in ("_stairs", "_slab")):
+            return fam + shape, p
+    return s
+
+
+def swept_roofs(t):
+    """The brick hall's flat pyramid and the tower's cap give way to roofs with raised corners (temples.py)."""
+    hall = [(x, z) for (x, y, z), s in t.c.items() if s and y == 8 and s[0].startswith("deepslate_tile")]
+    x0, x1 = min(x for x, z in hall), max(x for x, z in hall)
+    z0, z1 = min(z for x, z in hall), max(z for x, z in hall)
+    cx, cz = (x0 + x1) // 2, 7
+    tower = {k: s for k, s in t.c.items() if abs(k[0] - cx) <= 2 and abs(k[2] - cz) <= 2 and 8 <= k[1] <= 16}
+    for y in range(8, 20):
+        for x in range(x0 - 2, x1 + 3):
+            for z in range(z0 - 2, z1 + 1):
+                if t.get(x, y, z) is not None:
+                    t.set(x, y, z, AIR)
+    G.roof(t, x0 - 1, z0 - 2, x1 + 1, z1 + 2, 8, PZ + "jade_roof_tile")
+    t.c.update(tower)
+    G.roof(t, cx - 5, cz - 5, cx + 5, cz + 5, 17, PZ + "jade_roof_tile")
+    t.set(cx, 23, cz, AIR)
+
+
+def temple(fn, hall=True):
+    """A steam station for the temple towns: white walls, red timber, jade roofs, spirit lanterns (see build_all)."""
+    def build():
+        t, sty, zs = fn()
+        if hall:
+            swept_roofs(t)
+        return t, sty, zs
+    return build
+
+
 BUILDERS = {"halt_v2": halt_v2, "station_v2": station_v2, "station_tokyo": station_tokyo,
             "station_grand": station_grand, "station_metro": station_metro,
-            "station_ducal": station_ducal, "station_royal": station_royal}
+            "station_ducal": station_ducal, "station_royal": station_royal,
+            "halt_temple": temple(halt_v2, False), "station_temple": temple(station_v2),
+            "station_monastery": temple(station_ducal), "station_sky": temple(station_royal)}
+TEMPLES = ("halt_temple", "station_temple", "station_monastery", "station_sky")
 TITLES = {"halt_v2": "Tier 1 halt: platform + through line", "station_v2": "Tier 2 station: side platform + island",
           "station_tokyo": "Tier 3 city station: 4 tracks, 2 islands, footbridge",
           "station_grand": "Tier 4 grand central: 6 tracks, 3 islands",
           "station_metro": "Continent 2 commuter station: 2 tracks, 1 island",
           "station_ducal": "Kingdom city station: 4 steam tracks, 2 islands",
-          "station_royal": "Royal terminus: 6 steam tracks, 3 islands"}
+          "station_royal": "Royal terminus: 6 steam tracks, 3 islands",
+          "halt_temple": "Vale hamlet halt", "station_temple": "Temple town station",
+          "station_monastery": "Monastery city station: 4 steam tracks", "station_sky": "Sky capital terminus: 6 steam tracks"}
 # lot extension at each end: the tunnel (TUNNEL deep) plus an open run past the platforms (short / long lots)
 TUNNEL = 10
 # Both lots keep their old sizes so every town that fitted a station still does (a short lot 4 blocks longer an
@@ -968,6 +1036,7 @@ def build_all():
     for tid, fn in BUILDERS.items():
         t, sty, (z_lo, z_hi) = fn()
         t.id = tid
+        first = len(out)
         for ext, suffix in ((EXT_SHORT, ""), (EXT_LONG, "_long")):
             L = tunnel_ends(t, ext, sty, z_lo, z_hi)
             L.id = tid + suffix
@@ -975,6 +1044,9 @@ def build_all():
         L = line_ends(t, sty, z_lo, z_hi)
         L.id = tid + "_main"
         out[L.id] = (L, t)
+        if tid in TEMPLES:
+            for L, _ in list(out.values())[first:]:
+                L.c = {k: s and temple_state(s, k[1]) for k, s in L.c.items()}
     return out
 
 

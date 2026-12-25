@@ -885,6 +885,11 @@ public final class BuildingKit {
      */
     public static void buildGableRoof(BuildCtx ctx, int x0, int z0, int x1, int z1, int yBase,
                                       boolean ridgeAlongX, boolean altMaterial, BlockState gableWall) {
+        if (ctx.pal.isTemple()) {
+            closeWallTopCourse(ctx, x0, z0, x1, z1, yBase, true, null);
+            TempleBuildings.houseRoof(ctx, x0, z0, x1, z1, yBase, altMaterial);
+            return;
+        }
         Block stairs = altMaterial ? ctx.pal.roofStairsB() : ctx.pal.roofStairsA();
         Block slab = altMaterial ? ctx.pal.roofSlabB() : ctx.pal.roofSlabA();
         Block trimStairs = ctx.pal.roofTrimStairs();
@@ -998,6 +1003,10 @@ public final class BuildingKit {
         Block slab = altMaterial ? ctx.pal.roofSlabB() : ctx.pal.roofSlabA();
 
         closeWallTopCourse(ctx, x0, z0, x1, z1, yBase, true, null);
+        if (ctx.pal.isTemple()) {
+            TempleBuildings.houseRoof(ctx, x0, z0, x1, z1, yBase, altMaterial);
+            return;
+        }
 
         int step = 0;
         while (true) {
@@ -1211,6 +1220,7 @@ public final class BuildingKit {
 
     /** Small front dormer window punched through a gable roof slope. */
     public static void addDormer(BuildCtx ctx, int cx, int yBase, int zFront) {
+        if (ctx.pal.isTemple()) return; // the swept roofs have none
         ctx.set(cx - 1, yBase + 1, zFront, ctx.pal.wallPlaster());
         ctx.set(cx + 1, yBase + 1, zFront, ctx.pal.wallPlaster());
         ctx.set(cx, yBase + 1, zFront, Blocks.GLASS_PANE.defaultBlockState());
@@ -1254,6 +1264,10 @@ public final class BuildingKit {
     /** Places a glass-pane window with optional trapdoor shutters and flower window box. */
     public static void placeWindow(BuildCtx ctx, int lx, int y, int lz, Direction outwardLocal,
                                    boolean shutters, boolean flowerBox) {
+        if (ctx.pal.isTemple()) { // paper lattice, with no shutters to hang on it
+            ctx.set(lx, y, lz, TempleBuildings.lattice());
+            return;
+        }
         ctx.set(lx, y, lz, Blocks.GLASS_PANE.defaultBlockState());
         ctx.markWindow(lx, y, lz);
         int ox = lx + outwardLocal.getStepX();

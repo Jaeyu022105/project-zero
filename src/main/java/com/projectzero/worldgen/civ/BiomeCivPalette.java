@@ -1,5 +1,8 @@
 package com.projectzero.worldgen.civ;
 
+import com.projectzero.den.DenBlocks;
+import com.projectzero.registry.ModNature;
+import com.projectzero.registry.ModStreetscape;
 import com.projectzero.worldgen.ModBiomes;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
@@ -326,6 +329,90 @@ public record BiomeCivPalette(
             Blocks.BRICK_WALL.defaultBlockState()
     );
 
+    /**
+     * The third continent's palettes (§36e), made on first use: they name our own blocks, and this class can load before
+     * the blocks are registered.
+     */
+    private static final class Temple {
+        /** Hamlets and temple towns: dark timber, white plaster, slate roofs with a jade one here and there. */
+        public static final BiomeCivPalette TEMPLE_VALE = new BiomeCivPalette(
+                "temple_vale",
+                Blocks.STONE_BRICKS.defaultBlockState(),
+                ModNature.LIMESTONE.get().defaultBlockState(),
+                Blocks.STONE_BRICKS.defaultBlockState(),
+                Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(),
+                Blocks.STRIPPED_MANGROVE_LOG.defaultBlockState(),
+                Blocks.CALCITE.defaultBlockState(),
+                Blocks.CALCITE.defaultBlockState(),
+                DenBlocks.COURT_LATTICE.get().defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                ModStreetscape.SLATE_ROOF.stairs().get(),
+                ModStreetscape.SLATE_ROOF.slab().get(),
+                ModStreetscape.JADE_ROOF.stairs().get(),
+                ModStreetscape.JADE_ROOF.slab().get(),
+                ModStreetscape.JADE_ROOF.stairs().get(),
+                ModStreetscape.JADE_ROOF.slab().get(),
+                Blocks.DARK_OAK_DOOR,
+                Blocks.DARK_OAK_TRAPDOOR,
+                Blocks.MANGROVE_FENCE,
+                Blocks.MANGROVE_FENCE_GATE,
+                Blocks.STONE_BRICK_STAIRS,
+                Blocks.STONE_BRICK_SLAB,
+                Blocks.DIRT_PATH.defaultBlockState(),
+                Blocks.GRAVEL.defaultBlockState(),
+                Blocks.COBBLESTONE.defaultBlockState(),
+                Blocks.MANGROVE_PLANKS.defaultBlockState(),
+                Blocks.MANGROVE_FENCE.defaultBlockState(),
+                Blocks.AZALEA_LEAVES.defaultBlockState(),
+                Blocks.CHERRY_LOG.defaultBlockState(),
+                Blocks.CHERRY_LEAVES.defaultBlockState(),
+                Blocks.PINK_TULIP.defaultBlockState(),
+                Blocks.WHITE_TULIP.defaultBlockState(),
+                Blocks.STONE_BRICKS.defaultBlockState(),
+                Blocks.STONE_BRICK_WALL.defaultBlockState()
+        );
+
+        /** Monastery cities and the sky capital: red posts, white plaster, jade roofs. */
+        public static final BiomeCivPalette TEMPLE_COURT = new BiomeCivPalette(
+                "temple_court",
+                Blocks.STONE_BRICKS.defaultBlockState(),
+                ModNature.LIMESTONE.get().defaultBlockState(),
+                Blocks.STONE_BRICKS.defaultBlockState(),
+                Blocks.STRIPPED_MANGROVE_LOG.defaultBlockState(),
+                Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(),
+                Blocks.CALCITE.defaultBlockState(),
+                Blocks.CALCITE.defaultBlockState(),
+                DenBlocks.COURT_LATTICE.get().defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                ModStreetscape.JADE_ROOF.stairs().get(),
+                ModStreetscape.JADE_ROOF.slab().get(),
+                ModStreetscape.SLATE_ROOF.stairs().get(),
+                ModStreetscape.SLATE_ROOF.slab().get(),
+                ModStreetscape.SLATE_ROOF.stairs().get(),
+                ModStreetscape.SLATE_ROOF.slab().get(),
+                Blocks.DARK_OAK_DOOR,
+                Blocks.DARK_OAK_TRAPDOOR,
+                Blocks.MANGROVE_FENCE,
+                Blocks.MANGROVE_FENCE_GATE,
+                Blocks.STONE_BRICK_STAIRS,
+                Blocks.STONE_BRICK_SLAB,
+                Blocks.STONE_BRICKS.defaultBlockState(),
+                Blocks.ANDESITE.defaultBlockState(),
+                ModNature.LIMESTONE.get().defaultBlockState(),
+                Blocks.MANGROVE_PLANKS.defaultBlockState(),
+                Blocks.MANGROVE_FENCE.defaultBlockState(),
+                Blocks.AZALEA_LEAVES.defaultBlockState(),
+                Blocks.CHERRY_LOG.defaultBlockState(),
+                Blocks.CHERRY_LEAVES.defaultBlockState(),
+                Blocks.PINK_TULIP.defaultBlockState(),
+                Blocks.WHITE_TULIP.defaultBlockState(),
+                Blocks.STONE_BRICKS.defaultBlockState(),
+                Blocks.STONE_BRICK_WALL.defaultBlockState()
+        );
+    }
+
     public BlockState foundation(RandomSource rng) {
         return rng.nextInt(3) == 0 ? foundationAlt : foundationMain;
     }
@@ -350,9 +437,14 @@ public record BiomeCivPalette(
         return Blocks.GRAVEL.defaultBlockState();
     }
 
-    /** A city of the first continent's kingdom: its civic buildings have their own stone versions. */
+    /** Old-world cities, the first continent's kingdom and the third continent's temples: stone and lanterns, no concrete. */
     public boolean isKingdom() {
-        return this == KINGDOM;
+        return this == KINGDOM || isTemple();
+    }
+
+    /** Towns of the third continent: swept tile roofs, and their own civic buildings. */
+    public boolean isTemple() {
+        return id.startsWith("temple_");
     }
 
     public static BiomeCivPalette byId(String id) {
@@ -362,6 +454,8 @@ public record BiomeCivPalette(
         if ("kingdom".equals(id)) return KINGDOM;
         if ("modern".equals(id)) return MODERN;
         if ("modern_warm".equals(id)) return MODERN_WARM;
+        if ("temple_vale".equals(id)) return Temple.TEMPLE_VALE;
+        if ("temple_court".equals(id)) return Temple.TEMPLE_COURT;
         return PLAINS_MEADOW;
     }
 
@@ -375,6 +469,7 @@ public record BiomeCivPalette(
         String path = key.location().getPath();
         if (key.equals(ModBiomes.AMBERWOOD) || key.equals(ModBiomes.COPPER_STEPPE)) return "modern_warm";
         if (ModBiomes.isContinentTwo(key)) return "modern";
+        if (ModBiomes.isContinentThree(key)) return "temple_vale";
         if (path.contains("savanna") || path.contains("baobab")) return "savanna";
         if (path.contains("taiga") || path.contains("cloud_forest") || path.contains("spruce")) return "taiga";
         if (path.contains("forest") || path.contains("elderwood") || path.contains("birch") || path.contains("grove")) {

@@ -1,0 +1,159 @@
+{
+  "tier": 4,
+  "modern": false,
+  "id": "sky_capital",
+  "name": "Sky Capital",
+  "continent": 3,
+  "min_diameter": 700,
+  "max_diameter": 900,
+  "min_buildings": 300,
+  "max_buildings": 480,
+  "min_population": 180,
+  "max_population": 260,
+  "spacing_chunks": 400,
+  "road_style": "grand_marble_ways",
+  "wall_style": "concentric_citadel_walls",
+  "association_tier": "GRAND_HEADQUARTERS",
+  "implemented": true,
+  "services": [
+    "association_grand_headquarters",
+    "royal_keep",
+    "grand_inns",
+    "guild_halls",
+    "auction_house",
+    "magic_stores",
+    "realtor_apartments",
+    "builder_guild",
+    "grand_cathedral",
+    "citadel_garrison",
+    "train_terminus",
+    "subway_hub",
+    "airport",
+    "grand_arena"
+  ],
+  "districts": [
+    "citadel_heights",
+    "association_plaza",
+    "grand_bazaar",
+    "noble_terraces",
+    "guild_ring",
+    "craft_wards",
+    "lower_wards",
+    "harbour_quarter",
+    "royal_farms"
+  ],
+  "building_mix": {
+    "association_office": {
+      "min": 1,
+      "max": 1
+    },
+    "civic_hall": {
+      "min": 2,
+      "max": 2
+    },
+    "tenement": {
+      "min": 10,
+      "max": 14
+    },
+    "inn_tavern": {
+      "min": 3,
+      "max": 4
+    },
+    "market_stall": {
+      "min": 10,
+      "max": 16
+    },
+    "townhouse": {
+      "min": 10,
+      "max": 14
+    },
+    "shop_house": {
+      "min": 8,
+      "max": 12
+    },
+    "smithy": {
+      "min": 2,
+      "max": 3
+    },
+    "bakery": {
+      "min": 2,
+      "max": 3
+    },
+    "carpenter": {
+      "min": 0,
+      "max": 0
+    },
+    "tannery": {
+      "min": 0,
+      "max": 0
+    },
+    "granary": {
+      "min": 0,
+      "max": 0
+    },
+    "stables": {
+      "min": 1,
+      "max": 2
+    },
+    "shrine": {
+      "min": 1,
+      "max": 2
+    },
+    "watchtower": {
+      "min": 0,
+      "max": 0
+    },
+    "cottage": {
+      "min": 0,
+      "max": 0
+    },
+    "two_storey_house": {
+      "min": 4,
+      "max": 8
+    },
+    "farmhouse_barn": {
+      "min": 0,
+      "max": 0
+    },
+    "watermill": {
+      "min": 0,
+      "max": 0
+    },
+    "department_store": {
+      "min": 2,
+      "max": 3
+    },
+    "clinic": {
+      "min": 2,
+      "max": 3
+    },
+    "grand_hq": {
+      "min": 1,
+      "max": 1
+    },
+    "cathedral": {
+      "min": 1,
+      "max": 1
+    },
+    "research_institute": {
+      "min": 1,
+      "max": 1
+    },
+    "auction_house": {
+      "min": 1,
+      "max": 1
+    },
+    "arena": {
+      "min": 1,
+      "max": 1
+    },
+    "city_hall": {
+      "min": 1,
+      "max": 1
+    },
+    "row_house": {
+      "min": 10,
+      "max": 16
+    }
+  }
+}

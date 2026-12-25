@@ -80,14 +80,14 @@ final class FlightRide {
 
     // ------------------------------------------------------------------ start
 
-    static boolean start(ServerLevel home, AirportSavedData.Airport from, ServerLevel there, List<ServerPlayer> players) {
+    static boolean start(ServerLevel home, AirportSavedData.Airport from, AirportSavedData.Route to, ServerLevel there, List<ServerPlayer> players) {
         ServerLevel journey = home.getServer().getLevel(JourneyWorld.JOURNEY);
-        if (journey == null || from.route() == null) return false;
+        if (journey == null) return false;
         Session s = new Session();
         s.journey = journey;
         s.there = there;
         s.from = from;
-        s.to = from.route();
+        s.to = to;
         s.fromContinent = Continent.orFirst(home).number();
         while (true) {
             int slot = s.slot;

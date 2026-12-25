@@ -50,6 +50,8 @@ public final class BuildingAudit {
                           int lx, int ly, int lz, String detail) {}
 
     public static List<Finding> run(ServerLevel level, BlockPos origin, int seedsPerSize) {
+        BiomeCivPalette[] palettes = com.projectzero.worldgen.continent.Continent.orFirst(level).number() == 3
+                ? new BiomeCivPalette[]{BiomeCivPalette.byId("temple_vale"), BiomeCivPalette.byId("temple_court")} : PALETTES;
         List<Finding> out = new ArrayList<>();
         int floorY = Math.min(level.getMaxBuildHeight() - 56, 262);
         int cx = (origin.getX() >> 4 << 4) + 8;
@@ -62,7 +64,7 @@ public final class BuildingAudit {
                     for (int s = 0; s < seedsPerSize; s++) {
                         for (Slope slope : Slope.values()) {
                             long seed = seedBase++ * 0x9E3779B97F4A7C15L;
-                            BiomeCivPalette pal = PALETTES[(int) Math.floorMod(seedBase, PALETTES.length)];
+                            BiomeCivPalette pal = palettes[(int) Math.floorMod(seedBase, palettes.length)];
                             SettlementPlan.BuildingLot flat = new SettlementPlan.BuildingLot(0, type, type.defaultDistrict(),
                                     cx, floorY, cz, size[0], size[1], facing, seed);
                             SettlementPlan.BuildingLot lot = new SettlementPlan.BuildingLot(0, type, type.defaultDistrict(),
@@ -81,7 +83,7 @@ public final class BuildingAudit {
         if (p == BiomeCivPalette.FOREST_EDGE) return "forest_edge";
         if (p == BiomeCivPalette.SAVANNA) return "savanna";
         if (p == BiomeCivPalette.TAIGA) return "taiga";
-        return "plains_meadow";
+        return p.id();
     }
 
     /** The sizes the planner rolls for each type (SettlementPlanner), or the base size. */

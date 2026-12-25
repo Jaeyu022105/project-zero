@@ -186,13 +186,14 @@ public final class TownSavedData extends SavedData {
         return false;
     }
 
-    public String pickUniqueName(long seed) {
-        int baseIdx = Math.floorMod((int) (seed ^ (seed >>> 17)), TownRules.TOWN_NAMES.size());
-        for (int i = 0; i < TownRules.TOWN_NAMES.size(); i++) {
-            String candidate = TownRules.TOWN_NAMES.get((baseIdx + i) % TownRules.TOWN_NAMES.size());
+    public String pickUniqueName(long seed, com.projectzero.worldgen.continent.Continent continent) {
+        java.util.List<String> names = TownRules.names(continent);
+        int baseIdx = Math.floorMod((int) (seed ^ (seed >>> 17)), names.size());
+        for (int i = 0; i < names.size(); i++) {
+            String candidate = names.get((baseIdx + i) % names.size());
             if (findByName(candidate) == null) return candidate;
         }
-        String base = TownRules.TOWN_NAMES.get(baseIdx);
+        String base = names.get(baseIdx);
         int n = 2;
         while (findByName(base + " " + n) != null) n++;
         return base + " " + n;

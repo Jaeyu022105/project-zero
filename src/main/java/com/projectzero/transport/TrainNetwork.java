@@ -239,7 +239,7 @@ public final class TrainNetwork {
         SettlementPlan.BuildingLot lot = plan.lots.size() < FrontierTownStructure.MIN_LOTS ? null : findTrainLot(plan);
         if (lot == null) return null;
         TrainStationLayout.LotGeom geom = TrainStationLayout.LotGeom.fromLot(lot);
-        String name = TownRules.TOWN_NAMES.get(Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.TOWN_NAMES.size()));
+        String name = TownRules.names(continent).get(Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.names(continent).size()));
         String id = "worldgen_t1_" + cp.x + "_" + cp.z;
         TownSavedData.TownRecord existing = findTownNear(towns, plan.squareCenter, 96);
         if (existing != null) {

@@ -467,7 +467,7 @@ public final class SettlementPlanner {
         int sqZ = gridOriginZ + bestSqGz * step;
         int sqY = heights[bestSqGz * gridSize + bestSqGx];
         BlockPos squareCenter = new BlockPos(sqX, sqY, sqZ);
-        String paletteId = kingdom ? "kingdom" : sampler.paletteIdAt(sqX, sqZ);
+        String paletteId = tier.continent() == 3 ? (bigCity ? "temple_court" : "temple_vale") : kingdom ? "kingdom" : sampler.paletteIdAt(sqX, sqZ);
 
         // Block-resolution tile map for roads, bridges, squares, walls, farms, palisades, hedges
         int mapHalf = effectiveRadius + (tierNum >= 4 ? 36 : 26);
@@ -1160,7 +1160,7 @@ public final class SettlementPlanner {
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 22, false);
         }
 
-        if (tierNum == 1 && !modern) {
+        if (tierNum == 1 && tier.continent() == 1) { // where the story starts
             int shedCount = Math.max(3, tier.mixFor("shabby_shed").roll(rng));
             int shedClusterX = cartWX - (int) Math.round(perpDirX * 14);
             int shedClusterZ = cartWZ - (int) Math.round(perpDirZ * 14);

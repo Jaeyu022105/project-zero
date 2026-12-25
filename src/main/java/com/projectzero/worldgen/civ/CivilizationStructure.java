@@ -289,8 +289,8 @@ public class CivilizationStructure extends Structure {
         }
 
         BlockPos anchor = new BlockPos(x, center.get().y(), z);
-        String name = TownRules.TOWN_NAMES.get(
-                Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.TOWN_NAMES.size()));
+        String name = TownRules.names(Continent.of(generator)).get(
+                Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.names(Continent.of(generator)).size()));
         return Optional.of(new EvaluatedSite(tierNumber, startChunk, anchor, name, townSeed, plan));
     }
 

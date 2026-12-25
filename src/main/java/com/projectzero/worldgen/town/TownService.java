@@ -71,7 +71,7 @@ public final class TownService {
         long searchMs = (System.nanoTime() - searchStartNs) / 1_000_000L;
 
         long seed = overworld.getSeed() ^ 0x46524F4E54494552L;
-        String name = data.pickUniqueName(seed);
+        String name = data.pickUniqueName(seed, com.projectzero.worldgen.continent.Continent.orFirst(overworld));
         ProjectZero.LOGGER.info("Placing v2 spawn Tier 1 Frontier Town '{}' at {} (site search took {}ms)",
                 name, spot.toShortString(), searchMs);
 
@@ -269,7 +269,7 @@ public final class TownService {
             }
             data.removePendingWorldgen(p);
             if (data.hasTownNear(c, Math.max(36, checkR))) continue;
-            String uniqueName = data.findByName(p.name()) == null ? p.name() : data.pickUniqueName(p.seed());
+            String uniqueName = data.findByName(p.name()) == null ? p.name() : data.pickUniqueName(p.seed(), com.projectzero.worldgen.continent.Continent.orFirst(level));
             if (p.v2()) {
                 SettlementBuilder.finalizeWorldgen(level, p.anchor(), p.tier(), uniqueName, p.seed());
                 ProjectZero.LOGGER.info("Finalized v2 Tier {} Settlement '{}' at {}", p.tier(), uniqueName, c.toShortString());

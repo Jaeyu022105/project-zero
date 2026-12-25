@@ -57,7 +57,13 @@ public final class Airport {
         grade(ctx, WIDTH, DEPTH);
         field(ctx, kingdom);
         fence(ctx, kingdom);
-        if (kingdom) {
+        if (ctx.pal.isTemple()) { // §36e; the field, the fence and the bridge are the kingdom's
+            TempleBuildings.terminal(ctx, TERM_X0, TERM_Z0, TERM_X1, TERM_Z1, H, stairX(), PLANE_X);
+            stairFlight(ctx, stairX(), TERM_Z1 - 2, 0, H, Blocks.SPRUCE_STAIRS);
+            rooms(ctx, Blocks.MANGROVE_SLAB, Blocks.MANGROVE_STAIRS);
+            TempleBuildings.watchPagoda(ctx, 105, 9);
+            TempleBuildings.hangar(ctx, 4, 28, 4, 26);
+        } else if (kingdom) {
             kingdomTerminal(ctx);
             kingdomTower(ctx, 104, 7);
             kingdomHangar(ctx, 4, 28, 3, 26);

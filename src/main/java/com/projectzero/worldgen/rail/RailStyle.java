@@ -35,7 +35,8 @@ enum RailStyle {
     }
 
     static RailStyle of(ServerLevel level, int tier, String biome) {
-        if (tier >= 3 || Continent.orFirst(level) == Continent.SECOND) return CITY;
+        Continent land = Continent.orFirst(level);
+        if (tier >= 3 && land != Continent.THIRD || land == Continent.SECOND) return CITY; // the temple cities keep to masonry
         if (biome.contains("badlands") || biome.contains("mesa")) return RED_SAND;
         if (biome.contains("desert") || biome.contains("dune")) return SAND;
         if (biome.contains("frozen") || biome.contains("snowy") || biome.contains("ice") || biome.contains("jagged")) return COLD;
