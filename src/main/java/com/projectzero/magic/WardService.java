@@ -50,6 +50,12 @@ public final class WardService {
         long lastDownPacket = -100L;
         long lastHitTick = -100L;
         long lastRegrowTick = -100L;
+        /** Game time a broken shell starts to mend again. */
+        long reformTick = -100L;
+        /** The blow that got past the shell this tick, and the share of it that did. */
+        @Nullable DamageSource leakSource;
+        long leakTick = -100L;
+        float leakShare = 1F;
         boolean caught;
         double[] panels = new double[0];
         double panelMax;
@@ -110,7 +116,12 @@ public final class WardService {
         if (!cat.present() || CastService.isLocked(player) || CastService.isCasting(player)) return;
         if (cat.test() && !TestWandItem.canUse(player)) return;
         fit(player, s, cat);
-        if (allBroken(s)) return;
+        if (allBroken(s)) {
+            int seconds = (int) Math.max(1, Math.ceil((s.reformTick - now + MagicRules.PANEL_REGROW_INTERVAL_TICKS) / 20.0));
+            player.displayClientMessage(Component.translatable("magic.projectzero.ward_reforming", seconds)
+                    .withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
         s.warding = true;
         s.startTick = now;
         s.caught = false;
@@ -141,15 +152,16 @@ public final class WardService {
         if (s.warding && (!cat.present() || CastService.isLocked(player))) {
             drop(player, s, now);
         }
-        // Regrow one panel at a time after a quiet second.
-        if (s.panels.length > 0 && now - s.lastHitTick >= MagicRules.PANEL_REGROW_DELAY_TICKS
-                && now - s.lastRegrowTick >= MagicRules.PANEL_REGROW_INTERVAL_TICKS) {
+        // Mend the worst panel a step at a time after a quiet moment; slower while the ward is up.
+        int interval = MagicRules.PANEL_REGROW_INTERVAL_TICKS * (s.warding ? MagicRules.PANEL_REGROW_RAISED_MULT : 1);
+        if (s.panels.length > 0 && now >= s.reformTick && now - s.lastHitTick >= MagicRules.PANEL_REGROW_DELAY_TICKS
+                && now - s.lastRegrowTick >= interval) {
             int worst = -1;
             for (int i = 0; i < s.panels.length; i++) {
                 if (s.panels[i] < s.panelMax - 1.0E-3 && (worst < 0 || s.panels[i] < s.panels[worst])) worst = i;
             }
             if (worst >= 0) {
-                s.panels[worst] = s.panelMax;
+                s.panels[worst] = Math.min(s.panelMax, s.panels[worst] + s.panelMax * MagicRules.PANEL_REGROW_FRACTION);
                 s.lastRegrowTick = now;
                 broadcast(player, s, WardStatePacket.EVENT_REGROW, worst);
             }
@@ -212,8 +224,28 @@ public final class WardService {
         }
         double mult = typeMult(source);
         double absorbed = event.getAmount() * mult;
+        // A blow stronger than the panel breaks it, cracks the panels beside it, and the rest reaches the caster.
+        double excess = Math.max(0, absorbed - s.panels[panel]);
+        double leaked = excess;
+        if (excess > 0) {
+            for (int side = -1; side <= 1; side += 2) {
+                int i = panel + side;
+                if (i < 0 || i >= count || s.panels[i] <= 0) continue;
+                double taken = Math.min(s.panels[i], excess * MagicRules.PANEL_CRACK_SHARE);
+                s.panels[i] -= taken;
+                leaked -= taken;
+            }
+        }
+        boolean pierced = leaked / mult >= MagicRules.WARD_LEAK_MIN;
+        if (pierced) {
+            s.leakSource = source;
+            s.leakTick = now;
+            s.leakShare = (float) Math.min(1.0, leaked / absorbed);
+            absorbed -= leaked;
+        } else {
+            event.setCanceled(true);
+        }
         double cost = MagicRules.WARD_MANA_PER_DAMAGE * absorbed;
-        event.setCanceled(true);
         s.caught = true;
         s.lastHitTick = now;
         boolean outOfMana = false;
@@ -225,7 +257,7 @@ public final class WardService {
             // Real damage soaked from a hostile counts toward attunement (§10d).
             if (source.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) MageProgress.wardAbsorbed(player, cost);
         }
-        s.panels[panel] -= absorbed;
+        s.panels[panel] -= Math.min(absorbed, s.panels[panel]);
         ServerLevel level = player.serverLevel();
         Vec3 at = player.getEyePosition().add(lookXZ.scale(0.9)).add(0, -0.3, 0);
         int rgb = MagicElement.ARCANE.edge;
@@ -233,10 +265,14 @@ public final class WardService {
         level.sendParticles(Fx.inflow(rgb, 0.6F), at.x, at.y, at.z, 3, 0.25, 0.25, 0.25, 0.0);
         if (s.panels[panel] <= 0) {
             s.panels[panel] = 0;
-            broadcast(player, s, WardStatePacket.EVENT_SHATTER, panel);
+            broadcast(player, s, pierced ? WardStatePacket.EVENT_PIERCE : WardStatePacket.EVENT_SHATTER, panel);
             level.sendParticles(Fx.shard(rgb, 1.0F), at.x, at.y, at.z, 6, 0.3, 0.3, 0.3, 0.12);
             // TODO(sound): our own panel shatter.
             level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.8F, 1.3F);
+            if (pierced) {
+                level.playSound(null, at.x, at.y, at.z, SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, 0.9F, 0.7F);
+                level.sendParticles(Fx.shard(rgb, 1.2F), at.x, at.y, at.z, 10, 0.2, 0.2, 0.2, 0.25);
+            }
             thorns(player, source.getEntity(), absorbed, at);
         } else {
             broadcast(player, s, WardStatePacket.EVENT_HIT, panel);
@@ -246,6 +282,14 @@ public final class WardService {
         ModNetwork.sendToPlayer(player, new ParryFeedbackPacket(player.getId(), attacker != null ? attacker.getId() : -1,
                 ParryFeedbackPacket.KIND_BLOCK, 2));
         if (outOfMana || allBroken(s)) wardBreak(player, s);
+    }
+
+    /** Cuts the blow that broke through this tick down to the share the shell did not stop. */
+    public static float leaked(ServerPlayer player, DamageSource source, float amount) {
+        WardState s = STATES.get(player.getUUID());
+        if (s == null || s.leakSource != source || s.leakTick != player.serverLevel().getGameTime()) return amount;
+        s.leakSource = null;
+        return amount * s.leakShare;
     }
 
     private static void perfectWard(ServerPlayer player, WardState s, DamageSource source, float amount) {
@@ -326,6 +370,7 @@ public final class WardService {
     private static void wardBreak(ServerPlayer player, WardState s) {
         s.warding = false;
         Arrays.fill(s.panels, 0);
+        s.reformTick = player.serverLevel().getGameTime() + MagicRules.WARD_REFORM_TICKS;
         CastService.lock(player, MagicRules.WARD_BREAK_STAGGER_TICKS);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, MagicRules.WARD_BREAK_STAGGER_TICKS, 3, false, false));
         ServerLevel level = player.serverLevel();

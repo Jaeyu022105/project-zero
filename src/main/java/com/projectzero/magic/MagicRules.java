@@ -139,9 +139,19 @@ public final class MagicRules {
     public static final double WARD_CONE_DOT = 0.64;
     /** Shape. The cone the panels span, in degrees. */
     public static final double WARD_ARC_DEGREES = 100.0;
-    /** Feel. Panels start to regrow after this long without a hit, then one per interval. */
-    public static final int PANEL_REGROW_DELAY_TICKS = 20;
+    /** Feel. Panels start to mend after this long without a hit, then the worst one mends a step per interval. */
+    public static final int PANEL_REGROW_DELAY_TICKS = 30;
     public static final int PANEL_REGROW_INTERVAL_TICKS = 10;
+    /** Curve. Share of a panel's durability one step mends. */
+    public static final double PANEL_REGROW_FRACTION = 0.25;
+    /** Feel. Mending is this many times slower while the ward is held up. */
+    public static final int PANEL_REGROW_RAISED_MULT = 2;
+    /** Curve. Share of a blow's excess that cracks each panel beside the one it broke. */
+    public static final double PANEL_CRACK_SHARE = 0.25;
+    /** Feel. Damage that gets past a breaking panel is ignored below this (half a heart is 1). */
+    public static final double WARD_LEAK_MIN = 0.5;
+    /** Gate. After a Ward Break the shell is gone this long before it starts to mend. */
+    public static final int WARD_REFORM_TICKS = 160;
     /** Gate. Ward Break stagger: no casting, warding, slowed. */
     public static final int WARD_BREAK_STAGGER_TICKS = 20;
     /** Gate. Perfect Ward window: 4 + 2 * pSense / (pSense + 100) ticks after raising the ward. */

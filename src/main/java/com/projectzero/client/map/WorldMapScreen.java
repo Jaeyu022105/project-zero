@@ -26,12 +26,16 @@ public final class WorldMapScreen extends Screen {
     private static final int LABEL = 0xFF7FE8FF;
     private static final int MUTED = 0xFF8090A0;
     private static final int DEEP = 0xFF071321;
-    private final boolean[] visible = {true, true, true, true, true}; // gates, zones, waypoints, players, objective
+    private final boolean[] visible = {true, true, true, true, true, true}; // gates, zones, waypoints, players, objective, creatures
+    private final MapRelief relief = new MapRelief();
+    private boolean turning;
     private final double[] zoomLevels = {4D, 2D, 1D, 0.5D, 0.25D, 0.125D, 0.0625D};
     private int zoomIndex = 2;
     private double centerX, centerZ;
     private boolean dragging;
     private double dragX, dragY;
+    /** Height of a legend row and where the buttons under the rows start. */
+    private static final int ROW = 15, HOME = 110;
     private long lastClickAt;
     private double lastClickX, lastClickY;
     private int mapX, mapY, mapW, mapH, sideX;
@@ -62,6 +66,11 @@ public final class WorldMapScreen extends Screen {
             int maxX = (int) Math.ceil(centerX + mapW / (2D * scale));
             int minZ = (int) Math.floor(centerZ - mapH / (2D * scale));
             int maxZ = (int) Math.ceil(centerZ + mapH / (2D * scale));
+            if (relief()) {
+                // Seen at a slant and from any side, the window reaches farther than straight from above.
+                int more = (int) Math.ceil(Math.max(mapW, mapH) * 0.35D / scale);
+                minX -= more; maxX += more; minZ -= more; maxZ += more;
+            }
             MapTileCache.prepare(mc.level, minX, maxX, minZ, maxZ, caveLayer, caveLayerY);
             MapTileCache.tick(mc.level);
         }
@@ -109,18 +118,25 @@ public final class WorldMapScreen extends Screen {
         g.fill(mapX - 2, mapY - 2, mapX + mapW + 2, mapY + mapH + 2, DEEP);
         g.renderOutline(mapX - 2, mapY - 2, mapW + 4, mapH + 4, FRAME);
         g.enableScissor(mapX, mapY, mapX + mapW, mapY + mapH);
-        g.fill(mapX, mapY, mapX + mapW, mapY + mapH, 0xFF050B13);
+        g.fill(mapX, mapY, mapX + mapW, mapY + mapH, relief() ? 0xFFAEBBCD : 0xFF050B13);
         if (isContinentView()) {
             String label = Component.translatable("screen.projectzero.world_map.continent_stub").getString();
             g.drawCenteredString(font, label, mapX + mapW / 2, mapY + mapH / 2, LABEL);
         } else if (mc.level != null) {
-            drawTiles(g);
-            drawCharted(g, mc.level);
+            if (relief()) {
+                relief.look(mapX, mapY, mapW, mapH, centerX, centerZ, zoom());
+                relief.draw(g, mc.level.dimension().location());
+            } else {
+                drawTiles(g);
+                drawCharted(g, mc.level);
+            }
+            if (visible[5]) drawCreatures(g, mc, mouseX, mouseY);
             drawMarkers(g, mc.level, mouseX, mouseY);
             drawPlayerArrow(g, mc.player);
         }
         g.disableScissor();
-        drawScale(g);
+        if (!relief()) drawScale(g);
+        drawPlaceUnderMouse(g, mc, mouseX, mouseY);
         String layer = Component.translatable(caveLayer ? "screen.projectzero.world_map.cave_layer" : "screen.projectzero.world_map.surface_layer").getString();
         g.drawString(font, layer, mapX + 7, mapY + mapH - 12, MUTED, false);
     }
@@ -167,7 +183,82 @@ public final class WorldMapScreen extends Screen {
         }
     }
 
-    private static final int[] MARKER_COLORS = {0xFFFF9A3C, 0xFFC060FF, 0xFF55E8FF, 0xFFE8F4FF, 0xFFFFD34D};
+    /** The slanted scale model, for the open land; caves and the continent view stay flat. */
+    private boolean relief() {
+        return com.projectzero.config.ClientConfig.MAP_RELIEF.get() && !caveLayer && !isContinentView();
+    }
+
+    /** Heads of everything the player's Sense reaches (DESIGN §40), framed green or red, standing on the model. */
+    private void drawCreatures(GuiGraphics g, Minecraft mc, int mouseX, int mouseY) {
+        var felt = new java.util.ArrayList<>(com.projectzero.client.ClientSense.mobs());
+        // Nearest the viewer last, so heads in front cover the ones behind.
+        felt.sort(java.util.Comparator.comparingDouble(s -> s.z()));
+        float size = zoom() >= 2D ? 11F : zoom() >= 1D ? 9F : zoom() >= 0.5D ? 7F : 5.5F;
+        for (var s : felt) {
+            double[] at = com.projectzero.client.ClientSense.place(s);
+            float x, y;
+            if (relief()) {
+                float[] foot = relief.project(at[0], at[2], at[1]);
+                x = foot[0];
+                y = foot[1] - size - 3F;
+                if (x < mapX - size || x > mapX + mapW + size || y < mapY - size || y > mapY + mapH + size) continue;
+                HudShapes.line(g, x, y, foot[0], foot[1], 0.8F, 0xC0FFFFFF);
+            } else {
+                int[] p = screen((int) at[0], (int) at[2]);
+                x = p[0];
+                y = p[1];
+                if (x < mapX - size || x > mapX + mapW + size || y < mapY - size || y > mapY + mapH + size) continue;
+            }
+            MapMobHeads.draw(g, s.type(), x, y, size, com.projectzero.client.MinimapOverlay.moodColor(s.mood()));
+            if (mc.player != null && near(mouseX, mouseY, x, y, size * 0.7)) {
+                hoverTooltip = creatureTip(mc, s, at);
+            }
+        }
+        g.flush();
+        com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+    }
+
+    private static List<Component> creatureTip(Minecraft mc, com.projectzero.network.SensedMobsPacket.Sensed s, double[] at) {
+        double dx = at[0] - mc.player.getX(), dz = at[2] - mc.player.getZ();
+        int away = (int) Math.round(Math.hypot(dx, dz)), up = (int) Math.round(at[1] - mc.player.getY());
+        Component name = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.byId(s.type()).getDescription().copy()
+                .withStyle(st -> st.withColor(com.projectzero.client.MinimapOverlay.moodColor(s.mood()) & 0xFFFFFF));
+        Component where = Math.abs(up) < 3
+                ? Component.translatable("screen.projectzero.world_map.away", away)
+                : Component.translatable(up > 0 ? "screen.projectzero.world_map.away_above" : "screen.projectzero.world_map.away_below", away, Math.abs(up));
+        return List.of(name, where.copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
+    /** Coordinates, biome and distance of the place the mouse points at. */
+    private void drawPlaceUnderMouse(GuiGraphics g, Minecraft mc, int mouseX, int mouseY) {
+        if (isContinentView() || mc.level == null || mc.player == null
+                || mouseX < mapX || mouseX >= mapX + mapW || mouseY < mapY || mouseY >= mapY + mapH) return;
+        double[] at = worldAt(mouseX, mouseY);
+        int x = (int) Math.floor(at[0]), z = (int) Math.floor(at[1]);
+        if (!ClientExploration.discovered(mc.level.dimension().location(), x, z)) return;
+        String text = "X " + x + "  Z " + z;
+        short top = MapTileCache.heightAt(x, z);
+        if (top != MapTileCache.NO_HEIGHT) text += "  Y " + (top - 1);
+        BlockPos pos = new BlockPos(x, top == MapTileCache.NO_HEIGHT ? 64 : top, z);
+        if (mc.level.hasChunkAt(pos)) {
+            text += "   " + mc.level.getBiome(pos).unwrapKey().map(key -> Component.translatable(
+                    net.minecraft.Util.makeDescriptionId("biome", key.location())).getString()).orElse("");
+        }
+        text += "   " + Component.translatable("screen.projectzero.world_map.away",
+                Math.round(Math.hypot(at[0] - mc.player.getX(), at[1] - mc.player.getZ()))).getString();
+        text = font.plainSubstrByWidth(text, mapW - 60);
+        int w = font.width(text);
+        g.fill(mapX + mapW - w - 12, mapY + mapH - 16, mapX + mapW - 3, mapY + mapH - 3, 0xB0071321);
+        g.drawString(font, text, mapX + mapW - w - 7, mapY + mapH - 13, 0xFFD8F4FF, false);
+    }
+
+    /** World x and z under a screen point. */
+    private double[] worldAt(double sx, double sy) {
+        if (relief()) return relief.pick(sx, sy);
+        return new double[]{centerX + (sx - (mapX + mapW / 2D)) / zoom(), centerZ + (sy - (mapY + mapH / 2D)) / zoom()};
+    }
+
+    private static final int[] MARKER_COLORS = {0xFFFF9A3C, 0xFFC060FF, 0xFF55E8FF, 0xFFE8F4FF, 0xFFFFD34D, 0xFF7DE07D};
     private static final int NAVY = 0xFF071321;
 
     private void drawMarkers(GuiGraphics g, Level level, int mouseX, int mouseY) {
@@ -279,7 +370,15 @@ public final class WorldMapScreen extends Screen {
         double pz = net.minecraft.util.Mth.lerp(pt, player.zo, player.getZ());
         float x = (float) (mapX + mapW / 2D + (px - centerX) * zoom());
         float y = (float) (mapY + mapH / 2D + (pz - centerZ) * zoom());
-        HudShapes.arrow(g, x, y, (float) Math.toRadians(player.getViewYRot(pt) - 180F), 6F,
+        float turn = 0F;
+        if (relief()) {
+            float[] foot = relief.project(px, pz, player.getY());
+            HudShapes.line(g, foot[0], foot[1], foot[0], foot[1] - 9F, 1F, 0xFFFFFFFF);
+            x = foot[0];
+            y = foot[1] - 12F;
+            turn = relief.yaw;
+        }
+        HudShapes.arrow(g, x, y, (float) Math.toRadians(player.getViewYRot(pt) - 180F + turn), 6F,
                 0xFF3FD0FF, 0xFFFFFFFF, 0x90000000);
     }
 
@@ -289,6 +388,7 @@ public final class WorldMapScreen extends Screen {
         switch (index) {
             case 0 -> { HudShapes.disc(g, cx, cy, 4.4F, NAVY); HudShapes.disc(g, cx, cy, 3.2F, c); }
             case 1 -> HudShapes.ring(g, cx, cy, 2.6F, 4.2F, c);
+            case 5 -> { HudShapes.disc(g, cx, cy, 4.2F, c); HudShapes.disc(g, cx, cy, 3F, NAVY); HudShapes.disc(g, cx, cy, 1.4F, c); }
             case 2, 4 -> HudShapes.diamond(g, cx, cy, 3F, c, NAVY);
             default -> HudShapes.arrow(g, cx, cy, 0F, 3.6F, c, NAVY, 0);
         }
@@ -302,9 +402,9 @@ public final class WorldMapScreen extends Screen {
         String[] names = {
                 "screen.projectzero.world_map.gates", "screen.projectzero.world_map.zones",
                 "screen.projectzero.world_map.waypoints", "screen.projectzero.world_map.players",
-                "screen.projectzero.world_map.objective"};
+                "screen.projectzero.world_map.objective", "screen.projectzero.world_map.creatures"};
         for (int i = 0; i < names.length; i++) {
-            int rowY = y + 20 + i * 19;
+            int rowY = y + 20 + i * ROW;
             int c = visible[i] ? LABEL : MUTED;
             legendIcon(g, i, sideX + 11.5F, rowY + 3.5F, visible[i]);
             g.drawString(font, Component.translatable(names[i]).getString(), sideX + 20, rowY, c, false);
@@ -312,12 +412,17 @@ public final class WorldMapScreen extends Screen {
                 g.fill(sideX + 5, rowY - 3, width - 27, rowY + 12, 0x203FD0FF);
             }
         }
-        int homeY = y + 132;
-        g.fill(sideX + 7, homeY, width - 29, homeY + 20, 0xFF0D2733);
-        g.renderOutline(sideX + 7, homeY, width - sideX - 36, 20, FRAME);
-        g.drawCenteredString(font, Component.translatable("screen.projectzero.world_map.center").getString(), (sideX + width - 29) / 2, homeY + 6, LABEL);
+        int homeY = y + HOME;
+        g.fill(sideX + 7, homeY, width - 29, homeY + 16, 0xFF0D2733);
+        g.renderOutline(sideX + 7, homeY, width - sideX - 36, 16, FRAME);
+        boolean model = com.projectzero.config.ClientConfig.MAP_RELIEF.get();
+        g.fill(sideX + 7, homeY + 18, width - 29, homeY + 34, 0xFF0D2733);
+        g.renderOutline(sideX + 7, homeY + 18, width - sideX - 36, 16, model ? FRAME : 0x803FD0FF);
+        g.drawCenteredString(font, Component.translatable(model ? "screen.projectzero.world_map.view_model" : "screen.projectzero.world_map.view_flat").getString(), (sideX + width - 29) / 2, homeY + 22, model ? LABEL : MUTED);
+        g.drawCenteredString(font, Component.translatable("screen.projectzero.world_map.center").getString(), (sideX + width - 29) / 2, homeY + 4, LABEL);
         String zoomText = Component.translatable("screen.projectzero.world_map.zoom", zoom() < 1D ? "1/" + Math.round(1D / zoom()) : String.valueOf((int) zoom())).getString();
-        g.drawString(font, zoomText, sideX + 8, homeY + 30, MUTED, false);
+        g.drawString(font, zoomText, sideX + 8, homeY + 40, MUTED, false);
+        if (relief() && homeY + 58 < height - 10) g.drawString(font, Component.translatable("screen.projectzero.world_map.turn").getString(), sideX + 8, homeY + 50, MUTED, false);
     }
 
     private void drawScale(GuiGraphics g) {
@@ -331,6 +436,11 @@ public final class WorldMapScreen extends Screen {
     }
 
     private int[] screen(int blockX, int blockZ) {
+        if (relief()) {
+            short top = MapTileCache.heightAt(blockX, blockZ);
+            float[] p = relief.project(blockX, blockZ, top == MapTileCache.NO_HEIGHT ? 64 : top);
+            return new int[]{Math.round(p[0]), Math.round(p[1])};
+        }
         return new int[]{(int) Math.round(mapX + mapW / 2D + (blockX - centerX) * zoom()),
                 (int) Math.round(mapY + mapH / 2D + (blockZ - centerZ) * zoom())};
     }
@@ -364,13 +474,18 @@ public final class WorldMapScreen extends Screen {
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && mouseX >= sideX && mouseX < width - 22) {
-            int row = (int) ((mouseY - (mapY + 8 + 20)) / 19);
+            int row = (int) ((mouseY - (mapY + 8 + 17)) / ROW);
             if (row >= 0 && row < visible.length) {
                 visible[row] = !visible[row];
                 return true;
             }
-            int homeY = mapY + 8 + 132;
-            if (mouseY >= homeY && mouseY <= homeY + 20) { centerOnPlayer(); return true; }
+            int homeY = mapY + 8 + HOME;
+            if (mouseY >= homeY + 18 && mouseY <= homeY + 34) {
+                com.projectzero.config.ClientConfig.MAP_RELIEF.set(!com.projectzero.config.ClientConfig.MAP_RELIEF.get());
+                com.projectzero.config.ClientConfig.MAP_RELIEF.save();
+                return true;
+            }
+            if (mouseY >= homeY && mouseY <= homeY + 16) { centerOnPlayer(); return true; }
         }
         if (button == 0 && mouseX >= mapX && mouseX <= mapX + mapW && mouseY >= mapY && mouseY <= mapY + mapH) {
             long now = System.currentTimeMillis();
@@ -383,18 +498,29 @@ public final class WorldMapScreen extends Screen {
             dragging = true; dragX = mouseX; dragY = mouseY;
             return true;
         }
+        if (button == 1 && relief() && mouseX >= mapX && mouseX <= mapX + mapW && mouseY >= mapY && mouseY <= mapY + mapH) {
+            turning = true;
+            return true;
+        }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == 0) dragging = false;
+        if (button == 1) turning = false;
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (turning && button == 1) {
+            relief.yaw = net.minecraft.util.Mth.wrapDegrees(relief.yaw - (float) dragX * 0.6F);
+            relief.tilt = net.minecraft.util.Mth.clamp(relief.tilt + (float) dragY * 0.4F, MapRelief.LEAST_TILT, MapRelief.MOST_TILT);
+            return true;
+        }
         if (dragging && button == 0) {
-            centerX -= dragX / zoom();
-            centerZ -= dragY / zoom();
+            double[] by = relief() ? relief.drag(dragX, dragY) : new double[]{dragX / zoom(), dragY / zoom()};
+            centerX -= by[0];
+            centerZ -= by[1];
             this.dragX = mouseX; this.dragY = mouseY;
             return true;
         }
@@ -405,17 +531,25 @@ public final class WorldMapScreen extends Screen {
         if (mouseX < mapX || mouseX > mapX + mapW || mouseY < mapY || mouseY > mapY + mapH) {
             return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         }
-        double beforeX = centerX + (mouseX - (mapX + mapW / 2D)) / zoom();
-        double beforeZ = centerZ + (mouseY - (mapY + mapH / 2D)) / zoom();
+        double pullX = mouseX - (mapX + mapW / 2D), pullY = mouseY - (mapY + mapH / 2D);
+        double was = zoom();
         zoomIndex = Math.max(0, Math.min(zoomLevels.length - 1, zoomIndex + (scrollY > 0 ? -1 : 1)));
-        centerX = beforeX - (mouseX - (mapX + mapW / 2D)) / zoom();
-        centerZ = beforeZ - (mouseY - (mapY + mapH / 2D)) / zoom();
+        // The place under the mouse stays under it.
+        double[] pull = relief() ? relief.drag(pullX, pullY) : new double[]{pullX / was, pullY / was};
+        double keep = 1D - was / zoom();
+        centerX += pull[0] * keep;
+        centerZ += pull[1] * keep;
         return true;
     }
 
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_M || keyCode == GLFW.GLFW_KEY_ESCAPE) { onClose(); return true; }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override public void removed() {
+        relief.clear();
+        MapMobHeads.clear();
     }
 
     @Override public void onClose() { Minecraft.getInstance().setScreen(null); }

@@ -4,12 +4,13 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-25**
+Last updated: **2026-12-26**
 
 ---
 
 ## Done
 
+- **Lessons from the owner's videos (2026-12-26, §40):** unbroken dragon breath with bigger effects and a bite combo, foam on the water, livelier flight, a magic shield that wears and breaks, great mountain ranges on both continents, Sense for every creature, a scale-model world map, ground ripples under boss slams. The land needs a new world; awaiting the owner's look.
 - **Train fronts and driver's cabs (2026-12-25, §16f):** new city train face with a full driver's desk, new steam engine front and a cab you can step into, working controls, horn and whistle. Awaiting the owner's look.
 - **Station street, lava and cargo wagon (2026-12-25, §16a 2c-2e):** a real street from the station's front doors into town (2026-12-26: it had started at the side), no open lava in towns, a proper wagon in the cart yard. Needs a new world; awaiting the owner's look.
 - **Town ground and trees (2026-12-25, §16a):** no more pits where trees were cleared, no bare trunks, the woods beside a town stay. Needs a new world; awaiting the owner's look.
@@ -371,3 +372,6 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-25 (Jaime): "the train stations looks not connected to the rest of the city like its pathway is also missing", and yes to rebuilding the parked cargo wagon as a real wagon (§16a 2c, 2e). Built.
 - 2026-12-25 (Jaime): "i can phase through this part when the train is moving and when the train shakes as part of the ride, it shakes per block not as whole". Seat backs and passengers are solid, and each coach moves as one piece (§16f). Not looked at by the owner yet.
 - 2026-12-25 (Jaime): "why is it like this i thought we were running our tracks", "we can connect multiple lines because we have merging lines now", "so the tracks dont overwrite buildings and structures", "add underground train passes so not the whole wild is covered in tracks", and the footbridge roof that floated. Stations always on their line, lines that merge and go round towns, shallow tunnels in open country, posts under the footbridge roof (§16f). Needs a new world. Not looked at by the owner yet.
+- 2026-12-26 (Jaime), with 16 videos: shield with durability, dragon movement and attacks, diorama map, farther Sense for all mobs, ripples under slams, land of huge scale on every continent. Built (§40). Wing-walking in flight comes later (§40b).
+- 2026-12-26 (Jaime): fourth continent of Nordic islands and volcanoes with rough sea, Greek and Nordic bosses, gods to defy or serve at a price (§36k). Plan only.
+- 2026-12-26 (Jaime): "different continents have different ways of travelling from place to place because not every place can have trains". Transport follows the terrain; boats on the Nordic islands (§36a, §36k). Plan only.

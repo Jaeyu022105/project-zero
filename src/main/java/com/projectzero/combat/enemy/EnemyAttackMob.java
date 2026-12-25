@@ -42,6 +42,11 @@ public interface EnemyAttackMob {
         return true;
     }
 
+    /** How far above and below its body an attack still hits (a breath from the air reaches the ground). */
+    default double verticalReach(EnemyAttack attack) {
+        return 0.8;
+    }
+
     /** Number of shared attack tokens required to start {@code attack} (default 1; heavy bosses/captains may cost 2). */
     default int attackTokenCost(EnemyAttack attack) {
         return 1;

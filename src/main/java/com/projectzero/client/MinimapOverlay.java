@@ -529,6 +529,22 @@ public final class MinimapOverlay {
                 edge(g, cx, cy, inner, sx, sy, 0xFFFFB84D);
             }
         }
+        // Creatures felt by Sense (§40): red hostile, green calm, blue your own; the ones after you pulse and hold the rim.
+        for (var felt : ClientSense.mobs()) {
+            double[] at = ClientSense.place(felt);
+            float sx = view.sx(at[0], at[2]), sy = view.sy(at[0], at[2]);
+            boolean hunting = felt.mood() == com.projectzero.network.SensedMobsPacket.HUNTING;
+            int color = moodColor(felt.mood());
+            if (sx * sx + sy * sy <= inner * inner) {
+                // Well above or below you: a smaller, fainter dot.
+                boolean level = Math.abs(at[1] - player.getY()) < 12.0;
+                float dot = hunting && (time / 4) % 2 == 0 ? 2.0F : level ? 1.4F : 1.0F;
+                HudShapes.disc(g, cx + sx, cy + sy, dot + 0.7F, level ? NAVY : 0x80071321);
+                HudShapes.disc(g, cx + sx, cy + sy, dot, level ? color : (0xA0 << 24) | (color & 0xFFFFFF));
+            } else if (hunting) {
+                edge(g, cx, cy, inner, sx, sy, color);
+            }
+        }
         for (Player other : mc.level.players()) {
             if (other == player || other.isSpectator()) continue;
             double ox = Mth.lerp(pt, other.xo, other.getX()), oz = Mth.lerp(pt, other.zo, other.getZ());
@@ -567,6 +583,16 @@ public final class MinimapOverlay {
         drawBezel(g, mc, cx, cy, r, outer, view);
         float bottom = cy + outer + 4;
         drawAreaTab(g, mc, cx + outer + 2, bottom, player);
+    }
+
+    /** Marker colour of a creature felt by Sense, by its mood towards the player. */
+    public static int moodColor(byte mood) {
+        return switch (mood) {
+            case com.projectzero.network.SensedMobsPacket.HOSTILE -> 0xFFFF5A5A;
+            case com.projectzero.network.SensedMobsPacket.HUNTING -> 0xFFFF2A2A;
+            case com.projectzero.network.SensedMobsPacket.OWN -> 0xFF6FB8FF;
+            default -> 0xFF7DE07D;
+        };
     }
 
     private static void edge(GuiGraphics g, float cx, float cy, float inner, float sx, float sy, int color) {

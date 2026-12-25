@@ -108,7 +108,7 @@ float sea(vec3 p) {
 
 /** Thin altocumulus flakes around y 340-352. */
 float alto(vec3 p) {
-    float k = sstep(338.0, 342.0, p.y) * sstep(354.0, 348.0, p.y);
+    float k = sstep(488.0, 492.0, p.y) * sstep(504.0, 498.0, p.y);
     if (k <= 0.0) return 0.0;
     float c = 0.18 + 0.22 * (0.5 + 0.5 * sin(Layers.w * 0.9 + 0.7)) + Cloud.w * 0.25;
     float n = tex(p.xz / 2048.0 + vec2(0.11, 0.53) - drift * 1.4).g * 0.7 + tex(p.xz / 256.0).b * 0.3;
@@ -244,17 +244,17 @@ void main() {
         if (up) {
             march(Layers.y - 32.0, Layers.y + 2.0, 1, 24.0 * q);
             march(base, top, 0, 44.0 * q);
-            march(338.0, 354.0, 2, 10.0 * q);
+            march(488.0, 504.0, 2, 10.0 * q);
             cirrus();
         } else {
-            march(338.0, 354.0, 2, 10.0 * q);
+            march(488.0, 504.0, 2, 10.0 * q);
             march(base, top, 0, 44.0 * q);
             march(Layers.y - 32.0, Layers.y + 2.0, 1, 24.0 * q);
         }
     } else {
         march(Layers.y - 32.0, Layers.y + 2.0, 1, 24.0 * q);
         march(base, top, 0, 44.0 * q);
-        march(338.0, 354.0, 2, 10.0 * q);
+        march(488.0, 504.0, 2, 10.0 * q);
         cirrus();
     }
 

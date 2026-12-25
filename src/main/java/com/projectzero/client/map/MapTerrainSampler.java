@@ -54,6 +54,13 @@ public final class MapTerrainSampler {
         return scaleRgb(color, caveLayer ? heightShadeCave(level, x, z, layerY) : heightShade(level, x, z, surfaceY));
     }
 
+    /** Height of the top of the ground {@link #sample} colours, or {@link MapTileCache#NO_HEIGHT}. */
+    public static short height(Level level, int x, int z, boolean caveLayer, int layerY) {
+        if (!level.hasChunkAt(new BlockPos(x, level.getMinBuildHeight(), z))) return MapTileCache.NO_HEIGHT;
+        int y = caveLayer ? caveFloor(level, x, z, layerY) + 1 : level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        return y <= level.getMinBuildHeight() ? MapTileCache.NO_HEIGHT : (short) y;
+    }
+
     private static float heightShadeCave(Level level, int x, int z, int layerY) {
         int light = caveFloor(level, x, z - 1, layerY) + caveFloor(level, x - 1, z, layerY)
                 - caveFloor(level, x, z + 1, layerY) - caveFloor(level, x + 1, z, layerY);

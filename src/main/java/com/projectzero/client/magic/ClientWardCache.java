@@ -25,13 +25,29 @@ public final class ClientWardCache {
         public int element;
         /** Ticks since raised (unfold), since dropped (fade), since a Perfect Ward / break. */
         public int age, dropAge, perfectAge = 99, breakAge = 99;
+        /** The hex dome that snaps out where the last blow landed: its panel, age, and whether it got through. */
+        public int domePanel, domeAge = 99;
+        public boolean domePierced;
     }
 
     private static final Map<Integer, Ward> WARDS = new HashMap<>();
 
+    /** Durability of this player's own shell for the HUD; it outlives the lowered ward. */
+    public static float[] ownHp = new float[0];
+    /** Ticks since the own shell last changed. */
+    public static int ownAge = 999;
+    public static int ownId = -1;
+
     public static void apply(WardStatePacket m) {
-        Ward w = WARDS.computeIfAbsent(m.entityId(), k -> new Ward());
         int n = m.hp().length;
+        if (m.entityId() == ownId) {
+            ownHp = new float[n];
+            for (int i = 0; i < n; i++) ownHp[i] = (m.hp()[i] & 0xFF) / 255F;
+            ownAge = 0;
+        }
+        // Mending while the ward is down is for the HUD only: nothing to draw round the caster.
+        if (!m.active() && m.event() == WardStatePacket.EVENT_REGROW && !WARDS.containsKey(m.entityId())) return;
+        Ward w = WARDS.computeIfAbsent(m.entityId(), k -> new Ward());
         if (w.hp.length != n) {
             w.hp = new float[n];
             w.flash = new int[n];
@@ -50,8 +66,13 @@ public final class ClientWardCache {
         if (!w.active && was) w.dropAge = 0;
         int p = m.panel();
         switch (m.event()) {
-            case WardStatePacket.EVENT_HIT -> { if (p >= 0 && p < n) w.flash[p] = 0; }
-            case WardStatePacket.EVENT_SHATTER -> { if (p >= 0 && p < n) w.shatter[p] = 0; }
+            case WardStatePacket.EVENT_HIT -> { if (p >= 0 && p < n) { w.flash[p] = 0; dome(w, p, false); } }
+            case WardStatePacket.EVENT_SHATTER, WardStatePacket.EVENT_PIERCE -> {
+                if (p >= 0 && p < n) {
+                    w.shatter[p] = 0;
+                    dome(w, p, m.event() == WardStatePacket.EVENT_PIERCE);
+                }
+            }
             case WardStatePacket.EVENT_PERFECT -> {
                 w.perfectAge = 0;
                 ClientSkillVisuals.add(m.entityId(), ClientSkillVisuals.Kind.ANIM.ordinal(),
@@ -77,6 +98,12 @@ public final class ClientWardCache {
         }
     }
 
+    private static void dome(Ward w, int panel, boolean pierced) {
+        w.domePanel = panel;
+        w.domeAge = 0;
+        w.domePierced = pierced;
+    }
+
     public static Map<Integer, Ward> all() {
         return WARDS;
     }
@@ -87,12 +114,14 @@ public final class ClientWardCache {
     }
 
     public static void tick() {
+        ownAge++;
         for (Iterator<Map.Entry<Integer, Ward>> it = WARDS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Integer, Ward> e = it.next();
             Ward w = e.getValue();
             w.age++;
             w.perfectAge++;
             w.breakAge++;
+            w.domeAge++;
             for (int i = 0; i < w.flash.length; i++) {
                 w.flash[i]++;
                 w.shatter[i]++;
@@ -111,5 +140,7 @@ public final class ClientWardCache {
 
     public static void clear() {
         WARDS.clear();
+        ownHp = new float[0];
+        ownAge = 999;
     }
 }

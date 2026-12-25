@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#projectzero:has_valley_spruce",
+  "features": "projectzero:valley_spruce",
+  "step": "vegetal_decoration"
+}

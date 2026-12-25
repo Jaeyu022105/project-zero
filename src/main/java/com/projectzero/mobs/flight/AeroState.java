@@ -44,6 +44,10 @@ public final class AeroState {
     private float impact = 0F, impactO = 0F;
     private float slip = 0F, slipO = 0F;
 
+    /** Ticks into the current cruise cycle: a few deep beats, then a long glide on set wings. */
+    private int cadence = 0;
+    private static final int CADENCE_BEATS = 46, CADENCE_GLIDE = 64;
+
     /** What the flyer is doing this tick. */
     public record Input(Quaternionf worldRot, Vec3 velocity, double airspeed, double cruise, boolean airborne,
                         boolean wingsOpen, boolean flapping, boolean cruising, boolean braking, double groundBelow) {}
@@ -76,7 +80,11 @@ public final class AeroState {
         float speedFrac = (float) Mth.clamp((in.airspeed() - in.cruise()) / Math.max(0.1, in.cruise()), 0.0, 1.0);
 
         // effort: beating hard, rowing at cruise, or gliding; eased up quickly and down slowly
-        float effortTarget = !in.airborne() ? 0F : in.flapping() ? 1F : in.braking() ? 0.75F : in.cruising() ? 0.38F : 0.05F;
+        // cruising it does not row without end: two or three deep beats, then it rides the speed they gave
+        boolean cruise = in.airborne() && in.cruising() && !in.flapping() && !in.braking();
+        cadence = cruise ? (cadence + 1) % (CADENCE_BEATS + CADENCE_GLIDE + (seed & 15)) : 0;
+        float cruiseEffort = cadence < CADENCE_BEATS ? 0.62F : 0.05F;
+        float effortTarget = !in.airborne() ? 0F : in.flapping() ? 1F : in.braking() ? 0.75F : cruise ? cruiseEffort : 0.05F;
         effort += (effortTarget - effort) * (effortTarget > effort ? 0.18F : 0.07F);
         float freq = in.airborne() ? Mth.lerp(effort, 0.16F, 0.36F) + 0.04F * flare : 0.12F;
         phase += freq;
@@ -122,6 +130,34 @@ public final class AeroState {
         wasAirborne = in.airborne();
         kick *= 0.86F;
         impact *= 0.84F;
+    }
+
+    // ---- the tail in the air (owner 2026-12-26: "like its getting traction in the air")
+
+    /**
+     * Pitch of tail link {@code i} of {@code n} from the wing beat {@code phase}: a whip wave from root to tip. The root
+     * is pulled first, against the wings (up as they go down); every link follows a little later, so while the root
+     * drives down the tip is still bent up by the air it pushes, and flicks through at the bottom. {@code drive} is
+     * how hard it works, 0..1. Positive lifts the tail.
+     */
+    public static float tailBeat(int i, int n, float phase, float drive) {
+        float t = n <= 1 ? 1F : i / (float) (n - 1);
+        float size = i == 0 ? 0.17F : Mth.lerp(t, 0.07F, 0.17F);
+        float lag = 1.9F * t;
+        float w = Mth.cos(phase - lag);
+        // the drive down is quicker and harder than the drift back up
+        return drive * size * (w + 0.22F * Mth.cos(2F * (phase - lag)));
+    }
+
+    /** Roll of a tail link: the fan turns its broad side to the air on the drive, and its edge on the way back. */
+    public static float tailTwist(int i, int n, float phase, float drive) {
+        float t = n <= 1 ? 1F : i / (float) (n - 1);
+        return drive * 0.30F * t * t * Math.max(0F, Mth.cos(phase - 1.9F * t));
+    }
+
+    /** How much the whole body rides up (+) on the beat, in model pixels: lifted by the downstroke, sinking after it. */
+    public static float heave(float phase, float flapAmp) {
+        return Mth.sin(phase - 0.5F) * flapAmp * 3.2F;
     }
 
     private static float l(float p, float a, float b) { return Mth.lerp(p, a, b); }

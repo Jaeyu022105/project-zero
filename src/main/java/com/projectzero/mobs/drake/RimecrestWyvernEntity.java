@@ -44,6 +44,7 @@ public class RimecrestWyvernEntity extends AbstractWyrmEntity {
 
     public RimecrestWyvernEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level, WyrmKind.RIMECREST_WYVERN);
+        this.maneuvers = new WyrmManeuvers(this, new WyrmManeuvers.Kit("ice_shard_breath", "dive_strike", "wing_buffet", WyrmRules.RIMECREST_BREATH_RANGE, 0.42, false));
         this.moveControl = new FlyingMoveControl(this, 20, true);
     }
 
@@ -94,6 +95,7 @@ public class RimecrestWyvernEntity extends AbstractWyrmEntity {
             steerAirborneToward(new Vec3(rx, targetY, rz), 0.36);
             this.setMoveState(this.getDeltaMovement().y < -0.05 ? WyrmKind.MoveState.GLIDING : WyrmKind.MoveState.FLYING);
         } else {
+            maneuvers.tick(target);
             this.setMoveState(this.onGround() ? WyrmKind.MoveState.GROUND
                     : (this.getDeltaMovement().y < -0.08 ? WyrmKind.MoveState.GLIDING : WyrmKind.MoveState.FLYING));
         }
@@ -102,17 +104,6 @@ public class RimecrestWyvernEntity extends AbstractWyrmEntity {
     @Override
     public void tickIdleBehaviour(@Nullable LivingEntity target) {
         if (target == null || !target.isAlive()) return;
-        orbitAngle += 0.045F;
-        double desiredAlt = target.getY() + 6.5;
-        double dist = this.distanceTo(target);
-        if (dist > 14.0) {
-            steerAirborneToward(new Vec3(target.getX(), desiredAlt, target.getZ()), 0.44);
-        } else {
-            // Orbit above target ready for dive_strike or ice_shard_breath.
-            double ox = target.getX() + Math.cos(orbitAngle) * 7.5;
-            double oz = target.getZ() + Math.sin(orbitAngle) * 7.5;
-            steerAirborneToward(new Vec3(ox, target.getY() + 4.5, oz), 0.38);
-        }
         this.getLookControl().setLookAt(target, 30.0F, 30.0F);
     }
 
@@ -150,12 +141,7 @@ public class RimecrestWyvernEntity extends AbstractWyrmEntity {
 
     private void emitFrostCone(ServerLevel sl) {
         Vec3 eye = this.getEyePosition();
-        Vec3 look = this.getLookAngle().normalize();
-        for (int i = 1; i <= 8; i++) {
-            Vec3 p = eye.add(look.scale(i * 1.25));
-            double spread = 0.25 + i * 0.14;
-            sl.sendParticles(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, 6, spread, spread * 0.6, spread, 0.04);
-        }
+        Vec3 look = breathDirection();
         AABB box = this.getBoundingBox().inflate(WyrmRules.RIMECREST_BREATH_RANGE);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                 ent -> ent != this && ent.isAlive() && !(ent instanceof AbstractWyrmEntity))) {

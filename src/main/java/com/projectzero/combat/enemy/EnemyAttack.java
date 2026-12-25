@@ -32,7 +32,9 @@ public record EnemyAttack(
         @Nullable String chain,
         @Nullable ProjectileSpec projectile,
         @Nullable SpellCast spell,
-        Sounds sounds
+        Sounds sounds,
+        /** How far the ground jumps away from this blow, in blocks; 0 for blows that don't hit the ground (§40). */
+        double ripple
 ) {
     /** Attack delivery mode: melee cone/ring or ranged projectile volley. */
     public enum Type {

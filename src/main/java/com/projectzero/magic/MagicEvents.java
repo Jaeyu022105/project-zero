@@ -44,6 +44,14 @@ public final class MagicEvents {
         WardService.onLivingAttack(event);
     }
 
+    /** First on the damage itself: only the share of the blow that broke through the ward goes on. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onWardLeak(LivingHurtEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            event.setAmount(WardService.leaked(player, event.getSource(), event.getAmount()));
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLivingHurt(LivingHurtEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !event.isCanceled()) {

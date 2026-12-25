@@ -10,6 +10,7 @@ import com.projectzero.mobs.drake.climb.SurfaceFrame;
 import com.projectzero.mobs.drake.habits.WyrmHabit;
 import com.projectzero.anim.SpringChain;
 import com.projectzero.mobs.drake.habits.WyrmHabitGoal;
+import com.projectzero.mobs.flight.BreathStream;
 import com.projectzero.mobs.wyvern.WyvernSaddleItem;
 import com.projectzero.registry.ModItems;
 import com.projectzero.worldgen.civ.CivilizationSiteIndex;
@@ -65,7 +66,14 @@ import org.joml.Vector3f;
  *     <li>Wild-only policy: not tameable, not rideable in this pass.</li>
  * </ul>
  */
-public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackMob {
+public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackMob, BreathStream.Breather {
+    private static final EntityDataAccessor<Float> DATA_BREATH =
+            SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> DATA_BREATHING =
+            SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Slope of a breath without a rider, degrees down. */
+    private static final EntityDataAccessor<Float> DATA_BREATH_PITCH =
+            SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> DATA_MOVE_STATE =
             SynchedEntityData.defineId(AbstractWyrmEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> DATA_ATTACK_ID =
@@ -211,6 +219,9 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(DATA_BREATH, BreathStream.MAX);
+        builder.define(DATA_BREATHING, false);
+        builder.define(DATA_BREATH_PITCH, 0.0F);
         builder.define(DATA_MOVE_STATE, WyrmKind.MoveState.GROUND.ordinal());
         builder.define(DATA_ATTACK_ID, "");
         builder.define(DATA_ATTACK_PHASE, EnemyAttackPhase.IDLE.ordinal());
@@ -389,6 +400,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         tag.putString("WyrmGrowth", growth().id);
         tag.putBoolean("WyrmSaddled", isSaddled());
         tag.putInt("WyrmTrust", trust());
+        tag.putFloat("WyrmBreath", breath.reserve());
         tag.putLong("WyrmFedDay", lastFedDay);
         tag.putInt("WyrmFedDays", fedDaysCount);
         tag.putInt("WyrmGrowthTicks", growthTicks);
@@ -416,6 +428,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         this.entityData.set(DATA_SITTING, tag.getBoolean("WyrmSitting"));
         setSaddled(tag.getBoolean("WyrmSaddled"));
         setTrust(tag.getInt("WyrmTrust"));
+        breath.setReserve(tag.contains("WyrmBreath") ? tag.getFloat("WyrmBreath") : BreathStream.MAX);
         this.lastFedDay = tag.contains("WyrmFedDay") ? tag.getLong("WyrmFedDay") : -1L;
         this.fedDaysCount = Math.max(0, tag.getInt("WyrmFedDays"));
         if (tag.contains("WyrmNestX")) {
@@ -480,6 +493,10 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             surfaceFrame.detach();
             syncSurfaceFrame();
         }
+        if (formationTicks > 0 && !isSitting()) {
+            formationTicks--;
+            return true;
+        }
         boolean flier = this.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
         boolean airborneNav = flier && !isSitting() && !this.onGround() && this.getNavigation().isInProgress();
         this.setNoGravity(airborneNav);
@@ -522,13 +539,13 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         public boolean canContinueToUse() {
             if (wyrm.isVehicle() || wyrm.isSitting()) return false;
             Player o = wyrm.owner();
-            return o != null && wyrm.getTarget() == null && wyrm.distanceToSqr(o) > 16.0;
+            return o != null && wyrm.getTarget() == null && (wyrm.distanceToSqr(o) > 16.0 || flying(o));
         }
 
         @Override
         public void tick() {
             Player o = wyrm.owner();
-            if (o == null) return;
+            if (o == null || wyrm.flyInFormation(o)) return;
             wyrm.getLookControl().setLookAt(o, 10.0F, wyrm.getMaxHeadXRot());
             if (wyrm.distanceToSqr(o) > 1024.0 && o.onGround()) {
                 wyrm.moveTo(o.getX(), o.getY(), o.getZ(), wyrm.getYRot(), wyrm.getXRot());
@@ -541,11 +558,56 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             }
         }
 
+        private static boolean flying(Player o) {
+            return o.getVehicle() instanceof LivingEntity mount && !mount.onGround() && !mount.isInWater();
+        }
+
         @Override
         public void stop() {
             wyrm.getNavigation().stop();
         }
     }
+
+    /**
+     * Flying behind its owner's mount as geese fly (owner 2026-12-26): a wedge, left and right in turn, each a little
+     * back and above, in the smooth air off the wingtip ahead. Keeps up by flying as fast as the leader does.
+     *
+     * @return false when the owner is not in the air on a mount, or this kind cannot fly
+     */
+    private boolean flyInFormation(Player owner) {
+        if (!kind.canFly() || !(owner.getVehicle() instanceof LivingEntity lead) || lead == this
+                || lead.onGround() || lead.isInWater()) return false;
+        int place = 0;
+        for (AbstractWyrmEntity other : this.level().getEntitiesOfClass(AbstractWyrmEntity.class,
+                lead.getBoundingBox().inflate(72.0), w -> w != this && w.kind.canFly() && !w.isVehicle()
+                        && !w.isSitting() && owner.getUUID().equals(w.ownerId()))) {
+            if (other.getId() < this.getId()) place++;
+        }
+        int row = place / 2 + 1;
+        double side = (place % 2 == 0 ? 1 : -1) * row * (4.5 + this.getBbWidth() + lead.getBbWidth() * 0.5);
+        Vec3 ahead = Vec3.directionFromRotation(0F, lead.yBodyRot);
+        Vec3 slot = lead.position().subtract(ahead.scale(row * (3.5 + this.getBbWidth())))
+                .add(-ahead.z * side, 0.8 * row, ahead.x * side);
+        Vec3 leadMove = new Vec3(lead.getX() - lead.xo, lead.getY() - lead.yo, lead.getZ() - lead.zo);
+        Vec3 off = slot.subtract(this.position());
+        double gap = off.length();
+        // matching the leader keeps the place; the rest closes the gap, never faster than half again
+        Vec3 want = leadMove.add(gap < 0.2 ? Vec3.ZERO : off.scale(Math.min(gap * 0.09, 0.55 + leadMove.length() * 0.5) / gap));
+        this.getNavigation().stop();
+        this.setNoGravity(true);
+        this.setDeltaMovement(this.getDeltaMovement().lerp(want, 0.22));
+        this.hasImpulse = true;
+        float yaw = gap > 9.0 ? (float) (Mth.atan2(off.z, off.x) * Mth.RAD_TO_DEG) - 90F : lead.yBodyRot;
+        this.setYRot(Mth.approachDegrees(this.getYRot(), Mth.rotLerp(0.2F, this.getYRot(), yaw), 10F));
+        this.yBodyRot = this.getYRot();
+        this.yHeadRot = this.getYRot();
+        formationTicks = 5;
+        setMoveState(want.y < -0.12 ? WyrmKind.MoveState.GLIDING : WyrmKind.MoveState.FLYING);
+        return true;
+    }
+
+    /** Just flew in formation: the companion routine leaves gravity and the pose alone. */
+    private int formationTicks;
 
     public WyrmKind wyrmKind() { return kind; }
     public WyrmKind.BodyPlan bodyPlan() { return kind.bodyPlan(); }
@@ -684,6 +746,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             tickTaming();
             tickSpringChain();
             attackController.tick();
+            tickBreathFx();
         }
         tickContactShift();
     }
@@ -859,8 +922,69 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     /** Triggers the kind's own primary melee (0) or breath/ranged special (1) attack while ridden. */
     public void triggerRiderAttack(ServerPlayer rider, byte attackKind) {
         if (this.getControllingPassenger() != rider) return;
-        String atkId = attackKind == 1 ? riderSpecialAttackId() : riderPrimaryAttackId();
-        attackController.tryStartAttack(atkId);
+        if (attackKind == 1) {
+            // Kinds with a breath pour it for as long as the key is held; the others have one big special.
+            if (breathElement() != null) breath.hold();
+            else attackController.tryStartAttack(riderSpecialAttackId());
+            return;
+        }
+        if (kind.bodyPlan() == WyrmKind.BodyPlan.SERPENT) {
+            attackController.tryStartAttack(riderPrimaryAttackId());
+            return;
+        }
+        // Held bites run as a combo: right, left, then the kind's own heavy blow.
+        long now = this.level().getGameTime();
+        if (now - riderComboAt > 30L) riderCombo = 0;
+        String next = riderCombo == 0 ? "rider_bite" : riderCombo == 1 ? "rider_left_bite" : riderPrimaryAttackId();
+        if (!attackController.tryStartAttack(next)) {
+            if (riderCombo == 2 && attackController.cooldownRemaining(next) > 0) riderCombo = 0;
+            return;
+        }
+        riderComboAt = now;
+        riderCombo = (riderCombo + 1) % 3;
+    }
+
+    // ---- the held breath (BreathStream)
+    private final BreathStream breath = new BreathStream(this, this, WyrmRules.RIDER_BREATH_DAMAGE);
+    private int riderCombo;
+    private long riderComboAt;
+
+    @Override public BreathStream breath() { return breath; }
+    @Override public boolean isBreathing() { return this.entityData.get(DATA_BREATHING); }
+    @Override public float breathReserve() { return Mth.clamp(this.entityData.get(DATA_BREATH) / BreathStream.MAX, 0F, 1F); }
+
+    @Override
+    public @Nullable BreathStream.Element breathElement() {
+        return switch (kind) {
+            case CINDERHORN_DRAKE -> BreathStream.Element.FIRE;
+            case RIMECREST_WYVERN, HAILWING -> BreathStream.Element.FROST;
+            case REEDMIRE_WYVERN -> BreathStream.Element.VENOM;
+            default -> null;
+        };
+    }
+
+    @Override
+    public Vec3 breathMouth() {
+        return this.getEyePosition().add(breathAim().scale(this.getBbWidth() * 0.7));
+    }
+
+    /** Along the nose in free flight, where the rider looks otherwise, at the prey when wild. */
+    @Override
+    public Vec3 breathAim() {
+        LivingEntity rider = this.getControllingPassenger();
+        if (rider == null) return Vec3.directionFromRotation(this.entityData.get(DATA_BREATH_PITCH), this.getYRot());
+        if (riding.isFreeFlying()) return Vec3.directionFromRotation(riding.flightTiltPitch(), this.getYRot());
+        return rider.getLookAngle();
+    }
+
+    @Override
+    public boolean breathSpares(Entity other) {
+        if (other == this || this.hasPassenger(other)) return true;
+        java.util.UUID owner = ownerId();
+        if (owner == null) return other instanceof AbstractWyrmEntity;
+        return owner.equals(other.getUUID())
+                || other instanceof net.minecraft.world.entity.OwnableEntity pet && owner.equals(pet.getOwnerUUID())
+                || other instanceof AbstractWyrmEntity w && owner.equals(w.ownerId());
     }
 
     private String riderPrimaryAttackId() {
@@ -1094,13 +1218,103 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         return aero;
     }
 
+    private @Nullable WyrmGenes genes;
+    private @Nullable java.util.UUID genesFor;
+
+    /** This animal's own looks. */
+    public WyrmGenes genes() {
+        if (genes == null || !this.getUUID().equals(genesFor)) genes = WyrmGenes.of(genesFor = this.getUUID());
+        return genes;
+    }
+
+    // ---- wild flight (owner 2026-12-26): maneuvers on the server, and a body that tilts with its own path
+    /** How this kind fights in the air, or null for kinds that don't. */
+    protected @Nullable WyrmManeuvers maneuvers;
+    private float wildPitch, wildPitchO, wildRoll, wildRollO, wildYawO;
+
+    /** A flying hunter chooses its own attacks (WyrmManeuvers); on foot the usual picker does. */
+    @Override
+    public boolean canStartAttack(LivingEntity target) {
+        return maneuvers == null || isTamed() || isVehicle() || maneuvers.landed();
+    }
+
+    /** A breath from the air reaches the ground under it, and a dive hits on the way through. */
+    @Override
+    public double verticalReach(EnemyAttack attack) {
+        return attack.id().contains("breath") ? 7.0 : attack.id().startsWith("dive") || isVehicle() ? 2.5 : 0.8;
+    }
+
+    /** Client: an unridden flyer's nose follows its path and it banks into its turns. */
+    private void tickWildTilt(boolean airborne, Vec3 vel) {
+        wildPitchO = wildPitch;
+        wildRollO = wildRoll;
+        float dYaw = Mth.wrapDegrees(this.yBodyRot - wildYawO);
+        wildYawO = this.yBodyRot;
+        float pitch = 0F, roll = 0F;
+        if (airborne && !this.isVehicle()) {
+            double flat = vel.horizontalDistance();
+            pitch = flat < 0.14 ? -14F : Mth.clamp((float) (-Mth.atan2(vel.y, flat) * Mth.RAD_TO_DEG) * 0.85F, -45F, 68F);
+            roll = Mth.clamp(dYaw * 7F, -58F, 58F) * (float) Mth.clamp(flat / 0.3, 0.0, 1.0);
+        }
+        wildPitch += (pitch - wildPitch) * 0.16F;
+        wildRoll += (roll - wildRoll) * 0.12F;
+    }
+
+    public Quaternionf wildTilt(float partial) {
+        float p = Mth.lerp(partial, wildPitchO, wildPitch), r = Mth.lerp(partial, wildRollO, wildRoll);
+        if (Math.abs(p) < 0.1F && Math.abs(r) < 0.1F) return new Quaternionf();
+        return new Quaternionf().rotateX(p * Mth.DEG_TO_RAD).rotateZ(r * Mth.DEG_TO_RAD);
+    }
+
+    /**
+     * The breath as it builds and blows: sparks gather in the open jaws all through the wind-up, so it can be read
+     * from the ground, then the stream runs for the whole strike. A rider's held breath runs here too.
+     */
+    private void tickBreathFx() {
+        if (!(this.level() instanceof ServerLevel sl)) return;
+        boolean held = breath.tickServer(this.isVehicle() && breathElement() != null);
+        EnemyAttack atk = attackController.currentAttack();
+        EnemyAttackPhase phase = attackController.phase();
+        boolean attack = atk != null && atk.id().contains("breath");
+        // A wild one's breath is an attack with a wind-up; the stream itself looks the same.
+        boolean blowing = attack && (phase == EnemyAttackPhase.STRIKE || phase == EnemyAttackPhase.END_POSE);
+        this.entityData.set(DATA_BREATHING, held || blowing);
+        this.entityData.set(DATA_BREATH, blowing ? BreathStream.MAX : breath.reserve());
+        if (!attack) return;
+        Vec3 look = breathDirection();
+        this.entityData.set(DATA_BREATH_PITCH, (float) (-Math.asin(Mth.clamp(look.y, -1.0, 1.0)) * Mth.RAD_TO_DEG));
+        if (phase != EnemyAttackPhase.WINDUP && phase != EnemyAttackPhase.SIGNAL) return;
+        var spark = kind == WyrmKind.CINDERHORN_DRAKE ? ParticleTypes.FLAME : ParticleTypes.SNOWFLAKE;
+        Vec3 mouth = this.getEyePosition().add(look.scale(this.getBbWidth() * 0.55));
+        float k = phase == EnemyAttackPhase.SIGNAL ? 1F : Math.min(1F, attackController.phaseTick() / 10F);
+        double r = 0.7 * (1.2 - k);
+        sl.sendParticles(spark, mouth.x, mouth.y, mouth.z, 1 + (int) (k * 4), r, r, r, 0.01);
+        if (phase == EnemyAttackPhase.SIGNAL) {
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, mouth.x, mouth.y, mouth.z, 3, 0.2, 0.2, 0.2, 0.05);
+        }
+    }
+
+    /** Where a breath goes: down at the target from the air, or straight along the look. */
+    protected Vec3 breathDirection() {
+        LivingEntity t = this.getTarget();
+        Vec3 look = this.getLookAngle();
+        if (this.isVehicle() || t == null) return look.normalize();
+        Vec3 to = t.getEyePosition().subtract(this.getEyePosition());
+        double flat = Math.max(0.1, to.horizontalDistance());
+        Vec3 ahead = Vec3.directionFromRotation(0F, this.getYRot());
+        return new Vec3(ahead.x, Mth.clamp(to.y / flat, -1.6, 0.8), ahead.z).normalize();
+    }
+
     /** Client tick of the shared aero state and downdraft (owner 2026-12-19), for every viewer. */
     private void tickAero() {
-        if (!this.level().isClientSide() || kind.bodyPlan() == WyrmKind.BodyPlan.SERPENT) return;
+        if (!this.level().isClientSide()) return;
+        breath.tickClient(isBreathing() && this.isVehicle());
+        if (kind.bodyPlan() == WyrmKind.BodyPlan.SERPENT) return;
         WyrmKind.MoveState ms = moveState();
         boolean airborne = (ms == WyrmKind.MoveState.FLYING || ms == WyrmKind.MoveState.GLIDING)
                 && !this.onGround() && !this.isInWater();
         Vec3 vel = new Vec3(this.getX() - this.xo, this.getY() - this.yo, this.getZ() - this.zo);
+        tickWildTilt(airborne, vel);
         boolean beating = isFlapping() || (ms == WyrmKind.MoveState.FLYING && !this.isVehicle());
         double speed = Math.max(riding.airspeed(1.0F), vel.length());
         boolean braking = riding.isRecovering() || riding.isFlaring() || riding.isBraking()

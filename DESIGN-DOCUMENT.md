@@ -53,7 +53,7 @@ Balance rule (owner decision 2026-11-26, "rebalance now"): every point helps, bu
 | Strength | +`2% × soft(p, 200)` of **total** attack damage (weapon included, `ADD_MULTIPLIED_TOTAL`) | +73% | +133% | +285% | Heavier weapons, stagger power against bosses |
 | Vitality | +`0.5 × soft(p, 300)` max health (a quarter heart per point at first) | +20 HP (10 hearts) | +38 HP | +93 HP | Stamina pool, poison and bleed resistance |
 | Agility | Speed +`40% × p / (p + 60)` (never reaches +40%); attack speed +`1.5 × p / (p + 60)` | +17% speed | +25% | +36% | Dodge roll i-frames, stamina recovery |
-| Sense | Evade chance `30% × p / (p + 100)` (never reaches 30%) | 9% | 15% | 25% | Crit chance, seeing hidden gate traps and boss tells, sensing approaching hostile mobs on the minimap from farther away (§11) |
+| Sense | Evade chance `30% × p / (p + 100)` (never reaches 30%); feels all creatures within `16 + 128p / (p + 100)` blocks (§40e) | 9%, 56 blocks | 15%, 80 blocks | 25%, 123 blocks | Crit chance, seeing hidden gate traps and boss tells |
 | Intelligence | Max mana (10 per point), current MP + regen (`1 + 2%/s`) **[Built]** | | | | Skill power |
 
 Before this rule (until 2026-11-26): Strength +0.5 flat damage per point, Vitality +1 HP, Agility +1.5% speed per point with no cap, Sense 0.4% per point capped at 30% (reached at level ~16).
@@ -428,7 +428,7 @@ The counterpart of the demon castle: a tower of demons with their king at the to
 - **[Built] Minimap, top right** (first version, 2026-11-28; discovery update 2026-12-03): a round System-style, north-up terrain map with a facing player arrow, loaded terrain colors, water depth and height shading, biome tints, nearby rank-colored gates, other-player dots, objective marker, biome name/coordinates, cave-floor sampling, waypoint stones and sealed-zone rings. Undiscovered terrain is hidden. Client options control visibility, size, zoom and coordinates. Association quests and civilization discovery remain unconnected. Our own code, no map library (adding one needs the owner's OK).
   - **[Planned] Move to the top left** (owner, 2026-11-30). The top right stays free for vanilla status effects, and the coordinates/biome line sits under the map.
   - **[Planned] Detail and readability pass** (owner, 2026-11-30: "ours is too lowly detailed and hard to read"). Take ideas from popular minimap mods (per-block colours with stronger height shading and edge outlines, a clean frame, a bigger and clearer player arrow, cardinal letters on the rim, crisp coordinates and biome text, sharper water and cave rendering). Our own code and art; we take ideas only, never their code, textures or exact layout. Uses the System palette (`system-ui-style`).
-  - **[Planned] Sense shows approaching hostiles** (owner, 2026-11-30). Hostile mobs within a detection radius appear as red dots on the minimap; mobs moving toward the player pulse or show a short trail. The radius grows with Sense on a soft curve, for example `16 + 48 × p / (p + 100)` blocks (16 at base, about 31 at 45 points, 40 at 100, 56 near the top), clamped to what the map can show at the current zoom. Mobs outside the radius are hidden even if loaded. Numbers go in `LevelingRules`. The server decides which mobs a player senses and syncs them, so a modified client can't reveal more.
+  - **[Built 2026-12-26, §40e, with a longer reach and for all creatures] Sense shows approaching hostiles** (owner, 2026-11-30). Hostile mobs within a detection radius appear as red dots on the minimap; mobs moving toward the player pulse or show a short trail. The radius grows with Sense on a soft curve, for example `16 + 48 × p / (p + 100)` blocks (16 at base, about 31 at 45 points, 40 at 100, 56 near the top), clamped to what the map can show at the current zoom. Mobs outside the radius are hidden even if loaded. Numbers go in `LevelingRules`. The server decides which mobs a player senses and syncs them, so a modified client can't reveal more.
 - **[Built] World map and discovery** (Codex 12, 2026-12-03): server-saved chunk discovery per player and dimension, synced in bounded snapshots and deltas; `regional_map` charts an area for flat biome-tinted/hatch coverage until visited; the System-style `M` screen renders discovered loaded terrain from incrementally sampled, disk-cached tiles and supports pan, nearest-neighbor zoom, a scale bar and double-click/player recenter. It includes marker toggles and hover labels for gates, sealed zones, attuned waypoint stones, other players and the objective. A lowest-zoom continent-view placeholder is present. Association quests, civilization tiers, stations/subway/airport/plane routes and real continent shapes/biomes remain planned.
 - **[Built] Continent view hook** (Codex 12, 2026-12-03): a not-charted-yet placeholder at minimum zoom and a `ContinentMapProvider` integration point; there is no continent data yet.
 - Our own code, no map library (adding one needs the owner's OK).
@@ -2766,7 +2766,17 @@ This replaces "the world grows modern from tier to tier" (§16j) on the first co
 |---|---|---|---|---|---|
 | First (overworld) | One huge kingdom | Frontier Town | Market Town | Walled ducal city | Royal capital |
 | Second | The modern land | Commuter Town | Borough | City | Metropolis |
-| Third (proposal, not decided) | Mountain and sky temples | | | | |
+| Third (owner picked it 2026-12-26, being built) | Mountain and sky temples | | | | |
+| Fourth (planned, owner said yes 2026-12-26) | Nordic islands and volcanoes, home of the dragons, rough sea (§36k) | | | | |
+
+Every continent has land of huge scale (owner 2026-12-26): great mountain ranges, not only big trees (§40d).
+
+**Transport follows the terrain** (owner 2026-12-26: *"different continents have different ways of travelling from place to place because not every place can have trains"*, *"just viable transpo based on terrain"*). Trains run only where the land can carry a line. Planes stay the same everywhere and only join the continents (§36d).
+| Continent | Between its towns |
+|---|---|
+| First and second | Trains (§16f), subway in the modern cities |
+| Third | No trains. The owner's example is a sky balloon; details belong to that continent's own section |
+| Fourth | No trains. Boats between the islands that ride the waves (§36k) |
 
 Order of work: second continent, then the kingdom look, then the standard plane, then an airport in each style with flights.
 
@@ -2796,6 +2806,13 @@ Order of work: second continent, then the kingdom look, then the standard plane,
 - **Route:** the capital nearest the middle of the next continent, and from the last continent back to the first. A plane that carried you over always flies back to where you came from.
 - Op commands: `/pz airport tp` (nearest capital's lounge on this continent), `/pz airport fly` (leave now, free).
 - Not built: the plane secrets of §16i (sky gate, stowaway, cockpit takeover), other passengers, a check-in clerk with lines of their own, planes seen landing.
+
+### 36k. The fourth continent: Nordic islands and volcanoes [Planned, not to be built yet]
+Owner 2026-12-26: *"should another continent be nordic islands and volcanoes"*, *"a lot of greek and nordic bossess here for the fourth continent like charybdis and the world serpent, and the gods, giants, titans and many more from like odyssey and the such sirens too"*, *"you can choose either to defy the gods or be a power sort of like constellations in other manhwas but im sure theres a tradeoff when they give you power"*. The rest of this section is Claude's proposal and not confirmed.
+- **Land and sea:** steep green and black islands, volcanoes, sea stacks. The dragons of §26d and §31 live here. The sea is part of the fight: long rolling swells, foam where a crest folds, ships that climb and drop with the water, storms, wrecks. Build order for the sea: waves, then boats that ride them, then foam and wakes, then clear shallows, then storms, then ships that break apart, then the monsters.
+- **Getting around [boats and no trains: owner 2026-12-26, details proposed]:** no trains here. Every town has a harbour, and boats join the islands. The physics come from the owner's sea clip (571e): the hull reads the water's height at bow, stern and both sides, climbs a swell, tips over the crest and slams down with spray; the sail fills with the wind and a long V of foam stays behind. A ferry sails between harbours for a ticket, so nobody has to steer; an own boat goes anywhere and small ones suffer more in a storm. Harbours stand in sheltered bays, and a ferry waits out a storm.
+- **Bosses:** Charybdis as a whirlpool opposite Scylla's cliff, the World Serpent whose coils look like islands, sirens who pull the wheel out of your hands (Sense resists them), frost and fire giants, a cyclops' island, one titan you climb, and the gods as the last tier. Old myths only, in our own designs and names where a name isn't free.
+- **Gods, defied or served:** gods notice what a player does and offer to be their patron. One patron at a time; the power grows with their favor and always has a price (a sea god weakens your fire, a war god forbids fleeing, a god of the dead takes some of your health). Rival gods send their beasts; a broken oath is a curse and a fight. Who defies them all gets nothing for free and every god against them, but beating one in its hall gives a part of its power without a price. Monarch crown holders (§24) can't take a patron.
 
 ## 37. Escalators, elevators and Japanese-style stations (owner idea 2026-12-22) **[Built 2026-12-22, checked in the game client in the cloud, waiting for the owner's playtest]**
 
@@ -2887,3 +2904,32 @@ Owner: *"stays in a positional part where we can look away from but we can look 
 - ESC sends the window away when you look at it; otherwise ESC pauses as usual. Holding the button and turning your head drags, for example a skill into a preset slot; click, look, click works too.
 - Still normal screens: the world map (drag, zoom, whole screen), NPC talk, trade, tickets, vending, elevators, the Association desk, waypoints, founding a guild, duel requests, the hidden trial, the guide book, and everything with an inventory. They need typing, moving items or an answer.
 - The Story key (L) is also vanilla's advancements key, so ours wins while they share it. Advancements stay in the pause menu.
+
+## 40. Sixteen clips: a shield that breaks, dragons in the air, huge land, the scale model map and the ground ripple (owner reference set 2026-12-26) **[Built 2026-12-26]**
+
+Owner: *"the magic sheild should have durability and can break and even still damage you if the strength of attack is strong enough"*, *"study the dragon movement and attacks ... look at the movement of the tail in the air"*, *"for diorama we can implement that too and an addition for sense"*, *"the ripple effect of bosses when slamming the ground"*, *"for like land itself with mountains and all id love if we had that. like realistic mountains shown in those videos"*. The clips are inspiration only; nothing in them is copied.
+
+### 40a. The Lattice Ward wears out
+Each panel has its own durability and wears with every blow, cracks showing how far. A blow stronger than what a panel has left breaks it and the rest reaches the caster. A perfect block still costs nothing. Numbers in `MagicRules`.
+
+### 40b. Dragons in the air
+- **Tail:** a wave from root to tip, each joint later than the last. While the tail is driven down its fan still points up, broad side to the air, so it looks like it gets hold of the air. In a turn it swings to the outside first, like a rudder.
+- **Wings:** a fast wide downstroke, then the wrist folds and the tips trail on the way up. The skin sags and fills between the fingers.
+- **Choice of maneuver** (`WyrmManeuvers`): wild dragons choose by height, speed and where the prey is: dive with folded wings, a climbing turn, a pass from the side, falling away. No scripted stunts for a rider; free flight stays free.
+- **Formation:** dragons of one kind fly in a loose wedge. **Looks** (`WyrmGenes`): every dragon has its own markings, tint and build.
+- **Breath** (owner: *"holding it down is just shoot stop shoot stop shoot stop when it should be continous"*): one unbroken stream for as long as the key is held (`BreathStream`). It thins as the reserve runs low but never stops, and fills again after a short rest. Fire, frost and venom each have their own drawn tongues, sound and ailment. The bite button chains a right bite, a left bite and a claw rake.
+- **Water foam:** a low dragon presses the water down from 8 blocks up; foam rings, spray and a wake grow the lower it flies.
+- **Planned:** walking on the dragon's back and wings in flight, stepping over to another dragon (owner 2026-12-26: future work, *"just make sure to refer to the video"*: the clip with the riders in the lightning, project notes `video-study-2026-12-26`, clip 71e7).
+
+### 40c. Ground ripple
+A heavy blow makes the ground hop in a ring that runs outward: near blocks first and highest, far ones later and lower, with dust at the front and cracks from the middle (`fx/GroundRipple`, `client/GroundRippleRenderer`). Only the picture moves. Dropped items hop for real. An enemy attack asks for it with `"ripple": <radius>` in its JSON (38 slams of bosses and big mobs so far); a leap ripples when the feet land. Players' plunge slams make a small one.
+
+### 40d. Great ranges
+- `projectzero:great_ranges` (`worldgen/terrain/`) draws long, branching mountain ranges with gullies on their flanks, shared with the third continent. On the first two continents they reach about y 360 and stand where the land is far inland; between them are broad valleys.
+- **Ground:** rock on every steep face whatever its direction (`projectzero:if_steep`), scree from about y 178, snow from about y 204 on ground that isn't steep, so it lies in bowls and gullies.
+- **Trees by height** (owner: *"trees should be adjusted accordingly to scale but its situational"*): forests, ours and vanilla's, thin out from y 165 and end at 212, cold ones at 240. Small lone spruces go on to 246, tall spruces stand in the valley floors. Elderwood's giant trees are as before.
+- Fair-weather clouds pass above the peaks (y 360 instead of 236); rain and storm clouds hang on them.
+
+### 40e. Sense feels everything, and the world map is a scale model
+- **Sense:** the server sends each player the creatures within `16 + 128p / (p + 100)` blocks: every kind, not only enemies. On the minimap: red hostile, green calm, blue your own; one that hunts you pulses and holds the rim. On the world map: heads from the creatures' own models, with name, distance and height on hover.
+- **World map (M):** the explored land stands up as a tilted scale model with shaded sides and hill shadows; places not explored yet lie under drifting clouds. Right-drag turns and tilts it, a button switches to the flat map. The mouse shows place, biome and distance.

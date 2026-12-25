@@ -41,6 +41,7 @@ public class CinderhornDrakeEntity extends AbstractWyrmEntity {
 
     public CinderhornDrakeEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level, WyrmKind.CINDERHORN_DRAKE);
+        this.maneuvers = new WyrmManeuvers(this, new WyrmManeuvers.Kit("fire_breath", null, "wing_buffet", WyrmRules.CINDERHORN_BREATH_RANGE, 0.42, true));
     }
 
     @Override
@@ -84,11 +85,11 @@ public class CinderhornDrakeEntity extends AbstractWyrmEntity {
             return;
         }
 
-        // In combat (or staggered): land to fight on the ground; swoop briefly only if target is very far/high.
-        if (!staggered && target != null && target.isAlive() && this.distanceToSqr(target) > 484.0) {
+        // In combat: it fights from the air and comes down for a while when that suits it (WyrmManeuvers).
+        if (!staggered && target != null) maneuvers.tick(target);
+        if (!staggered && target != null && !maneuvers.landed()) {
             this.setNoGravity(true);
-            steerAirborneToward(target.position().add(0.0, 5.0, 0.0), 0.44);
-            this.setMoveState(WyrmKind.MoveState.FLYING);
+            this.setMoveState(this.getDeltaMovement().y < -0.09 ? WyrmKind.MoveState.GLIDING : WyrmKind.MoveState.FLYING);
         } else {
             this.setNoGravity(false);
             if (!this.onGround() && this.getDeltaMovement().y < -0.08) {
@@ -105,7 +106,7 @@ public class CinderhornDrakeEntity extends AbstractWyrmEntity {
     public void tickIdleBehaviour(@Nullable LivingEntity target) {
         if (target == null || !target.isAlive()) return;
         double distSq = this.distanceToSqr(target);
-        if (this.onGround() && distSq > 16.0) {
+        if (maneuvers.landed() && this.onGround() && distSq > 16.0) {
             this.getNavigation().moveTo(target, 1.15);
         }
         this.getLookControl().setLookAt(target, 28.0F, 28.0F);
@@ -145,13 +146,7 @@ public class CinderhornDrakeEntity extends AbstractWyrmEntity {
 
     private void emitFireCone(ServerLevel sl) {
         Vec3 eye = this.getEyePosition();
-        Vec3 look = this.getLookAngle().normalize();
-        for (int i = 1; i <= 9; i++) {
-            Vec3 p = eye.add(look.scale(i * 1.25));
-            double spread = 0.25 + i * 0.16;
-            sl.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 7, spread, spread * 0.6, spread, 0.05);
-            sl.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y, p.z, 2, spread, spread * 0.5, spread, 0.02);
-        }
+        Vec3 look = breathDirection();
         AABB box = this.getBoundingBox().inflate(WyrmRules.CINDERHORN_BREATH_RANGE);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                 ent -> ent != this && ent.isAlive() && !(ent instanceof AbstractWyrmEntity))) {

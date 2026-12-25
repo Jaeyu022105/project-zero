@@ -772,7 +772,13 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
             for (int k = 0; k < 4; k++) w.fingers[k].yRot += s * FOLD_FINGERS[k] * fold;
 
             // the beat starts at the shoulder and rolls out to the tips
-            w.arm.zRot += s * (flap + 0.25F) * flapAmp;   // biased down: the downstroke is the power stroke
+            // biased down: the downstroke is the power stroke; working hard, the wings all but meet over the back
+            w.arm.zRot += s * (flap + 0.25F) * flapAmp * (1F + 0.45F * effort);
+            // on the way up the wrist folds and the tips trail, so the wing slips through the air it just pushed
+            float up1 = Math.max(0F, -Mth.cos(p - 0.35F)) * flapAmp;
+            w.arm.yRot -= s * up1 * 0.18F;
+            w.forearm.yRot -= s * up1 * 0.50F;
+            w.hand.yRot += s * up1 * 0.62F;
             w.forearm.zRot += s * Mth.sin(p - 0.7F) * flapAmp * 0.6F;
             w.hand.zRot += s * Mth.sin(p - 1.3F) * flapAmp * 0.45F;
             for (int k = 0; k < 4; k++) {
@@ -804,7 +810,9 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
             // them sag, and the trailing edges flutter faster the faster it flies
             for (Panel pn : w.panels) {
                 float lag = pn.out * 0.5F;
-                float fill = wind * (0.08F + 0.10F * pn.out) + flare * 0.3F + aPull * 0.08F + aGust * 0.06F * pn.out;
+                float fill = wind * (0.08F + 0.10F * pn.out) + flare * 0.3F + aPull * 0.08F + aGust * 0.06F * pn.out
+                        // the skin between the fingers breathes: each field fills and sags in its own time
+                        + Mth.sin(ageInTicks * 0.055F + pn.index * 1.9F + s) * (0.035F + 0.03F * pn.out) * (1F - dive);
                 float beat = Mth.cos(p - lag) * flapAmp * (0.15F + 0.2F * pn.out);
                 pn.inner.xRot += (fill + beat) * open - fold * 0.05F;
                 // folded skin gathers against the bones instead of standing off them as a sail
@@ -843,14 +851,19 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
         // ---- tail: slow idle wave, spring swing from turning, lifts in flight
         // In the air the tail flies: it rudders against a turn and a sideslip, rises in a dive (streamlined) and
         // drops and curls under as an air brake when flaring, and heaves a little with each beat.
+        // The beat runs down it as a whip wave and bites the air (AeroState.tailBeat); in a glide it lies flat.
+        float tailDrive = Mth.clamp(flapAmp / 0.6F, 0F, 1.15F) * open;
+        body.y -= com.projectzero.mobs.flight.AeroState.heave(p, flapAmp * open);
         for (int i = 0; i < tail.length; i++) {
             float t = (i + 1) / (float) tail.length;
             tail[i].yRot += Mth.sin(ageInTicks * 0.09F - i * 0.55F) * (0.04F + 0.05F * t) * (1F - dive * 0.7F)
                     + swing * (0.25F + 0.35F * t)
-                    + (-aTurn * 0.10F - aSlip * 0.08F) * (0.4F + t) * open;
-            tail[i].xRot += -0.04F * open + Mth.sin(p - 1.0F - i * 0.4F) * flapAmp * 0.05F
+                    + (-aTurn * 0.16F - aSlip * 0.10F) * (0.4F + t) * open;
+            tail[i].xRot += -0.04F * open + com.projectzero.mobs.flight.AeroState.tailBeat(i, tail.length, p, tailDrive)
                     + (flare * 0.16F - dive * 0.05F + aPull * 0.05F) * open;
-            tail[i].zRot += aRoll * 0.05F * t * open;
+            // the fan banks with the rudder and turns edge-on between drives
+            tail[i].zRot += (aRoll * 0.05F - aTurn * 0.09F) * t * open
+                    + com.projectzero.mobs.flight.AeroState.tailTwist(i, tail.length, p, tailDrive);
         }
 
         // ---- swimming: paddle with half-open wings, kick the hind legs, scull with the tail
@@ -882,6 +895,21 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
         float wu = entity.attackWindup(partial);   // 0..1, holds through the strike
         float st = entity.attackStrike(partial);   // 0..1, snaps in on the strike
         float coil = wu * (1F - st);               // pulled back, ready
+        float blow = entity.breath().pose(partial);
+        if (blow > 0.01F) {
+            // The held breath: neck thrown straight, jaw wide and shuddering, the chest pushed back by it, the
+            // wings and tail braced. It adds to whatever else the body is doing, so it breathes in any turn.
+            float shudder = Mth.sin(ageInTicks * 2.1F) * 0.05F + Mth.sin(ageInTicks * 3.7F) * 0.025F;
+            neck1.xRot += -0.08F * blow;
+            neck2.xRot += (0.18F + shudder * 0.4F) * blow;
+            neck3.xRot += (0.16F + shudder * 0.4F) * blow;
+            head.xRot += (-0.12F + shudder * 0.6F) * blow;
+            head.zRot += Mth.sin(ageInTicks * 0.55F) * 0.06F * blow;
+            jaw.xRot += (0.95F + shudder) * blow;
+            body.xRot -= (0.07F + shudder * 0.2F) * blow;
+            body.z += 1.4F * blow;
+            for (int i = 0; i < tail.length; i++) tail[i].xRot += 0.05F * blow * open;
+        }
         if (id.endsWith("bite")) {
             // neck draws back and up with the jaw opening, then lunges down and snaps shut
             neck1.xRot += -0.35F * coil + 0.30F * st;
@@ -890,6 +918,15 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
             head.xRot += 0.20F * coil + 0.15F * st;
             jaw.xRot += 0.75F * coil + 0.75F * st * (1F - st) * 2F;
             body.xRot += 0.06F * st;
+            if (id.startsWith("rider")) {
+                // from the saddle the jaws come in from one side, then the other, with the head rolled over
+                float side = id.contains("left") ? 1F : -1F;
+                neck1.yRot += side * (0.30F * coil - 0.22F * st);
+                neck2.yRot += side * (0.30F * coil - 0.30F * st);
+                head.yRot += side * (-0.15F * coil - 0.25F * st);
+                head.zRot += side * (0.25F * coil - 0.45F * st);
+                body.zRot += side * 0.05F * (coil - st);
+            }
         } else if (id.endsWith("fireball")) {
             // chest fills and the neck rears back with the jaw creeping open; then the neck whips
             // forward, the jaw gapes and the body rocks back from the shot
@@ -904,14 +941,6 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
             jaw.xRot += 0.35F * coil + 0.85F * st;
             body.xRot -= 0.12F * st;
             for (Wing w : new Wing[]{left, right}) w.arm.zRot -= w.side * 0.12F * coil * open;
-        } else if (entity.isBreathingFire()) {
-            // held-R flame stream: neck thrust forward, jaw wide with a little shudder per bolt
-            float shudder = Mth.sin(ageInTicks * 2.1F) * 0.05F;
-            neck2.xRot += 0.18F;
-            neck3.xRot += 0.15F;
-            head.xRot += 0.10F + shudder * 0.5F;
-            jaw.xRot += 0.95F + shudder;
-            body.xRot -= 0.04F;
         } else if ("tail_whip".equals(id)) {
             // coil the tail to one side with the body twisting away, then sweep it across in a wave
             for (int i = 0; i < tail.length; i++) {
@@ -921,7 +950,7 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
             }
             body.yRot += 0.25F * coil - 0.30F * st;
             neck1.yRot -= 0.20F * coil - 0.25F * st;
-        } else if ("wing_rake".equals(id)) {
+        } else if (id.endsWith("rake")) {
             // rear up off the wrists, then rake down with both thumb claws
             body.xRot += -0.45F * coil + 0.20F * st;
             for (Wing w : new Wing[]{left, right}) {
@@ -995,6 +1024,17 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
         poseStack.last().pose().transform(tip);
         poseStack.popPose();
         return new net.minecraft.world.phys.Vec3(camPos.x + tip.x, camPos.y + tip.y, camPos.z + tip.z);
+    }
+
+    /** Where the breath leaves the jaws, as drawn this frame. */
+    public void recordMouth(YoungWyvernEntity entity, com.mojang.blaze3d.vertex.PoseStack poseStack,
+                            net.minecraft.world.phys.Vec3 camPos, long nanos) {
+        poseStack.pushPose();
+        for (ModelPart p : new ModelPart[]{body, neck1, neck2, neck3, head}) p.translateAndRotate(poseStack);
+        org.joml.Vector4f at = new org.joml.Vector4f(0F, 1.6F / 16F, -14.5F / 16F, 1F);
+        poseStack.last().pose().transform(at);
+        poseStack.popPose();
+        entity.breath().drewMouth(camPos.add(at.x, at.y, at.z), nanos);
     }
 
     /** 0..1 intensity of the current wing downstroke for brightening vortex ribbons. */

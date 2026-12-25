@@ -36,8 +36,11 @@ public final class MapTileCache {
         final Path path;
         final NativeImage image;
         final DynamicTexture texture;
+        /** Top of the ground at every block of the tile, for the scale model (DESIGN §40). */
+        final short[] heights;
         final Map<Integer, DynamicTexture> scaled = new HashMap<>();
-        Tile(Key key, ResourceLocation textureId, Path path, NativeImage image, DynamicTexture texture) {
+        Tile(Key key, ResourceLocation textureId, Path path, NativeImage image, DynamicTexture texture, short[] heights) {
+            this.heights = heights;
             this.key = key; this.textureId = textureId; this.path = path; this.image = image; this.texture = texture;
         }
     }
@@ -50,7 +53,10 @@ public final class MapTileCache {
     }
     public record TileView(int x, int z, ResourceLocation texture, int textureSize) {}
 
+    public static final short NO_HEIGHT = Short.MIN_VALUE;
     private static final int MAX_TILES = 48;
+    /** Goes up whenever land is drawn or tiles change, so the scale model knows when to build itself again. */
+    private static int revision;
     private static final Map<Key, Tile> TILES = new LinkedHashMap<>(16, 0.75F, true);
     private static final ArrayDeque<Task> PENDING = new ArrayDeque<>();
     private static final Set<Long> QUEUED = new HashSet<>();
@@ -116,16 +122,76 @@ public final class MapTileCache {
             Key key = new Key(Math.floorDiv(x, TILE_BLOCKS), Math.floorDiv(z, TILE_BLOCKS));
             Tile tile = ensureTile(mc, key);
             tile.image.setPixelRGBA(Math.floorMod(x, TILE_BLOCKS), Math.floorMod(z, TILE_BLOCKS), packAbgr(color));
+            tile.heights[index(x, z)] = MapTerrainSampler.height(level, x, z, task.cave, task.layerY);
             dirty.add(tile);
             task.cursor++; budget--;
             if (task.cursor >= 256) {
                 PENDING.removeFirst(); QUEUED.remove(task.chunk); SAMPLED.add(task.chunk);
             }
         }
+        if (!dirty.isEmpty()) revision++;
         for (Tile tile : dirty) {
             tile.texture.upload();
             invalidateScaled(mc, tile);
         }
+    }
+
+    private static int index(int x, int z) {
+        return Math.floorMod(z, TILE_BLOCKS) * TILE_BLOCKS + Math.floorMod(x, TILE_BLOCKS);
+    }
+
+    public static int revision() {
+        return revision;
+    }
+
+    /** Still land waiting to be drawn in. */
+    public static boolean busy() {
+        return !PENDING.isEmpty();
+    }
+
+    /** The full texture of tile (x, z), or null when that tile is not loaded. */
+    public static ResourceLocation texture(int x, int z) {
+        Tile tile = TILES.get(new Key(x, z));
+        return tile == null ? null : tile.textureId;
+    }
+
+    /** Heights of tile (x, z), row by row from the north-west corner, or null when that tile is not loaded. */
+    public static short[] heights(int x, int z) {
+        Tile tile = TILES.get(new Key(x, z));
+        return tile == null ? null : tile.heights;
+    }
+
+    public static short heightAt(int x, int z) {
+        short[] heights = heights(Math.floorDiv(x, TILE_BLOCKS), Math.floorDiv(z, TILE_BLOCKS));
+        return heights == null ? NO_HEIGHT : heights[index(x, z)];
+    }
+
+    private static Path heightsPath(Path image) {
+        return image.resolveSibling(image.getFileName().toString().replace(".png", ".hgt"));
+    }
+
+    private static void saveTile(Tile tile) throws IOException {
+        Files.createDirectories(tile.path.getParent());
+        tile.image.writeToFile(tile.path);
+        java.nio.ByteBuffer bytes = java.nio.ByteBuffer.allocate(tile.heights.length * 2);
+        bytes.asShortBuffer().put(tile.heights);
+        try (var out = new java.util.zip.GZIPOutputStream(Files.newOutputStream(heightsPath(tile.path)))) {
+            out.write(bytes.array());
+        }
+    }
+
+    private static short[] loadHeights(Path image) {
+        short[] heights = new short[TILE_BLOCKS * TILE_BLOCKS];
+        java.util.Arrays.fill(heights, NO_HEIGHT);
+        Path path = heightsPath(image);
+        if (!Files.isRegularFile(path)) return heights;
+        try (var in = new java.util.zip.GZIPInputStream(Files.newInputStream(path))) {
+            byte[] bytes = in.readNBytes(heights.length * 2);
+            if (bytes.length == heights.length * 2) java.nio.ByteBuffer.wrap(bytes).asShortBuffer().get(heights);
+        } catch (IOException e) {
+            ProjectZero.LOGGER.warn("Could not load world map heights {}", path, e);
+        }
+        return heights;
     }
 
     public static List<TileView> visibleTiles(double scale) {
@@ -141,8 +207,7 @@ public final class MapTileCache {
     public static void saveAll() {
         for (Tile tile : TILES.values()) {
             try {
-                Files.createDirectories(tile.path.getParent());
-                tile.image.writeToFile(tile.path);
+                saveTile(tile);
             } catch (IOException e) {
                 ProjectZero.LOGGER.warn("Could not save world map tile {}", tile.path, e);
             }
@@ -199,11 +264,12 @@ public final class MapTileCache {
             }
             DynamicTexture texture = new DynamicTexture(image);
             mc.getTextureManager().register(textureId, texture);
-        Tile tile = new Tile(k, textureId, path, image, texture);
+        Tile tile = new Tile(k, textureId, path, image, texture, loadHeights(path));
         TILES.put(k, tile);
+        revision++;
         while (TILES.size() > MAX_TILES) {
             Tile evicted = TILES.entrySet().iterator().next().getValue();
-            try { Files.createDirectories(evicted.path.getParent()); evicted.image.writeToFile(evicted.path); }
+            try { saveTile(evicted); }
             catch (IOException e) { ProjectZero.LOGGER.warn("Could not save evicted world map tile {}", evicted.path, e); }
             mc.getTextureManager().release(evicted.textureId);
             evicted.texture.close();
@@ -248,6 +314,7 @@ public final class MapTileCache {
             tile.texture.close();
         }
         TILES.clear();
+        revision++;
     }
 
     private static String worldId(Minecraft mc) {
