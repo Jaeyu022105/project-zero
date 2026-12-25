@@ -91,7 +91,7 @@ def widgets():
     save(Image.new('RGBA', (16, 16), DEEP + (110,)), GUI, 'tab_header_background')
 
 
-HORIZON, GATE = 487, (1152.5, 466.0, 174.0)     # in a 1600x900 plate
+HORIZON, GATE = 487, (1152.5, 466.5, 174.5, 168.5)     # in a 1600x900 plate; the gate: centre, half width, half height
 
 
 def mend(sunset, night):
@@ -101,12 +101,12 @@ def mend(sunset, night):
     s, n = (np.asarray(im.convert('RGB')).astype(np.float32) for im in (sunset, night))
     h, w = s.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w]
-    cx, cy, r0 = GATE
-    r = np.hypot(xx - cx, yy - cy)
+    cx, cy, r0, ry = GATE
+    r = np.hypot(xx - cx, (yy - cy) * r0 / ry)
     sky = (s[..., 0] > 1.45 * s[..., 2]) & (s[..., 0] > 95)      # both plates share one camera
     rng = np.random.default_rng(3)
     out = []
-    for im in (s, n):
+    for im, warm in ((s, True), (n, False)):
         im = im.copy()
         clear = sky & (r > r0 * 1.5)
         for c in range(3):
@@ -122,19 +122,34 @@ def mend(sunset, night):
             k = (y - HORIZON + 5) / 10
             line = sky[HORIZON - 5] & sky[HORIZON + 5]
             im[y][line] = (im[HORIZON - 5] * (1 - k) + im[HORIZON + 5] * k)[line]
-        # the ring, measured where nothing hides it (lower left), then laid over the rest
+        # the light, measured where nothing hides it (lower left) and smoothed, then drawn afresh all the way round,
+        # so that no half of the ring looks different from the other
         ang = np.degrees(np.arctan2(yy - cy, xx - cx))
         seen = (ang > 125) & (ang < 165)
         far = im[seen & (r > r0 * 1.42) & (r < r0 * 1.5)].mean(0)
-        radii = np.arange(int(r0) - 4, int(r0 * 1.42))
+        radii = np.arange(int(r0) - 1, int(r0 * 1.5))
         glow = np.array([np.clip(im[seen & (np.abs(r - k) < 1)].mean(0) - far, 0, None) for k in radii])
-        add = np.stack([np.interp(r, radii, glow[:, c], left=0, right=0) for c in range(3)], -1)
-        around = np.stack([np.where(r < r0 * 1.42, np.minimum(im[..., c], far[c]), im[..., c]) for c in range(3)], -1)
-        rock = np.where(sky | (xx < cx + r0 * .6), 1.0, .55)[..., None]      # weaker on the islands in front
-        whole = np.where((r > r0 - 3)[..., None], np.maximum(im, around + add * rock), im)
-        # above the horizon scraps of cloud lie on the ring: right beside the gate it is drawn fresh
-        fresh = (np.clip((r0 * 1.3 - r) / (r0 * .16), 0, 1) * (r > r0 - 3) * np.clip((HORIZON + 10 - yy) / 40, 0, 1))[..., None]
-        im = whole * (1 - fresh) + (far + add) * fresh
+        shell = np.stack([np.interp(r, radii, glow[:, c], right=0) for c in range(3)], -1)      # the game's own, in steps
+        core = np.argmax(glow.sum(1))
+        glow[:core] = glow[core]                        # the light starts right at the gate's edge
+        soft = np.stack([np.convolve(np.pad(g, 12, 'edge'), np.hanning(27)[1:-1] / np.hanning(27).sum(), 'valid') for g in glow.T], -1)
+        k = np.clip((radii - r0 * 1.06) / (r0 * .08), 0, 1)[:, None]
+        glow = (glow * (1 - k) + soft * k) * np.clip((radii[-1] - radii) / 30, 0, 1)[:, None]
+        add = np.stack([np.interp(r, radii, glow[:, c], right=0) for c in range(3)], -1)
+        sun = (warm & (im.min(-1) > 215) & (r > r0 * 1.02) & (yy > cy + r0 * .75))[..., None]
+        near = np.clip((r0 * 1.5 - r) / (r0 * .1), 0, 1)[..., None]
+        flat = np.stack([np.minimum(im[..., c], far[c]) for c in range(3)], -1)
+        halo = np.where(sun, im, im * (1 - near) + flat * near + add)
+        rock = ~sky & (xx > cx + r0 * .9) & (r > r0 * 1.14)       # the islands in front catch a little of it
+        halo = np.where(rock[..., None], np.clip(im - shell * .8, im * .35, None) + add * .5, halo)
+        reach = 1.24 + (0 if warm else .19) * np.clip((HORIZON + 45 - yy) / 40, 0, 1)      # further up lie scraps of cloud and halo
+        fresh = (np.clip((r0 * reach - r) / (r0 * .1), 0, 1))[..., None] * ~sun
+        halo = halo * (1 - fresh) + np.clip(far + add, 0, 255) * fresh
+        # a round, clean edge: light outside, the gate's dark inside
+        dark = im[(r > r0 * .9) & (r < r0 * .95)].mean(0)
+        inner = np.where((r > r0 * .965)[..., None], dark, im)
+        edge = np.clip(r - r0 + 1, 0, 1)[..., None]
+        im = inner * (1 - edge) + halo * edge
         im += rng.uniform(-.5, .5, im.shape)      # no bands in the long fades
         out.append(Image.fromarray(np.clip(im + .5, 0, 255).astype(np.uint8)))
     return out

@@ -8644,6 +8644,24 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 ---
 
+### Session Log — 2026-12-25 (Claude: the gate ring on the loading screen in one piece)
+
+**Context & Direction Check**
+- Owner sent the world loading screen: the ring's upper half was smooth and bright, the lower half blocky and dull, with a notch where they met. The first repair (2026-12-24) had only redrawn the half behind the clouds.
+
+**Changes Made**
+- `tools/textures/menu_screens.py` `mend`: the gate is measured as the slight ellipse it is, and the whole ring, halo and edge are drawn afresh in one go, at night and at sunset. Run it only on the original plates (`git show 94acf83:<path>`).
+- `LoadingArt`: the dark fade behind the text starts below the gate; it used to dull the lower half of the ring.
+- `MenuScene.gateGlow` takes the zoom and drift the picture is drawn with. The breathing light used to stand still while the loading picture drifted, which showed as a second ring beside the first.
+
+**Verification Executed**
+- `gradlew build` in the cloud; title (sunset) and world loading screen seen in the real client at 1280x720.
+
+**Remaining Recommendations**
+1. None for the ring.
+
+---
+
 ### Session Log — 2026-12-25 (Claude: holes in the town ground, cut trunks)
 
 **Context & Direction Check**
