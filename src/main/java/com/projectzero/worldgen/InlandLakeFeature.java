@@ -101,8 +101,9 @@ public class InlandLakeFeature extends Feature<NoneFeatureConfiguration> {
         }
 
         if (rimCount < 8 || interiorCount < 25) return false;
-        // Skip steep slopes or deep existing ocean water.
-        if (maxRim - minRim > 12) return false;
+        // Skip slopes or deep existing ocean water. On the great ranges (§40d) a looser limit punched round pits
+        // into the hillsides.
+        if (maxRim - minRim > 6) return false;
         if (existingWater > interiorCount * 0.45) return false;
 
         // Water sits safely at or below the lowest rim so it never floats or spills over a drop.
