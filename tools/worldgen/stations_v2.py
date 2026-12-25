@@ -95,6 +95,12 @@ def regrow(t, depth, ymax=None):
 
 
 # ======================================================================== the yard
+def lay_rails(t, z0, x, sty):
+    """The two halves of the railway's own track (TrackBlock): each draws the rail and sleeper ends on its side."""
+    for off, left in ((1, "false"), (3, "true")):
+        t.set(x, -1, z0 + off, B("projectzero:track", concrete=sty["modern"], facing="west", left=left, part="rail", step=12))
+
+
 def lay_track(t, z0, x0, x1, sty):
     for x in range(x0, x1 + 1):
         for z in range(z0, z0 + 5):
@@ -102,8 +108,7 @@ def lay_track(t, z0, x0, x1, sty):
             t.set(x, -2, z, B(sty["ballast"]))
             for y in range(-1, t.ymax + 1):
                 t.set(x, y, z, AIR)
-        t.set(x, -1, z0 + 1, S.rail())
-        t.set(x, -1, z0 + 3, S.rail())
+        lay_rails(t, z0, x, sty)
 
 
 def lay_platform(t, z0, w, x0, x1, sty, faces):
@@ -538,8 +543,7 @@ def tunnel_ends(t, ext, sty, z_lo, z_hi):
                     else:
                         L.set(x, y, z, AIR)
             for zt in track_rows:
-                L.set(x, -1, zt + 1, S.rail())
-                L.set(x, -1, zt + 3, S.rail())
+                lay_rails(L, zt, x, sty)
             if d <= 1:          # darkness at the back: trains appear and vanish here
                 for z in range(z_lo, z_hi + 1):
                     for y in range(-1, bore_top + 1):
@@ -563,7 +567,7 @@ def tunnel_ends(t, ext, sty, z_lo, z_hi):
 
 
 # ======================================================================== line ends (station on the real line)
-# The "_line" lots (owner pick 2026-12-22: the track runs on as the real line). The town plan sets the lot on the
+# The "_main" lots ("_line" is their first cut, kept as data for older worlds; owner pick 2026-12-22: the track runs on as the real line). The town plan sets the lot on the
 # first straight of the town's line out, so at the outer end (local x 0, where the up trains head) the tracks run off the lot onto the real
 # track, open, signals and fences; at the inner end (local east, toward the town) they run into a carriage shed, a
 # brick and timber building with a dark doorway per track, where trains are stabled (they appear and vanish behind
@@ -581,10 +585,11 @@ def line_ends(t, sty, z_lo, z_hi):
     track_rows0 = [r["z"] for r in t.markers["tracks"]]
     up0 = [r["z"] for r in t.markers["tracks"] if r["role"] == "up"] or track_rows0[:1]
     zu = up0[0]
-    # the open end is long enough for every other track to bend over onto the line's track (owner playtest
-    # 2026-12-23: the second track stopped at the platform end and its train ran on over the water)
+    # the open end is long enough for every other track to bend over onto the line's track in an easy curve
+    # (owner 2026-12-24: the short bends of plain rails were a zigzag that "looks awkward")
     dmax = max(abs(z - zu) for z in track_rows0)
-    ext_lo, ext_hi = max(OPEN_EXT, (3 * dmax + 1) // 2 + 6), SHED + 2
+    ease = 3.0 if dmax <= 6 else 2.4 if dmax <= 21 else 2.1
+    ext_lo, ext_hi = max(OPEN_EXT, int(ease * dmax) + 4), SHED + 2
     L = Template(t.id, W + ext_lo + ext_hi, D, t.ymin, max(t.ymax, bore_top + 8))
     L.keep_below = t.keep_below
     for (x, y, z), v in t.c.items():
@@ -617,43 +622,13 @@ def line_ends(t, sty, z_lo, z_hi):
         for z in range(z_lo, z_hi + 1):
             lay_gap(L, z, x, x, sty)
         for zt in track_rows:
-            if x >= ext_lo or zt == zu:
+            if x >= ext_lo:
                 lay_track(L, zt, x, x, sty)
-    # the bends: each other track eases over onto the line's track across the open end (the trains on it follow
-    # the same curve, StationTraffic / TrainEntity.lateralAt), so every track runs on out along the line
+    # the points and bends in the open end are laid by the mod (StationTemplate.layPoints): curves cannot be block states
     x_end, x_done = ext_lo - 1, 3
     for r in L.markers["tracks"]:
-        zt = r["z"]
-        if zt == zu:
-            continue
-        dz = zu - zt
-        r["merge"] = [x_end, x_done, dz]
-
-        def shift(x):
-            u = min(1.0, max(0.0, (x_end - x) / float(x_end - x_done)))
-            return int(round(dz * u * u * (3 - 2 * u)))
-        for off in (1, 3):
-            cells = [(x_end + 1, zt + off)]
-            for x in range(x_end, x_done - 1, -1):
-                z = cells[-1][1]
-                cells.append((x, z))
-                tz = zt + off + shift(x)
-                while z != tz:
-                    z += 1 if tz > z else -1
-                    cells.append((x, z))
-            cells.append((x_done - 1, cells[-1][1]))
-            for i in range(1, len(cells) - 1):
-                x, z = cells[i]
-                if z in (zu + 1, zu + 3) and x < x_end - 1:
-                    continue             # the line's own rails stay straight where the bend crosses them
-                nb = set()
-                for (nx, nz) in (cells[i - 1], cells[i + 1]):
-                    nb.add("east" if nx > x else "west" if nx < x else "south" if nz > z else "north")
-                shape = {frozenset(("east", "west")): "east_west", frozenset(("north", "south")): "north_south",
-                         frozenset(("south", "east")): "south_east", frozenset(("south", "west")): "south_west",
-                         frozenset(("north", "west")): "north_west", frozenset(("north", "east")): "north_east"}.get(
-                    frozenset(nb), "east_west")
-                L.set(x, -1, z, st("rail", shape=shape, waterlogged="false"))
+        if r["z"] != zu:
+            r["merge"] = [x_end, x_done, zu - r["z"]]
     # the open end: fences along the line, a signal per track before the platform end, catenary chains in the city
     for x in range(0, ext_lo):
         L.set(x, 1, z_lo - 1, st(sty["fence"]))
@@ -987,7 +962,7 @@ def build_all():
             L.id = tid + suffix
             out[L.id] = (L, t)
         L = line_ends(t, sty, z_lo, z_hi)
-        L.id = tid + "_line"
+        L.id = tid + "_main"
         out[L.id] = (L, t)
     return out
 
@@ -1004,7 +979,7 @@ def main():
         sizes[lid] = (L.w, L.d)
         print(f"{lid}: {L.w}x{L.d}, y {L.ymin}..{L.ymax}, {len(tr)} tracks, {len(L.markers['seats'])} seats, {n} bytes")
         if prev and not lid.endswith("_long"):
-            preview(L, prev / f"{lid}.png", title=f"{TITLES[lid.replace('_line', '')]}  ({L.w}x{L.d})")
+            preview(L, prev / f"{lid}.png", title=f"{TITLES[lid.replace('_main', '')]}  ({L.w}x{L.d})")
             # with every stopping train in, as players will see it
             shown = Template(L.id, L.w, L.d, L.ymin, L.ymax)
             shown.c = dict(L.c)
@@ -1013,7 +988,7 @@ def main():
                     continue
                 cons = T.build(r["consist"])
                 shown.c.update(place_consist(None, cons, r["z"], r["stop"], r["dir"]))
-            preview(shown, prev / f"{lid}_trains.png", title=f"{TITLES[lid.replace('_line', '')]}, trains in")
+            preview(shown, prev / f"{lid}_trains.png", title=f"{TITLES[lid.replace('_main', '')]}, trains in")
     print("SIZES", sizes)
 
 

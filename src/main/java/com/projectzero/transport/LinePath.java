@@ -5,7 +5,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The centre line of an overland rail line as a smooth path a train can run along (DESIGN-DOCUMENT §16f, the ride
  * through real land). Cell {@code i} is the rail centre cell of the line; positions are cell centres, heights the
- * rail level smoothed over the 1-in-12 grade steps so the train glides instead of stepping. Distances are measured
+ * rail level on the slopes the track climbs by. Distances are measured
  * along the path, so the diagonal cells of a curve count for what they are.
  */
 public final class LinePath {
@@ -33,14 +33,9 @@ public final class LinePath {
             x[i] = fineX[i] / (double) FINE;
             z[i] = fineZ[i] / (double) FINE;
         }
-        // a short moving average turns the one-block grade steps into a slope
-        int w = 6;
-        for (int i = 0; i < n; i++) {
-            int a = Math.max(0, i - w), b = Math.min(n - 1, i + w);
-            double s = 0;
-            for (int k = a; k <= b; k++) s += railY[k];
-            y[i] = s / (b - a + 1);
-        }
+        // the same slopes the track is laid with, their corners rounded a little
+        double[] e = com.projectzero.transport.track.TrackShape.edges(railY);
+        for (int i = 0; i < n; i++) y[i] = (e[Math.max(0, i - 1)] + e[i] + e[i + 1] + e[Math.min(n, i + 2)]) / 4;
         for (int i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(x[i] - x[i - 1], z[i] - z[i - 1]);
     }
 

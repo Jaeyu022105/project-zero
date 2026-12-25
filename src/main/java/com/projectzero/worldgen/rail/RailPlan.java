@@ -64,6 +64,8 @@ final class RailPlan {
     }
 
     final int[] y;
+    /** Height of the track at the near edge of every cell, slopes and all (TrackShape). */
+    final double[] edges;
     private final Section[] at;
     final List<Section> sections = new ArrayList<>();
     /** Ground level (first free block) at each cell, as sampled: for tests and the survey command. */
@@ -96,6 +98,7 @@ final class RailPlan {
         if (n > 1) sample(n - 1);
         for (int a = 0; a < n - 1; a = Math.min(n - 1, a + 8)) between(a, Math.min(n - 1, a + 8));
         levels();
+        edges = com.projectzero.transport.track.TrackShape.edges(y);
         sections();
     }
 

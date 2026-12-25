@@ -676,12 +676,13 @@ public final class SettlementPlanner {
         List<int[]> occupiedBoxes = new ArrayList<>();
         occupiedBoxes.add(new int[]{sqX - 6, sqZ - 6, sqX + 6, sqZ + 6});
 
-        // 4-. A Frontier Town's halt on its line out, before anything else takes the ground (Tiers 2-4: see the
-        // transport lots); null leaves the halt to the cart-yard placement further down.
-        SettlementPlan.BuildingLot lineHalt = tierNum == 1
-                ? placeLineStation(lots, occupiedBoxes, BuildingType.TRAIN_HALT, "outskirts", tier.continentOf(), 1, false,
-                        sqX, sqZ, effectiveRadius, tiles, mapOriginX, mapOriginZ, mapSize, rng)
-                : null;
+        // 4-. The station on the town's line out, before anything else takes the ground: the track cannot go anywhere
+        // else, and a town's walls and buildings can (owner playtest 2026-12-24: most stations stood apart from their
+        // line). Null leaves it to the searches further down.
+        List<int[]> railGround = new ArrayList<>();
+        SettlementPlan.BuildingLot lineHalt = placeLineStation(lots, occupiedBoxes, railGround,
+                tierNum == 1 ? BuildingType.TRAIN_HALT : BuildingType.TRAIN_STATION, tierNum == 1 ? "outskirts" : "gate_yard",
+                tier.continentOf(), tierNum, tierNum > 1, sqX, sqZ, effectiveRadius, bridges, tiles, mapOriginX, mapOriginZ, mapSize, rng);
 
         // A commuter town's station is far bigger than a halt and its streets fill up, so it takes its ground first.
         if (tierNum == 1 && lineHalt == null && modern) {
@@ -728,7 +729,7 @@ public final class SettlementPlanner {
                 double wallRadius = effectiveRadius * (tierNum == 2 ? 0.78 : (tierNum == 3 ? 0.80 : 0.75));
                 paintStoneWallRing(tiles, mapOriginX, mapOriginZ, mapSize, sqX, sqZ, wallRadius, seed,
                         gridOriginX, gridOriginZ, gridSize, step, heights, water, slopes,
-                        SettlementPlan.TILE_STONE_WALL, wallGateCenters);
+                        SettlementPlan.TILE_STONE_WALL, wallGateCenters, railGround);
             }
 
             // Place Gate Towers straddling main road crossings where walls open
@@ -749,7 +750,7 @@ public final class SettlementPlanner {
                 List<BlockPos> innerGates = new ArrayList<>();
                 paintStoneWallRing(tiles, mapOriginX, mapOriginZ, mapSize, hx, hz, innerR, seed ^ 0x112233L,
                         gridOriginX, gridOriginZ, gridSize, step, heights, water, slopes,
-                        SettlementPlan.TILE_INNER_WALL, innerGates);
+                        SettlementPlan.TILE_INNER_WALL, innerGates, railGround);
 
                 // Route a lane up to High Town / Citadel
                 int hgx = clampGrid((hx - gridOriginX) / step, gridSize);
@@ -2192,7 +2193,7 @@ public final class SettlementPlanner {
                                            int cx, int cz, double radius, long seed,
                                            int gridOriginX, int gridOriginZ, int gridSize, int step,
                                            int[] heights, boolean[] water, int[] slopes,
-                                           byte wallTile, List<BlockPos> outGateCrossings) {
+                                           byte wallTile, List<BlockPos> outGateCrossings, List<int[]> keepOff) {
         int steps = Math.max(120, (int) Math.round(radius * 7.5));
         int prevY = heightAtGrid(cx + (int) radius, cz, gridOriginX, gridOriginZ, gridSize, step, heights);
         boolean inRoadGap = false;
@@ -2205,6 +2206,14 @@ public final class SettlementPlanner {
             double r = radius + wobble;
             int wx = cx + (int) Math.round(Math.cos(ang) * r);
             int wz = cz + (int) Math.round(Math.sin(ang) * r);
+
+            // The wall opens for the railway
+            boolean onRails = false;
+            for (int[] k : keepOff) onRails |= wx >= k[0] - 1 && wx <= k[2] + 1 && wz >= k[1] - 1 && wz <= k[3] + 1;
+            if (onRails) {
+                inRoadGap = false;
+                continue;
+            }
 
             // Stop at water or cliffs!
             if (sampleWater(wx, wz, gridOriginX, gridOriginZ, gridSize, step, water)) {
@@ -2337,9 +2346,9 @@ public final class SettlementPlanner {
         }
         // Long lot first: the same station with the line running on into tunnels at both ends.
         String stLong = stId + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
-        // First choice: on the town's line out, its track running on as the real line (owner pick 2026-12-22).
-        SettlementPlan.BuildingLot stationLot = placeLineStation(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
-                continent, tierNum, true, sqX, sqZ, effectiveRadius, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+        // First choice, placed before everything else: on the town's line out, its track running on as the real line.
+        SettlementPlan.BuildingLot stationLot = null;
+        for (SettlementPlan.BuildingLot l : lots) if (l.type() == BuildingType.TRAIN_STATION) stationLot = l;
         if (stationLot == null) stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
                 stPrefX, stPrefZ, com.projectzero.transport.StationTemplate.widthOf(stLong),
                 com.projectzero.transport.StationTemplate.depthOf(stLong), facingToward(stPrefX, stPrefZ, sqX, sqZ),
@@ -3309,16 +3318,16 @@ public final class SettlementPlanner {
 
     /**
      * The station on the town's line out (owner pick 2026-12-22: "the track runs on as the real line"). The
-     * "_line" lot is set right behind the first cell of the line worldgen lays toward the parent town, its tracks
+     * "_main" lot is set right behind the first cell of the line worldgen lays toward the parent town, its tracks
      * along the line's first straight, so the station's track runs on off the lot as the real line. The lot sits
-     * at the line's level and takes the place of approach roads, paths and fields under it; anything built
-     * (main roads, walls, squares, another lot) in the way (a back lane under it ends at the station fence) and the station goes where it always went (tunnel
-     * hills), and the line starts in the open. Null when the town has no line out or it bends too soon.
+     * at the line's level and takes the place of the roads and fields under it (they end at the station fence);
+     * with a square or deep water in the way the station goes where it always went (tunnel hills), and the
+     * line starts in the open. Null when the town has no line out or it bends too soon.
      */
     private static @Nullable SettlementPlan.BuildingLot placeLineStation(
-            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, BuildingType type, String district,
+            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, List<int[]> railGround, BuildingType type, String district,
             Continent continent, int tierNum, boolean fullStation, int townX, int townZ, int planRadius,
-            byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng) {
+            List<SettlementPlan.BridgeSpan> bridges, byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng) {
         net.minecraft.server.MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return null;
         net.minecraft.server.level.ServerLevel level = server.getLevel(continent.dimension());
@@ -3372,7 +3381,7 @@ public final class SettlementPlanner {
             }
             if (off * 2 > samples) ProjectZero.LOGGER.info("Line station for the town at {}, {}: rough ground, {} of {} spots more than 6 off level {}",
                     townX, townZ, off, samples, floorY);
-            if (wet * 10 > samples) {
+            if (wet * 100 > samples * 35) {
                 ProjectZero.LOGGER.info("Line station for the town at {}, {}: {} of {} spots under the lot in water, {} far off its level",
                         townX, townZ, wet, samples, off);
                 return null;
@@ -3384,24 +3393,53 @@ public final class SettlementPlanner {
                 byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
                 boolean core = x >= minX && x <= maxX && z >= minZ && z <= maxZ;
                 if (t == SettlementPlan.TILE_STONE_WALL || t == SettlementPlan.TILE_INNER_WALL
-                        || t == SettlementPlan.TILE_PALISADE || t == SettlementPlan.TILE_BRIDGE
-                        || (core && (t == SettlementPlan.TILE_MAIN_ROAD
-                        || t == SettlementPlan.TILE_SQUARE || t == SettlementPlan.TILE_CRAFT_SQUARE
+                        || (core && (t == SettlementPlan.TILE_SQUARE || t == SettlementPlan.TILE_CRAFT_SQUARE
                         || t == SettlementPlan.TILE_TERRACE_WALL || t == SettlementPlan.TILE_STAIR_LANE
                         || t == SettlementPlan.TILE_QUAY_PROMENADE))) {
                     ProjectZero.LOGGER.info("Line station for the town at {}, {}: tile {} in the way at {}, {}",
                             townX, townZ, t, x, z);
                     return null;
                 }
-                if (core && t != SettlementPlan.TILE_NONE) clear.add(new int[]{x, z});
+                if ((core || t == SettlementPlan.TILE_PALISADE) && t != SettlementPlan.TILE_NONE) clear.add(new int[]{x, z});
             }
         }
+        // the track from the station's end out past the edge of the town
+        int[] first = {line.centreX(0), line.centreZ(0)};
+        int out = Math.min(com.projectzero.worldgen.rail.RailLine.STATION_RUN, line.firstLegLength() - 1);
+        int[] last = {line.centreX(out), line.centreZ(out)};
+        int[] track = {Math.min(first[0], last[0]) - 6, Math.min(first[1], last[1]) - 6, Math.max(first[0], last[0]) + 6, Math.max(first[1], last[1]) + 6};
+        for (int z = track[1] + 2; z <= track[3] - 2; z++) {
+            for (int x = track[0] + 2; x <= track[2] - 2; x++) {
+                byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
+                if (t != SettlementPlan.TILE_NONE && t != SettlementPlan.TILE_SQUARE) clear.add(new int[]{x, z});
+            }
+        }
+        // a road's bridge that ran through here goes altogether
+        List<SettlementPlan.BridgeSpan> cut = new ArrayList<>();
+        for (int[] c : clear) {
+            if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, c[0], c[1]) != SettlementPlan.TILE_BRIDGE) continue;
+            SettlementPlan.BridgeSpan span = SettlementPlan.bridgeAt(bridges, c[0], c[1]);
+            if (span != null && !cut.contains(span)) cut.add(span);
+        }
+        for (SettlementPlan.BridgeSpan span : cut) {
+            int reach = span.halfWidth() + 2;
+            for (int z = Math.min(span.az(), span.bz()) - reach; z <= Math.max(span.az(), span.bz()) + reach; z++) {
+                for (int x = Math.min(span.ax(), span.bx()) - reach; x <= Math.max(span.ax(), span.bx()) + reach; x++) {
+                    if (getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z) == SettlementPlan.TILE_BRIDGE
+                            && SettlementPlan.bridgeAt(bridges, x, z) == span) clear.add(new int[]{x, z});
+                }
+            }
+        }
+        bridges.removeAll(cut);
         for (int[] c : clear) {
             int ix = c[0] - mapOriginX, iz = c[1] - mapOriginZ;
             if (ix >= 0 && iz >= 0 && ix < mapSize && iz < mapSize) tiles[iz * mapSize + ix] = SettlementPlan.TILE_NONE;
         }
         lots.add(lot);
         occupied.add(new int[]{minX, minZ, maxX, maxZ});
+        occupied.add(track);
+        railGround.add(new int[]{b.minX(), b.minZ(), b.maxX(), b.maxZ()});
+        railGround.add(track);
         ProjectZero.LOGGER.info("Line station {} for the town at {}, {}: lot at {}, {}, {} facing {}, line out from {}, {}",
                 id, townX, townZ, cx, floorY, cz, facing, line.centreX(0), line.centreZ(0));
         return lot;

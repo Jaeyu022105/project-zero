@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,way=straight": {
+      "model": "projectzero:block/track_signal_straight"
+    },
+    "facing=north,way=left": {
+      "model": "projectzero:block/track_signal_left"
+    },
+    "facing=north,way=right": {
+      "model": "projectzero:block/track_signal_right"
+    },
+    "facing=east,way=straight": {
+      "model": "projectzero:block/track_signal_straight",
+      "y": 90
+    },
+    "facing=east,way=left": {
+      "model": "projectzero:block/track_signal_left",
+      "y": 90
+    },
+    "facing=east,way=right": {
+      "model": "projectzero:block/track_signal_right",
+      "y": 90
+    },
+    "facing=south,way=straight": {
+      "model": "projectzero:block/track_signal_straight",
+      "y": 180
+    },
+    "facing=south,way=left": {
+      "model": "projectzero:block/track_signal_left",
+      "y": 180
+    },
+    "facing=south,way=right": {
+      "model": "projectzero:block/track_signal_right",
+      "y": 180
+    },
+    "facing=west,way=straight": {
+      "model": "projectzero:block/track_signal_straight",
+      "y": 270
+    },
+    "facing=west,way=left": {
+      "model": "projectzero:block/track_signal_left",
+      "y": 270
+    },
+    "facing=west,way=right": {
+      "model": "projectzero:block/track_signal_right",
+      "y": 270
+    }
+  }
+}

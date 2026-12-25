@@ -18,6 +18,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import com.projectzero.transport.track.SwitchStandBlock;
+import com.projectzero.transport.track.TrackBendBlock;
+import com.projectzero.transport.track.TrackBlock;
+import com.projectzero.transport.track.TrackSignalBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -39,6 +43,11 @@ public final class ModTransit {
     public static void init() {}
 
     private static final List<RegistryObject<Item>> ITEMS = new ArrayList<>();
+
+    private static BlockBehaviour.Properties track() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.PODZOL).strength(0.9F).sound(net.minecraft.world.level.block.SoundType.METAL)
+                .noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false);
+    }
 
     private static BlockBehaviour.Properties steel(MapColor color) {
         return BlockBehaviour.Properties.of().mapColor(color).strength(3.0F, 6.0F).sound(SoundType.METAL)
@@ -80,6 +89,15 @@ public final class ModTransit {
     /** Laid at the ends of railway bridges; art and data from {@code tools/textures/railway_blocks.py}. */
     public static final RegistryObject<Block> CATTLE_GUARD = block("cattle_guard",
             () -> new CattleGuardBlock(steel(MapColor.METAL)));
+    /** The railway's own track. What it looks like comes from its state (straights) or its block entity (bends, points). */
+    public static final RegistryObject<Block> TRACK = block("track", () -> new TrackBlock(track()));
+    public static final RegistryObject<Block> TRACK_BEND = ModBlocks.BLOCKS.register("track_bend",
+            () -> new TrackBendBlock(track().dynamicShape()));
+    /** The lever that throws the points, and the signal in front of them that shows the way they lie. */
+    public static final RegistryObject<Block> SWITCH_STAND = block("switch_stand",
+            () -> new SwitchStandBlock(steel(MapColor.METAL).noOcclusion().lightLevel(s -> 5)));
+    public static final RegistryObject<Block> TRACK_SIGNAL = block("track_signal",
+            () -> new TrackSignalBlock(steel(MapColor.METAL).noOcclusion().lightLevel(s -> 7)));
     /** A steel strut from the block's lower back edge to its upper front edge: the slanted beams of truss bridges. */
     public static final RegistryObject<Block> STEEL_BRACE = block("steel_brace",
             () -> new FacingPropBlock(steel(MapColor.METAL), new double[][]{

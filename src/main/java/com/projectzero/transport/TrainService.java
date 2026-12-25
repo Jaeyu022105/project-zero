@@ -999,6 +999,16 @@ public final class TrainService {
         sp.getPersistentData().put(RIDE_TAG, t);
     }
 
+    /** A train that a player has sent to another town with the points on its way. */
+    static void rerouted(ServerLevel level, TrainSavedData.TrainLink was, TrainSavedData.TrainLink now, List<ServerPlayer> riders) {
+        ChunkPos c = destinationChunk(was);
+        level.getChunkSource().removeRegionTicket(TRAIN_ARRIVAL_TICKET, c, ARRIVAL_TICKET_RADIUS, c);
+        for (ServerPlayer sp : riders) {
+            rememberRide(sp, level, now);
+            SystemNotices.system(sp, NoticeType.QUEST, Component.translatable("message.projectzero.points_diverted", now.destTownName()));
+        }
+    }
+
     /** The ride has ended for this player, one way or another. */
     static void rideOver(ServerPlayer sp) {
         sp.getPersistentData().remove(RIDE_TAG);
@@ -1056,6 +1066,11 @@ public final class TrainService {
     static void walkingHint(ServerPlayer sp) {
         SystemNotices.system(sp, NoticeType.QUEST, Component.translatable("notice.projectzero.train.ride_hint"));
         SystemNotices.system(sp, NoticeType.QUEST, Component.translatable("notice.projectzero.train.ride_hint_cord"));
+    }
+
+    /** Whether a moving train is over this box: the points under a train must not be thrown. */
+    public static boolean trainAt(ServerLevel level, net.minecraft.world.phys.AABB box) {
+        return StationTraffic.trainOver(level, box) || LineTrainEntity.trainOver(level, box);
     }
 
     static final int ARRIVAL_TICKET_RADIUS = 4;

@@ -1,5 +1,8 @@
 package com.projectzero.worldgen.civ;
 
+import com.projectzero.transport.StationTemplate;
+import com.projectzero.transport.TrainStationLayout;
+import com.projectzero.worldgen.civ.building.BuildingType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
@@ -347,12 +350,40 @@ public final class SettlementVegetationGuard {
         boolean walkable(int wx, int wz) {
             if (beforeBuild) return true;
             for (int[] r : frames) {
-                if (wx >= r[0] && wx <= r[2] && wz >= r[1] && wz <= r[3]) return false;
+                if (wx >= r[0] && wx <= r[2] && wz >= r[1] && wz <= r[3]) return onStationLawn(wx, wz);
             }
             byte t = plan.tileAt(wx, wz);
             if (plan.modern && plan.tier >= 3 && SkywalkPlanner.isPostColumn(plan, wx, wz)) return false;
             return t != SettlementPlan.TILE_PALISADE && t != SettlementPlan.TILE_BRIDGE && t != SettlementPlan.TILE_PEN
                     && t != SettlementPlan.TILE_STONE_WALL && t != SettlementPlan.TILE_INNER_WALL;
+        }
+
+        /** The grass beside a station's track: big enough for wild trees, which lost their leaves but kept their trunks. */
+        private boolean onStationLawn(int wx, int wz) {
+            return stationLawnY(wx, wz) != Integer.MIN_VALUE;
+        }
+
+        /** The height of the station's grass at a column, or {@code Integer.MIN_VALUE} where it has none. */
+        private int stationLawnY(int wx, int wz) {
+            for (SettlementPlan.BuildingLot lot : plan.lots) {
+                if (lot.type() != BuildingType.TRAIN_STATION && lot.type() != BuildingType.TRAIN_HALT) continue;
+                TrainStationLayout.LotGeom g = TrainStationLayout.LotGeom.fromLot(lot);
+                StationTemplate tpl = StationTemplate.forGeom(g);
+                if (tpl == null) continue;
+                int[] l = g.toLocal(new BlockPos(wx, lot.floorY(), wz));
+                if (tpl.isLawn(l[0], l[2])) return lot.floorY();
+            }
+            return Integer.MIN_VALUE;
+        }
+
+        /** Roots that lay in a station's lawn rest on its foundation, not on soil: the grass goes back over them. */
+        private void relayLawn(List<BlockPos> removedLogs) {
+            if (beforeBuild) return;
+            for (BlockPos p : removedLogs) {
+                if (level.getBlockState(p).isAir() && stationLawnY(p.getX(), p.getZ()) == p.getY()) {
+                    level.setBlock(p, Blocks.GRASS_BLOCK.defaultBlockState(), flags);
+                }
+            }
         }
 
         final Set<Long> attachedLeaves = new HashSet<>();
@@ -465,8 +496,9 @@ public final class SettlementVegetationGuard {
                 }
             }
             // Nothing built outside a house is this tall: it is a trunk, even with a root on the paving or its leaves gone.
-            // The same goes for an upright log four high or more that carries a natural crown.
-            boolean trunk = high - low >= TALL_TRUNK || crowned;
+            // The same goes for an upright log four high or more that carries a natural crown. Nor does a station keep
+            // posts on its lawn: what stands there is a tree whose leaves an earlier pass took.
+            boolean trunk = high - low >= TALL_TRUNK || crowned || !beforeBuild && onStationLawn(start.getX(), start.getZ());
             if (paved && !trunk) keep = true;
             // A leafless cluster is usually a built post, so it stays, except on a live build, where nothing of the town
             // stands yet: there it is a stump or a fallen log, and it would end up as a pillar in a street.
@@ -478,6 +510,7 @@ public final class SettlementVegetationGuard {
             }
             removed += logs.size() + removeTwigs(logs) + removeCanopy(logs);
             TreeGround.heal(level, logs, canTouch, flags);
+            relayLawn(logs);
         }
 
         /** True for the top of a trunk: natural leaves right above, and three more upright logs right below. */

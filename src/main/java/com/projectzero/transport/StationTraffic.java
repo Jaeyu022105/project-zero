@@ -1,6 +1,7 @@
 package com.projectzero.transport;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.transport.track.Points;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -112,6 +113,10 @@ public final class StationTraffic {
         long lastPlayerSeen;
         /** A train is coming in along the line: nothing else uses it until then. */
         long lineKeptUntil;
+        /** What a player had set the points to, kept while a train that has to go another way runs over them; or -1. */
+        int hand = -1;
+        /** When a train may come in for a player's setting of the points; 0 while there is none. */
+        long answerAt;
         boolean started;
 
         Station(ServerLevel level, TrainStationLayout.LotGeom g, StationTemplate tpl) {
@@ -146,6 +151,79 @@ public final class StationTraffic {
 
     public static void clear() {
         STATIONS.clear();
+    }
+
+    /** Whether a train on the move at some station is over this box. */
+    static boolean trainOver(ServerLevel level, AABB box) {
+        for (Station s : STATIONS.values()) {
+            if (s.level != level) continue;
+            for (TrackState ts : s.tracks) {
+                TrainEntity e = entity(s, ts);
+                if (e == null) continue;
+                if (e.over(box)) return true;
+                // the station's own points stay as they are from when its train is on the way until it is over them
+                if (!overPoints(s, ts.tr, e.phase())) continue;
+                BlockPos tip = s.tpl.pointsTip(s.g);
+                if (box.contains(tip.getCenter()) && !e.clearOf(tip)) return true;
+            }
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ the points
+
+    /** Whether a train on this track runs over the points outside the station: in off the line, or out onto it. */
+    private static boolean overPoints(Station s, StationTemplate.Track tr, byte phase) {
+        return s.tpl.hasPoints() && (!tr.stops() || (phase == TrainEntity.DEPART) == tr.west);
+    }
+
+    private static void setPoints(Station s, StationTemplate.Track tr) {
+        Points.set(s.level, s.tpl.pointsTip(s.g), s.tpl.routeOf(tr.index));
+    }
+
+    /** A train that does not choose its platform by the points runs over them: the player's setting comes back after it. */
+    private static void keepHand(Station s) {
+        int way = Points.byHand(s.level, s.tpl.pointsTip(s.g));
+        if (way >= 0) s.hand = way;
+    }
+
+    /** Whether a train is on its way over the points outside the station; only one can be on that one track. */
+    private static boolean throatTaken(Station s) {
+        for (TrackState ts : s.tracks) {
+            if (ts.onLine != null) return true;
+            TrainEntity e = entity(s, ts);
+            if (e != null && !e.finished() && overPoints(s, ts.tr, e.phase())) return true;
+        }
+        return false;
+    }
+
+    /** Whether a train leaving from this track has to let another over the points first. */
+    private static boolean throatInUse(Station s, StationTemplate.Track tr) {
+        return overPoints(s, tr, TrainEntity.DEPART) && (s.hand >= 0 || throatTaken(s) || byHand(s, null) != null);
+    }
+
+    /** The platform a player chose still has an empty train standing at it: the next one waits out on the line for it. */
+    private static boolean chosenSoonFree(Station s, TrackState own) {
+        if (!s.tpl.hasPoints()) return false;
+        int way = Points.byHand(s.level, s.tpl.pointsTip(s.g));
+        if (way < 0) return false;
+        for (TrackState ts : s.tracks) {
+            if (ts == own || !ts.home.stops() || s.tpl.routeOf(ts.home.index) != way) continue;
+            if (ts.phase == IN || ts.phase == OUT) return true;
+            if (ts.phase == STOPPED) return ts.departure == null && !playersAboard(s, ts);
+        }
+        return false;
+    }
+
+    /** The free platform a player has set the points for, other than {@code own}; null when there is none. */
+    private static @Nullable TrackState byHand(Station s, @Nullable TrackState own) {
+        if (!s.tpl.hasPoints()) return null;
+        int way = Points.byHand(s.level, s.tpl.pointsTip(s.g));
+        if (way < 0) return null;
+        for (TrackState ts : s.tracks) {
+            if (ts != own && ts.home.stops() && ts.phase == EMPTY && s.tpl.routeOf(ts.home.index) == way) return ts;
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------ the track frame
@@ -285,6 +363,13 @@ public final class StationTraffic {
             }
         }
         ts.under.clear();
+        if (s.tpl.hasPoints()) {
+            // the track under a train that stood on the points: bends are more than their block states
+            AABB box = volume(c, f, a).inflate(1);
+            BlockPos tip = s.tpl.pointsTip(s.g);
+            s.tpl.layPoints(s.level, s.g, p -> box.contains(p.getCenter()) && s.level.isLoaded(p));
+            Points.refresh(s.level, tip);
+        }
     }
 
     private static AABB volume(TrainConsist c, Direction f, BlockPos a) {
@@ -353,6 +438,26 @@ public final class StationTraffic {
         return false;
     }
 
+    /** The next train in off the line comes for a player who has set the points, to the platform they chose. */
+    private static void answerLever(Station s, long now) {
+        if (s.hand >= 0 || !s.tpl.hasPoints() || Points.byHand(s.level, s.tpl.pointsTip(s.g)) < 0) {
+            s.answerAt = 0;
+            return;
+        }
+        if (s.answerAt == 0) s.answerAt = now + 20 * 4;
+        TrackState ts = byHand(s, null);
+        if (now < s.answerAt || ts == null || throatTaken(s)) return;
+        for (TrackState any : s.tracks) if (any.phase == KEPT) return;
+        ts.tr = guestTrack(s, ts.home, null);
+        if (!overPoints(s, ts.tr, TrainEntity.ARRIVE)) {
+            ts.ownAgain();
+            return;
+        }
+        setPoints(s, ts.tr);
+        spawn(s, ts, TrainEntity.ARRIVE, now, distIn(s, ts.tr));
+        ts.phase = IN;
+    }
+
     /** False when the station can go to sleep. */
     private static boolean tickStation(Station s, long now) {
         BlockPos center = new BlockPos(s.g.centerX(), s.g.floorY(), s.g.centerZ());
@@ -378,6 +483,12 @@ public final class StationTraffic {
                 if (ts.tr.boarding()) k++;
             }
         }
+        if (s.hand >= 0 && !throatTaken(s) && s.tracks.stream().noneMatch(ts -> ts.phase == KEPT)) {
+            BlockPos tip = s.tpl.pointsTip(s.g);
+            if (Points.byHand(s.level, tip) < 0) Points.byHandAgain(s.level, tip, s.hand);
+            s.hand = -1;
+        }
+        answerLever(s, now);
         for (TrackState ts : s.tracks) tickTrack(s, ts, now);
         return true;
     }
@@ -394,6 +505,20 @@ public final class StationTraffic {
         switch (ts.phase) {
             case EMPTY -> {
                 if (now < ts.nextAt || lineTaken(s, tr, true, now)) return;
+                if (overPoints(s, tr, TrainEntity.ARRIVE)) {
+                    if (s.hand >= 0 || throatTaken(s) || tr.stops() && chosenSoonFree(s, ts)) return;
+                    TrackState other = tr.stops() ? byHand(s, ts) : null;
+                    if (other != null) {
+                        // someone pulled the lever: this train goes to the platform they chose, whatever it is
+                        other.tr = guestTrack(s, other.home, tr.consistId);
+                        ts.nextAt = now + 20 * (30 + s.rng.nextInt(40));
+                        ts = other;
+                        tr = other.tr;
+                        ProjectZero.LOGGER.debug("Station at {}, {}: the lever sends a train to track {}", s.g.centerX(), s.g.centerZ(), tr.index);
+                    }
+                    if (!tr.stops()) keepHand(s);
+                    setPoints(s, tr);
+                }
                 if (tr.stops()) {
                     spawn(s, ts, TrainEntity.ARRIVE, now, distIn(s, tr));
                     ts.phase = IN;
@@ -450,18 +575,18 @@ public final class StationTraffic {
                     // the train that brought passengers waits until the last of them is off, then a moment more
                     if (playersAboard(s, ts)) ts.lastAboard = now;
                     boolean off = dwell > 20 * 12 && now - ts.lastAboard > 20 * 6;
-                    if ((off || dwell > 20 * 60 * 5) && !lineTaken(s, tr, false, now)) leave(s, ts, now, null);
+                    if ((off || dwell > 20 * 60 * 5) && !lineTaken(s, tr, false, now) && !throatInUse(s, tr)) leave(s, ts, now, null);
                     return;
                 }
                 if (ts.departure != null) {
                     // let a train that is coming in off the line pass first
-                    if (lineTaken(s, tr, false, now)) return;
+                    if (lineTaken(s, tr, false, now) || throatInUse(s, tr)) return;
                     leave(s, ts, now, ts.departure);
                     ts.departure = null;
                     return;
                 }
                 long minDwell = tr.boarding() ? 20 * 60 : 20 * (25 + (int) (Math.abs(tr.z * 7L + tr.stop) % 20));
-                if (dwell >= minDwell && !anyoneSeated(s, ts) && !lineTaken(s, tr, false, now)) {
+                if (dwell >= minDwell && !anyoneSeated(s, ts) && !lineTaken(s, tr, false, now) && !throatInUse(s, tr)) {
                     leave(s, ts, now, null);
                 }
             }
@@ -596,6 +721,10 @@ public final class StationTraffic {
         BlockPos a = anchor(s, ts.tr);
         double dist = distOut(s, ts.tr);
         crewOff(ts);
+        if (overPoints(s, ts.tr, TrainEntity.DEPART)) {
+            keepHand(s);
+            setPoints(s, ts.tr);
+        }
         LineTrainEntity line = d != null && d.onLine() != null ? d.onLine().start(ts.tr, ts.crew) : null;
         TrainEntity e = line != null ? null : spawn(s, ts, TrainEntity.DEPART, now, dist);
         List<ServerPlayer> riders = new ArrayList<>();
@@ -816,14 +945,37 @@ public final class StationTraffic {
             if (ts.phase == STOPPED && ts.departure == null && !playersAboard(s, ts)) idle.add(ts);
         }
         if (free.isEmpty()) {
+            idle.removeIf(ts -> throatInUse(s, ts.tr));
             if (!leaving && !idle.isEmpty()) leave(s, idle.get(s.rng.nextInt(idle.size())), now, null);
             return null;
         }
-        TrackState ts = free.get(s.rng.nextInt(free.size()));
+        TrackState ts = byHand(s, null);
+        if (ts == null) ts = free.get(s.rng.nextInt(free.size()));
         ts.tr = guestTrack(s, ts.home, consistId);
         ts.phase = KEPT;
         ts.keptUntil = now + 100;
+        setPoints(s, ts.tr);
         return ts.tr;
+    }
+
+    /** Another platform a player has since set the points for, now kept instead of {@code kept}; null: no change. */
+    static @Nullable StationTemplate.Track berthByHand(ServerLevel level, TrainStationLayout.LotGeom g, StationTemplate.Track kept,
+                                                       String consistId) {
+        Station s = station(level, g);
+        TrackState to = s == null ? null : byHand(s, null);
+        if (to == null) return null;
+        giveUpBerth(level, g, kept);
+        to.tr = guestTrack(s, to.home, consistId);
+        to.phase = KEPT;
+        to.keptUntil = level.getGameTime() + 100;
+        setPoints(s, to.tr);
+        return to.tr;
+    }
+
+    /** The points as the train for this platform needs them, now that it is nearly there. */
+    static void holdPoints(ServerLevel level, TrainStationLayout.LotGeom g, StationTemplate.Track kept) {
+        Station s = station(level, g);
+        if (s != null && s.tpl.hasPoints()) setPoints(s, kept);
     }
 
     static void keepBerth(ServerLevel level, TrainStationLayout.LotGeom g, StationTemplate.Track track) {

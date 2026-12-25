@@ -215,6 +215,31 @@ public class TrainEntity extends Entity implements WalkableTrain {
         return x * forward.getStepX() + z * forward.getStepZ();
     }
 
+    /** Whether any of the train is over this box now (what is still behind the clip walls does not count). */
+    boolean over(AABB box) {
+        TrainConsist c = consist();
+        if (c == null) return false;
+        Direction f = forward(), p = f.getClockWise();
+        BlockPos a = anchor();
+        double at = along(f, a.getX(), a.getZ()) + offsetAt(0.0F);
+        for (int k = 0; k <= c.length; k += 4) {
+            double along = at - k;
+            if (along < clipLo() || along > clipHi()) continue;
+            double lat = lateralAt(along) - 2.0, on = along - along(f, a.getX(), a.getZ());     // the train's middle row
+            if (box.contains(a.getX() + 0.5 + f.getStepX() * on + p.getStepX() * lat, box.getCenter().y,
+                    a.getZ() + 0.5 + f.getStepZ() * on + p.getStepZ() * lat)) return true;
+        }
+        return false;
+    }
+
+    /** Whether the last of the train has passed this block. */
+    boolean clearOf(BlockPos p) {
+        TrainConsist c = consist();
+        Direction f = forward();
+        BlockPos a = anchor();
+        return c == null || along(f, a.getX(), a.getZ()) + offsetAt(0.0F) - c.length > along(f, p.getX(), p.getZ()) + 2;
+    }
+
     // ------------------------------------------------------------------ riding
 
     @Override

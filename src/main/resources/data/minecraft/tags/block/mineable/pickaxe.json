@@ -146,6 +146,10 @@
     "projectzero:pyre_throne",
     "projectzero:tally_stone",
     "projectzero:cattle_guard",
-    "projectzero:steel_brace"
+    "projectzero:steel_brace",
+    "projectzero:track",
+    "projectzero:track_bend",
+    "projectzero:switch_stand",
+    "projectzero:track_signal"
   ]
 }
