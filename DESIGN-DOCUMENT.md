@@ -654,6 +654,7 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
 - **Rules:** overworld only (gate caves, the Library and other dimensions that borrow the overworld look keep vanilla clouds). The vanilla Clouds option still picks FANCY, FAST (fewer, simpler puffs) or OFF. Client config `ambience.realisticClouds` and `ambience.atmosphere` turn each part off. Both stay off with a shader-pack mod (Iris, Oculus). Biome mist and conjured weather still win where their fog is thicker.
 - **Volumetric pass (Russell's playtest, 2026-12-19: the sprite clouds and the square sun "feel like 2D images following me"):** the clouds are now ray-marched through real 3D space by a shader (`shaders/core/sky_volume`, `client/sky/SkyVolume`) at the cloud stage, at half resolution with a soft blit. Each cloud is lit through its depth by the sun or moon (silver edges toward the light, grey bellies), terrain goes into and in front of clouds (depth buffer), far clouds melt into the fog. The sun is a round soft disc (our `minecraft:textures/environment/sun.png`), its glow lives in the sky and hides behind clouds, the flat spoke rays are gone, and light shafts come from the cloud shadow along the air. Sunlit ground takes a warm tint at golden hour and a cool one at night (lightmap, torches unchanged). Client `ambience.volumetricClouds` (default on) falls back to the sprite clouds. This is a world-render shader for the sky, not a screen effect; the magic-only screen shader rule (§19) is about screen FX.
 - **The moon [Built 2026-12-24]** (owner: "we also remodeled the sun but not the moon"; then, of a smooth first version, "wasnt the sun still blocky?"): a pixel disc with the sun's size, pixel grain and stepped edge, a few flat tones for seas and craters, lit from the side in all eight phases, with faint earthshine on the dark part (`minecraft:textures/environment/moon_phases.png`, made by `tools/textures/moon.py`). A cool glow round it lives in the sky pass like the sun's: clouds hide it, and it follows the phase, from none at new moon to full. Red gate worlds show the same moon.
+- **The third continent [Built 2026-12-26]:** the cloud sea is always there, top at y 214, and all higher layers are lifted to clear its peaks.
 - **Later:** a stronger cloud sea for the Cloud Sea Peaks (§28), light shafts in dark forest gorges, and seasons (winter fog and snow, spring rain).
 
 ## 16. Progression and the main path
@@ -2054,7 +2055,8 @@ The owner remembered asking for bigger world boss arenas (§16i part 4: world bo
   - *Phase 2 at half health:* it climbs and calls the storm, rain falls wherever it flies, wind-ups are 5 ticks shorter, and *cloudburst* drops rain in marked columns.
 - **Death:** it comes apart into rain from the tail forward. Drops the **Sky River Pearl**.
 - **Try it:** spawn egg, `/summon projectzero:rainmane`, or `/pz lair test projectzero:rainmane`.
-- **[Planned]** a home (suggested: the third continent of mountain and sky temples, §36), its own sounds, a use for the pearl. It does not spawn on its own yet.
+- **Home [Built 2026-12-26]:** the Sky River Court on the third continent (§36e): a round lake court ringed by twelve pillars. It wakes when a player comes within 32 blocks of the middle, and comes back three days after it was beaten.
+- **[Planned]** its own sounds, a use for the pearl.
 
 ### 26f. Prompts and order
 
@@ -2766,7 +2768,7 @@ This replaces "the world grows modern from tier to tier" (§16j) on the first co
 |---|---|---|---|---|---|
 | First (overworld) | One huge kingdom | Frontier Town | Market Town | Walled ducal city | Royal capital |
 | Second | The modern land | Commuter Town | Borough | City | Metropolis |
-| Third (owner picked it 2026-12-26, being built) | Mountain and sky temples | | | | |
+| Third (owner picked it 2026-12-26) | Mountain and sky temples | Valley hamlet | Temple town | Monastery city | Sky capital |
 | Fourth (planned, owner said yes 2026-12-26) | Nordic islands and volcanoes, home of the dragons, rough sea (§36k) | | | | |
 
 Every continent has land of huge scale (owner 2026-12-26): great mountain ranges, not only big trees (§40d).
@@ -2775,7 +2777,7 @@ Every continent has land of huge scale (owner 2026-12-26): great mountain ranges
 | Continent | Between its towns |
 |---|---|
 | First and second | Trains (§16f), subway in the modern cities |
-| Third | No trains. The owner's example is a sky balloon; details belong to that continent's own section |
+| Third | A mix (§36f): trains in the valleys, airships between the cities, cable cars up the steep sides, footpaths to hamlets and old temples |
 | Fourth | No trains. Boats between the islands that ride the waves (§36k) |
 
 Order of work: second continent, then the kingdom look, then the standard plane, then an airport in each style with flights.
@@ -2803,9 +2805,33 @@ Order of work: second continent, then the kingdom look, then the standard plane,
 - **Every capital gets one.** The planner takes flat ground first, then rougher ground, then a shore with shallow water filled in.
 - **Flying** (`FlightService`, `FlightRide`): sit down in any passenger seat. After 15 seconds everyone seated takes off. The flight is a minute over a moving cloud deck in the same plane; passengers may walk about. It circles until the far airport is ready, then everyone is in the same seat on the other continent and walks out over the bridge. Someone who leaves the game in the air wakes up in the arrival lounge.
 - **Price and rank (proposal, easy to change in `FlightService`):** 600 Marks each way, taken at take-off. Out to the next continent needs a C-rank license, the rank that opens the train to the capital; flying back needs only a license. The continent seal of §16i replaces the rank once seals exist.
-- **Route:** the capital nearest the middle of the next continent, and from the last continent back to the first. A plane that carried you over always flies back to where you came from.
+- **Route:** the next continent and the one before. A plane that carried you over always flies back to where you came from.
+- **Capital or airstrip [Built 2026-12-26, all continents]** (owner: *"maybe you can get the option for flying from highest to highest once youve unlocked it but if not you have to do the recommended small airstrip by a hamlet"*). Until you have walked into a continent's capital yourself (`CapitalsVisited`, kept per player), planes set you down at a small airstrip by the hamlet nearest the middle of that continent (`Airstrip`: short runway, lamps, a hut, a wind sock, a path to the hamlet). That strip only flies you home. Once you have been to the capital, sitting down again in the plane switches between capital and strip; everyone aboard must have been there. Claude's reading of "unlocked" is reaching the capital; the owner has not confirmed it.
 - Op commands: `/pz airport tp` (nearest capital's lounge on this continent), `/pz airport fly` (leave now, free).
 - Not built: the plane secrets of §16i (sky gate, stowaway, cockpit takeover), other passengers, a check-in clerk with lines of their own, planes seen landing.
+
+### 36e. The third continent: mountains and sky temples [Built 2026-12-26]
+Owner: picked *"Mountain and sky temples"* from three themes, and *"all of them should have huge scaling"*, *"i dont mean to scale the trees as they are already big but the land itself"*.
+- Dimension `projectzero:continent_three`, y -64 to 576. Written by `tools/worldgen/continent_three.py`; the ground height is Java (`worldgen/terrain/SkyLandFunction`), so towns, rails and paths can ask for it quickly (`GroundHeights`).
+- **Land:** ranges up to about y 520 above broad green valleys. A sea of clouds lies at y 214 and never leaves (§15c), so high peaks are islands in it.
+- **Biomes (12):** Jade Vale, Ladder Fields (rice terraces), Lotus Mere, Peachbloom Hollow, Redmaple Woods, Whisper Bamboo, Old Cedar Shade, Mistpine Slopes, Prayer Steppe, Stillsnow Plateau, Cloud Columns, Cloud Sea Peaks.
+- **Old temples** (`tools/worldgen/temples.py`): Cloudcrown Temple on summits, Hanging Cloister on cliffs, Lantern Pagoda in the valleys, and Rainmane's Sky River Court (§26g).
+- **Towns:** `civilizations/continent3_tier*.json`, look in `building/TempleBuildings`: white walls, red lacquer posts, jade, slate and vermilion roofs with raised corners.
+- **[Planned]** Hoarfang, the White Causeway and the Ascending Stair, the continent's hostile trait and seal (§16i), a display name for the continent.
+
+### 36f. Getting about on the third continent [Built 2026-12-26]
+Owner: *"we can mix and match btw also we can have cable carts too"*, *"oh airship i meant not air balloon"*, *"but for old temples only a pathway should be right"*. The split by town level is Claude's proposal and not confirmed.
+| Town | Ways out |
+|---|---|
+| Hamlet (Tier 1) | A footpath to the nearest temple town |
+| Temple town (Tier 2) | Trains and a cable car up to a nearby peak |
+| Monastery city (Tier 3) | Those and an airship dock |
+| Sky capital (Tier 4) | All of those and the airport |
+| Old temples | A footpath only |
+- **Airships** (`AirshipService`, `AirshipEntity`): three looks, all in use (owner: *"All three"*). They sail live between the cities; you walk about on deck.
+- **Cable cars** (`CableCarService`, `CableSites`): from a station at the edge of town to a platform on a peak, and back.
+- **Footpaths** (`worldgen/path/`): a winding way planned from the terrain formula on `RailNetwork.planner()`, then laid chunk by chunk as the land loads and saved with the world. Steps where it is steep, planks on posts over water and drops, a lamp every 30 blocks, an arch near a temple. It goes round towns and other buildings. `/pz paths`, `/pz paths tp <number> <percent>`, `/pz paths walk`.
+- **Towns give way to bigger towns [all continents]:** `civ/TownPrecedence`. A smaller town settles clear of a bigger one's land, or not at all. Before, a market town could stand on a capital's runway.
 
 ### 36k. The fourth continent: Nordic islands and volcanoes [Planned, not to be built yet]
 Owner 2026-12-26: *"should another continent be nordic islands and volcanoes"*, *"a lot of greek and nordic bossess here for the fourth continent like charybdis and the world serpent, and the gods, giants, titans and many more from like odyssey and the such sirens too"*, *"you can choose either to defy the gods or be a power sort of like constellations in other manhwas but im sure theres a tradeoff when they give you power"*. The rest of this section is Claude's proposal and not confirmed.

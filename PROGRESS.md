@@ -10,6 +10,7 @@ Last updated: **2026-12-26**
 
 ## Done
 
+- **Third continent, mountains and sky temples (2026-12-26, §36e, §36f):** huge ranges above a sea of clouds, 12 biomes, four old temples, towns from hamlet to sky capital, airships, cable cars, trains and footpaths, Rainmane's court, and a small airstrip by a hamlet for first flights to any continent (§36d). Needs a new world; waiting for the owner's playtest.
 - **Lessons from the owner's videos (2026-12-26, §40):** unbroken dragon breath with bigger effects and a bite combo, foam on the water, livelier flight, a magic shield that wears and breaks, great mountain ranges on both continents, Sense for every creature, a scale-model world map, ground ripples under boss slams. The land needs a new world; awaiting the owner's look.
 - **Train fronts and driver's cabs (2026-12-25, §16f):** new city train face with a full driver's desk, new steam engine front and a cab you can step into, working controls, horn and whistle. Awaiting the owner's look.
 - **Station street, lava and cargo wagon (2026-12-25, §16a 2c-2e):** a real street from the station's front doors into town (2026-12-26: it had started at the side), no open lava in towns, a proper wagon in the cart yard. Needs a new world; awaiting the owner's look.
@@ -375,3 +376,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-26 (Jaime), with 16 videos: shield with durability, dragon movement and attacks, diorama map, farther Sense for all mobs, ripples under slams, land of huge scale on every continent. Built (§40). Wing-walking in flight comes later (§40b).
 - 2026-12-26 (Jaime): fourth continent of Nordic islands and volcanoes with rough sea, Greek and Nordic bosses, gods to defy or serve at a price (§36k). Plan only.
 - 2026-12-26 (Jaime): "different continents have different ways of travelling from place to place because not every place can have trains". Transport follows the terrain; boats on the Nordic islands (§36a, §36k). Plan only.
+- 2026-12-26 (Jaime): third continent is mountains and sky temples; trains, airships ("not air balloon", all three looks) and cable cars mixed, only a path to old temples; fly capital to capital once unlocked, otherwise a small airstrip by a hamlet. Built (§36d to §36f).

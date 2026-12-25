@@ -567,6 +567,10 @@ public final class BuildingRecipes {
         ctx.set(cx + 1, 2, cz, BuildingKit.pottedFlower(ctx.pal.flowerB(), ctx.rng));
         BuildingKit.buildHipRoof(ctx, 2, 2, w - 3, d - 3, 7, false);
         // Hung right under the roof's front eave.
+        if (ctx.pal.isTemple()) { // that eave is too thin to hang from: a rafter end
+            ctx.set(2, 7, 1, Blocks.MANGROVE_PLANKS.defaultBlockState());
+            ctx.set(w - 3, 7, 1, Blocks.MANGROVE_PLANKS.defaultBlockState());
+        }
         BuildingKit.hangLantern(ctx, 2, 6, 1);
         BuildingKit.hangLantern(ctx, w - 3, 6, 1);
         // Quiet keeper bed tucked behind apse

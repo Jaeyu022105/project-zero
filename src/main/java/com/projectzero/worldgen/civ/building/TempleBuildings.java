@@ -190,7 +190,7 @@ final class TempleBuildings {
             ctx.set(x, y0, z - 1, BuildingKit.stair(Blocks.STONE_BRICK_STAIRS, ctx.worldDir(Direction.SOUTH), Half.BOTTOM));
         }
         for (int side = -1; side <= 1; side += 2) {
-            ctx.set(cx + side * 3, y0 + 4, z - 1, top(Blocks.MANGROVE_SLAB));
+            ctx.set(cx + side * 3, y0 + 4, z - 1, Blocks.MANGROVE_SLAB.defaultBlockState());   // low half: a lantern can hang from it
             ctx.set(cx + side * 3, y0 + 3, z - 1, lamp(true));
         }
     }
@@ -495,6 +495,7 @@ final class TempleBuildings {
         for (int z = 5; z <= d - 5; z += 5) for (int x = 3; x <= w - 5; x += 5, i++) for (int k = 0; k < 3; k++) {
             if (Math.abs(x + k - cx) <= 1) continue;
             ctx.set(x + k, 1, z, k == 1 ? goods[i % goods.length].defaultBlockState() : top(Blocks.SPRUCE_SLAB));
+            if (k != 1) for (int y = 2; y <= 3; y++) ctx.set(x + k, y, z, Blocks.SPRUCE_FENCE.defaultBlockState());
             ctx.set(x + k, 4, z, silk[i % silk.length].defaultBlockState());
         }
         ctx.markers.workSpot = ctx.world(cx, 1, d / 2);
@@ -549,7 +550,10 @@ final class TempleBuildings {
             ctx.set(x, 6, z, beam());
         }
         roof(ctx, cx - 7, -1, cx + 7, 5, 7, VERMILION, -1, false);
-        for (int x = cx - 6; x <= cx + 6; x += 12) ctx.set(x, 6, 2, lamp(true));
+        for (int x = cx - 6; x <= cx + 6; x += 12) {
+            for (int z = 1; z <= 3; z++) ctx.set(x, 6, z, beam());
+            ctx.set(x, 5, 2, lamp(true));
+        }
         // Court: the bell pagoda, incense and lamps along the way.
         int hz = d / 2 - 3;
         pagoda(ctx, 5, 11, 3, 0, 2, 6, SLATE, true);
