@@ -49,6 +49,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> SEA_HOLLOWCRY_CALL = reg("sea.hollowcry_call");
     public static final RegistryObject<SoundEvent> SEA_MOORBACK_CALL = reg("sea.moorback_call");
     public static final RegistryObject<SoundEvent> SEA_LAMPSNUFFER_PULSE = reg("sea.lampsnuffer_pulse");
+    public static final RegistryObject<SoundEvent> TRAIN_HORN = reg("train.horn");
+    public static final RegistryObject<SoundEvent> TRAIN_WHISTLE = reg("train.whistle");
     public static final RegistryObject<SoundEvent> HYDRA_ROAR = reg("boss.hydra.roar");
 
     private static RegistryObject<SoundEvent> reg(String path) {

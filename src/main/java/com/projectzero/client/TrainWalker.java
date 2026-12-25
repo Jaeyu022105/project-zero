@@ -10,6 +10,7 @@ import com.projectzero.transport.TrainBox;
 import com.projectzero.transport.TrainConsist;
 import com.projectzero.transport.TrainRiders;
 import com.projectzero.transport.WalkableTrain;
+import com.projectzero.transport.block.TrainControlsBlock;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -228,11 +229,13 @@ public final class TrainWalker implements TrainRiders.ClientHook {
             p.bob = w.bob;
         }
         if (mc.screen == null && p.tickCount % 5 == 0) {
-            BlockPos cell = lookedAt(t, p);
-            if (cell != null) {
-                boolean cord = t.consist().stateAt(cell.getX(), cell.getY(), cell.getZ()).is(ModBlocks.TRAIN_CORD.get());
-                p.displayClientMessage(Component.translatable("notice.projectzero.train." + (cord ? "look_cord" : "look_seat"))
-                        .withStyle(ChatFormatting.AQUA), true);
+            BlockHitResult at = lookedAt(t, p);
+            if (at != null) {
+                BlockPos cell = at.getBlockPos();
+                BlockState s = t.consist().stateAt(cell.getX(), cell.getY(), cell.getZ());
+                p.displayClientMessage(s.getBlock() instanceof TrainControlsBlock cab ? cab.control(s, inCell(at)).line()
+                        : Component.translatable("notice.projectzero.train." + (s.is(ModBlocks.TRAIN_CORD.get()) ? "look_cord"
+                        : TrainRiders.cabDoor(t.consist(), cell) ? "look_cab" : "look_seat")).withStyle(ChatFormatting.AQUA), true);
             }
         }
     }
@@ -256,33 +259,40 @@ public final class TrainWalker implements TrainRiders.ClientHook {
             if (event.isAttack()) event.setCanceled(true);
         }
         if (!event.isUseItem()) return;
-        BlockPos cell = lookedAt(t, mc.player);
-        if (cell == null) return;
+        BlockHitResult at = lookedAt(t, mc.player);
+        if (at == null) return;
         event.setCanceled(true);
         event.setSwingHand(false);
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
         mc.player.swing(InteractionHand.MAIN_HAND);
-        ModNetwork.sendToServer(new TrainUsePacket(cell));
+        ModNetwork.sendToServer(new TrainUsePacket(at.getBlockPos(), inCell(at)));
     }
 
-    /** The cord or the seat (not one's own) under the crosshair, as a cell of the train, or null. */
-    private static @Nullable BlockPos lookedAt(WalkableTrain t, LocalPlayer p) {
+    private static Vec3 inCell(BlockHitResult at) {
+        BlockPos p = at.getBlockPos();
+        return at.getLocation().subtract(p.getX(), p.getY(), p.getZ());
+    }
+
+    /** What the use key works under the crosshair (cord, seat but one's own, cab door, controls), in the train's frame, or null. */
+    private static @Nullable BlockHitResult lookedAt(WalkableTrain t, LocalPlayer p) {
         TrainConsist c = t.consist();
         TrainRiders.Place at = t.riders().get(p);
         double[] turn = new double[1];
         Vec3 eye = eye(t, p, turn);
         if (c == null || at == null || eye == null) return null;
         Vec3 end = eye.add(local(p.getViewVector(1.0F), turn[0]).scale(p.blockInteractionRange()));
-        BlockPos hit = BlockGetter.traverseBlocks(eye, end, c, (train, pos) -> {
+        BlockHitResult found = BlockGetter.traverseBlocks(eye, end, c, (train, pos) -> {
             BlockState s = TrainBox.state(train, pos.getX(), pos.getY(), pos.getZ());
             if (s == null) return null;
-            BlockHitResult r = s.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).clip(eye, end, pos);
-            return r == null ? null : pos.immutable();
+            return s.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).clip(eye, end, pos.immutable());
         }, train -> null);
-        if (hit == null) return null;
-        if (c.stateAt(hit.getX(), hit.getY(), hit.getZ()).is(ModBlocks.TRAIN_CORD.get())) return hit;
+        if (found == null) return null;
+        BlockPos hit = found.getBlockPos();
+        BlockState there = c.stateAt(hit.getX(), hit.getY(), hit.getZ());
+        if (there.is(ModBlocks.TRAIN_CORD.get()) || there.getBlock() instanceof TrainControlsBlock) return found;
+        if (TrainRiders.cabDoor(c, hit)) return at.standing() ? found : null;
         int seat = TrainRiders.seatAt(c, hit);
-        return seat >= 0 && (at.standing() || seat != at.seat) ? hit : null;
+        return seat >= 0 && (at.standing() || seat != at.seat) ? found : null;
     }
 
     private static Vec3 local(Vec3 dir, double turn) {

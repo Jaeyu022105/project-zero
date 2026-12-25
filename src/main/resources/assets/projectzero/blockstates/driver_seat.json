@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "projectzero:block/driver_seat"
+  },
+  "facing=east": {
+   "model": "projectzero:block/driver_seat",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "projectzero:block/driver_seat",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "projectzero:block/driver_seat",
+   "y": 270
+  }
+ }
+}

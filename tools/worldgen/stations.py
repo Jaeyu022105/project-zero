@@ -119,32 +119,33 @@ def steam_loco(t, x0, zt, body="dark_prismarine", band="waxed_cut_copper", big=T
     n = 12 if big else 9
     xe = x0 + n - 1
     # frame & buffer beam
-    for z in zs:
-        t.set(x0, 0, z, B("red_concrete"))
-    t.set(x0, 1, zt, lantern(False))
-    t.set(x0, 1, zt + 4, lantern(False))
+    # the engine's front, facing west: column 0 is the left as seen from the track ahead, which is z = zt
+    for c in range(5):
+        t.set(x0, 0, zt + c, pz("loco_front", col=c, row=0, facing="west"))
+    for c in (0, 4):
+        t.set(x0, 1, zt + c, pz("loco_front", col=c, row=1, facing="west"))
     for x in range(x0 + 1, xe + 1):
         t.set(x, -1, zc, B("polished_blackstone"))
         for z in (zt + 1, zc, zt + 3):
             t.set(x, 0, z, B("polished_blackstone"))
     # wheels on both sides
-    drivers = [x0 + 3, x0 + 5, x0 + 7] if big else [x0 + 2, x0 + 4, x0 + 6]
+    drivers = [x0 + 3, x0 + 5, x0 + 7] if big else [x0 + 2, x0 + 4]
     for z, outer in ((zt, "north"), (zt + 4, "south")):
         bogie(t, x0 + 1, z, outer)                                  # leading truck
         for dx in drivers:
             driving_wheel(t, dx, -1, z, outer)
-        if big:
-            bogie(t, x0 + 10, z, outer)                             # trailing truck under the cab
+        for dx in ((10,) if big else (6, 7)):                       # trailing truck under the cab
+            bogie(t, x0 + dx, z, outer)
     for z in (zt, zt + 4):
         for x in range(x0 + 1, xe + 1):
             if t.get(x, 0, z) is None:
                 # a full frame block, so the bogies and wheels below meet the engine (a top slab left them
                 # floating half a block under it, owner playtest 2026-12-19)
                 t.set(x, 0, z, B("polished_blackstone"))
-            if x <= (x0 + 8 if big else x0 + 5):
+            if x <= (x0 + 8 if big else x0 + 4):
                 t.set(x, 1, z, slab("polished_blackstone", "bottom"))    # running board
     # boiler
-    bx1 = x0 + 7 if big else x0 + 5
+    bx1 = x0 + 7 if big else x0 + 4
     for x in range(x0 + 1, bx1 + 1):
         smoke = x == x0 + 1
         m = "polished_blackstone" if smoke else body
@@ -161,45 +162,50 @@ def steam_loco(t, x0, zt, body="dark_prismarine", band="waxed_cut_copper", big=T
                 corner = z != zc and y != 2
                 t.set(bx, y, z, stairs(band, "south" if z == zt + 1 else "north", "bottom" if y == 3 else "top")
                       if corner else B(band))
-    t.set(x0 + 1, 2, zc, B("polished_blackstone"))
+    for c in (1, 2, 3):                                             # smokebox door, headlamp on top
+        for y in (1, 2, 3):
+            t.set(x0 + 1, y, zt + c, pz("loco_front", col=c, row=y, facing="west"))
     t.set(x0 + 2, 4, zc, B("polished_blackstone_wall"))         # chimney
     t.set(x0 + 2, 5, zc, B("polished_blackstone"))
     t.set(x0 + 2, 6, zc, slab("polished_blackstone", "bottom"))
     t.set(x0 + 5 if big else x0 + 4, 4, zc, slab(band, "bottom"))  # brass dome
-    t.set(x0 + 7 if big else x0 + 5, 4, zc, st("lightning_rod", facing="up", powered="false", waterlogged="false"))
+    t.set(x0 + 7 if big else x0 + 3, 4, zc, st("lightning_rod", facing="up", powered="false", waterlogged="false"))
     if not big:  # side tanks of the tank engine
-        for x in range(x0 + 2, x0 + 6):
+        for x in range(x0 + 2, x0 + 5):
             for z in (zt, zt + 4):
                 t.set(x, 1, z, B(body))
                 t.set(x, 2, z, slab(body, "bottom"))
-    # cab
-    cx0 = xe - 3 if big else xe - 2
+    # cab: its front wall is the boiler's end with everything the crew works (loco_cab), two blocks of floor to stand
+    # on, a doorway on both sides at platform height, and behind it the coal (tender, or the tank engine's bunker)
+    cx0 = xe - 3
+    step = cx0 + 2                                                  # the column with the side doorways
     for x in range(cx0, xe + 1):
+        inner = cx0 < x < xe
         for z in zs:
+            side = z in (zt, zt + 4)
             # the cab floor stops at the last driving wheel: its top quarters stand in this row, and covering
             # them drew that wheel half missing (owner playtest 2026-12-21)
             below = t.get(x, 0, z)
             if not (below and "loco_wheel" in below[0]):
-                t.set(x, 0, z, B("polished_blackstone"))
-            edge = z in (zt, zt + 4) or x in (cx0, xe)
+                t.set(x, 0, z, B("spruce_planks") if inner and not side else B("polished_blackstone"))
             for y in (1, 2, 3, 4):
-                if edge:
-                    open_side = z in (zt, zt + 4) and y in (2, 3) and x in (cx0 + 1, cx0 + 2)
-                    if x == cx0 and y == 3 and z in (zt + 1, zt + 3):
-                        t.set(x, y, z, st("glass_pane"))
-                    elif open_side:
-                        t.set(x, y, z, AIR)
-                    else:
-                        t.set(x, y, z, B(body) if y != 1 or z != zc or x != xe else B(body))
+                if side:
+                    gap = inner and (y in (2, 3) or y == 1 and x == step)
+                    t.set(x, y, z, AIR if gap else B(body))
+                elif inner:
+                    t.set(x, y, z, slab("spruce", "top") if y == 4 else AIR)      # boarded ceiling
+                elif x == cx0 and y <= 3:
+                    # the crew looks west: column 0 of the controls, the driver's left, is the +z side
+                    t.set(x, y, z, pz("loco_cab", col=zt + 3 - z, row=y - 1, facing="west", on="false"))
+                elif x == xe and y in (2, 3):
+                    t.set(x, y, z, AIR if big else st("glass_pane") if y == 3 else B(body))
                 else:
-                    t.set(x, y, z, AIR)
-            t.set(x, 5, z, slab(body, "bottom") if z in (zt, zt + 4) else B(body))
+                    t.set(x, y, z, B(body))
+            t.set(x, 5, z, slab(body, "bottom") if side else B(body))
         t.set(x, 5, zc, B(body))
         t.set(x, 6, zc, slab(body, "bottom"))
-    t.set(cx0 + 1, 1, zc, B("blast_furnace"))      # firebox door inside the cab
-    t.set(cx0 + 2, 4, zc, lantern(True))
-    if not big:  # coal bunker behind the cab
-        pass
+    t.set(step, 4, zc, lantern(True))
+    t.set(xe, 1, zc, B("coal_block"))
     for z in zs:
         t.set(xe, 0, z, B("red_concrete") if not big else t.get(xe, 0, z))
     return xe
