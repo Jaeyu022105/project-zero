@@ -102,7 +102,7 @@ final class TreeGround {
     }
 
     /** The ground cover most common on the open ground within three blocks; null if there is none to copy. */
-    private static BlockState coverAround(LevelAccessor level, BlockPos p, Predicate<BlockPos> canTouch) {
+    static BlockState coverAround(LevelAccessor level, BlockPos p, Predicate<BlockPos> canTouch) {
         Map<Block, Integer> count = new HashMap<>();
         Block best = null;
         for (BlockPos q : BlockPos.betweenClosed(p.offset(-3, -1, -3), p.offset(3, 1, 3))) {

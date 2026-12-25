@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/small_wagon_wheel"
+    },
+    "facing=east": {
+      "model": "projectzero:block/small_wagon_wheel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/small_wagon_wheel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/small_wagon_wheel",
+      "y": 270
+    }
+  }
+}

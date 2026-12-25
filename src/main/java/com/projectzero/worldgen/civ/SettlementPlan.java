@@ -219,6 +219,14 @@ public final class SettlementPlan {
     public final Map<Long, Integer> bridgeLandings;
     /** Half-block paving heights for terraced-district stair lanes and row footpaths (§34e), keyed by {@link #columnKey}. */
     public final Map<Long, Integer> terraceHeights;
+    /**
+     * The street from the station's entrance into town: half-block paving heights keyed by {@link #columnKey}, already
+     * evened out. Its columns are lanes on the tile map too, but it may run past the map's edge.
+     */
+    public final Map<Long, Integer> stationStreet;
+    /** Blocks beside the station's street where the land is eased up or down to it. */
+    static final int STREET_VERGE = 4;
+    private final @Nullable BoundingBox streetBounds;
     public final List<PlantedTree> plantedTrees;
     /** Which species the townsfolk plant in this town (see {@code SettlementTerrainBuilder.plantedSpecies}). */
     public final int plantedSpecies;
@@ -248,7 +256,7 @@ public final class SettlementPlan {
             List<BuildingLot> lots, List<FarmPatch> farms,
             List<BlockPos> lampSpots, List<BlockPos> benchSpots, List<BlockPos> leisureSpots,
             BlockPos wellPos, BlockPos noticeBoardPos, BlockPos cartYardCenter,
-            List<BridgeSpan> bridges, Map<Long, Integer> bridgeLandings, Map<Long, Integer> terraceHeights, List<PlantedTree> plantedTrees, int plantedSpecies,
+            List<BridgeSpan> bridges, Map<Long, Integer> bridgeLandings, Map<Long, Integer> terraceHeights, Map<Long, Integer> stationStreet, List<PlantedTree> plantedTrees, int plantedSpecies,
             List<StreetArch> streetArches, List<PlazaProp> plazaProps,
             double siteScore, boolean hasWaterNearby, long planTimeMs,
             int continent, boolean modern
@@ -280,6 +288,14 @@ public final class SettlementPlan {
         this.bridges = List.copyOf(bridges);
         this.bridgeLandings = Map.copyOf(bridgeLandings);
         this.terraceHeights = Map.copyOf(terraceHeights);
+        this.stationStreet = Map.copyOf(stationStreet);
+        BoundingBox sb = null;
+        for (long k : stationStreet.keySet()) {
+            BoundingBox c = new BoundingBox(columnX(k) - STREET_VERGE, 0, columnZ(k) - STREET_VERGE,
+                    columnX(k) + STREET_VERGE, 0, columnZ(k) + STREET_VERGE);
+            sb = sb == null ? c : sb.encapsulate(c);
+        }
+        this.streetBounds = sb;
         this.plantedTrees = List.copyOf(plantedTrees);
         this.plantedSpecies = plantedSpecies;
         this.streetArches = List.copyOf(streetArches);
@@ -311,6 +327,12 @@ public final class SettlementPlan {
             if (b.maxZ() + 8 > maxZ) maxZ = b.maxZ() + 8;
             if (b.minY() < minY) minY = b.minY();
             if (b.maxY() > maxY) maxY = b.maxY();
+        }
+        if (streetBounds != null) {
+            minX = Math.min(minX, streetBounds.minX());
+            maxX = Math.max(maxX, streetBounds.maxX());
+            minZ = Math.min(minZ, streetBounds.minZ());
+            maxZ = Math.max(maxZ, streetBounds.maxZ());
         }
         if (modern && tier >= 3) {
             BoundingBox sw = SkywalkPlanner.bounds(this);
@@ -349,6 +371,10 @@ public final class SettlementPlan {
         return sampledWater[iz * gridSize + ix];
     }
 
+    boolean onTileMap(int wx, int wz) {
+        return wx >= mapOriginX && wz >= mapOriginZ && wx < mapOriginX + mapSize && wz < mapOriginZ + mapSize;
+    }
+
     public byte tileAt(int wx, int wz) {
         int lx = wx - mapOriginX;
         int lz = wz - mapOriginZ;
@@ -363,6 +389,14 @@ public final class SettlementPlan {
 
     static long columnKey(int wx, int wz) {
         return ((long) wx << 32) ^ (wz & 0xFFFFFFFFL);
+    }
+
+    static int columnX(long key) {
+        return (int) (key >> 32);
+    }
+
+    static int columnZ(long key) {
+        return (int) key;
     }
 
     static @Nullable BridgeSpan bridgeAt(List<BridgeSpan> bridges, int wx, int wz) {
