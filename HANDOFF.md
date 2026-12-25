@@ -8706,6 +8706,24 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 ---
 
+### Session Log — 2026-12-25 (Claude: a street to the station, lava in towns, the cargo wagon)
+
+**Context & Direction Check**
+- Owner, on pictures of a new world: the station has no path to the city, and "what is this supposed to be" about the parked wagon, then yes to rebuilding it. An open lava pool lay against a house in the same pictures.
+
+**Changes Made**
+- `SettlementPlanner.layStationStreet`: a real street from a station's entrance to a street joined to the square. The old one-block footpath hugged the lot and was buried when the station's banks were graded. Heights are planned in half blocks (`SettlementPlan.stationStreet`), may run past the tile map, and are laid by `SettlementTerrainBuilder.placeStationStreet`. It keeps out of `railGround` and follows the lot wherever it stands.
+- `TownSafeLakeFeature` replaces the feature type of vanilla's `lake_lava` and skips town areas. `LavaPools` fills pools on the site of a live-built town.
+- The cart yard's wagon: `WagonBedBlock`, wheels, shaft and grain sacks in `ModStreetscape`; art, models, recipes and loot from `tools/textures/wagon.py`.
+
+**Verification Executed**
+- `compileJava`; dedicated server on the owner's seed 6100357328449392174. Spawn town Millreach at 567, 579: the lava pool by the station is gone, both when kept out and when filled. Tier 2 town at 264, 964: the street runs 202 blocks from the entrance, and a check of the saved blocks walks all of it without a step above half a block.
+- Wagon and street seen in the real client.
+- **Not checked:** Tier 3-4 station streets in a built town, the second continent, the new recipes in a crafting table.
+
+**Remaining Recommendations**
+- Needs a new world. The mix of brick, gravel and dirt in Tier 1-2 roads is by design.
+- `TownService.findSuitableSpawnSpot` stops after 8 seconds, so a slower computer can pick another place; once it put the spawn town on top of the Tier 2 town at 264, 964. The railway work is changing that method.
 ### Session Log — 2026-12-25 (Claude: train fronts and driver's cabs, horn and whistle, §16f)
 
 **Context & Direction Check**

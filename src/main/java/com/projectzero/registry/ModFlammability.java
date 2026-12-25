@@ -32,11 +32,12 @@ public final class ModFlammability {
                 ModNature.SPIRIT_BAMBOO_FENCE, ModNature.SPIRIT_BAMBOO_FENCE_GATE,
                 ModNature.REED_BASKET, ModNature.BRIDGE_BOARD, ModNature.ROPE_RAIL,
                 ModStreetscape.BOARDWALK_PLANKS, ModStreetscape.BOARDWALK_SLAB, ModStreetscape.BOARDWALK_RAILING,
-                ModStreetscape.FLOWER_BOX, ModBlocks.COACH_PANEL_TEAK, ModBlocks.COACH_TABLE, ModBlocks.COACH_SEAT);
+                ModStreetscape.FLOWER_BOX, ModStreetscape.WAGON_BED, ModStreetscape.WAGON_WHEEL,
+                ModStreetscape.SMALL_WAGON_WHEEL, ModStreetscape.WAGON_SHAFT, ModBlocks.COACH_PANEL_TEAK, ModBlocks.COACH_TABLE, ModBlocks.COACH_SEAT);
         leavesAndCloth(ModNature.SKYWOOD_LEAVES, ModNature.BAOBAB_LEAVES, ModNature.THORNWOOD_LEAVES,
                 ModNature.SPIRIT_BAMBOO_LEAVES,
                 ModStreetscape.RED_AWNING, ModStreetscape.GREEN_AWNING, ModStreetscape.BLUE_AWNING,
-                ModStreetscape.GREEN_PARASOL, ModStreetscape.OCHRE_PARASOL);
+                ModStreetscape.GREEN_PARASOL, ModStreetscape.OCHRE_PARASOL, ModStreetscape.GRAIN_SACKS);
         plants(ModNature.BLOOD_GRASS, ModNature.TALL_BLOOD_GRASS, ModNature.THORNWOOD_THORNS, ModNature.FIREFLY_BUSH,
                 ModNature.ELFBELL, ModNature.SNOWCOTTON, ModNature.WINDPLUME);
     }

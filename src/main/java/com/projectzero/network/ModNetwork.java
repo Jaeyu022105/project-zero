@@ -69,7 +69,7 @@ public final class ModNetwork {
     // 71: The Reckoning Ground is a desert of its own (SyncRitePacket without outside, §24c).
     // 72: The people aboard the trains (new entity, synced crew seeds, §16f).
     // 73: Walking about in a moving train and its bell cord (TrainWalkPacket, TrainUsePacket, LineTrainPathPacket keep, §16f).
-    private static final int PROTOCOL_VERSION = 73;
+    private static final int PROTOCOL_VERSION = 74;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
