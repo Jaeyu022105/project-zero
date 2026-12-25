@@ -29,12 +29,17 @@ public class WyrmRenderer extends MobRenderer<AbstractWyrmEntity, WyrmModel> {
             public void render(PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight,
                                AbstractWyrmEntity entity, float limbSwing, float limbSwingAmount, float partialTick,
                                float ageInTicks, float netHeadYaw, float headPitch) {
+                if (entity.isBreathing() && com.projectzero.client.mount.WingtipTrailRenderer.isWorldEntityRenderActive()) {
+                    this.getParentModel().recordMouth(entity, poseStack,
+                            net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+                }
                 if (entity.isVehicle()) {
                     com.projectzero.client.mount.RiderSync.capture(entity, poseStack,
                             this.getParentModel().root(), this.getParentModel().bodyPart());
                 }
             }
         });
+        this.addLayer(new WyrmMarksLayer(this, rig.id()));
         this.addLayer(new EyesLayer<>(this) {
             @Override
             public RenderType renderType() {

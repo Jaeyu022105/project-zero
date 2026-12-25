@@ -13,18 +13,22 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 
 /**
  * Alpine tree line filter (DESIGN-DOCUMENT §15b): trees thin out linearly above {@code startY}
- * (default 200) and stop completely at {@code stopY} (default 230).
+ * (default 200) and stop completely at {@code stopY} (default 230). With {@code fromY} the plant only
+ * grows from that height up: the small, wind-bent trees near the line (§40).
  */
 public class TreeLinePlacementFilter extends PlacementFilter {
     public static final MapCodec<TreeLinePlacementFilter> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.INT.optionalFieldOf("start_y", 200).forGetter(f -> f.startY),
-            Codec.INT.optionalFieldOf("stop_y", 230).forGetter(f -> f.stopY)
+            Codec.INT.optionalFieldOf("stop_y", 230).forGetter(f -> f.stopY),
+            Codec.INT.optionalFieldOf("from_y", Integer.MIN_VALUE).forGetter(f -> f.fromY)
     ).apply(i, TreeLinePlacementFilter::new));
 
     private final int startY;
     private final int stopY;
+    private final int fromY;
 
-    public TreeLinePlacementFilter(int startY, int stopY) {
+    public TreeLinePlacementFilter(int startY, int stopY, int fromY) {
+        this.fromY = fromY;
         this.startY = startY;
         this.stopY = Math.max(startY + 1, stopY);
     }
@@ -34,6 +38,7 @@ public class TreeLinePlacementFilter extends PlacementFilter {
         int y = pos.getY();
         // The third continent's ranges are twice as high, and pines climb to just above its cloud sea (§36e)
         if (ctx.getLevel().getLevel().dimension() == Continent.THIRD.dimension()) y -= 62;
+        if (y < fromY) return false;
         if (y < startY) return true;
         if (y >= stopY) return false;
         float keep = (float) (stopY - y) / (float) (stopY - startY);

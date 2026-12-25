@@ -43,6 +43,7 @@ public class YoungWyvernRenderer extends MobRenderer<YoungWyvernEntity, YoungWyv
                 if (!WingtipTrailRenderer.isWorldEntityRenderActive()) return;
                 Vec3 camPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
                 this.getParentModel().recordWorldWingtips(entity, poseStack, camPos, System.nanoTime());
+                if (entity.isBreathing()) this.getParentModel().recordMouth(entity, poseStack, camPos, System.nanoTime());
             }
         });
     }

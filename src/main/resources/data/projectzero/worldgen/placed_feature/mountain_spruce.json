@@ -1,0 +1,29 @@
+{
+  "feature": "projectzero:mountain_spruce",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 5
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:surface_water_depth_filter",
+      "max_water_depth": 0
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "OCEAN_FLOOR"
+    },
+    {
+      "type": "projectzero:tree_line",
+      "start_y": 194,
+      "stop_y": 246,
+      "from_y": 160
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

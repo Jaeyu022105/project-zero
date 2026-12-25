@@ -112,6 +112,7 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         } else {
             leftFront = rightFront = null;
         }
+        collect();
     }
 
     private static Leg hindLeg(ModelPart hips, String s) {
@@ -127,8 +128,67 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         return new Leg(up, shin, shin.getChild(s + "_front_foot"), null);
     }
 
+    /** Parts whose size differs from one animal to the next (WyrmGenes). */
+    private final List<ModelPart> horns = new ArrayList<>(), spines = new ArrayList<>(), frills = new ArrayList<>(),
+            fans = new ArrayList<>();
+    private int tint = -1;
+
+    private void collect() {
+        for (ModelPart part : root.getAllParts().toList()) {
+            for (String side : new String[]{"left", "right"}) {
+                add(horns, part, side + "_horn", side + "_ear");
+                add(frills, part, side + "_frill");
+                if (!part.hasChild(side + "_horn")) for (int i = 0; i < 6; i++) add(horns, part, side + "_horn_" + i, side + "_crystal_" + i);
+            }
+            add(frills, part, "nape_frill", "crest", "beard");
+            add(fans, part, "tail_fan_upper", "tail_fan_lower", "tail_fan_side");
+            add(spines, part, "hip_spine");
+            for (int i = 0; i < 9; i++) {
+                add(spines, part, "back" + i + "_spine", "neck" + i + "_spine", "tail" + i + "_spine");
+                add(fans, part, "tail_crystal_" + i);
+            }
+        }
+    }
+
+    private static void add(List<ModelPart> to, ModelPart owner, String... names) {
+        for (String n : names) if (owner.hasChild(n)) to.add(owner.getChild(n));
+    }
+
+    private void applyGenes(com.projectzero.mobs.drake.WyrmGenes g) {
+        tint = g.tint();
+        for (ModelPart h : horns) grow(h, g.horns(), g.horns());
+        for (ModelPart s : spines) grow(s, 0.85F + 0.15F * g.spines(), g.spines());
+        for (ModelPart f : frills) grow(f, g.frill(), g.frill());
+        for (ModelPart f : fans) grow(f, g.fan(), g.fan());
+    }
+
+    private static void grow(ModelPart part, float across, float up) {
+        part.xScale = across;
+        part.yScale = up;
+        part.zScale = across;
+    }
+
+    @Override
+    public void renderToBuffer(com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer vc,
+                               int light, int overlay, int color) {
+        super.renderToBuffer(pose, vc, light, overlay, net.minecraft.util.FastColor.ARGB32.multiply(color, tint));
+    }
+
     public WyrmRigs.Rig rig() {
         return rig;
+    }
+
+    /** Where the breath leaves the jaws, as drawn this frame. */
+    public void recordMouth(AbstractWyrmEntity e, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.phys.Vec3 camPos) {
+        pose.pushPose();
+        body.translateAndRotate(pose);
+        for (ModelPart n : neck) n.translateAndRotate(pose);
+        head.translateAndRotate(pose);
+        jaw.translateAndRotate(pose);
+        org.joml.Vector4f at = new org.joml.Vector4f(0F, -1F / 16F, -7.5F / 16F, 1F);
+        pose.last().pose().transform(at);
+        pose.popPose();
+        e.breath().drewMouth(camPos.add(at.x, at.y, at.z), System.nanoTime());
     }
 
     /** The animated torso the rider sits on (client/mount/RiderSync). */
@@ -180,6 +240,7 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
     public void setupAnim(AbstractWyrmEntity e, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
+        applyGenes(e.genes());
         float partial = ageInTicks - e.tickCount;
         float fold = fold(e, ageInTicks);
         float open = 1F - fold;
@@ -248,7 +309,13 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
             for (int k = 0; k < w.fingers.length; k++) w.fingers[k].yRot += s * rig.foldFingers()[k] * wingFold;
 
             // the beat rolls out along the arm as a wave, each bone a little behind the one before
-            w.arm.zRot += s * (Mth.sin(p) + 0.25F) * flapAmp * 0.8F;
+            // working hard, the wings all but meet over the back before the drive down
+            w.arm.zRot += s * (Mth.sin(p) + 0.25F) * flapAmp * (0.8F + 0.45F * effort);
+            // on the way up the wrist folds and the tips trail, so the wing slips through the air it just pushed
+            float up1 = Math.max(0F, -Mth.cos(p - 0.35F)) * flapAmp;
+            w.arm.yRot -= s * up1 * 0.18F;
+            w.forearm.yRot -= s * up1 * 0.50F;
+            w.hand.yRot += s * up1 * 0.62F;
             w.arm2.zRot += s * Mth.sin(p - 0.35F) * flapAmp * 0.25F;
             w.forearm.zRot += s * Mth.sin(p - 0.7F) * flapAmp * 0.4F;
             w.fore2.zRot += s * Mth.sin(p - 1.0F) * flapAmp * 0.25F;
@@ -273,7 +340,9 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
             w.fore2.zRot -= s * aPull * 0.1F * open;
             for (Panel pn : w.panels) {
                 float beat = Mth.cos(p - pn.out() * 0.5F) * flapAmp * (0.15F + 0.2F * pn.out());
-                float fill = (0.08F + 0.1F * pn.out()) + flare * 0.3F + aPull * 0.08F + aGust * 0.06F * pn.out();
+                float fill = (0.08F + 0.1F * pn.out()) + flare * 0.3F + aPull * 0.08F + aGust * 0.06F * pn.out()
+                        // the skin between the fingers breathes: each field fills and sags in its own time
+                        + Mth.sin(ageInTicks * 0.055F + pn.index() * 1.9F + s) * (0.035F + 0.03F * pn.out()) * (1F - dive);
                 pn.inner().xRot += fill * open + beat - fold * 0.05F;
                 pn.inner().zScale = 1F - wingFold * FOLDED_MEMBRANE_SHRINK;
                 pn.edge().xRot += Mth.sin(ageInTicks * (1.3F + 0.8F * aGust) + pn.index() * 1.7F)
@@ -444,17 +513,22 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         }
 
         // ---- tail: idle wave + the entity's spring chain through turns and climbs
+        // The beat runs down it as a whip wave and bites the air (AeroState.tailBeat); in a glide it lies flat.
+        float tailDrive = Mth.clamp(flapAmp / 0.6F, 0F, 1.15F) * open;
+        body.y -= com.projectzero.mobs.flight.AeroState.heave(p, flapAmp * open);
         for (int i = 0; i < tail.length; i++) {
             int link = Math.min(i, AbstractWyrmEntity.TAIL_SPRING_LINKS - 1);
             float t = (i + 1) / (float) tail.length;
             // in the air the tail rudders against turns and slips, streamlines in a dive, drops as a brake
             tail[i].yRot += Mth.sin(ageInTicks * 0.09F - i * 0.55F) * (0.04F + 0.05F * t) * (1F - dive * 0.7F)
                     + e.tailYaw(link, partial) * Mth.DEG_TO_RAD * 0.25F
-                    + (-aTurn * 0.10F - aSlip * 0.08F) * (0.4F + t) * open;
+                    + (-aTurn * 0.16F - aSlip * 0.10F) * (0.4F + t) * open;
             tail[i].xRot += e.tailPitch(link, partial) * Mth.DEG_TO_RAD * 0.15F - 0.04F * open
-                    + Mth.sin(p - 1.0F - i * 0.4F) * flapAmp * 0.05F
+                    + com.projectzero.mobs.flight.AeroState.tailBeat(i, tail.length, p, tailDrive)
                     + (flare * 0.16F - dive * 0.05F + aPull * 0.05F) * open;
-            tail[i].zRot += aRoll * 0.05F * t * open;
+            // the fan banks with the rudder and turns edge-on between drives
+            tail[i].zRot += (aRoll * 0.05F - aTurn * 0.09F) * t * open
+                    + com.projectzero.mobs.flight.AeroState.tailTwist(i, tail.length, p, tailDrive);
             if (climbing) tail[i].yRot += Mth.sin(gait - i * 0.6F) * limbSwingAmount * 0.12F;
         }
 
@@ -471,6 +545,20 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         }
 
         // ---- attacks, from the synced phase: coil on the wind-up, snap on the strike
+        float blow = e.breath().pose(partial);
+        if (blow > 0.01F) {
+            // The rider's held breath: neck thrown straight, jaw wide and shuddering, the body pushed back by it.
+            float shudder = Mth.sin(ageInTicks * 2.1F) * 0.05F + Mth.sin(ageInTicks * 3.7F) * 0.025F;
+            for (int i = 0; i < neck.length; i++) {
+                neck[i].xRot += (i == 0 ? -0.08F : 0.34F / Math.max(1, neck.length - 1) + shudder * 0.4F) * blow;
+            }
+            head.xRot += (-0.12F + shudder * 0.6F) * blow;
+            head.zRot += Mth.sin(ageInTicks * 0.55F) * 0.06F * blow;
+            jaw.xRot += (0.95F + shudder) * blow;
+            body.xRot -= (0.07F + shudder * 0.2F) * blow;
+            body.z += 1.6F * blow;
+            for (ModelPart t : tail) t.xRot += 0.04F * blow * open;
+        }
         String id = e.syncedAttackId();
         if (id == null || id.isEmpty()) return;
         EnemyAttackPhase phase = e.syncedAttackPhase();
@@ -484,13 +572,52 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
             default -> { }
         }
         coil = smooth(coil);
-        if (id.contains("breath") || id.contains("shriek") || id.contains("spit") || id.contains("bite")) {
+        float held = phase == EnemyAttackPhase.STRIKE || phase == EnemyAttackPhase.END_POSE ? 1F : 0F;
+        if (id.contains("breath")) {
+            // The breath: the neck folds back into an S while the chest fills and the wings brace; then it whips
+            // straight, the jaw drops open, and the whole body shudders and is pushed back while it blows.
+            float shake = Mth.sin(ageInTicks * 2.4F) * 0.035F * held;
+            for (int i = 0; i < neck.length; i++) {
+                float t = i / (float) Math.max(1, neck.length - 1);
+                neck[i].xRot += (-0.55F + 0.75F * t) * coil + (0.24F - 0.10F * t) * strike + shake;
+            }
+            head.xRot += -0.25F * coil + 0.12F * strike;
+            jaw.xRot += 0.30F * coil + (0.95F + shake * 2F) * strike;
+            body.xRot -= 0.14F * coil + 0.10F * strike;
+            body.z += 2.2F * strike - 1.0F * coil;
+            for (Wing w : new Wing[]{left, right}) {
+                w.arm.yRot += w.side * (0.35F * coil + 0.2F * strike) * open;
+                w.arm.zRot -= w.side * 0.22F * coil * open;
+            }
+            for (int i = 0; i < tail.length; i++) tail[i].xRot += (0.06F * coil - 0.10F * strike) * open;
+        } else if (id.startsWith("dive")) {
+            // hang for a heartbeat with the wings thrown up, then fold and fall; claws come through at the end
+            for (Wing w : new Wing[]{left, right}) {
+                w.arm.zRot -= w.side * 0.75F * coil;
+                w.arm.yRot -= w.side * 0.85F * strike;
+                w.forearm.yRot -= w.side * 0.6F * strike;
+                w.hand.yRot += w.side * 0.8F * strike;
+            }
+            body.xRot += 0.35F * strike - 0.3F * coil;
+            neck[0].xRot += 0.15F * coil - 0.2F * strike;
+            jaw.xRot += 0.6F * strike;
+            leftLeg.thigh().xRot -= 1.1F * strike;
+            rightLeg.thigh().xRot -= 1.1F * strike;
+            for (int i = 0; i < tail.length; i++) tail[i].xRot += (0.10F * coil - 0.03F * strike);
+        } else if (id.contains("shriek") || id.contains("spit") || id.contains("bite")) {
             // neck draws back with the jaw creeping open, then thrusts forward with the jaw wide
             neck[0].xRot -= 0.35F * coil - 0.25F * strike;
             if (neck.length > 1) neck[1].xRot -= 0.25F * coil - 0.3F * strike;
             head.xRot += 0.15F * coil + 0.1F * strike;
             jaw.xRot += 0.35F * coil + (id.contains("bite") ? 0.6F * strike * (1F - strike) * 2F : 0.9F * strike);
             body.xRot -= 0.08F * coil;
+            if (id.startsWith("rider")) {
+                // the jaws come in from one side, then the other, with the head rolled over
+                float side = id.contains("left") ? 1F : -1F;
+                for (int i = 0; i < Math.min(2, neck.length); i++) neck[i].yRot += side * (0.30F * coil - 0.26F * strike);
+                head.yRot += side * (-0.15F * coil - 0.25F * strike);
+                head.zRot += side * (0.25F * coil - 0.45F * strike);
+            }
             if (id.contains("shriek")) head.zRot += Mth.sin(ageInTicks * 2.3F) * 0.06F * strike;
         } else if (id.startsWith("tail")) {
             for (int i = 0; i < tail.length; i++) {

@@ -196,7 +196,8 @@ public final class EnemyAttackRegistry extends SimpleJsonResourceReloadListener 
 
         return new EnemyAttack(attackId, mobKey, type, windup, signal, strike, endPose, recover,
                 reach, arc, damage, poiseDamage, knockback, parryable, groundOnly, lunge,
-                minRange, maxRange, weight, cooldown, minPhase, chain, projectile, spell, sounds);
+                minRange, maxRange, weight, cooldown, minPhase, chain, projectile, spell, sounds,
+                Math.max(0.0, Math.min(com.projectzero.fx.GroundRipple.MAX_RADIUS, GsonHelper.getAsDouble(json, "ripple", 0.0))));
     }
 
     private static @Nullable ResourceLocation parseSound(JsonObject obj, String key) {

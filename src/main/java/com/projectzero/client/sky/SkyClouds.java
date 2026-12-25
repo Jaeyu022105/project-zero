@@ -25,7 +25,7 @@ import java.util.Arrays;
  * <ol>
  *   <li><b>Cloud sea</b> (about y 150-170): flat stacked sheets filling the valleys on some mornings and
  *       after rain, so the high peaks stand out of it. Drifts slowly.</li>
- *   <li><b>Cumulus</b> (base about y 236, lower in rain): soft puffs that are thin flat wisps where the
+ *   <li><b>Cumulus</b> (base about y 360, much lower in rain): soft puffs that are thin flat wisps where the
  *       noise is weak and grow into tall towers where it is strong; in storms they reach 150 blocks tall.
  *       Each cell has a flat darker belly so they read as solid from below.</li>
  *   <li><b>Altocumulus</b> (about y 340): thin patchy flakes, more on unsettled days.</li>
@@ -43,7 +43,7 @@ public final class SkyClouds {
 
     private static final int BILLBOARD = 0, FLAT = 1, STREAK = 2;
     private static final float DECK_CELL = 56F, CU_CELL = 40F, SEA_CELL = 48F, ALTO_CELL = 64F, CI_CELL = 150F;
-    private static final float ALTO_Y = 340F, CI_Y = 430F;
+    private static final float ALTO_Y = 490F, CI_Y = 580F;
 
     // Struct-of-arrays draw list.
     private static int count;

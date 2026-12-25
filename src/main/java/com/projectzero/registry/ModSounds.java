@@ -51,7 +51,19 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> SEA_LAMPSNUFFER_PULSE = reg("sea.lampsnuffer_pulse");
     public static final RegistryObject<SoundEvent> TRAIN_HORN = reg("train.horn");
     public static final RegistryObject<SoundEvent> TRAIN_WHISTLE = reg("train.whistle");
+    private static final RegistryObject<SoundEvent> BREATH_FIRE = reg("wyrm.breath_fire");
+    private static final RegistryObject<SoundEvent> BREATH_FROST = reg("wyrm.breath_frost");
+    private static final RegistryObject<SoundEvent> BREATH_VENOM = reg("wyrm.breath_venom");
     public static final RegistryObject<SoundEvent> HYDRA_ROAR = reg("boss.hydra.roar");
+
+    /** The loop under a dragon's held breath. */
+    public static RegistryObject<SoundEvent> breath(com.projectzero.mobs.flight.BreathStream.Element element) {
+        return switch (element) {
+            case FIRE -> BREATH_FIRE;
+            case FROST -> BREATH_FROST;
+            case VENOM -> BREATH_VENOM;
+        };
+    }
 
     private static RegistryObject<SoundEvent> reg(String path) {
         return SOUNDS.register(path, () -> SoundEvent.createVariableRangeEvent(ProjectZero.id(path)));

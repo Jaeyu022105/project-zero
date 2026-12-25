@@ -1,5 +1,6 @@
 package com.projectzero.worldgen;
 
+import com.projectzero.worldgen.terrain.SteepGround;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Noises;
@@ -119,42 +120,36 @@ public final class ModSurfaceRules {
      */
     private static SurfaceRules.RuleSource cliffBands() {
         return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
-                SurfaceRules.ifTrue(SurfaceRules.steep(),
+                SteepGround.rule(
                         SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(64), 0),
                                 SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(0, true, CaveSurface.FLOOR), ROCK_BANDS))));
     }
 
     /**
-     * Alpine bare rock and snow above the tree line (DESIGN-DOCUMENT §15b):
-     * transitions smoothly between y 200 and y 230 into bare banded rock and high-altitude snowfields,
-     * keeping steep faces as exposed banded rock.
+     * The upper slopes of the great ranges (DESIGN-DOCUMENT §40): bare banded rock on everything steep, whichever way
+     * it faces, so snow lies only in the gullies and on the shoulders. Snow from y 238 to 264 up with rock ribs
+     * through it; under that a belt of scree between grass, where the last small trees stand.
      */
     private static SurfaceRules.RuleSource alpineCap() {
-        SurfaceRules.ConditionSource surfaceLayers = SurfaceRules.stoneDepthCheck(0, true, CaveSurface.FLOOR);
-        SurfaceRules.RuleSource snowOrScree = SurfaceRules.sequence(
-                // Steep alpine walls always show exposed banded rock.
-                SurfaceRules.ifTrue(SurfaceRules.steep(), ROCK_BANDS),
-                // High alpine snowfield above ~y 222..240, with wind-scoured rock ribs poking through.
-                SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient(
-                        "projectzero:alpine_snow", VerticalAnchor.absolute(222), VerticalAnchor.absolute(240))),
-                        SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), SurfaceRules.sequence(
-                                SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.35D), ROCK_BANDS),
-                                SNOW_BLOCK))),
-                // Tree-line transition y 200..228: patchy bare rock and snow drifts so trees naturally thin out and stop.
-                SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient(
-                        "projectzero:alpine_treeline", VerticalAnchor.absolute(200), VerticalAnchor.absolute(228))),
-                        SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), SurfaceRules.sequence(
-                                SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.35D), ROCK_BANDS),
-                                SNOW_BLOCK)))
-        );
+        SurfaceRules.RuleSource upper = SurfaceRules.sequence(
+                SteepGround.rule(ROCK_BANDS),
+                SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient(
+                                "projectzero:alpine_snow", VerticalAnchor.absolute(204), VerticalAnchor.absolute(234))),
+                                SurfaceRules.sequence(
+                                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.6D), ROCK_BANDS),
+                                        SNOW_BLOCK)),
+                        SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient(
+                                "projectzero:alpine_treeline", VerticalAnchor.absolute(178), VerticalAnchor.absolute(212))),
+                                SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.1D), ROCK_BANDS)))));
         return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
-                SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(200), 0),
-                        SurfaceRules.ifTrue(surfaceLayers, snowOrScree)));
+                SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(178), 0),
+                        SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(0, true, CaveSurface.FLOOR), upper)));
     }
 
     /**
      * Terrain surface rules injected into vanilla overworld biomes (after bedrock, before vanilla grass/dirt):
-     * exposes banded rock on steep cliffs and caps tall alpine ranges with bare rock and snow above y 200..230.
+     * exposes banded rock on steep cliffs and gives the great ranges their scree, bare rock and snow above y 178.
      */
     public static SurfaceRules.RuleSource vanillaTerrainRules() {
         SurfaceRules.ConditionSource skipCliffBiomes = SurfaceRules.isBiome(

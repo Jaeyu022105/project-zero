@@ -35,6 +35,7 @@ public final class ClientEvents {
         com.projectzero.client.guide.ClientGuideCache.clear();
         ClientAfterimageCache.clear();
         ClientSealedZoneCache.clear();
+        ClientSense.clear();
         ClientRiteCache.clear();
         ClientRedGateCache.clear();
         TrainFadeOverlay.reset();

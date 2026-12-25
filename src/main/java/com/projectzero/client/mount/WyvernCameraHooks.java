@@ -49,6 +49,9 @@ public final class WyvernCameraHooks {
     private static double chaseDistance = -1.0;
     /** Chase distance multiplier from the scroll wheel (1 = default). */
     private static float zoom = 1.0F;
+    /** 0..1: how far the camera has slid aside for the breath. */
+    private static float breathSide = 0.0F;
+    private static long lastBreathNanos = 0L;
 
     private static boolean wasFree = false;
     private static boolean wasClimb = false;
@@ -219,9 +222,10 @@ public final class WyvernCameraHooks {
         }
 
         Camera camera = event.getCamera();
-        if (view == CameraType.THIRD_PERSON_BACK) {
+        if (view != CameraType.FIRST_PERSON) {
+            // Seen from the front too: the game's own four blocks would put the camera inside the neck.
             Vec3 forward, up;
-            if (viewQuat != null) {
+            if (viewQuat != null && !front) {
                 // The view's own axes: yaw/pitch angles flip 180° straight up or down (the camera itself
                 // doesn't, roll makes up for it), and an "up" rebuilt from them would throw the camera
                 // to the other side of the wyvern mid-loop.
@@ -244,6 +248,7 @@ public final class WyvernCameraHooks {
             Vec3 eye = wyvern.riderSeat(partial).add(eyeUp.scale(player.getEyeHeight() - 0.6));
             setCameraPosition(camera, eye);
         }
+        if (view == CameraType.FIRST_PERSON) leanOut(camera, wyvern, event);
     }
 
     /** Scroll wheel while riding in third person moves the chase camera closer or further. */
@@ -252,7 +257,7 @@ public final class WyvernCameraHooks {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null
                 || !(mc.player.getVehicle() instanceof YoungWyvernEntity || mc.player.getVehicle() instanceof AbstractWyrmEntity)) return;
-        if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) return;
+        if (mc.options.getCameraType() == CameraType.FIRST_PERSON) return;
         zoom = Mth.clamp(zoom - (float) event.getDeltaY() * 0.1F, 0.4F, 2.5F);
         event.setCanceled(true);
     }
@@ -361,9 +366,10 @@ public final class WyvernCameraHooks {
         }
 
         Camera camera = event.getCamera();
-        if (view == CameraType.THIRD_PERSON_BACK) {
+        if (view != CameraType.FIRST_PERSON) {
+            // Seen from the front too: the game's own four blocks would put the camera inside the neck.
             Vec3 forward, up;
-            if (viewQuat != null) {
+            if (viewQuat != null && !front) {
                 org.joml.Vector3f f = viewQuat.transform(new org.joml.Vector3f(0, 0, 1));
                 org.joml.Vector3f u = viewQuat.transform(new org.joml.Vector3f(0, 1, 0));
                 forward = new Vec3(f.x, f.y, f.z);
@@ -379,7 +385,7 @@ public final class WyvernCameraHooks {
             double target = (2.8 + 2.8 * v) * zoom + Mth.clamp(speed, 0.0F, 2.2F) * 2.2;
             chaseDistance = chaseDistance < 0.0 ? target : Mth.lerp(0.08, chaseDistance, target);
             Vec3 centre = wyrm.riderSeat(partial).subtract(wyrm.riderUp(partial).scale(0.25 * v));
-            Vec3 pivot = centre.add(up.scale(0.55 * v + 0.4));
+            Vec3 pivot = centre.add(up.scale(0.55 * v + 0.4)).add(breathShift(wyrm, forward, up, v));
             Vec3 want = pivot.subtract(forward.scale(chaseDistance));
             BlockHitResult hit = wyrm.level().clip(new ClipContext(pivot, want, ClipContext.Block.VISUAL,
                     ClipContext.Fluid.NONE, player));
@@ -391,6 +397,38 @@ public final class WyvernCameraHooks {
             Vec3 eye = wyrm.riderSeat(partial).add(wyrm.riderUp(partial).scale(player.getEyeHeight() - 0.6));
             setCameraPosition(camera, eye);
         }
+        if (view == CameraType.FIRST_PERSON) leanOut(camera, wyrm, event);
+    }
+
+    /** The rider's own eyes: leaning out past the neck, half as far as the chase camera slides. */
+    private static void leanOut(Camera camera, net.minecraft.world.entity.LivingEntity mount, ViewportEvent.ComputeCameraAngles event) {
+        float yr = event.getYaw() * Mth.DEG_TO_RAD, pr = event.getPitch() * Mth.DEG_TO_RAD;
+        Vec3 forward = new Vec3(-Mth.sin(yr) * Mth.cos(pr), -Mth.sin(pr), Mth.cos(yr) * Mth.cos(pr));
+        Vec3 up = new Vec3(-Mth.sin(yr) * Mth.sin(pr), Mth.cos(pr), Mth.cos(yr) * Mth.sin(pr));
+        Vec3 shift = breathShift(mount, forward, up, mount.getBbWidth() / 2.0F).scale(0.45);
+        if (shift.lengthSqr() < 1.0E-6) return;
+        Vec3 from = camera.getPosition();
+        // never through a wall beside the saddle
+        BlockHitResult hit = mount.level().clip(new ClipContext(from, from.add(shift.scale(1.3)), ClipContext.Block.VISUAL,
+                ClipContext.Fluid.NONE, mount));
+        if (hit.getType() != HitResult.Type.MISS) shift = hit.getLocation().subtract(from).scale(0.6);
+        setCameraPosition(camera, from.add(shift));
+    }
+
+    /**
+     * While the mount breathes, the chase camera slides over its right shoulder and up. From straight
+     * behind, the head hides the whole stream from the one person aiming it.
+     */
+    private static Vec3 breathShift(Object mount, Vec3 forward, Vec3 up, float v) {
+        long now = System.nanoTime();
+        float dt = lastBreathNanos == 0L ? 0.0F : Math.min(0.1F, (now - lastBreathNanos) / 1.0E9F);
+        lastBreathNanos = now;
+        boolean breathing = mount instanceof com.projectzero.mobs.flight.BreathStream.Breather b && b.isBreathing();
+        breathSide = breathing ? Math.min(1.0F, breathSide + dt / 0.45F) : Math.max(0.0F, breathSide - dt / 0.9F);
+        if (breathSide <= 0.0F || Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_FRONT) return Vec3.ZERO;
+        float ease = breathSide * breathSide * (3.0F - 2.0F * breathSide);
+        Vec3 right = forward.cross(up).normalize();
+        return right.scale(ease * (0.9 + 1.3 * v)).add(up.scale(ease * (0.35 + 0.5 * v)));
     }
 
     /** Chase camera: behind and above the wyvern along the view direction, eased, wall-safe. */
@@ -403,7 +441,7 @@ public final class WyvernCameraHooks {
 
         Vec3 centre = wyvern.riderSeat(partial).subtract(wyvern.riderUp(partial).scale(0.25 * v));
         // Look over the wyvern's back so it sits in the lower half of the screen.
-        Vec3 pivot = centre.add(up.scale(0.55 * v + 0.4));
+        Vec3 pivot = centre.add(up.scale(0.55 * v + 0.4)).add(breathShift(wyvern, forward, up, v));
         Vec3 want = pivot.subtract(forward.scale(chaseDistance));
 
         BlockHitResult hit = wyvern.level().clip(new ClipContext(pivot, want, ClipContext.Block.VISUAL,

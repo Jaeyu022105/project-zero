@@ -56,6 +56,16 @@ public final class LevelingRules {
     public static final double MAX_EVADE_CHANCE = 0.30;
     public static final double SENSE_HALF_CAP = 100.0;
 
+    // Sense: how far off living things are felt, in blocks (DESIGN §11, §40):
+    //   16 + 128 * p / (p + 100)  -> 16 at base, 56 at 45 points, 80 at 100, 123 at 495
+    public static final double SENSE_BASE_RANGE = 16.0;
+    public static final double SENSE_EXTRA_RANGE = 128.0;
+
+    public static double senseRange(int pointsAboveBase) {
+        double p = Math.max(0, pointsAboveBase);
+        return SENSE_BASE_RANGE + SENSE_EXTRA_RANGE * p / (p + SENSE_HALF_CAP);
+    }
+
     public static final int MANA_PER_INTELLIGENCE = 10;
 
     public static double soft(double pointsAboveBase, double k) {

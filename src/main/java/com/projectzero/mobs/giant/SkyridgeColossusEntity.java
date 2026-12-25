@@ -292,6 +292,7 @@ public class SkyridgeColossusEntity extends Monster implements EnemyAttackMob, L
 
     private void emitFootstepShockwave(ServerLevel level) {
         emitRing(level, this.position(), GiantRules.TITAN_STEP_SHOCKWAVE_RADIUS);
+        com.projectzero.fx.GroundRipple.send(level, this.position(), GiantRules.TITAN_STEP_SHOCKWAVE_RADIUS * 0.8);
         level.playSound(null, this.getX(), this.getY(), this.getZ(),
                 SoundEvents.DEEPSLATE_STEP, SoundSource.HOSTILE, 1.6F, 0.42F);
         AABB box = this.getBoundingBox().inflate(GiantRules.TITAN_STEP_SHOCKWAVE_RADIUS, 1.5, GiantRules.TITAN_STEP_SHOCKWAVE_RADIUS);

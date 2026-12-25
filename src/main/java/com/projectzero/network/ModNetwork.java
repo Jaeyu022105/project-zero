@@ -70,6 +70,7 @@ public final class ModNetwork {
     // 72: The people aboard the trains (new entity, synced crew seeds, §16f).
     // 73: Walking about in a moving train and its bell cord (TrainWalkPacket, TrainUsePacket, LineTrainPathPacket keep, §16f).
     // 74: Where a passenger hit what they use aboard: the controls in the cab (TrainUsePacket hit, §16f).
+    // 76: The ground rolls away from heavy blows (GroundRipplePacket) and Sense shows creatures (SensedMobsPacket, §40).
     private static final int PROTOCOL_VERSION = 77;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
@@ -287,6 +288,8 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(WeatherZonePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(WeatherZonePacket::encode).decoder(WeatherZonePacket::decode).consumerMainThread(WeatherZonePacket::handle).add();
         CHANNEL.messageBuilder(WardPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(WardPacket::encode).decoder(WardPacket::decode).consumerMainThread(WardPacket::handle).add();
         CHANNEL.messageBuilder(WardStatePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(WardStatePacket::encode).decoder(WardStatePacket::decode).consumerMainThread(WardStatePacket::handle).add();
+        CHANNEL.messageBuilder(GroundRipplePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(GroundRipplePacket::encode).decoder(GroundRipplePacket::decode).consumerMainThread(GroundRipplePacket::handle).add();
+        CHANNEL.messageBuilder(SensedMobsPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SensedMobsPacket::encode).decoder(SensedMobsPacket::decode).consumerMainThread(SensedMobsPacket::handle).add();
         CHANNEL.messageBuilder(TestWandPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(TestWandPacket::encode).decoder(TestWandPacket::decode).consumerMainThread(TestWandPacket::handle).add();
         CHANNEL.messageBuilder(SpellWheelPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(SpellWheelPacket::encode).decoder(SpellWheelPacket::decode).consumerMainThread(SpellWheelPacket::handle).add();
         CHANNEL.messageBuilder(SpellWheelDataPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SpellWheelDataPacket::encode).decoder(SpellWheelDataPacket::decode).consumerMainThread(SpellWheelDataPacket::handle).add();

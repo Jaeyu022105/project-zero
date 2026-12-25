@@ -443,9 +443,53 @@ public final class MagicRenderer {
             float x0 = -Mth.sin(a0) * r, z0 = Mth.cos(a0) * r, x1 = -Mth.sin(a1) * r, z1 = Mth.cos(a1) * r;
             int rgb = perfect > 0.5F ? el.core : el.edge;
             panel(pose, buffers.getBuffer(RenderType.eyes(HEX)), x0, z0, x1, z1, bottom, top, rgb, k);
-            if (hp < 0.5F && !shattering) {
+            if (hp < 0.99F && !shattering) {
                 panel(pose, buffers.getBuffer(RenderType.eyes(CRACK)), x0 * 0.99F, z0 * 0.99F, x1 * 0.99F, z1 * 0.99F,
-                        bottom, top, el.core, (0.5F - hp) * 2F * base * 1.2F);
+                        bottom, top, el.core, (1F - hp) * base * 1.2F);
+            }
+        }
+        if (w.domeAge < DOME_TICKS) {
+            float angle = (-half + (Math.min(w.domePanel, n - 1) + 0.5F) * step) * Mth.DEG_TO_RAD;
+            dome(pose, buffers.getBuffer(RenderType.eyes(HEX)), angle, e.getBbHeight() * 0.6F, radius * 1.12F,
+                    w.domeAge + partial, w.domePierced, el, firstPerson ? 0.4F : 0.85F);
+        }
+    }
+
+    private static final int DOME_TICKS = 11;
+
+    /**
+     * The shell answering a blow: a curved patch of hex tiles that snaps out from the point of impact, brightest at
+     * its running edge, then fades. A blow that got through leaves a dark hole in the middle.
+     */
+    private static void dome(PoseStack pose, VertexConsumer vc, float yaw, float cy, float r, float t, boolean pierced,
+                             MagicElement el, float strength) {
+        PoseStack.Pose p = pose.last();
+        float snap = 1F - (float) Math.pow(1F - Mth.clamp(t / 4F, 0F, 1F), 3);
+        float reach = 0.25F + 0.95F * snap;
+        float fade = 1F - Mth.clamp((t - 3F) / (DOME_TICKS - 3F), 0F, 1F);
+        float flash = (FLASHES() ? 1F : 0.4F) * strength;
+        final int cells = 8;
+        final float span = 1.2F, cell = 2F * span / cells;
+        float rr = r * (1F + 0.06F * snap);
+        for (int i = 0; i < cells; i++) {
+            for (int j = 0; j < cells; j++) {
+                float a = -span + (i + 0.5F) * cell, b = -span + (j + 0.5F) * cell;
+                float d = Mth.sqrt(a * a + b * b);
+                if (d > reach || pierced && d < 0.3F * snap) continue;
+                float edge = Math.max(0F, 1F - Math.abs(reach - d) * 2.6F);
+                float k = (0.30F + 0.9F * edge) * fade * flash;
+                if (k < 0.02F) continue;
+                int rgb = pierced && d < 0.55F ? 0xFF8A6A : edge > 0.6F ? el.core : el.edge;
+                float cr = ((rgb >> 16) & 0xFF) / 255F * k, cg = ((rgb >> 8) & 0xFF) / 255F * k, cb = (rgb & 0xFF) / 255F * k;
+                float[][] q = new float[4][];
+                for (int c = 0; c < 4; c++) {
+                    float ca = yaw + a + (c == 0 || c == 3 ? -0.5F : 0.5F) * cell;
+                    float pitch = (b + (c < 2 ? -0.5F : 0.5F) * cell) * 0.85F;
+                    q[c] = new float[] {-Mth.sin(ca) * Mth.cos(pitch) * rr, cy + Mth.sin(pitch) * rr,
+                            Mth.cos(ca) * Mth.cos(pitch) * rr, c == 0 || c == 3 ? 0 : 1, c < 2 ? 1 : 0};
+                }
+                for (float[] c : q) vertex(vc, p, c[0], c[1], c[2], c[3], c[4], cr, cg, cb, 0, 0, 1);
+                for (int c = 3; c >= 0; c--) vertex(vc, p, q[c][0], q[c][1], q[c][2], q[c][3], q[c][4], cr, cg, cb, 0, 0, -1);
             }
         }
     }

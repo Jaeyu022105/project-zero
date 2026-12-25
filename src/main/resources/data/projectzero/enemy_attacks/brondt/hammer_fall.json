@@ -6,6 +6,7 @@
   "end_pose": 9,
   "recover": 28,
   "reach": 5.8,
+  "ripple": 7.0,
   "arc": 70,
   "damage": 1.4,
   "poise_damage": 26,

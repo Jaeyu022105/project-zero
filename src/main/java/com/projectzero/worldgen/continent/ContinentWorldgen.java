@@ -41,6 +41,7 @@ public final class ContinentWorldgen extends SurfaceRules {
         DENSITY_FUNCTIONS.register("sky_land", () -> SkyLandFunction.CODEC.codec());
         BIOME_SOURCES.register("continent", () -> ContinentBiomeSource.CODEC);
         SURFACE_RULES.register("sky_ground", () -> SkyGround.CODEC.codec());
+        SURFACE_RULES.register("if_steep", () -> com.projectzero.worldgen.terrain.SteepGround.IfSteep.CODEC.codec());
         SURFACE_RULES.register("continent_ground", () -> Ground.CODEC.codec());
     }
 

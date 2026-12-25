@@ -648,6 +648,7 @@ public final class MoveRunner {
         }
         level.playSound(null, cx, cy, cz, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.55F, 1.35F);
         HitJuice.groundImpact(player, new Vec3(cx, cy, cz), r * 3.0);
+        com.projectzero.fx.GroundRipple.send(level, new Vec3(cx, cy, cz), Math.min(5.0, r * 1.3));
         com.projectzero.combat.hit.SlashEnvironment.crackGround(level, cx, cy, cz, r * 0.85);
     }
 

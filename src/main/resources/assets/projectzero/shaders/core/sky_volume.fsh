@@ -121,10 +121,10 @@ float sea(vec3 p, out float h) {
     return clamp(d * k * 1.2 - detail(p + 5.0) * 0.35, 0.0, 1.0) * 0.8;
 }
 
-/** Thin altocumulus flakes around y 340-352 (plus the lift). */
+/** Thin altocumulus flakes around y 490-502 (plus the lift). */
 float alto(vec3 p) {
     p.y -= Sea.w;
-    float k = sstep(338.0, 342.0, p.y) * sstep(354.0, 348.0, p.y);
+    float k = sstep(488.0, 492.0, p.y) * sstep(504.0, 498.0, p.y);
     if (k <= 0.0) return 0.0;
     float c = 0.18 + 0.22 * (0.5 + 0.5 * sin(Layers.w * 0.9 + 0.7)) + Cloud.w * 0.25;
     float n = tex(p.xz / 2048.0 + vec2(0.11, 0.53) - drift * 1.4).g * 0.7 + tex(p.xz / 256.0).b * 0.3;
@@ -220,10 +220,10 @@ void march(float y0, float y1, int kind, float maxSteps) {
     }
 }
 
-/** High cirrus on a plane at y 430: streaks stretched along x of the noise. */
+/** High cirrus on a plane at y 580: streaks stretched along x of the noise. */
 void cirrus() {
-    if (trans < 0.02 || rd.y <= 0.0 || cam.y > 430.0 + Sea.w) return;
-    float t = (430.0 + Sea.w - cam.y) / rd.y;
+    if (trans < 0.02 || rd.y <= 0.0 || cam.y > 580.0 + Sea.w) return;
+    float t = (580.0 + Sea.w - cam.y) / rd.y;
     if (t > sceneDist) return;
     vec2 xz = (cam + rd * t).xz;
     float c = 0.3 + 0.25 * (0.5 + 0.5 * sin(Layers.w * 0.61 + 2.2)) - Layers.z * 0.3;
@@ -261,17 +261,17 @@ void main() {
         if (up) {
             march(Layers.y - Sea.x - 2.0, Layers.y + 2.0, 1, (Sea.z > 0.0 ? 44.0 : 24.0) * q);
             march(base, top, 0, 44.0 * q);
-            march(338.0 + Sea.w, 354.0 + Sea.w, 2, 10.0 * q);
+            march(488.0 + Sea.w, 504.0 + Sea.w, 2, 10.0 * q);
             cirrus();
         } else {
-            march(338.0 + Sea.w, 354.0 + Sea.w, 2, 10.0 * q);
+            march(488.0 + Sea.w, 504.0 + Sea.w, 2, 10.0 * q);
             march(base, top, 0, 44.0 * q);
             march(Layers.y - Sea.x - 2.0, Layers.y + 2.0, 1, (Sea.z > 0.0 ? 44.0 : 24.0) * q);
         }
     } else {
         march(Layers.y - Sea.x - 2.0, Layers.y + 2.0, 1, (Sea.z > 0.0 ? 44.0 : 24.0) * q);
         march(base, top, 0, 44.0 * q);
-        march(338.0 + Sea.w, 354.0 + Sea.w, 2, 10.0 * q);
+        march(488.0 + Sea.w, 504.0 + Sea.w, 2, 10.0 * q);
         cirrus();
     }
 

@@ -26,7 +26,7 @@ PREFIX = 'projectzero:continent_two'
 # The noises that shape the ground and lay out the biomes. Anything that reads one of them gets a new name too.
 LAND_NOISES = {
     'minecraft:continentalness_large', 'minecraft:erosion_large', 'minecraft:ridge', 'minecraft:temperature_large',
-    'minecraft:vegetation_large', 'minecraft:offset', 'minecraft:jagged', 'projectzero:alpine_ridge',
+    'minecraft:vegetation_large', 'minecraft:offset', 'minecraft:jagged', 'projectzero:great_ranges',
     'projectzero:lake_basin', 'projectzero:rolling_hills', 'projectzero:river_mask',
 }
 

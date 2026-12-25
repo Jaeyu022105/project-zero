@@ -180,7 +180,7 @@ public final class WyrmRiding {
 
     public Quaternionf bodyTilt(float partial, float headingDeg) {
         if (!airborneFlying && Math.abs(flightPitch) < 0.2F && Math.abs(flightRoll) < 0.2F
-                && Math.abs(prevFlightPitch) < 0.2F && Math.abs(prevFlightRoll) < 0.2F) return new Quaternionf();
+                && Math.abs(prevFlightPitch) < 0.2F && Math.abs(prevFlightRoll) < 0.2F) return wyrm.wildTilt(partial);
         if (freeFlying && orientLive) {
             // As the Ember Wyvern: the whole body is the flight orientation, heading taken back out.
             Quaternionf q = new Quaternionf(prevBodyQuat).slerp(bodyQuat, partial).normalize();
