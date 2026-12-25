@@ -362,6 +362,20 @@ public final class RailNetwork {
         return plan(level, grids(level), t);
     }
 
+    /** The plan and name of a town of any tier on the grid, or empty when it will not be built. Slow, like {@link #plan}. */
+    public static Optional<FrontierTownStructure.Site> planned(ServerLevel level, Town t) {
+        if (t.tier() > 1) {
+            return plan(level, t).map(s -> new FrontierTownStructure.Site(s.plan(), s.anchor(), s.townName()));
+        }
+        String[] k = t.key().split(":");
+        Grid g = grid(grids(level), 1);
+        if (g == null || k.length != 3) return Optional.empty();
+        long seed = level.getChunkSource().getGeneratorState().getLevelSeed();
+        int spacing = g.placement().spacing();
+        ChunkPos cp = g.placement().getPotentialStructureChunk(seed, Integer.parseInt(k[1]) * spacing, Integer.parseInt(k[2]) * spacing);
+        return FrontierTownStructure.evaluate(level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState(), seed, cp);
+    }
+
     /** Parent towns looked at, from the nearest, for a line with room for the child's station. */
     private static final int PARENTS_TRIED = 4;
     /** How often a line is drawn again round something new it was found to run into. */

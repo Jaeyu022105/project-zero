@@ -122,6 +122,39 @@ public class LandmarkPiece extends StructurePiece {
                 Math.max(a[0], b[0]) + blend, origin.getY() + yMin + h + CLEAR_ABOVE, Math.max(a[1], b[1]) + blend);
     }
 
+    /** A way in at the foot of the build: a column of ground just outside it and the direction that leads away from it. */
+    public record Door(int x, int z, int y, int dx, int dz) {}
+
+    /**
+     * Where a path can arrive: the head of its steps (they run on down, one block for every block out) or the foot of its
+     * ladder; the middle of each side for a build that is open all round.
+     */
+    public java.util.List<Door> doors() {
+        LandmarkTemplate t = LandmarkTemplate.get(templateId);
+        java.util.List<Door> l = new java.util.ArrayList<>();
+        if (t == null) return l;
+        for (LandmarkTemplate.Steps st : t.steps) l.add(door((st.x0() + st.x1()) / 2, st.z(), st.y(), 0, -1));
+        for (LandmarkTemplate.Ladder a : t.ladders) l.add(door(a.x(), a.z() - 2, Integer.MIN_VALUE, 0, -1));
+        if (l.isEmpty()) {
+            l.add(door(t.width / 2, -1, -1, 0, -1));
+            l.add(door(t.width / 2, t.depth, -1, 0, 1));
+            l.add(door(-1, t.depth / 2, -1, -1, 0));
+            l.add(door(t.width, t.depth / 2, -1, 1, 0));
+        }
+        return l;
+    }
+
+    /** Whether the doors have steps running down from them. */
+    public boolean hasSteps() {
+        LandmarkTemplate t = LandmarkTemplate.get(templateId);
+        return t != null && !t.steps.isEmpty();
+    }
+
+    private Door door(int lx, int lz, int y, int dx, int dz) {
+        int[] w = toWorld(new int[]{origin.getX(), origin.getZ()}, rot, lx, lz), d = rotate(rot, dx, dz);
+        return new Door(w[0], w[1], y == Integer.MIN_VALUE ? y : origin.getY() + y, d[0], d[1]);
+    }
+
     // ------------------------------------------------------------------ building
 
     @Override

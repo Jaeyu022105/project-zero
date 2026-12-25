@@ -23,13 +23,13 @@ import java.util.function.Predicate;
  * forest together into one "tree" (owner playtest 2026-12-24: holes all over the town and the woods beside it, trunks
  * cut off flat). This tells roots from trunks and puts the soil back.
  */
-final class TreeGround {
+public final class TreeGround {
     private TreeGround() {}
 
     /** Longest root {@code RootsDecorator} grows, plus one for its sideways drift. */
     static final int ROOT_REACH = 9;
 
-    static boolean isNaturalGround(BlockState st) {
+    public static boolean isNaturalGround(BlockState st) {
         return st.is(BlockTags.DIRT) || st.is(BlockTags.SAND) || st.is(BlockTags.BASE_STONE_OVERWORLD)
                 || st.is(BlockTags.TERRACOTTA) || st.is(Blocks.GRAVEL) || st.is(Blocks.CLAY)
                 || st.is(Blocks.SNOW_BLOCK) || st.is(Blocks.CALCITE) || st.is(Blocks.SANDSTONE)
@@ -37,7 +37,7 @@ final class TreeGround {
     }
 
     /** A log lying in the soil: on its side, on solid ground, with soil or more roots on at least two sides. */
-    static boolean isRoot(LevelAccessor level, BlockPos p, BlockState st, Predicate<BlockPos> canTouch) {
+    public static boolean isRoot(LevelAccessor level, BlockPos p, BlockState st, Predicate<BlockPos> canTouch) {
         if (!isLyingLog(st)) return false;
         int sides = 0;
         boolean soil = false;
@@ -63,7 +63,7 @@ final class TreeGround {
      * Closes the ground over blocks of a tree that were just removed: a spot with ground under it and on two or more
      * sides was a root, so it becomes soil again, and bare dirt left under a trunk gets the cover that grows around it.
      */
-    static void heal(LevelAccessor level, List<BlockPos> removed, Predicate<BlockPos> canTouch, int flags) {
+    public static void heal(LevelAccessor level, List<BlockPos> removed, Predicate<BlockPos> canTouch, int flags) {
         List<BlockPos> open = new ArrayList<>(removed);
         open.sort(Comparator.comparingInt(BlockPos::getY));
         List<BlockPos> tops = new ArrayList<>();

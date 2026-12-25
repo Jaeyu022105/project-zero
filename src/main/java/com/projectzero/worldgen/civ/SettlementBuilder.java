@@ -462,6 +462,7 @@ public final class SettlementBuilder {
         com.projectzero.transport.FlightService.registerAirport(level, record, plan);
         com.projectzero.transport.AirshipService.registerDock(level, record, plan);
         com.projectzero.transport.CableCarService.registerStation(level, record, plan);
+        com.projectzero.worldgen.path.Footpaths.registerHamlet(level, record, plan);
         TownService.onTownFinalized(level, record);
         return record;
     }

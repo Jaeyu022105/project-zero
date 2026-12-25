@@ -36,16 +36,17 @@ public class FrontierTownStructure extends Structure {
         super(settings);
     }
 
-    @Override
-    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
-        ChunkPos cp = ctx.chunkPos();
+    /** A small town that will really be built, and its name. */
+    public record Site(SettlementPlan plan, BlockPos anchor, String name) {}
+
+    /** The town that starts in this chunk, or empty when its land will not hold one. Never loads a chunk. */
+    public static Optional<Site> evaluate(net.minecraft.world.level.chunk.ChunkGenerator gen, net.minecraft.world.level.LevelHeightAccessor heights,
+                                          net.minecraft.world.level.levelgen.RandomState rs, long seed, ChunkPos cp) {
         int x = cp.getMiddleBlockX();
         int z = cp.getMiddleBlockZ();
-
-        Continent continent = Continent.of(ctx.chunkGenerator());
+        Continent continent = Continent.of(gen);
         CivilizationTier tier1 = CivilizationTierRegistry.tier(continent, 1);
-        SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
-                ctx.chunkGenerator(), ctx.heightAccessor(), ctx.randomState());
+        SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(gen, heights, rs);
 
         // Fast site check via generator heightmap & biomeSource (never forces chunk loads!)
         SettlementPlanner.SiteScore score = SettlementPlanner.scoreSite(sampler, x, z, tier1.maxDiameter() / 2);
@@ -53,23 +54,27 @@ public class FrontierTownStructure extends Structure {
             return Optional.empty();
         }
 
-        long townSeed = continent.townSeed(ctx.seed()) ^ ((long) cp.x * 341873128712L) ^ ((long) cp.z * 132897987541L);
+        long townSeed = continent.townSeed(seed) ^ ((long) cp.x * 341873128712L) ^ ((long) cp.z * 132897987541L);
         SettlementPlan plan = SettlementPlanner.plan(sampler, x, z, townSeed, tier1);
         if (plan.lots.size() < MIN_LOTS) {
             return Optional.empty();
         }
 
-        BlockPos anchor = new BlockPos(x, score.centerY(), z);
         String name = TownRules.names(continent).get(Math.floorMod((int) (townSeed ^ (townSeed >>> 19)), TownRules.names(continent).size()));
+        return Optional.of(new Site(plan, new BlockPos(x, score.centerY(), z), name));
+    }
 
-        return Optional.of(new GenerationStub(plan.squareCenter, builder -> {
-            // 1. Chunk-clipped terrain overlay piece (roads, bridges, square, terraced farms, hedges, props)
-            builder.addPiece(new SettlementStructurePieces.TerrainPiece(plan, anchor, name));
-            // 2. ONE lightweight piece per planned building lot (fast chunk-by-chunk building!)
-            for (SettlementPlan.BuildingLot lot : plan.lots) {
-                builder.addPiece(new SettlementStructurePieces.BuildingPiece(lot, plan.paletteId));
-            }
-        }));
+    @Override
+    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+        return evaluate(ctx.chunkGenerator(), ctx.heightAccessor(), ctx.randomState(), ctx.seed(), ctx.chunkPos())
+                .map(site -> new GenerationStub(site.plan().squareCenter, builder -> {
+                    // 1. Chunk-clipped terrain overlay piece (roads, bridges, square, terraced farms, hedges, props)
+                    builder.addPiece(new SettlementStructurePieces.TerrainPiece(site.plan(), site.anchor(), site.name()));
+                    // 2. ONE lightweight piece per planned building lot (fast chunk-by-chunk building!)
+                    for (SettlementPlan.BuildingLot lot : site.plan().lots) {
+                        builder.addPiece(new SettlementStructurePieces.BuildingPiece(lot, site.plan().paletteId));
+                    }
+                }));
     }
 
     /** Land the second and third continents' towns stand on (the first continent's list is by name, below). */

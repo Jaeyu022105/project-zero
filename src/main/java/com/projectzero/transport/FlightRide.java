@@ -270,7 +270,7 @@ final class FlightRide {
             BlockPos p = FlightService.planeToWorld(s.to.lot(), x, 0, z);
             if (s.there.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null) return false;
         }
-        return true;
+        return !s.to.strip() || Airstrip.ready(s.there, s.to, false);
     }
 
     private static void board(MinecraftServer server, Session s) {
@@ -279,7 +279,7 @@ final class FlightRide {
             if (p == null || p.isRemoved()) continue;
             CompoundTag dest = new CompoundTag();
             dest.putString("Level", s.there.dimension().location().toString());
-            dest.putLong("Pos", FlightService.lounge(s.to.lot()).asLong());
+            dest.putLong("Pos", FlightService.lounge(s.to).asLong());
             p.getPersistentData().put(TAG_DEST, dest);
             if (p.getVehicle() != null) p.stopRiding();
             Airliner.Seat seat = Airliner.SEATS.get(r.seat());
@@ -296,6 +296,7 @@ final class FlightRide {
 
     private static void land(MinecraftServer server, Session s) {
         TrainStationLayout.LotGeom lot = s.to.lot();
+        if (s.to.strip()) Airstrip.ready(s.there, s.to, true);
         FlightService.remember(s.there, s.to, new AirportSavedData.Route(s.fromContinent, s.from.townId(), s.from.townName(), s.from.lot()));
         float yaw = lot.worldDir(net.minecraft.core.Direction.EAST).toYRot();
         int hint = 0;
@@ -309,7 +310,7 @@ final class FlightRide {
             if (s.there.getBlockState(at).is(ModBlocks.TRAIN_SEAT.get())) {
                 seat(p, s.there, at, yaw, r.seat());
             } else {
-                putInLounge(p, s.there, FlightService.lounge(lot), hint++);
+                putInLounge(p, s.there, FlightService.lounge(s.to), hint++);
             }
             p.getPersistentData().remove(TAG_DEST);
             SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.flight.arrived", s.to.townName(),

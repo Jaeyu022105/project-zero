@@ -20,6 +20,11 @@ public final class AirportSavedData extends SavedData {
 
     /** The airport at the other end: its continent's number, its city and its lot. */
     public record Route(int continent, String townId, String townName, TrainStationLayout.LotGeom lot) {
+        /** Whether the plane comes down at the small strip by a hamlet. */
+        public boolean strip() {
+            return Airstrip.isStrip(townId);
+        }
+
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
             t.putInt("Continent", continent);
@@ -34,17 +39,22 @@ public final class AirportSavedData extends SavedData {
         }
     }
 
-    /** An airport and the flights it knows: at most one to each neighbouring continent. */
+    /** An airport and the flights it knows: at most one to the capital and one to the airstrip of each neighbouring continent. */
     public record Airport(String townId, String townName, TrainStationLayout.LotGeom lot, List<Route> routes) {
-        /** The flight to this continent, or null while it has not been worked out. */
-        public @Nullable Route to(int continent) {
-            for (Route r : routes) if (r.continent() == continent) return r;
+        /** A small strip by a hamlet, whose plane only flies home. */
+        public boolean strip() {
+            return Airstrip.isStrip(townId);
+        }
+
+        /** The flight to this continent's capital or its airstrip, or null while it has not been worked out. */
+        public @Nullable Route to(int continent, boolean strip) {
+            for (Route r : routes) if (r.continent() == continent && r.strip() == strip) return r;
             return null;
         }
 
         /** With this flight added; one that is known already stays as it is. */
         public Airport with(@Nullable Route r) {
-            if (r == null || to(r.continent()) != null) return this;
+            if (r == null || to(r.continent(), r.strip()) != null) return this;
             List<Route> l = new java.util.ArrayList<>(routes);
             l.add(r);
             return new Airport(townId, townName, lot, List.copyOf(l));
