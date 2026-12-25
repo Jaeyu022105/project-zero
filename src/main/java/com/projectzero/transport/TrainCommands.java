@@ -23,6 +23,10 @@ public final class TrainCommands {
                 .then(Commands.literal("train")
                         .then(Commands.literal("info").executes(ctx -> info(ctx.getSource())))
                         .then(Commands.literal("works").executes(ctx -> works(ctx.getSource())))
+                        .then(Commands.literal("survey")
+                                .then(Commands.argument("reach", com.mojang.brigadier.arguments.IntegerArgumentType.integer(100, 20000))
+                                        .executes(ctx -> survey(ctx.getSource(),
+                                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "reach")))))
                         .then(Commands.literal("linetest").executes(ctx -> lineTest(ctx.getSource(), 0))
                                 .then(Commands.argument("view", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 12))
                                         .executes(ctx -> lineTest(ctx.getSource(),
@@ -41,6 +45,24 @@ public final class TrainCommands {
             return 0;
         }
         src.sendSuccess(() -> Component.literal("Gave you a " + direction + " ticket from the nearest station."), false);
+        return 1;
+    }
+
+    /** {@code /pz train survey <reach>}: checks every line hereabouts, into the log; the totals also to whoever asked. */
+    private static int survey(CommandSourceStack src, int reach) {
+        ServerLevel level = src.getLevel();
+        BlockPos here = BlockPos.containing(src.getPosition());
+        src.sendSuccess(() -> Component.literal("Checking the lines within " + reach + " blocks, see the log."), false);
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> com.projectzero.worldgen.rail.RailNetwork.survey(level,
+                here.getX(), here.getZ(), reach), com.projectzero.worldgen.rail.RailNetwork.planner()).whenComplete((rows, err) ->
+                level.getServer().execute(() -> {
+                    if (err != null) {
+                        com.projectzero.ProjectZero.LOGGER.warn("Rail survey failed", err);
+                        return;
+                    }
+                    for (String row : rows) com.projectzero.ProjectZero.LOGGER.info("Rail survey: {}", row);
+                    src.sendSuccess(() -> Component.literal(rows.get(rows.size() - 1)), false);
+                }));
         return 1;
     }
 

@@ -8,8 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * One overland line between two town-edge portals (DESIGN-DOCUMENT §16f): a straight leg, one wide quarter curve,
- * a second straight leg, so the rails are straight track almost everywhere. The track height along it, and
+ * One overland line out of a town (DESIGN-DOCUMENT §16f): straight legs joined by wide quarter curves, from the
+ * town's station into the line out of the town it leads to ({@link RailRoute} picks the way). The track height along
+ * it, and
  * the bridges and tunnels it needs, are worked out once from the noise terrain ({@link RailPlan}: at most one block
  * up or down every {@value #GRADE} blocks, level through the curve) and cached, so every chunk the line crosses
  * builds the same works.
@@ -25,27 +26,30 @@ public final class RailLine {
     final int[] cx, cz;
     /** Step direction at each centre cell, as (dx, dz) of the leg it belongs to. */
     final int[] dirX, dirZ;
-    final int arcStart, arcEnd;   // centre indices of the curve (arcStart > arcEnd when there is none)
+    private final List<Arc> arcs;
+    /** The straight legs' own points: where the line begins, every corner its curves round off, and where it ends. */
+    final List<int[]> corners;
     final int minX, minZ, maxX, maxZ;
     private volatile RailPlan plan;
     /**
-     * The parent town's own line out that this line runs into (null when it ends at a portal on the parent's
-     * edge): its last cell lies on that line's first straight at {@link #joinIndex}, where it meets it on a curve,
-     * and trains carry on along that line's track into the parent's station.
+     * The parent town's own line out that this line runs into (null when it ends at buffers or at a portal): its
+     * last cell lies on a straight of that line at {@link #joinIndex}, where it meets it on a curve, and trains carry
+     * on along that line's track into the parent's station.
      */
     public final RailLine joins;
     public final int joinIndex;
 
-    private RailLine(RailNetwork.Town from, RailNetwork.Town to, List<int[]> centre, int arcStart, int arcEnd) {
-        this(from, to, centre, arcStart, arcEnd, null, -1);
-    }
+    /** A quarter curve: its cells (inclusive), its centre cell, and the way from there to where it begins and ends. */
+    private record Arc(int start, int end, int x, int z, int ax, int az, int bx, int bz) {}
 
-    private RailLine(RailNetwork.Town from, RailNetwork.Town to, List<int[]> centre, int arcStart, int arcEnd,
+    private RailLine(RailNetwork.Town from, RailNetwork.Town to, List<int[]> centre, List<Arc> arcs, List<int[]> corners,
                      RailLine joins, int joinIndex) {
         this.from = from;
         this.to = to;
         this.joins = joins;
         this.joinIndex = joinIndex;
+        this.arcs = List.copyOf(arcs);
+        this.corners = List.copyOf(corners);
         int n = centre.size();
         cx = new int[n];
         cz = new int[n];
@@ -66,8 +70,6 @@ public final class RailLine {
         minZ = z0;
         maxX = x1;
         maxZ = z1;
-        this.arcStart = arcStart;
-        this.arcEnd = arcEnd;
     }
 
     public int length() {
@@ -79,29 +81,53 @@ public final class RailLine {
 
     public int centreZ(int i) { return cz[i]; }
 
-    /** The curve's own centre (block coordinates), and the way from it to where the curve begins and ends. */
-    private double arcX, arcZ;
-    private int[] arcFrom = {0, 0}, arcTo = {0, 0};
+    private Arc arcAt(int i) {
+        for (Arc a : arcs) if (i >= a.start && i <= a.end) return a;
+        return null;
+    }
 
-    private RailLine arc(int ccx, int ccz, int ax, int az, int bx, int bz) {
-        arcX = ccx + 0.5;
-        arcZ = ccz + 0.5;
-        arcFrom = new int[]{ax, az};
-        arcTo = new int[]{bx, bz};
-        return this;
+    /** Whether cell {@code i} lies on a curve, or within {@code m} cells of one. */
+    boolean curved(int i, int m) {
+        return !straight(i - m, i + m);
+    }
+
+    /** Whether the line has no curve anywhere from cell {@code a} to cell {@code b}. */
+    boolean straight(int a, int b) {
+        for (Arc c : arcs) if (b >= c.start && a <= c.end) return false;
+        return true;
+    }
+
+    /** The straight stretches, as first and last cell. */
+    List<int[]> stretches() {
+        List<int[]> out = new ArrayList<>();
+        int a = 0;
+        for (Arc c : arcs) {
+            if (c.start > a) out.add(new int[]{a, c.start - 1});
+            a = c.end + 1;
+        }
+        if (a < cx.length) out.add(new int[]{a, cx.length - 1});
+        return out;
+    }
+
+    /** Whether cell {@code i} lies just past a curve, where the last of its bend still is. */
+    boolean leavingCurve(int i) {
+        for (Arc c : arcs) if (i > c.end && i <= c.end + 2) return true;
+        return false;
     }
 
     /** The middle of the track at cell {@code i}, in block coordinates: on the curve itself, not the cells under it. */
     public double middleX(int i) {
-        return arcX == 0 && arcZ == 0 || i < arcStart || i > arcEnd ? cx[i] + 0.5 : arcX + onArc(i) * (cx[i] + 0.5 - arcX);
+        Arc a = arcAt(i);
+        return a == null ? cx[i] + 0.5 : a.x + 0.5 + onArc(a, i) * (cx[i] - a.x);
     }
 
     public double middleZ(int i) {
-        return arcX == 0 && arcZ == 0 || i < arcStart || i > arcEnd ? cz[i] + 0.5 : arcZ + onArc(i) * (cz[i] + 0.5 - arcZ);
+        Arc a = arcAt(i);
+        return a == null ? cz[i] + 0.5 : a.z + 0.5 + onArc(a, i) * (cz[i] - a.z);
     }
 
-    private double onArc(int i) {
-        return CURVE_R / Math.max(1, Math.hypot(cx[i] + 0.5 - arcX, cz[i] + 0.5 - arcZ));
+    private double onArc(Arc a, int i) {
+        return CURVE_R / Math.max(1, Math.hypot(cx[i] - a.x, cz[i] - a.z));
     }
 
     /** Blocks of the parent's line that the points take up where this line runs into it. */
@@ -110,7 +136,8 @@ public final class RailLine {
     /** Whether this line comes in on the side (dx, dz) of the line it runs into. */
     boolean joinsFrom(int dx, int dz) {
         int n = cx.length - 1;
-        return (arcX - 0.5 - cx[n]) * dx + (arcZ - 0.5 - cz[n]) * dz > 0;
+        Arc a = arcs.get(arcs.size() - 1);
+        return (a.x - cx[n]) * dx + (a.z - cz[n]) * dz > 0;
     }
 
     /** How far the curve lies off the parent's line, {@code s} blocks past the tip of the points. */
@@ -119,25 +146,33 @@ public final class RailLine {
         return CURVE_R - Math.sqrt(CURVE_R * CURVE_R - q * q);
     }
 
-    /** The curve as closely spaced points {x, z, height}, short of the points it ends in; empty when there is none. */
-    List<double[]> curve(double[] edges) {
-        List<double[]> out = new ArrayList<>();
-        if (arcStart > arcEnd) return out;
-        double a0 = 0.5 / CURVE_R, a1 = Math.PI / 2;
-        if (joinsLine()) a1 -= Math.asin((POINTS_LEN - 0.5) / CURVE_R);
-        int n = (int) Math.ceil((a1 - a0) * CURVE_R / 0.5);
-        for (int k = 0; k <= n; k++) {
-            double th = a0 + (a1 - a0) * k / n, at = arcStart + (arcEnd + 1 - arcStart) * th / (Math.PI / 2);
-            int i = Math.min(arcEnd, (int) at);
-            out.add(new double[]{arcX + CURVE_R * (arcFrom[0] * Math.cos(th) + arcTo[0] * Math.sin(th)),
-                    arcZ + CURVE_R * (arcFrom[1] * Math.cos(th) + arcTo[1] * Math.sin(th)),
-                    edges[i] + (edges[i + 1] - edges[i]) * (at - i)});
+    /**
+     * The curves that begin before cell {@code cut}, each as closely spaced points {x, z, height}. The one that runs
+     * into the parent's line stops short of the points it ends in.
+     */
+    List<List<double[]>> curves(double[] edges, int cut) {
+        List<List<double[]>> all = new ArrayList<>();
+        for (Arc c : arcs) {
+            if (c.end >= cut) break;
+            boolean last = joinsLine() && c == arcs.get(arcs.size() - 1);
+            List<double[]> out = new ArrayList<>();
+            double a0 = 0.5 / CURVE_R, a1 = Math.PI / 2;
+            if (last) a1 -= Math.asin((POINTS_LEN - 0.5) / CURVE_R);
+            int n = (int) Math.ceil((a1 - a0) * CURVE_R / 0.5);
+            for (int k = 0; k <= n; k++) {
+                double th = a0 + (a1 - a0) * k / n, at = c.start + (c.end + 1 - c.start) * th / (Math.PI / 2);
+                int i = Math.min(c.end, (int) at);
+                out.add(new double[]{c.x + 0.5 + CURVE_R * (c.ax * Math.cos(th) + c.bx * Math.sin(th)),
+                        c.z + 0.5 + CURVE_R * (c.az * Math.cos(th) + c.bz * Math.sin(th)),
+                        edges[i] + (edges[i + 1] - edges[i]) * (at - i)});
+            }
+            if (!last && c.end + 1 < cx.length) {            // the half block up to the next straight cell
+                double[] e = out.get(out.size() - 1);
+                out.add(new double[]{e[0] + dirX[c.end + 1] * 0.5, e[1] + dirZ[c.end + 1] * 0.5, e[2]});
+            }
+            all.add(out);
         }
-        if (!joinsLine() && arcEnd + 1 < cx.length) {       // the half block up to the next straight cell
-            double[] e = out.get(out.size() - 1);
-            out.add(new double[]{e[0] + dirX[arcEnd + 1] * 0.5, e[1] + dirZ[arcEnd + 1] * 0.5, e[2]});
-        }
-        return out;
+        return all;
     }
 
     /** Step direction of the leg cell {@code i} belongs to. */
@@ -152,17 +187,22 @@ public final class RailLine {
      */
     public static final int STATION_RUN = 172;
 
-    /** Cells before the curve (the whole line when it runs straight). */
+    /** Cells before the first curve (the whole line when it runs straight). */
     public int firstLegLength() {
-        return arcStart <= arcEnd ? arcStart : cx.length;
+        return arcs.isEmpty() ? cx.length : arcs.get(0).start;
     }
 
     /**
      * True when the child town's station stands on this line: the line leaves it straight for at least
-     * {@link #STATION_RUN} cells, with no portal mound at that end (a Tier 4 capital has no line out).
+     * {@link #STATION_RUN} cells, with no portal mound at that end.
      */
     public boolean stationStart() {
-        return from.tier() <= 3 && firstLegLength() >= STATION_RUN + 8;
+        return firstLegLength() >= STATION_RUN + 8;
+    }
+
+    /** True for the line out of a town that has nowhere further to go: it ends at buffers, and other lines run into it. */
+    public boolean terminus() {
+        return from.key().equals(to.key());
     }
 
     /** True when this line runs into the parent's own line out instead of ending at a portal (see {@link #joins}). */
@@ -183,8 +223,98 @@ public final class RailLine {
         return false;
     }
 
+    /** The stretches (first and last cell) that have to run underground, below something that stands on the ground. */
+    final List<int[]> under = new ArrayList<>();
+
+    /** Every way that was tried before this one was settled on: a new town on any of them may change the line. */
+    final List<List<int[]>> tried = new ArrayList<>();
+
+    /** The other towns' lines this one was kept off. */
+    final List<RailLine> kept = new ArrayList<>();
+
+    /** Marks where the line runs beneath these; before anything asks for its heights. */
+    void passUnder(List<RailRoute.Obstacle> others) {
+        for (RailRoute.Obstacle o : others) {
+            int a = -1, b = -1;
+            for (int i = 0; i < cx.length; i++) {
+                if (Math.hypot(cx[i] - o.x(), cz[i] - o.z()) > o.radius()) continue;
+                if (a < 0) a = i;
+                b = i;
+            }
+            if (a >= 0) under.add(new int[]{a, b});
+        }
+    }
+
+    /** Rails this far apart in height leave room for a tunnel or a bridge between two lines. */
+    static final int PASS = 13;
+
+    /** Where this line comes within {@code m} blocks of another, as pairs of cells: its own and the other's nearest. */
+    List<int[]> meeting(RailLine other, int m) {
+        List<int[]> out = new ArrayList<>();
+        if (!touches(other.minX - m, other.minZ - m, other.maxX + m, other.maxZ + m)) return out;
+        for (int i = 0; i < cx.length; i++) {
+            if (cx[i] < other.minX - m || cx[i] > other.maxX + m || cz[i] < other.minZ - m || cz[i] > other.maxZ + m) continue;
+            int best = -1, bestD = m + 1;
+            for (int k = 0; k < other.cx.length; k++) {
+                int d = Math.max(Math.abs(cx[i] - other.cx[k]), Math.abs(cz[i] - other.cz[k]));
+                if (d < bestD) {
+                    bestD = d;
+                    best = k;
+                } else k += Math.max(0, (d - m) / 2 - 1);      // no nearer than that for so many cells
+            }
+            if (best >= 0) out.add(new int[]{i, best});
+        }
+        return out;
+    }
+
+    /** Where this line's track runs into that of another, neither well over nor well under it, or null. */
+    int[] crosses(ServerLevel level, RailLine other) {
+        for (int[] at : meeting(other, 5)) {
+            if (Math.abs(heights(level)[at[0]] - other.heights(level)[at[1]]) < PASS - 3) return new int[]{cx[at[0]], cz[at[0]]};
+        }
+        return null;
+    }
+
     // ------------------------------------------------------------------ the route
 
+    /**
+     * Lays a line from its first cell through {@code corners}, in straight legs with a quarter curve at each corner.
+     * With {@code joins} the last corner lies on that line, and the curve there ends on it at {@code joinIndex};
+     * otherwise the last point is where the line ends.
+     */
+    static RailLine through(RailNetwork.Town child, RailNetwork.Town parent, List<int[]> corners, RailLine joins, int joinIndex) {
+        int R = CURVE_R, m = corners.size();
+        List<int[]> centre = new ArrayList<>();
+        List<Arc> arcs = new ArrayList<>();
+        int[] at = corners.get(0);
+        int ux = Integer.signum(corners.get(1)[0] - at[0]), uz = Integer.signum(corners.get(1)[1] - at[1]);
+        int x = at[0], z = at[1];
+        for (int c = 1; c < m; c++) {
+            int[] p = corners.get(c);
+            boolean bend = c < m - 1 || joins != null;
+            int len = (p[0] - x) * ux + (p[1] - z) * uz - (bend ? R : 0);
+            for (int k = 0; k <= len; k++) centre.add(new int[]{x + ux * k, z + uz * k, ux, uz});
+            if (!bend) break;
+            int vx, vz;
+            if (c < m - 1) {
+                vx = Integer.signum(corners.get(c + 1)[0] - p[0]);
+                vz = Integer.signum(corners.get(c + 1)[1] - p[1]);
+            } else {                                        // back along the parent's line, toward its station
+                vx = -joins.dirX[joinIndex];
+                vz = -joins.dirZ[joinIndex];
+            }
+            int ox = p[0] - ux * R + vx * R, oz = p[1] - uz * R + vz * R, from = centre.size();
+            addArc(centre, ox, oz, R, -vx, -vz, ux, uz);
+            arcs.add(new Arc(from, centre.size() - 1, ox, oz, -vx, -vz, ux, uz));
+            x = p[0] + vx * (R + 1);
+            z = p[1] + vz * (R + 1);
+            ux = vx;
+            uz = vz;
+        }
+        return new RailLine(child, parent, centre, arcs, corners, joins, joinIndex);
+    }
+
+    /** The plain way from edge to edge, ending in a hill at both: only for when {@link RailRoute} finds none. */
     static RailLine between(ServerLevel level, RailNetwork.Town child, RailNetwork.Town parent) {
         double dx = parent.x() - child.x(), dz = parent.z() - child.z();
         double d = Math.max(1.0, Math.hypot(dx, dz));
@@ -197,107 +327,39 @@ public final class RailLine {
         // too little sideways offset for a curve: run straight, the parent's portal slides along its edge
         if (xFirst && Math.abs(qz - pz) < 2 * R + 4) qz = pz;
         if (!xFirst && Math.abs(qx - px) < 2 * R + 4) qx = px;
-        int sx = Integer.signum(qx - px), sz = Integer.signum(qz - pz);
-        if (sx == 0) sx = 1;
-        if (sz == 0) sz = 1;
-
-        List<int[]> centre = new ArrayList<>();
-        int arcStart = 1, arcEnd = 0;
-        boolean arc = xFirst ? qz != pz : qx != px;
-        if (child.tier() <= 3 && (xFirst ? Math.abs(qx - px) : Math.abs(qz - pz)) >= STATION_RUN + 8 + (arc ? R : 0)) {
-            int in = inland(level, child, px, pz, xFirst ? sx : 0, xFirst ? 0 : sz);
-            if (xFirst) px -= sx * in;
-            else pz -= sz * in;
-        }
-        int[] round = null;
-        if (xFirst) {
-            int endX = arc ? qx - sx * R : qx;
-            for (int x = px; x != endX + sx; x += sx) addLeg(centre, x, pz, sx, 0);
-            if (arc) {
-                int ccx = qx - sx * R, ccz = pz + sz * R;
-                arcStart = centre.size();
-                addArc(centre, ccx, ccz, R, 0, -sz, sx, 0);
-                round = new int[]{ccx, ccz, 0, -sz, sx, 0};
-                arcEnd = centre.size() - 1;
-                for (int z = pz + sz * R + sz; z != qz + sz; z += sz) addLeg(centre, qx, z, 0, sz);
-            }
-        } else {
-            int endZ = arc ? qz - sz * R : qz;
-            for (int z = pz; z != endZ + sz; z += sz) addLeg(centre, px, z, 0, sz);
-            if (arc) {
-                int ccx = px + sx * R, ccz = qz - sz * R;
-                arcStart = centre.size();
-                addArc(centre, ccx, ccz, R, -sx, 0, 0, sz);
-                round = new int[]{ccx, ccz, -sx, 0, 0, sz};
-                arcEnd = centre.size() - 1;
-                for (int x = px + sx * R + sx; x != qx + sx; x += sx) addLeg(centre, x, qz, sx, 0);
-            }
-        }
-        RailLine line = new RailLine(child, parent, centre, arcStart, arcEnd);
-        return round == null ? line : line.arc(round[0], round[1], round[2], round[3], round[4], round[5]);
+        List<int[]> corners = new ArrayList<>(List.of(new int[]{px, pz}));
+        if (qx != px && qz != pz) corners.add(xFirst ? new int[]{qx, pz} : new int[]{px, qz});
+        corners.add(new int[]{qx, qz});
+        return through(child, parent, corners, null, -1);
     }
 
-    /**
-     * The line from a smaller town into its parent's line out (owner pick 2026-12-22: one station per town, on the
-     * line): a straight leg from the child's edge across toward the parent line, then one quarter curve that meets
-     * it head-on toward the parent, past the parent station's run out. Null when the child does not lie far enough
-     * out along that line, or far enough to one side of it, for that shape.
-     */
-    static RailLine joining(ServerLevel level, RailNetwork.Town child, RailNetwork.Town parent, RailLine up) {
-        if (!up.stationStart()) return null;
-        int sx0 = up.cx[0], sz0 = up.cz[0];
-        int dx = up.dirX[0], dz = up.dirZ[0];      // out of the parent along its line
-        int ex = -dz, ez = dx;                       // across it
-        int R = CURVE_R;
-        long along = (long) (child.x() - sx0) * dx + (long) (child.z() - sz0) * dz;
-        long side = (long) (child.x() - sx0) * ex + (long) (child.z() - sz0) * ez;
-        int s = side >= 0 ? 1 : -1;
-        long legLen = Math.abs(side) - child.radius() - R;
-        long j = along - R;                          // where on the parent line the curve meets it
-        if (legLen < 8 || j < STATION_RUN + 8 || j > up.firstLegLength() - 4) return null;
-        int vx = -s * ex, vz = -s * ez;              // the leg runs back across toward the parent line
-        int px = child.x() + vx * child.radius(), pz = child.z() + vz * child.radius();
-        if (legLen >= STATION_RUN + 8) {
-            int in = inland(level, child, px, pz, vx, vz);
-            px -= vx * in;
-            pz -= vz * in;
-        }
-        int jx = sx0 + dx * (int) j, jz = sz0 + dz * (int) j;
-        int ccx = jx + s * ex * R, ccz = jz + s * ez * R;   // the curve's centre, beside the parent line
-        List<int[]> centre = new ArrayList<>();
-        // the leg ends on the curve's start, R out along the parent line from the meeting point
-        int lx = ccx + dx * R, lz = ccz + dz * R;
-        int steps = Math.abs(lx - px) + Math.abs(lz - pz);
-        for (int k = 0; k <= steps; k++) {
-            addLeg(centre, px + vx * k, pz + vz * k, vx, vz);
-        }
-        int arcStart = centre.size();
-        addArc(centre, ccx, ccz, R, dx, dz, -s * ex, -s * ez);
-        int arcEnd = centre.size() - 1;
-        if (centre.get(centre.size() - 1)[0] != jx || centre.get(centre.size() - 1)[1] != jz) return null;
-        return new RailLine(child, parent, centre, arcStart, arcEnd, up, (int) j).arc(ccx, ccz, dx, dz, -s * ex, -s * ez);
+    /** How far from the middle of a round town its edge lies, {@code off} blocks to one side. */
+    static int chord(int radius, int off) {
+        return (int) Math.sqrt(Math.max(0, (double) radius * radius - (double) off * off));
     }
 
     /**
      * How far back toward the town a line that would leave it at (px, pz) begins, so that the station behind its
      * first cell stands on land: a town on a coast or a lake often looks out over the water the line crosses, and its
      * station was put somewhere else, off the line (owner playtest 2026-12-24). 0 where it is dry already, and never
-     * so far that the station would stand on the market square.
+     * so far that the station would stand on the market square. Second, the share of the station's ground in water.
      */
-    private static int inland(ServerLevel level, RailNetwork.Town town, int px, int pz, int dx, int dz) {
+    static double[] inland(ServerLevel level, RailNetwork.Town town, int px, int pz, int dx, int dz) {
         com.projectzero.transport.StationTemplate tpl = com.projectzero.transport.StationTemplate.get(
                 com.projectzero.transport.StationTemplate.idFor(com.projectzero.worldgen.continent.Continent.orFirst(level), town.tier(), town.tier() > 1)
                         + com.projectzero.transport.StationTemplate.LINE_SUFFIX);
-        if (tpl == null || tpl.lineEnd == null) return 0;
+        if (tpl == null || tpl.lineEnd == null) return new double[2];
         ChunkGenerator gen = level.getChunkSource().getGenerator();
         RandomState rs = level.getChunkSource().randomState();
         int middle = tpl.lineEnd[1] + 2, square = 22 + 4 * town.tier(), best = 0;
         double driest = 2;
-        for (int in = 0; in <= town.radius(); in += 8) {
+        // big stations on fewer spots, in longer steps: every spot costs a look at the noise
+        int step = town.tier() >= 3 ? 24 : 8, acrossX = Math.max(8, tpl.width / 9), acrossZ = Math.max(7, tpl.depth / 7);
+        for (int in = 0; in <= town.radius(); in += step) {
             int samples = 0, wet = 0;
             boolean onSquare = false;
-            for (int a = 1; a <= tpl.width; a += 8) {
-                for (int k = 2; k < tpl.depth; k += 7) {
+            for (int a = 1; a <= tpl.width; a += acrossX) {
+                for (int k = 2; k < tpl.depth; k += acrossZ) {
                     // local +x runs back against the line, local +z to the right of that
                     int x = px - dx * (in + a) + dz * (k - middle), z = pz - dz * (in + a) - dx * (k - middle);
                     onSquare |= Math.abs(x - town.x()) < square && Math.abs(z - town.z()) < square;
@@ -308,13 +370,13 @@ public final class RailLine {
             }
             if (onSquare && in > 0) break;
             double share = wet / (double) samples;
-            if (share <= 0.06) return in;
+            if (share <= 0.06) return new double[]{in, share};
             if (share < driest - 0.04) {
                 driest = share;
                 best = in;
             }
         }
-        return best;
+        return new double[]{best, driest};
     }
 
     private static void addLeg(List<int[]> centre, int x, int z, int dx, int dz) {

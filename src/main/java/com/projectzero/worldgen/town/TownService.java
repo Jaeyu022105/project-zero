@@ -97,6 +97,9 @@ public final class TownService {
         int step = TownRules.SPAWN_SEARCH_STEP;
         int maxRings = TownRules.SPAWN_SEARCH_RADIUS / step;
 
+        java.util.List<com.projectzero.worldgen.rail.RailNetwork.Town> planned =
+                plannedTowns(level, start, TownRules.SPAWN_SEARCH_RADIUS * 3 / 2 + TOWN_ROOM);
+
         // Every site looked at, so the fallback below can still pick one with a way out.
         java.util.List<double[]> seen = new java.util.ArrayList<>();
         long deadlineNs = System.nanoTime() + 8_000_000_000L;
@@ -111,20 +114,22 @@ public final class TownService {
 
                     // Reject disallowed biomes via noise-biome source first (microseconds, zero NoiseChunk cost).
                     if (!sampler.isAllowedBiome(x, z)) continue;
+                    double crowd = crowding(planned, x, z, evalRadius);
+                    if (crowd < 0) continue;
                     int cy = sampler.surfaceY(x, z);
                     if (cy < TownRules.MIN_SURFACE_Y || cy > TownRules.MAX_SURFACE_Y) continue;
                     if (sampler.isWater(x, z)) continue;
 
                     // scoreSite only calls a site suitable when it also has walkable routes out (MIN_ESCAPES).
                     SettlementPlanner.SiteScore s = SettlementPlanner.scoreSite(sampler, x, z, evalRadius);
-                    double totalScore = s.score() + ring * 1.6;
+                    double totalScore = s.score() + ring * 1.6 + crowd;
                     seen.add(new double[]{totalScore, x, cy, z, s.suitable() ? 1 : 0});
                     // Ideal site found early: suitable, gentle slope, AND has a river/lake edge!
-                    if (s.suitable() && s.hasWaterNearby() && s.avgSlope() <= 2.6) {
+                    if (crowd == 0 && s.suitable() && s.hasWaterNearby() && s.avgSlope() <= 2.6) {
                         return new BlockPos(x, cy, z);
                     }
                     // Very gentle dry site after scanning the inner 600 blocks
-                    if (ring >= 9 && s.suitable() && s.avgSlope() <= 2.2 && totalScore < 45.0) {
+                    if (crowd == 0 && ring >= 9 && s.suitable() && s.avgSlope() <= 2.2 && totalScore < 45.0) {
                         return new BlockPos(x, cy, z);
                     }
                     // Never risk a dedicated-server watchdog stall searching outer rings once we have a candidate
@@ -157,6 +162,39 @@ public final class TownService {
         }
         int fallbackY = Math.max(TownRules.MIN_SURFACE_Y, sampler.surfaceY(start.getX(), start.getZ()));
         return new BlockPos(start.getX(), fallbackY, start.getZ());
+    }
+
+    /** Blocks the spawn town keeps between itself and the next planned town where it can. */
+    private static final int TOWN_ROOM = 1000;
+
+    /** The towns the world will build within {@code reach} of a spot, from their site checks (no chunk is loaded). */
+    private static java.util.List<com.projectzero.worldgen.rail.RailNetwork.Town> plannedTowns(ServerLevel level, BlockPos at, int reach) {
+        java.util.List<com.projectzero.worldgen.rail.RailNetwork.Town> out = new java.util.ArrayList<>();
+        for (int tier = 1; tier <= 4; tier++) {
+            double from = 0;
+            while (true) {
+                com.projectzero.worldgen.rail.RailNetwork.Town t =
+                        com.projectzero.worldgen.rail.RailNetwork.nearestTown(level, tier, at.getX(), at.getZ(), from, reach);
+                if (t == null) break;
+                out.add(t);
+                from = Math.hypot(t.x() - at.getX(), t.z() - at.getZ()) + 0.01;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * What a spawn town here loses for standing close to a planned one: 0 with room to spare, negative where the two
+     * would run into each other. The search used to know nothing of them and could put one town on top of the other.
+     */
+    private static double crowding(java.util.List<com.projectzero.worldgen.rail.RailNetwork.Town> planned, int x, int z, int radius) {
+        double worst = 0;
+        for (com.projectzero.worldgen.rail.RailNetwork.Town t : planned) {
+            double d = Math.hypot(t.x() - x, t.z() - z) - t.radius() - radius;
+            if (d < 64) return -1;
+            worst = Math.max(worst, (TOWN_ROOM - d) / 25);
+        }
+        return worst;
     }
 
     /**

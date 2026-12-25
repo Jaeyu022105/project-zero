@@ -321,7 +321,8 @@ public final class StationTemplate {
             layPoints(ctx.level, TrainStationLayout.LotGeom.fromLot(ctx.lot), p -> ctx.clip == null || ctx.clip.isInside(p));
         }
         BuildingKit.blendLotEdges(ctx, this::solidTopAt,
-                com.projectzero.worldgen.civ.SettlementPlan.BuildingLot.STATION_BANK);
+                com.projectzero.worldgen.civ.SettlementPlan.BuildingLot.STATION_BANK,
+                lineEnd == null ? Integer.MIN_VALUE : lineEnd[1]);
     }
 
     // ------------------------------------------------------------------ the points
