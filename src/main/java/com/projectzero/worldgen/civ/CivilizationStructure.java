@@ -173,11 +173,14 @@ public class CivilizationStructure extends Structure {
             }
         }
         offsets.sort(java.util.Comparator.comparingInt(o -> o[2]));
+        // A bigger town's land is taken: this one settles elsewhere, or not at all.
+        java.util.List<int[]> higher = TownPrecedence.higherTowns(tierNumber, sx, sz, shift, worldSeed, generator, heightAccessor, randomState);
         SiteCenter best = null;
         int fullScores = 0, roughLooks = 0;
         for (int[] o : offsets) {
             int x = sx + o[0], z = sz + o[1];
             if (Math.hypot(x, z) < minOriginDist(tierNumber)) continue;
+            if (!TownPrecedence.clear(higher, x, z)) continue;
             // Cheap first look: a town biome at lowland or hill height (no height sampling).
             if (!townBiomeNear(generator, randomState, allowedBiomes, x, z)) continue;
             // Second cheap look: nine heights across the core, dry and not too broken.

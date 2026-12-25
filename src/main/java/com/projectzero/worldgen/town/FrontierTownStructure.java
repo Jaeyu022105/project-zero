@@ -50,7 +50,8 @@ public class FrontierTownStructure extends Structure {
 
         // Fast site check via generator heightmap & biomeSource (never forces chunk loads!)
         SettlementPlanner.SiteScore score = SettlementPlanner.scoreSite(sampler, x, z, tier1.maxDiameter() / 2);
-        if (!score.suitable()) {
+        if (!score.suitable()
+                || !com.projectzero.worldgen.civ.TownPrecedence.roomForHamlet(x, z, continent.townSeed(seed), gen, heights, rs)) {
             return Optional.empty();
         }
 

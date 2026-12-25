@@ -68,10 +68,10 @@ BIOMES = {
 TOWN_TAG = 'has_structure/continent_two_town'
 # Placement of its towns: same spacing as the first continent, own salts, so no town stands at the same place on both.
 TOWNS = {
-    'continent_two_commuter_town': (1, 192, 128, 428871913, None),
-    'continent_two_borough': (2, 320, 192, 530017267, 'continent_two_commuter_town'),
-    'continent_two_city': (3, 480, 320, 651120431, 'continent_two_borough'),
-    'continent_two_metropolis': (4, 800, 560, 774402889, 'continent_two_city'),
+    'continent_two_commuter_town': (1, 192, 128, 428871913),
+    'continent_two_borough': (2, 320, 192, 530017267),
+    'continent_two_city': (3, 480, 320, 651120431),
+    'continent_two_metropolis': (4, 800, 560, 774402889),
 }
 
 vanilla = None
@@ -282,15 +282,13 @@ def wildlife():
 
 
 def towns():
-    for name, (tier, spacing, separation, salt, keep_off) in TOWNS.items():
+    for name, (tier, spacing, separation, salt) in TOWNS.items():
         structure = {'type': 'projectzero:frontier_town'} if tier == 1 \
             else {'type': 'projectzero:civilization', 'tier': tier}
         structure.update(biomes='#projectzero:' + TOWN_TAG, step='surface_structures', spawn_overrides={},
                          terrain_adaptation='none')
         write(f'worldgen/structure/{name}.json', structure)
         placement = {'type': 'minecraft:random_spread', 'spacing': spacing, 'separation': separation, 'salt': salt}
-        if keep_off:
-            placement['exclusion_zone'] = {'other_set': 'projectzero:' + keep_off, 'chunk_count': 16}
         write(f'worldgen/structure_set/{name}.json',
               {'structures': [{'structure': 'projectzero:' + name, 'weight': 1}], 'placement': placement})
 

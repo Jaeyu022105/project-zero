@@ -9,10 +9,6 @@
     "type": "minecraft:random_spread",
     "spacing": 480,
     "separation": 320,
-    "salt": 905513269,
-    "exclusion_zone": {
-      "other_set": "projectzero:continent_three_temple_town",
-      "chunk_count": 16
-    }
+    "salt": 905513269
   }
 }

@@ -181,7 +181,7 @@ public final class RailNetwork {
     private static void loadStore(ServerLevel level) {
         Net rail = net(level);
         if (rail.storeLoaded) return;
-        StringBuilder b = new StringBuilder("3;");           // counts up when the check itself changes
+        StringBuilder b = new StringBuilder("4;");           // counts up when the check itself changes
         for (Grid g : grids(level)) {
             b.append(g.tier()).append('/').append(g.placement().spacing()).append('/').append(g.placement().separation())
                     .append('/').append(g.biomes() == null ? "*" : g.biomes().size()).append(';');
@@ -237,6 +237,7 @@ public final class RailNetwork {
                             QuartPos.fromBlock(score.centerY()), QuartPos.fromBlock(z), rs.sampler());
                     ok = g.biomes().contains(b);
                 }
+                ok = ok && com.projectzero.worldgen.civ.TownPrecedence.roomForHamlet(x, z, rail.continent.townSeed(seed), gen, level, rs);
             } else if (ok) {
                 // Same settled centre the structure itself uses (it may sit off the cell's start chunk)
                 Optional<CivilizationStructure.SiteCenter> c = CivilizationStructure.findCenter(

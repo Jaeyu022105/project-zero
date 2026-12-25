@@ -65,10 +65,10 @@ CLIMATE = {'mistpine_slopes': (0.45, 0.7), 'prayer_steppe': (0.5, 0.4), 'cloud_c
            'peachbloom_hollow': (0.6, 0.8)}
 TOWN_TAG = 'has_structure/continent_three_town'
 TOWNS = {
-    'continent_three_hamlet': (1, 192, 128, 611904277, None),
-    'continent_three_temple_town': (2, 320, 192, 237715093, 'continent_three_hamlet'),
-    'continent_three_monastery_city': (3, 480, 320, 905513269, 'continent_three_temple_town'),
-    'continent_three_sky_capital': (4, 800, 560, 118240873, 'continent_three_monastery_city'),
+    'continent_three_hamlet': (1, 192, 128, 611904277),
+    'continent_three_temple_town': (2, 320, 192, 237715093),
+    'continent_three_monastery_city': (3, 480, 320, 905513269),
+    'continent_three_sky_capital': (4, 800, 560, 118240873),
 }
 
 # name: (biomes, site settings, spacing and separation in chunks, salt)
