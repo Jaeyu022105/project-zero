@@ -158,7 +158,8 @@ public final class SkyState {
         // Cover, height and growth.
         float drift = (float) Math.sin(evolve * 1.7) * 0.1F + (float) Math.sin(evolve * 0.43 + 1.3) * 0.08F;
         coverage = Mth.clamp(0.42F + drift + rain * 0.42F + thunder * 0.2F, 0.12F, 0.97F);
-        cloudBase = 236F - rain * 28F - thunder * 18F;
+        // Fair-weather clouds pass over the highest ranges (y 360); rain and storms hang on them (§40).
+        cloudBase = 360F - rain * 96F - thunder * 40F;
         cloudThickness = 110F + rain * 40F + thunder * 110F;
 
         float s = Mth.lerp(partial, seaO, sea);

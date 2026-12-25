@@ -48,7 +48,7 @@ public final class BreathStreamRenderer {
 
     /** The sheet: age runs across, four different tongues run down. */
     private static final int AGES = 8, SHAPES = 4;
-    private static final int PER_TICK = 5;
+    private static final int PER_TICK = 6;
     private static final int LIFE = 15;
     private static final float DRAG = 0.93F;
     /** Distance a tongue covers over its life, as a multiple of its first step (the sum of DRAG^n). */
@@ -150,7 +150,7 @@ public final class BreathStreamRenderer {
             Minecraft.getInstance().getSoundManager().play(s.sound);
         }
         float strength = BreathStream.strength(b.breathReserve());
-        float scale = Mth.clamp(e.getBbWidth() / 2.2F, 0.7F, 1.35F);
+        float scale = Mth.clamp(e.getBbWidth() / 2.0F, 0.7F, 1.7F);
         Vec3 carried = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo);
         double push = BreathStream.reach(strength) / RUN;
         Vec3 last = s.mouth == null || s.mouth.distanceToSqr(mouth) > 36.0 ? mouth : s.mouth;
@@ -328,7 +328,7 @@ public final class BreathStreamRenderer {
 
     /** Thin at the lips, then it billows. */
     private static float size(Tongue t, float k) {
-        return t.size * (0.45F + 1.9F * (float) Math.pow(k, 0.7));
+        return t.size * (0.45F + 2.9F * (float) Math.pow(k, 0.8));
     }
 
     private static float red(BreathStream.Element e) {

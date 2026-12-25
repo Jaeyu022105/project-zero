@@ -1,6 +1,7 @@
 package com.projectzero.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.ProjectZero;
 import com.projectzero.fx.GroundRipple;
 import com.projectzero.network.GroundRipplePacket;
@@ -8,10 +9,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
@@ -24,6 +27,8 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import org.joml.Quaternionf;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -41,9 +46,11 @@ public final class GroundRippleRenderer {
     private static final int LEVEL_UP = 3, LEVEL_DOWN = 4;
     private static final int CRACK_TICKS = 70;
     private static final int MOST_AT_ONCE = 6;
+    /** How far a block may lean while it is in the air, in radians per block of height. */
+    private static final float MOST_TILT = 0.7F;
 
     /** One block of the ring: its place, how far from the blow, and a little of its own height. */
-    private record Column(BlockPos pos, BlockState state, float distance, float height) {}
+    private record Column(BlockPos pos, BlockState state, float distance, float height, float tiltX, float tiltZ) {}
     private record Crack(int id, BlockPos pos, int stage, int at) {}
 
     private static final class Wave {
@@ -101,7 +108,8 @@ public final class GroundRippleRenderer {
                 BlockPos ground = ground(level, middle.offset(dx, 0, dz));
                 if (ground == null) continue;
                 columns.add(new Column(ground, level.getBlockState(ground), distance,
-                        GroundRipple.height(distance, radius) * (0.8F + random.nextFloat() * 0.4F)));
+                        GroundRipple.height(distance, radius) * (0.55F + random.nextFloat() * 0.75F),
+                        (random.nextFloat() - 0.5F) * MOST_TILT, (random.nextFloat() - 0.5F) * MOST_TILT));
             }
         }
         if (columns.isEmpty()) return;
@@ -171,6 +179,24 @@ public final class GroundRippleRenderer {
         }
     }
 
+    /** The block lit like the air above it: inside the ground its sides would be black. */
+    private static void block(ClientLevel level, BlockRenderDispatcher blocks, Column c, PoseStack.Pose pose,
+                              VertexConsumer out, RandomSource random) {
+        int light = LevelRenderer.getLightColor(level, c.pos.above());
+        int tint = Minecraft.getInstance().getBlockColors().getColor(c.state, level, c.pos, 0);
+        var model = blocks.getBlockModel(c.state);
+        for (Direction side : Direction.values()) {
+            if (side == Direction.DOWN) continue;
+            random.setSeed(c.state.getSeed(c.pos));
+            float shade = level.getShade(side, true);
+            for (BakedQuad quad : model.getQuads(c.state, side, random)) {
+                boolean tinted = quad.isTinted() && tint != -1;
+                out.putBulkData(pose, quad, shade * (tinted ? (tint >> 16 & 255) / 255F : 1F), shade * (tinted ? (tint >> 8 & 255) / 255F : 1F),
+                        shade * (tinted ? (tint & 255) / 255F : 1F), 1F, light, OverlayTexture.NO_OVERLAY);
+            }
+        }
+    }
+
     /** 0 on the ground, 1 at the top: up fast, a softer fall, and a small bounce after it lands. */
     private static float hop(float t) {
         if (t <= 0F || t >= 1F) return 0F;
@@ -202,9 +228,10 @@ public final class GroundRippleRenderer {
                 if (up < 0.01F || level.getBlockState(c.pos) != c.state) continue;
                 pose.pushPose();
                 pose.translate(c.pos.getX() - eye.x, c.pos.getY() - eye.y + up, c.pos.getZ() - eye.z);
-                RenderType type = ItemBlockRenderTypes.getMovingBlockRenderType(c.state);
-                blocks.getModelRenderer().tesselateBlock(level, blocks.getBlockModel(c.state), c.state, c.pos, pose,
-                        buffers.getBuffer(type), false, random, c.state.getSeed(c.pos), OverlayTexture.NO_OVERLAY);
+                pose.translate(0.5F, 0.5F, 0.5F);
+                pose.mulPose(new Quaternionf().rotationXYZ(c.tiltX * up, 0F, c.tiltZ * up));
+                pose.translate(-0.5F, -0.5F, -0.5F);
+                block(level, blocks, c, pose.last(), buffers.getBuffer(ItemBlockRenderTypes.getMovingBlockRenderType(c.state)), random);
                 pose.popPose();
             }
         }

@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 public final class MapRules {
     private MapRules() {}
 
-    public static final int DISCOVER_RADIUS_CHUNKS = 4;
+    public static final int DISCOVER_RADIUS_CHUNKS = 8;
     public static final int CAVE_RADIUS_CHUNKS = 2;
     public static final int DUNGEON_RADIUS_CHUNKS = 2;
     public static final int REGIONAL_MAP_RADIUS_CHUNKS = 32;

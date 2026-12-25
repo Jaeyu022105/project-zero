@@ -37,7 +37,8 @@ public final class Downdraft {
         BlockPos.MutableBlockPos p = BlockPos.containing(e.getX(), e.getY(), e.getZ()).mutable();
         double h = -1;
         boolean water = false;
-        for (int i = 0; i < reach; i++) {
+        double look = Math.max(reach, FOAM_FROM * Math.max(1.0, scale) + 1.0);
+        for (int i = 0; i < look; i++) {
             BlockState s = level.getBlockState(p);
             if (level.getFluidState(p).is(FluidTags.WATER)) { water = true; h = e.getY() - (p.getY() + 0.9); break; }
             if (!s.isAir()) { h = e.getY() - (p.getY() + 1.0); break; }
@@ -106,7 +107,7 @@ public final class Downdraft {
     }
 
     /** Height above water, at scale 1, where the first foam shows. Well clear of a landing. */
-    private static final double FOAM_FROM = 8.5;
+    private static final double FOAM_FROM = 11.0;
 
     /** Lays foam on the water; set by the client (WaterFoam), so nothing here loads client classes. */
     public interface Foam {
@@ -125,17 +126,18 @@ public final class Downdraft {
         double low = 1.0 - Mth.clamp((h / Math.max(1.0, scale) - 3.5) / (FOAM_FROM - 3.5), 0.0, 1.0);
         if (low <= 0.0) return;
         Level level = e.level();
-        double wide = span * 0.75, fast = Math.min(1.0, speed / 1.2);
+        // Out under the wings and from the chest back, so the body doesn't hide it from its own rider.
+        double wide = span * 1.9, ahead = span * 1.4, fast = Math.min(1.0, speed / 1.2);
         int steps = 1 + (int) (speed * 1.5);
         for (int i = 0; i < steps; i++) {
             // spread along this tick's path, so the lines stay whole at any speed
             double back = speed * i / steps + r.nextDouble() * 0.3;
-            double x = e.getX() - fx * back, z = e.getZ() - fz * back;
+            double x = e.getX() + fx * (ahead - back), z = e.getZ() + fz * (ahead - back);
             for (int side = -1; side <= 1; side += 2) {
                 double sx = -fz * side, sz = fx * side, off = wide * (0.8 + r.nextDouble() * 0.3);
                 double out = 0.05 + 0.07 * fast;
                 if (foam != null) foam.add(level, x + sx * off, surface, z + sz * off, sx * out, sz * out,
-                        (float) (0.9 + 0.9 * low + r.nextDouble() * 0.4), (float) (0.25 + 0.7 * low));
+                        (float) (1.3 + 1.3 * low + r.nextDouble() * 0.6), (float) (0.35 + 0.65 * low));
                 if (r.nextDouble() < low * low * 0.8) {
                     level.addParticle(ParticleTypes.SPLASH, x + sx * off, surface + 0.1, z + sz * off, sx * 0.15, 0.2 + 0.2 * low, sz * 0.15);
                 }
@@ -143,10 +145,10 @@ public final class Downdraft {
                     level.addParticle(ParticleTypes.CLOUD, x + sx * off, surface + 0.3, z + sz * off, sx * 0.06, 0.05, sz * 0.06);
                 }
             }
-            if (low > 0.35 && r.nextDouble() < low * 0.8) {
-                double off = (r.nextDouble() - 0.5) * wide * 1.3;
+            if (low > 0.35 && r.nextDouble() < low) {
+                double off = (r.nextDouble() - 0.5) * wide * 1.6;
                 if (foam != null) foam.add(level, x - fz * off, surface, z + fx * off, 0.0, 0.0,
-                        (float) (0.7 + r.nextDouble() * 0.6), (float) (0.5 * low));
+                        (float) (0.9 + r.nextDouble() * 0.9), (float) (0.55 * low));
             }
         }
         if (low > 0.7 && r.nextInt(9) == 0) {

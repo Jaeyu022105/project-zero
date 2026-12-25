@@ -21,14 +21,14 @@ public final class GroundRipple {
     /** Blocks per tick the ring runs outward. */
     public static final float SPEED = 1.1F;
     /** Ticks one block is off the ground. */
-    public static final float HOP_TICKS = 7.0F;
+    public static final float HOP_TICKS = 5.0F;
     private static final double SEEN_FROM = 72.0;
     private static final double ITEM_HOP = 0.34;
 
     /** How high a block {@code distance} from the blow hops, in blocks. */
     public static float height(float distance, float radius) {
         float near = 1F - distance / (radius + 0.5F);
-        return near <= 0F ? 0F : Math.min(0.85F, 0.28F + radius * 0.035F) * near;
+        return near <= 0F ? 0F : Math.min(0.75F, 0.25F + radius * 0.03F) * near;
     }
 
     public static void send(ServerLevel level, Vec3 at, double radius) {

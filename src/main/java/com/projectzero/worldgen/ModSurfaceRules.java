@@ -85,21 +85,21 @@ public final class ModSurfaceRules {
                 SteepGround.rule(ROCK_BANDS),
                 SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), SurfaceRules.sequence(
                         SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient(
-                                "projectzero:alpine_snow", VerticalAnchor.absolute(238), VerticalAnchor.absolute(264))),
+                                "projectzero:alpine_snow", VerticalAnchor.absolute(204), VerticalAnchor.absolute(234))),
                                 SurfaceRules.sequence(
-                                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.45D), ROCK_BANDS),
+                                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.6D), ROCK_BANDS),
                                         SNOW_BLOCK)),
                         SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient(
-                                "projectzero:alpine_treeline", VerticalAnchor.absolute(200), VerticalAnchor.absolute(244))),
+                                "projectzero:alpine_treeline", VerticalAnchor.absolute(178), VerticalAnchor.absolute(212))),
                                 SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.1D), ROCK_BANDS)))));
         return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
-                SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(200), 0),
+                SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(178), 0),
                         SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(0, true, CaveSurface.FLOOR), upper)));
     }
 
     /**
      * Terrain surface rules injected into vanilla overworld biomes (after bedrock, before vanilla grass/dirt):
-     * exposes banded rock on steep cliffs and gives the great ranges their scree, bare rock and snow above y 200.
+     * exposes banded rock on steep cliffs and gives the great ranges their scree, bare rock and snow above y 178.
      */
     public static SurfaceRules.RuleSource vanillaTerrainRules() {
         SurfaceRules.ConditionSource skipCliffBiomes = SurfaceRules.isBiome(
