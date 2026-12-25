@@ -18,8 +18,6 @@ import com.projectzero.worldgen.town.TownSavedData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,7 +55,6 @@ public final class AirshipService {
     private static final int COUNTDOWN = 20 * 15, SEARCH_CHUNKS = 2600, NEAR = 170, HOME_AFTER = 20 * 40;
     /** Docks closer than this are the same city's. */
     private static final double MIN_TRIP = 600;
-    private static final String TAG_DEST = "pz_airship_to";
 
     private static final class Boarding {
         int route;
@@ -170,7 +167,7 @@ public final class AirshipService {
                 if (own.stationTownId().equals(seatId(lot))) next(level, d, b);
                 else {
                     player.stopRiding();            // still in the seat they came in: from here on it is a new flight
-                    sit(player, level, pos, lot, seatId(lot), seat);
+                    SkyCraftEntity.sit(player, level, pos, AirshipDock.yaw(lot), seatId(lot), seat);
                     tell(player, d, b);
                 }
                 return true;
@@ -180,7 +177,7 @@ public final class AirshipService {
                 SystemNotices.system(player, NoticeType.WARNING, Component.translatable("dialogue.projectzero.train.need_license"));
                 return true;
             }
-            sit(player, level, pos, lot, seatId(lot), seat);
+            SkyCraftEntity.sit(player, level, pos, AirshipDock.yaw(lot), seatId(lot), seat);
             findRoutes(level, d);
             tell(player, d, b);
             return true;
@@ -194,16 +191,6 @@ public final class AirshipService {
             if (AirshipDock.world(lot, ship, s.x(), s.y(), s.z()).equals(pos)) return i;
         }
         return -1;
-    }
-
-    static void sit(ServerPlayer p, ServerLevel level, BlockPos pos, TrainStationLayout.LotGeom lot, String id, int seat) {
-        float yaw = lot.worldDir(Direction.WEST).toYRot();
-        p.teleportTo(pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5);
-        TrainSeatEntity e = TrainSeatEntity.createAt(level, pos, yaw, id, seat + 1);
-        level.addFreshEntity(e);
-        p.startRiding(e, true);
-        p.setYRot(yaw);
-        p.setYHeadRot(yaw);
     }
 
     /** Where the ship is bound and what that costs, for one passenger. */
@@ -342,37 +329,20 @@ public final class AirshipService {
 
     // ------------------------------------------------------------------ leaving mid-flight
 
-    static void rememberFlight(ServerPlayer p, AirshipSavedData.Stop to) {
-        CompoundTag t = new CompoundTag();
-        t.putString("dim", p.level().dimension().location().toString());
-        t.putLong("pos", AirshipDock.pier(to.lot()).asLong());
-        p.getPersistentData().put(TAG_DEST, t);
-    }
-
-    static void flightOver(ServerPlayer p) {
-        p.getPersistentData().remove(TAG_DEST);
-    }
-
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p)) return;
-        CompoundTag t = p.getPersistentData().getCompound(TAG_DEST);
-        flightOver(p);
-        if (t.isEmpty() || !p.level().dimension().location().toString().equals(t.getString("dim"))) return;
-        BlockPos pier = BlockPos.of(t.getLong("pos"));
-        p.serverLevel().getChunk(pier);
-        p.teleportTo(pier.getX() + 0.5, pier.getY(), pier.getZ() + 0.5);
+        if (event.getEntity() instanceof ServerPlayer p) SkyCraftEntity.finishTrip(p);
     }
 
-    /** Gone for good while aboard (a death, another dimension): nothing to go back to. */
+    /** Gone for good while aboard: nothing to go back to. */
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) flightOver(p);
+        if (event.getEntity() instanceof ServerPlayer p) SkyCraftEntity.tripOver(p);
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p && p.getVehicle() instanceof AirshipEntity ship) ship.drop(p);
+        if (event.getEntity() instanceof ServerPlayer p && p.getVehicle() instanceof SkyCraftEntity ship) ship.drop(p);
     }
 
     @SubscribeEvent
@@ -438,7 +408,7 @@ public final class AirshipService {
         TrainConsist ship = AirshipDock.moored(level, lot);
         StationTemplate.Seat s = ship.seats.get(0);
         player.stopRiding();
-        sit(player, level, AirshipDock.world(lot, ship, s.x(), s.y(), s.z()), lot, seatId(lot), 0);
+        SkyCraftEntity.sit(player, level, AirshipDock.world(lot, ship, s.x(), s.y(), s.z()), AirshipDock.yaw(lot), seatId(lot), 0);
         findRoutes(level, best);
         Boarding b = new Boarding();
         b.free = true;

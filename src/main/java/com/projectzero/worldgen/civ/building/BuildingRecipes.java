@@ -78,6 +78,7 @@ public final class BuildingRecipes {
             case SUBWAY_ENTRANCE -> SubwayStation.build(ctx);
             case AIRPORT -> Airport.build(ctx);
             case AIRSHIP_DOCK -> TempleBuildings.airshipDock(ctx);
+            case CABLE_STATION -> TempleBuildings.cableStation(ctx);
             case APARTMENT_BLOCK -> ModernBuildings.apartmentBlock(ctx);
             case OFFICE_BLOCK -> ModernBuildings.officeBlock(ctx);
             case DEPARTMENT_STORE -> {

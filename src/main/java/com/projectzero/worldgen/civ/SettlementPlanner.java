@@ -903,7 +903,7 @@ public final class SettlementPlanner {
             }
 
             // Transport lots for Tiers 2–4 (TODO(transport)): Station, Subways, and Tier 4 Airport!
-            placeHigherTierTransportLots(lots, occupiedBoxes, tier.continentOf(), tierNum, sqX, sqZ, effectiveRadius,
+            placeHigherTierTransportLots(lots, occupiedBoxes, tier.continentOf(), tierNum, sampler, sqX, sqZ, sqY, effectiveRadius,
                     mainDirX, mainDirZ, perpDirX, perpDirZ, craftCenterX, craftCenterZ,
                     wallGateCenters, roadAnchors, resLanePoints,
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
@@ -1314,7 +1314,8 @@ public final class SettlementPlanner {
         Set<Integer> streetLots = new HashSet<>();
         for (int li = 0; li < lots.size(); li++) {
             BuildingType lt = lots.get(li).type();
-            if ((lt == BuildingType.TRAIN_STATION || lt == BuildingType.TRAIN_HALT || lt == BuildingType.AIRSHIP_DOCK)
+            if ((lt == BuildingType.TRAIN_STATION || lt == BuildingType.TRAIN_HALT || lt == BuildingType.AIRSHIP_DOCK
+                    || lt == BuildingType.CABLE_STATION)
                     && layStationStreet(sampler, tiles, mapOriginX, mapOriginZ, mapSize, sqX, sqZ, lots, li, lotRects, railGround,
                     tierNum, gridOriginX, gridOriginZ, gridSize, step, heights, water, stationStreet)) streetLots.add(li);
         }
@@ -2544,7 +2545,7 @@ public final class SettlementPlanner {
     /** Places reserved Train Station, Subway Entrance, and (Tier 4 ONLY!) outside-wall Airport lots (§16f, §16i). */
     private static void placeHigherTierTransportLots(
             List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, Continent continent, int tierNum,
-            int sqX, int sqZ, int effectiveRadius,
+            TerrainSampler sampler, int sqX, int sqZ, int sqY, int effectiveRadius,
             double mainDirX, double mainDirZ, double perpDirX, double perpDirZ,
             int craftCenterX, int craftCenterZ,
             List<BlockPos> wallGates, List<BlockPos> roadAnchors, List<BlockPos> resLanePoints,
@@ -2645,6 +2646,32 @@ public final class SettlementPlanner {
                         gridOriginX, gridOriginZ, gridSize, step, heights, water, rng);
             }
             if (dock == null) ProjectZero.LOGGER.info("Tier {} airship dock dropped at ({}, {}): no room outside the walls", tierNum, sqX, sqZ);
+        }
+
+        // 2c. A cable car from the edge of its towns and cities up to a peak: the station's back looks at the mountain.
+        if (tierNum >= 2 && continent == Continent.THIRD) {
+            int w = com.projectzero.transport.CableLine.WIDTH, dep = com.projectzero.transport.CableLine.DEPTH;
+            List<int[]> ways = new ArrayList<>();       // {direction, how high the best peak that way is}
+            for (Direction up : Direction.Plane.HORIZONTAL) {
+                int[] top = com.projectzero.transport.CableSites.summit(sampler, sqX + up.getStepX() * (effectiveRadius + 26),
+                        sqZ + up.getStepZ() * (effectiveRadius + 26), sqY, up, List.of());
+                if (top != null) ways.add(new int[]{up.get2DDataValue(), top[2]});
+            }
+            ways.sort((a, b) -> b[1] - a[1]);
+            SettlementPlan.BuildingLot station = null;
+            for (int k = 0; station == null && k < ways.size() * 3 * 9 * 3; k++) {
+                Direction up = Direction.from2DDataValue(ways.get(k / 81)[0]), side = up.getClockWise();
+                int along = k % 9, off = (along % 2 == 0 ? 1 : -1) * ((along + 1) / 2) * 16, out = effectiveRadius + 18 + k / 9 % 3 * 12;
+                int ax = sqX + up.getStepX() * out + side.getStepX() * off, az = sqZ + up.getStepZ() * out + side.getStepZ() * off;
+                station = tryCommitAirportLot(lots, occupied, BuildingType.CABLE_STATION, ax, az, w, dep, up.getOpposite(), k / 27 % 3,
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, rng);
+                if (station != null && com.projectzero.transport.CableSites.summit(sampler, ax, az, station.floorY(), up, List.of()) == null) {
+                    lots.remove(lots.size() - 1);
+                    occupied.remove(occupied.size() - 1);
+                    station = null;
+                }
+            }
+            if (station == null) ProjectZero.LOGGER.info("Tier {} cable car dropped at ({}, {}): {} ways up, no room", tierNum, sqX, sqZ, ways.size());
         }
 
         // 3. Airport: ONLY Tier 4, strictly OUTSIDE the walls! One size, so the standard plane always fits (§36d). It is the
@@ -3518,7 +3545,7 @@ public final class SettlementPlanner {
                 lots.size(), type, district, cx, floorY, cz, w, d, facing, rng.nextLong());
 
         // Never commit a building whose front door would open straight into another building or stone wall!
-        if (!allowRoadOverlap && type != BuildingType.QUAY && type != BuildingType.AIRPORT && type != BuildingType.AIRSHIP_DOCK && type != BuildingType.MARKET_STALL) {
+        if (!allowRoadOverlap && type != BuildingType.QUAY && type != BuildingType.AIRPORT && type != BuildingType.AIRSHIP_DOCK && type != BuildingType.CABLE_STATION && type != BuildingType.MARKET_STALL) {
             int[] dl = type.doorOutsideLocal(w, d);
             BlockPos doorOut = candidate.toWorld(dl[0], 0, dl[1]);
             int dox = doorOut.getX(), doz = doorOut.getZ();

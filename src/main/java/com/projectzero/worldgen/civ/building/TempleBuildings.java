@@ -638,6 +638,81 @@ final class TempleBuildings {
         if (ship == null) return;
         net.minecraft.world.level.block.Rotation turn = com.projectzero.transport.TrainConsist.rotationFor(ctx.worldDir(Direction.WEST));
         com.projectzero.transport.AirshipDock.blocks(ship, (c, s) -> ctx.set(c[0], c[1], c[2], s.rotate(turn)));
+        BuildingKit.blendLotEdges(ctx, (x, z) -> 0, com.projectzero.worldgen.civ.SettlementPlan.BuildingLot.STATION_BANK);
+    }
+
+    /**
+     * A cable car station (§36f), the same in the town and on the peak: a tall hall on a stone base, open at the back, with
+     * a platform between the bays of the two cars. {@link com.projectzero.transport.CableLine} has the measures; the cars
+     * come with the line. On the peak a terrace to look out from lies before the doors.
+     */
+    static void cableStation(BuildingKit.BuildCtx ctx) {
+        int w = com.projectzero.transport.CableLine.WIDTH, d = com.projectzero.transport.CableLine.DEPTH, cx = w / 2;
+        int deck = com.projectzero.transport.CableLine.DECK, front = 5, back = d - 2, top = 15;
+        boolean peak = ctx.lot.district().equals("summit");
+        Airport.grade(ctx, w, d);
+        for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) {
+            int off = Math.abs(x - cx);
+            boolean edge = x == 0 || x == w - 1, bay = off >= 3 && off <= 7 && z >= front + 7;
+            ctx.set(x, 0, z, edge || z == 0 || z == d - 1 ? STONE : lime());
+            if (z < front || z > back) continue;
+            for (int y = 1; y <= deck; y++) {
+                boolean rim = bay ? false : off == 2 || off == 8 || z == front + 6 || z == back;
+                ctx.set(x, y, z, bay ? AIR : y < deck ? STONE : edge || rim ? beam() : PLANK);
+            }
+            for (int y = deck + 1; y < top; y++) ctx.set(x, y, z, AIR);
+            if (edge || z == front) {
+                boolean post = (edge ? (z - front) % 4 == 0 || z == back : off % 4 == 2) || edge && z == front;
+                for (int y = deck + 1; y < top; y++) {
+                    ctx.set(x, y, z, y == top - 1 || y == deck + 6 ? beam() : post ? POST : y == deck + 1 ? PLASTER : lattice());
+                }
+            }
+            if (!bay && !edge && z > front + 5 && (off == 2 || off == 8) && Math.abs(z - com.projectzero.transport.CableLine.BAY) > 1
+                    || z == back && off < 2) {
+                ctx.set(x, deck + 1, z, Blocks.MANGROVE_FENCE.defaultBlockState());         // open only where the car's doors are
+            }
+            if (z == front + 6 && off >= 3 && off <= 7) ctx.set(x, deck + 1, z, Blocks.MANGROVE_FENCE.defaultBlockState());
+        }
+        for (int x : new int[]{0, cx, w - 1}) for (int y = x == cx ? deck + 1 : 1; y < top; y++) ctx.set(x, y, back, POST);
+        for (int x = 0; x < w; x++) ctx.set(x, top - 1, back, beam());
+        for (int k = 1; k <= deck; k++) for (int x = cx - 3; x <= cx + 3; x++) {           // the flight up to the doors
+            for (int y = 1; y < k; y++) ctx.set(x, y, k, STONE);
+            ctx.set(x, k, k, Math.abs(x - cx) == 3 ? lime() : BuildingKit.stair(Blocks.STONE_BRICK_STAIRS, ctx.worldDir(Direction.SOUTH), Half.BOTTOM));
+        }
+        for (int x = cx - 2; x <= cx + 2; x++) for (int y = 1; y <= 4; y++) {
+            ctx.set(x, deck + y, front, Math.abs(x - cx) == 2 ? POST : y == 4 ? beam() : AIR);
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            int lane = cx + side * com.projectzero.transport.CableLine.LANE;
+            for (int y = 11; y <= 13; y++) ctx.set(lane, y, front + 5, y == 12 ? Blocks.IRON_BLOCK.defaultBlockState() : POST); // the wheel
+            for (int x = lane - 2; x <= lane + 2; x++) if (x != lane) ctx.set(x, 12, front + 5, Blocks.IRON_BARS.defaultBlockState());
+            for (int y = 1; y <= deck; y++) {                                               // a way out of the bay
+                ctx.set(lane, y, front + 7, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, ctx.worldDir(Direction.SOUTH)));
+            }
+            ctx.set(cx + side * 7, deck + 1, front + 2, BuildingKit.stair(Blocks.MANGROVE_STAIRS, ctx.worldDir(Direction.NORTH), Half.BOTTOM));
+            ctx.set(cx + side * 6, deck + 1, front + 2, BuildingKit.stair(Blocks.MANGROVE_STAIRS, ctx.worldDir(Direction.NORTH), Half.BOTTOM));
+            ctx.set(cx + side * 4, deck + 4, front - 1, lamp(true));
+            ctx.set(cx + side * 4, deck + 5, front - 1, top(Blocks.MANGROVE_SLAB));
+        }
+        for (int z = front + 3; z < back; z += 5) for (int x : new int[]{cx - 8, cx, cx + 8}) BuildingKit.hangLantern(ctx, x, top - 2, z);
+        eaves(ctx, 0, front, w - 1, back, top);
+        roof(ctx, -OVER, front - OVER, w - 1 + OVER, back + OVER, top, JADE, -1, false);
+        if (!peak) {
+            BuildingKit.blendLotEdges(ctx, (x, z) -> 0, com.projectzero.worldgen.civ.SettlementPlan.BuildingLot.STATION_BANK);
+            return;
+        }
+        for (int x = 0; x < w; x++) for (int z = -9; z < 0; z++) {                          // the lookout
+            boolean rim = x == 0 || x == w - 1 || z == -9;
+            for (int y = 1; y <= 20; y++) ctx.set(x, y, z, AIR);
+            ctx.set(x, 0, z, rim ? STONE : (x + z) % 5 == 0 ? STONE : lime());
+            if (!rim) continue;
+            boolean pillar = (x % 5 == 0 || x == w - 1) && (z == -9 || (z + 9) % 4 == 0);
+            ctx.set(x, 1, z, pillar ? lime() : ModStreetscape.STONE_BALUSTRADE.get().defaultBlockState());
+            if (pillar) ctx.set(x, 2, z, lamp(false));
+        }
+        for (int side = -1; side <= 1; side += 2) for (int k = 5; k <= 6; k++) {
+            ctx.set(cx + side * k, 1, -7, BuildingKit.stair(Blocks.MANGROVE_STAIRS, ctx.worldDir(Direction.SOUTH), Half.BOTTOM));
+        }
     }
 
     /** Hangar: open to the field, red posts under one long roof. */

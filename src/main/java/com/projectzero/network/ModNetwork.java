@@ -70,7 +70,7 @@ public final class ModNetwork {
     // 72: The people aboard the trains (new entity, synced crew seeds, §16f).
     // 73: Walking about in a moving train and its bell cord (TrainWalkPacket, TrainUsePacket, LineTrainPathPacket keep, §16f).
     // 74: Where a passenger hit what they use aboard: the controls in the cab (TrainUsePacket hit, §16f).
-    private static final int PROTOCOL_VERSION = 74;
+    private static final int PROTOCOL_VERSION = 77;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -419,6 +419,9 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(WorldGlyphPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(WorldGlyphPacket::encode).decoder(WorldGlyphPacket::decode)
                 .consumerMainThread(WorldGlyphPacket::handle).add();
+        CHANNEL.messageBuilder(CableLinesPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(CableLinesPacket::encode).decoder(CableLinesPacket::decode)
+                .consumerMainThread(CableLinesPacket::handle).add();
     }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {

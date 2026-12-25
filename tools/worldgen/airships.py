@@ -361,7 +361,35 @@ def airship_dragon():
     return t
 
 
-BUILDERS = {f.__name__: f for f in (airship_lantern, airship_junk, airship_dragon)}
+def cable_car():
+    """A cable car, the same from both ends: head at x = 0 already. It hangs from its rope at y = 8.5."""
+    t = Template("cable_car", 9, 5, 0, 8)
+    glass = st("glass")
+    for x in range(9):
+        for z in range(5):
+            edge, end = z in (0, 4), x in (0, 8)
+            t.set(x, 0, z, LAC if edge or end else st("spruce_planks"))
+            t.set(x, 4, z, st(P + "jade_roof_tile_slab", type="bottom", waterlogged="false") if edge or end else st(P + "jade_roof_tiles"))
+            if not (edge or end) or (edge and 3 <= x <= 5):
+                continue
+            for y in (1, 2, 3):
+                t.set(x, y, z, POST if edge and x in (0, 2, 6, 8) else LAC if y == 1 else glass)
+    for x in (3, 4, 5):
+        t.set(x, 4, 2, GOLD)
+    for y in (5, 6, 7):
+        t.set(4, y, 2, st("mangrove_fence"))
+    t.set(4, 8, 2, LAC)
+    for x in (2, 6):
+        t.set(x, 3, 2, G.GLOW_DOWN)
+    fit_out(t, 4, 2, [(a, b) for a in (2, 6) for b in (1, 3)], [(1, 3, 2, "east"), (7, 3, 2, "west")], 2)
+    for sx, _, sz, _ in t.markers["seats"]:
+        t.set(sx, 1, sz, st(P + "train_seat", facing="west"))
+    t.markers["seats"] = [[a, b, c, "west"] for a, b, c, _ in t.markers["seats"]]
+    t.keep_all = True
+    return t
+
+
+BUILDERS = {f.__name__: f for f in (airship_lantern, airship_junk, airship_dragon, cable_car)}
 
 
 def main():
@@ -375,7 +403,7 @@ def main():
             (out / f"{name}.mcfunction").write_text("\n".join(
                 f"setblock ~{x - t.w // 2} ~{y} ~{z - t.d // 2} {state_str(s)}" for (x, y, z), s in cells) + "\n")
         else:
-            print(name, turned(t).write("src/main/resources/data/projectzero/trains"), "bytes")
+            print(name, (t if name == "cable_car" else turned(t)).write("src/main/resources/data/projectzero/trains"), "bytes")
 
 
 if __name__ == "__main__":

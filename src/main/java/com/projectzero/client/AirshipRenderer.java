@@ -2,8 +2,10 @@ package com.projectzero.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.projectzero.transport.AirshipEntity;
+import com.projectzero.ProjectZero;
+import com.projectzero.transport.SkyCraftEntity;
 import com.projectzero.transport.TrainConsist;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -15,33 +17,70 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import org.joml.Quaternionf;
 
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Draws an {@link AirshipEntity}: the block models {@link LineTrainRenderer} bakes for trains, all turned as one. */
-public class AirshipRenderer extends EntityRenderer<AirshipEntity> {
+/** Draws an {@link SkyCraftEntity} (an airship or a cable car): the block models {@link LineTrainRenderer} bakes for trains, all turned as one. */
+@Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+public class AirshipRenderer extends EntityRenderer<SkyCraftEntity> {
     public AirshipRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         this.shadowRadius = 0.0F;
     }
 
+    /** Craft drawn in this frame. */
+    private static final Set<Integer> DRAWN = new HashSet<>();
+
+    /**
+     * The game leaves out an entity whose 16-block section of land the client has not built yet. For a craft that flies
+     * into new land that is often the very section it is in, and its passengers would sit in the open air: draw it here.
+     */
+    @SubscribeEvent
+    public static void onRenderLevel(RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || mc.level == null) return;
+        float partial = event.getPartialTick();
+        Vec3 cam = event.getCamera().getPosition();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        boolean any = false;
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (!(e instanceof SkyCraftEntity craft) || DRAWN.contains(e.getId()) || craft.consist() == null
+                    || !event.getFrustum().isVisible(e.getBoundingBoxForCulling())) continue;
+            any = true;
+            mc.getEntityRenderDispatcher().render(craft, Mth.lerp(partial, e.xOld, e.getX()) - cam.x, Mth.lerp(partial, e.yOld, e.getY()) - cam.y,
+                    Mth.lerp(partial, e.zOld, e.getZ()) - cam.z, e.getYRot(), partial, new PoseStack(), buffers,
+                    mc.getEntityRenderDispatcher().getPackedLightCoords(craft, partial));
+        }
+        if (any) buffers.endBatch();
+        DRAWN.clear();
+    }
+
     @Override
-    public ResourceLocation getTextureLocation(AirshipEntity e) {
+    public ResourceLocation getTextureLocation(SkyCraftEntity e) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 
     @Override
-    public boolean shouldRender(AirshipEntity e, Frustum frustum, double x, double y, double z) {
+    public boolean shouldRender(SkyCraftEntity e, Frustum frustum, double x, double y, double z) {
         return e.consist() != null && frustum.isVisible(e.getBoundingBoxForCulling());
     }
 
     @Override
-    public void render(AirshipEntity e, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int packedLight) {
+    public void render(SkyCraftEntity e, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int packedLight) {
         TrainConsist c = e.consist();
         if (c == null || c.anchor == null) return;
+        DRAWN.add(e.getId());
         List<LineTrainRenderer.Cell> mesh = LineTrainRenderer.mesh(c);
         Set<RenderType> types = new LinkedHashSet<>();
         for (LineTrainRenderer.Cell cell : mesh) types.addAll(cell.quads.keySet());

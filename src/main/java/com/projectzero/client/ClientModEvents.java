@@ -32,6 +32,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.JOB_CARD.get(), JobCardRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN.get(), com.projectzero.client.TrainEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.AIRSHIP.get(), com.projectzero.client.AirshipRenderer::new);
+        event.registerEntityRenderer(ModEntities.CABLE_CAR.get(), com.projectzero.client.AirshipRenderer::new);
         event.registerEntityRenderer(ModEntities.LINE_TRAIN.get(), com.projectzero.client.LineTrainRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_SEAT.get(), ctx ->
                 new net.minecraft.client.renderer.entity.EntityRenderer<com.projectzero.transport.TrainSeatEntity>(ctx) {

@@ -3,36 +3,23 @@ package com.projectzero.transport;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.TrainFadePacket;
 import com.projectzero.registry.ModEntities;
-import com.projectzero.ui.NoticeType;
-import com.projectzero.ui.SystemNotices;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -41,14 +28,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * {@link AirshipDock} turns it into blocks again. Passengers sit, or get up and walk the deck, exactly as on a moving
  * train ({@link TrainRiders}); the bell skips the rest of the flight for everyone aboard.
  */
-public class AirshipEntity extends Entity implements WalkableTrain {
-    private static final EntityDataAccessor<String> SHIP = SynchedEntityData.defineId(AirshipEntity.class, EntityDataSerializers.STRING);
-    private static final EntityDataAccessor<String> SEATS = SynchedEntityData.defineId(AirshipEntity.class, EntityDataSerializers.STRING);
-    /** The way the head points, degrees. Finer than an entity's own turn: a long ship shook with that. */
-    private static final EntityDataAccessor<Float> HEADING = SynchedEntityData.defineId(AirshipEntity.class, EntityDataSerializers.FLOAT);
-
-    private static final TicketType<ChunkPos> TICKET = TicketType.create("pz_airship", Comparator.comparingLong(ChunkPos::toLong));
-
+public class AirshipEntity extends SkyCraftEntity {
     /** Blocks a tick: along, up and down; and how fast it gathers way and loses it. */
     private static final double CRUISE = 0.9, CLIMB = 0.38, SINK = 0.3, GATHER = 0.006, EASE = 0.005;
     private static final float TURN = 0.9F;
@@ -64,40 +44,21 @@ public class AirshipEntity extends Entity implements WalkableTrain {
     private Leg leg = Leg.UP;
     /** Where it is bound; null for an empty ship that only makes room. */
     AirshipSavedData.@Nullable Stop to;
-    private final Set<Long> held = new HashSet<>();
-    private final Set<UUID> remount = new HashSet<>();
     private double speed, rise, need = LOWEST;
-    private long steppedAt = Long.MIN_VALUE, startedAt, cordAt = -1, darkAt = -1;
-    private boolean releasing, carries;
+    private long startedAt, cordAt = -1, darkAt = -1;
+    private boolean carries;
     private int waited;
-
-    // ---- client
-    private int lerpSteps;
-    private double lerpX, lerpY, lerpZ;
-    private float headingBefore, headingNow;
-    private boolean jumped = true;
-
-    private final TrainRiders places = new TrainRiders();
 
     public AirshipEntity(EntityType<? extends AirshipEntity> type, Level level) {
         super(type, level);
-        this.noPhysics = true;
-        this.setNoGravity(true);
-    }
-
-    @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(SHIP, "");
-        builder.define(SEATS, "");
-        builder.define(HEADING, 0.0F);
     }
 
     // ------------------------------------------------------------------ setting out
 
     private static AirshipEntity launch(ServerLevel level, String ship, Vec3 at, float yaw, AirshipSavedData.@Nullable Stop to, Leg leg) {
         AirshipEntity e = new AirshipEntity(ModEntities.AIRSHIP.get(), level);
-        e.entityData.set(SHIP, ship);
-        e.entityData.set(HEADING, yaw);
+        e.setShip(ship);
+        e.setHeading(yaw);
         e.setPos(at);
         e.to = to;
         e.leg = leg;
@@ -133,104 +94,12 @@ public class AirshipEntity extends Entity implements WalkableTrain {
 
     // ------------------------------------------------------------------ the riders
 
-    @Override
-    public @Nullable TrainConsist consist() {
-        String id = entityData.get(SHIP);
-        return id.isEmpty() ? null : TrainConsist.get(id);
-    }
-
-    @Override
-    public TrainRiders riders() { return places; }
-
-    @Override
-    public boolean holdsRiders() { return !releasing && !isRemoved(); }
-
-    @Override
-    public long crew() { return 0L; }
-
-    @Override
-    public Set<Integer> ticketSeats() { return Set.of(); }
-
-    /** The angle that turns the ship's own frame (head toward -x) onto a heading. */
-    private static double angle(float yaw) {
-        return Math.toRadians(90.0F - yaw);
-    }
-
-    @Override
-    public double @Nullable [] world(double x, double y, double z) {
-        TrainConsist c = consist();
-        if (c == null || c.anchor == null) return null;
-        double a = angle(level().isClientSide() ? headingNow : entityData.get(HEADING));
-        double[] w = TrainRiders.toWorld(x - c.anchor[0] - 0.5, z - c.anchor[1] - 0.5, a);
-        return new double[]{getX() + w[0], getY() + y, getZ() + w[1], a};
-    }
-
-    /** Client: the heading as it is drawn between two ticks, as the same angle {@link #world} gives. */
-    public double drawnAngle(float partialTick) {
-        return angle(Mth.rotLerp(partialTick, headingBefore, headingNow));
-    }
-
-    @Override
-    public void syncPlaces() {
-        if (!level().isClientSide()) entityData.set(SEATS, places.encode(getPassengers()));
-    }
-
-    @Override
-    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
-        super.onSyncedDataUpdated(key);
-        if (SEATS.equals(key) && level().isClientSide()) places.decode(entityData.get(SEATS));
-    }
-
-    @Override
-    protected boolean canAddPassenger(Entity passenger) {
-        TrainConsist c = consist();
-        return c != null && getPassengers().size() < Math.max(1, c.seats.size());
-    }
-
-    @Override
-    protected void removePassenger(Entity passenger) {
-        super.removePassenger(passenger);
-        if (level().isClientSide()) return;
-        // shift never gets here (TrainEvents turns it into standing up): put whoever is still by the ship back aboard
-        if (holdsRiders() && passenger instanceof ServerPlayer) remount.add(passenger.getUUID());
-        syncPlaces();
-    }
-
-    @Override
-    protected void positionRider(Entity passenger, MoveFunction move) {
-        if (!places.position(this, passenger, move)) super.positionRider(passenger, move);
-        if (level().isClientSide() && jumped) {
-            passenger.xo = passenger.xOld = passenger.getX();
-            passenger.yo = passenger.yOld = passenger.getY();
-            passenger.zo = passenger.zOld = passenger.getZ();
-        }
-    }
-
-    @Override
-    public boolean shouldRiderSit() { return !TrainRiders.drawnStanding; }
-
     void take(ServerPlayer p, int seat) {
         places.seat(p, seat);
         carries = true;
         p.startRiding(this, true);
-        if (to != null) AirshipService.rememberFlight(p, to);
+        if (to != null) rememberTrip(p, AirshipDock.pier(to.lot()));
         syncPlaces();
-    }
-
-    /** Someone who left the game: they find themselves on the pier they were flying to when they come back. */
-    void drop(ServerPlayer p) {
-        releasing = true;
-        p.stopRiding();
-        releasing = false;
-        remount.remove(p.getUUID());
-        places.forget(p);
-        syncPlaces();
-    }
-
-    private List<ServerPlayer> aboard() {
-        List<ServerPlayer> l = new ArrayList<>();
-        for (Entity e : getPassengers()) if (e instanceof ServerPlayer p) l.add(p);
-        return l;
     }
 
     @Override
@@ -253,51 +122,10 @@ public class AirshipEntity extends Entity implements WalkableTrain {
     }
 
     @Override
-    public void tick() {
-        super.tick();
-        if (level() instanceof ServerLevel level) {
-            step(level);
-            return;
-        }
-        headingBefore = headingNow;
-        float want = entityData.get(HEADING);
-        jumped = tickCount <= 1 || lerpSteps > 0 && position().distanceToSqr(lerpX, lerpY, lerpZ) > 32 * 32;
-        if (jumped) {
-            headingBefore = headingNow = want;
-            if (lerpSteps > 0) setPos(lerpX, lerpY, lerpZ);
-            lerpSteps = 0;
-            setOldPosAndRot();
-            return;
-        }
-        headingNow += Mth.wrapDegrees(want - headingNow) / 3.0F;
-        if (lerpSteps > 0) {
-            setPos(getX() + (lerpX - getX()) / lerpSteps, getY() + (lerpY - getY()) / lerpSteps, getZ() + (lerpZ - getZ()) / lerpSteps);
-            lerpSteps--;
-        }
-    }
-
-    @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        lerpX = x;
-        lerpY = y;
-        lerpZ = z;
-        lerpSteps = 3;
-    }
-
-    private void step(ServerLevel level) {
-        long now = level.getGameTime();
-        if (steppedAt == now) return;
-        steppedAt = now;
+    protected void fly(ServerLevel level, long now) {
         if (now % 10 == 0) {
             holdGround(level);
             need = clearance(level);
-        }
-        for (Iterator<UUID> it = remount.iterator(); it.hasNext(); ) {
-            ServerPlayer p = level.getServer().getPlayerList().getPlayer(it.next());
-            it.remove();
-            if (p != null && p.isAlive() && p.level() == level && p.distanceToSqr(this) < 64 * 64) p.startRiding(this, true);
-            else if (p != null) places.forget(p);
-            syncPlaces();
         }
         if (carries && getPassengers().isEmpty()) {
             discard();
@@ -310,7 +138,7 @@ public class AirshipEntity extends Entity implements WalkableTrain {
             case DOWN -> down(level, now);
             case AWAY -> {
                 climb(getY() + 40);
-                go(Vec3.directionFromRotation(0, entityData.get(HEADING)), now - startedAt > 160 ? 0.7 : 0);
+                go(Vec3.directionFromRotation(0, heading()), now - startedAt > 160 ? 0.7 : 0);
                 if (now - startedAt > 20 * 40) discard();
             }
         }
@@ -335,8 +163,8 @@ public class AirshipEntity extends Entity implements WalkableTrain {
     }
 
     private void turn(float want) {
-        float yaw = entityData.get(HEADING);
-        entityData.set(HEADING, Mth.wrapDegrees(yaw + Mth.clamp(Mth.wrapDegrees(want - yaw) * 0.05F, -TURN, TURN)));
+        float yaw = heading();
+        setHeading(Mth.wrapDegrees(yaw + Mth.clamp(Mth.wrapDegrees(want - yaw) * 0.05F, -TURN, TURN)));
     }
 
     /** Straight up until it is over everything between it and the open sky. */
@@ -393,7 +221,7 @@ public class AirshipEntity extends Entity implements WalkableTrain {
         double v = Math.min(SINK, Math.max(0.03, Math.sqrt(2 * 0.0025 * left)));
         rise += Mth.clamp(-v - rise, -0.012, 0.03);
         setPos(berth.x, Math.max(berth.y, getY() + rise), berth.z);
-        if (left > 0.02 || Math.abs(Mth.wrapDegrees(AirshipDock.yaw(to.lot()) - entityData.get(HEADING))) > 0.5F && waited++ < 200) return;
+        if (left > 0.02 || Math.abs(Mth.wrapDegrees(AirshipDock.yaw(to.lot()) - heading())) > 0.5F && waited++ < 200) return;
         land(level);
     }
 
@@ -401,27 +229,9 @@ public class AirshipEntity extends Entity implements WalkableTrain {
         AirshipSavedData.Stop stop = to;
         TrainConsist ship = consist();
         if (stop == null || ship == null) return;
-        List<ServerPlayer> people = aboard();
-        List<TrainRiders.Place> where = new ArrayList<>();
-        for (ServerPlayer p : people) where.add(places.get(p));
-        releasing = true;
-        ejectPassengers();
-        AirshipDock.moor(level, stop.lot(), ship);
-        for (int i = 0; i < people.size(); i++) {
-            ServerPlayer p = people.get(i);
-            TrainRiders.Place at = where.get(i);
-            if (at != null && !at.standing()) {
-                StationTemplate.Seat s = ship.seats.get(Math.floorMod(at.seat, ship.seats.size()));
-                AirshipService.sit(p, level, AirshipDock.world(stop.lot(), ship, s.x(), s.y(), s.z()), stop.lot(), "airship:arrived", at.seat);
-            } else {
-                double[] w = at == null ? null : world(at.x, at.y, at.z);
-                BlockPos pier = AirshipDock.pier(stop.lot());
-                if (w != null) p.teleportTo(w[0], w[1] + 0.05, w[2]);
-                else p.teleportTo(pier.getX() + 0.5, pier.getY(), pier.getZ() + 0.5);
-            }
-            AirshipService.flightOver(p);
-            SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.airship.arrived", stop.townName()));
-        }
+        TrainStationLayout.LotGeom lot = stop.lot();
+        setDown(level, () -> AirshipDock.moor(level, lot, ship), seat -> AirshipDock.world(lot, ship, seat.x(), seat.y(), seat.z()),
+                AirshipDock.yaw(lot), "airship:arrived", AirshipDock.pier(lot), Component.translatable("notice.projectzero.airship.arrived", stop.townName()));
         level.playSound(null, blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.6F, 0.8F);
         AirshipService.landed(level, stop);
         discard();
@@ -443,7 +253,7 @@ public class AirshipEntity extends Entity implements WalkableTrain {
         Vec3 berth = AirshipDock.berth(to.lot());
         speed = rise = 0;
         setPos(berth.x, berth.y + 62, berth.z);
-        entityData.set(HEADING, AirshipDock.yaw(to.lot()));
+        setHeading(AirshipDock.yaw(to.lot()));
         leg = Leg.DOWN;
         waited = 0;
         cordAt = darkAt = -1;
@@ -486,49 +296,6 @@ public class AirshipEntity extends Entity implements WalkableTrain {
                 }
             }
         }
-        for (long k : want) {
-            if (held.add(k)) level.getChunkSource().addRegionTicket(TICKET, new ChunkPos(k), 2, new ChunkPos(k));
-        }
-        for (Iterator<Long> it = held.iterator(); it.hasNext(); ) {
-            long k = it.next();
-            if (want.contains(k)) continue;
-            level.getChunkSource().removeRegionTicket(TICKET, new ChunkPos(k), 2, new ChunkPos(k));
-            it.remove();
-        }
+        hold(level, want);
     }
-
-    @Override
-    public void remove(RemovalReason reason) {
-        if (level() instanceof ServerLevel level) {
-            releasing = true;
-            for (long k : held) level.getChunkSource().removeRegionTicket(TICKET, new ChunkPos(k), 2, new ChunkPos(k));
-            held.clear();
-        }
-        super.remove(reason);
-    }
-
-    // ------------------------------------------------------------------ an entity as big as a ship
-
-    @Override
-    public AABB getBoundingBoxForCulling() {
-        return new AABB(getX() - 42, getY() - 10, getZ() - 42, getX() + 42, getY() + 42, getZ() + 42);
-    }
-
-    @Override
-    public boolean shouldRenderAtSqrDistance(double distance) { return true; }
-
-    @Override
-    public boolean isPickable() { return false; }
-
-    @Override
-    public boolean isPushable() { return false; }
-
-    @Override
-    public boolean isAttackable() { return false; }
-
-    @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {}
-
-    @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {}
 }
