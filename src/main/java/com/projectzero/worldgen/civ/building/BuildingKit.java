@@ -413,6 +413,15 @@ public final class BuildingKit {
      * 2026-12-19). Only natural ground is touched; a column with a tree, water or another build in it is left.
      */
     public static void blendLotEdges(BuildCtx ctx, LotTop top, int margin) {
+        blendLotEdges(ctx, top, margin, Integer.MIN_VALUE);
+    }
+
+    /**
+     * {@code trackZ}: the row a railway track (5 wide) leaves the lot by at its low x end, two blocks below the floor.
+     * No bank is raised across it and the ground is cut down to its bed: a grass bank lay over the rails there (owner
+     * world 2026-12-25).
+     */
+    public static void blendLotEdges(BuildCtx ctx, LotTop top, int margin, int trackZ) {
         int w = ctx.lot.width(), d = ctx.lot.depth();
         for (int side = 0; side < 4; side++) {
             int n = side < 2 ? w : d;
@@ -425,7 +434,12 @@ public final class BuildingKit {
                     default -> { lx = w - 1; lz = i; ox = 1; oz = 0; }
                 }
                 int edgeTop = Math.max(0, top.topAt(lx, lz));
+                boolean track = side == 2 && trackZ != Integer.MIN_VALUE && lz >= trackZ - 1 && lz <= trackZ + 5;
                 for (int step = 1; step <= margin; step++) {
+                    if (track) {
+                        gradeColumn(ctx, lx - step, lz, -2, Integer.MIN_VALUE);
+                        continue;
+                    }
                     gradeColumn(ctx, lx + ox * step, lz + oz * step, edgeTop + step, edgeTop - step);
                 }
             }

@@ -133,7 +133,7 @@ public final class RailLineBuilder {
             if (best == 13) continue;
             k = (int) Math.round(Math.sqrt(best));
             sec = plan.section(i);
-            if (sec.kind == RailPlan.PORTAL || i == 0 || i == n - 1) continue;
+            if (sec.kind == RailPlan.PORTAL || i == 0 || i == n - 1 || line.terminus() && i == n - 2) continue;
             st = sec.style;
             y = ys[i];
             if (gone(y - 1) || gone(y - 2)) {
@@ -193,7 +193,8 @@ public final class RailLineBuilder {
             // a station on the line: the columns behind the first cell are the station's own lot, leave them
             if (i == 0 && line.stationStart() && bx * line.dirX(0) + bz * line.dirZ(0) < 0) continue;
             // a line running into the parent's line: past its last cell is that line's bed, leave it
-            if (i == n - 1 && line.joinsLine() && bx * line.dirX(n - 1) + bz * line.dirZ(n - 1) > 0) continue;
+            // (and one that ends at buffers stops there)
+            if (i == n - 1 && (line.joinsLine() || line.terminus()) && bx * line.dirX(n - 1) + bz * line.dirZ(n - 1) > 0) continue;
             side = Integer.signum(bz * line.dirX(i) - bx * line.dirZ(i));
             y = ys[i];
             sec = plan.section(i);
@@ -205,16 +206,38 @@ public final class RailLineBuilder {
                 case RailPlan.PORTAL -> townPortal();
                 default -> bed();
             }
+            if (line.terminus() && i >= n - 2) buffers();
         }
         placeTrack(townCut);
         poles(lo, hi);
         for (BlockPos p : joints) join(p, true);
     }
 
+    /** Where a line ends for good: a striped beam on stone blocks across the track, and a wall behind it. */
+    private void buffers() {
+        if (k > 4) return;
+        if (i == n - 1) {
+            for (int yy = y - 1; yy <= y + 2; yy++) body(yy);
+            set(y + 3, st.cap());
+            air(y + 4, y + 14);                             // no bridge truss stands on top of it
+        } else if (k <= 2) {
+            set(y, Blocks.POLISHED_ANDESITE.defaultBlockState());
+            set(y + 1, ((across() & 1) == 0 ? Blocks.RED_CONCRETE : Blocks.WHITE_CONCRETE).defaultBlockState());
+            air(y + 2, y + 14);
+        } else {
+            air(y + 4, y + 14);
+        }
+    }
+
+    /** How far across the line this column lies, to one side or the other. */
+    private int across() {
+        return (x - line.cx[i]) * line.dirZ[i] + (z - line.cz[i]) * line.dirX[i];
+    }
+
     /** Telegraph poles along the open line. */
     private void poles(int lo, int hi) {
         for (int j = lo; j <= hi; j++) {
-            if (j % 32 != 16 || j >= line.arcStart && j <= line.arcEnd) continue;
+            if (j % 32 != 16 || line.curved(j, 0)) continue;
             RailPlan.Section s = plan.section(j);
             if (s.kind != RailPlan.FILL || j - s.start < 3 || s.end - j < 3 || plan.ground[j] - ys[j] > 4) continue;
             int px = line.cx[j] - line.dirZ[j] * 5, pz = line.cz[j] + line.dirX[j] * 5;
@@ -393,7 +416,7 @@ public final class RailLineBuilder {
     /** A stone archway through a high bank, so nobody has to climb over the line. True when it built this column. */
     private boolean walkway() {
         int c = Math.floorDiv(i, WALKWAY) * WALKWAY + WALKWAY / 2, d = Math.abs(i - c);
-        if (d > 2 || c < sec.start + 4 || c > sec.end - 4 || c >= line.arcStart - 3 && c <= line.arcEnd + 3) return false;
+        if (d > 2 || c < sec.start + 4 || c > sec.end - 4 || line.curved(c, 3)) return false;
         int floor = (int) Math.round(plan.ground[c]) - 1, crown = ys[c] - 3;
         if (crown - floor != 3 || ys[c - 3] != ys[c] || ys[c + 3] != ys[c]) return false;
         int top = k <= 3 ? y - 3 : y - 1 - (k - 3);
@@ -780,14 +803,13 @@ public final class RailLineBuilder {
                         return e[i] + (e[i + 1] - e[i]) * (j + q - i);
                     }, concrete, stands, signals));
         }
-        int from = l.stationStart() ? 0 : 2, to = Math.min(cut, l.joinsLine() ? l.arcStart : l.length() - 2);
+        int from = l.stationStart() ? 0 : 2, to = Math.min(cut, l.joinsLine() ? l.length() : l.length() - 2);
         for (int i = from; i < to; i++) {
-            if (points.get(i) || i >= l.arcStart && i <= l.arcEnd) continue;
+            if (points.get(i) || l.curved(i, 0)) continue;
             if (l.cx[i] < x0 - 4 || l.cx[i] > x0 + 19 || l.cz[i] < z0 - 4 || l.cz[i] > z0 + 19) continue;
             track.straight(l.cx[i], l.cz[i], l.dirX[i], l.dirZ[i], e[i], e[i + 1], concrete);
         }
-        if (l.arcStart <= l.arcEnd && cut > l.arcEnd) {
-            List<double[]> run = l.curve(e);
+        for (List<double[]> run : l.curves(e, cut)) {
             for (double[] q : run) {
                 if (q[0] < x0 - 6 || q[0] > x0 + 22 || q[1] < z0 - 6 || q[1] > z0 + 22) continue;
                 track.curve(run, concrete);

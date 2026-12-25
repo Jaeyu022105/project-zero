@@ -3596,7 +3596,7 @@ public final class SettlementPlanner {
                 byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
                 boolean core = x >= minX && x <= maxX && z >= minZ && z <= maxZ;
                 if (t == SettlementPlan.TILE_STONE_WALL || t == SettlementPlan.TILE_INNER_WALL
-                        || (core && (t == SettlementPlan.TILE_SQUARE || t == SettlementPlan.TILE_CRAFT_SQUARE
+                        || (core && (t == SettlementPlan.TILE_SQUARE
                         || t == SettlementPlan.TILE_TERRACE_WALL || t == SettlementPlan.TILE_STAIR_LANE
                         || t == SettlementPlan.TILE_QUAY_PROMENADE))) {
                     ProjectZero.LOGGER.info("Line station for the town at {}, {}: tile {} in the way at {}, {}",

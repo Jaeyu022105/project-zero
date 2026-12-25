@@ -34,7 +34,11 @@ final class RailPlan {
     /** Valleys narrower than twice this are bridged from rim to rim. */
     private static final int GORGE = 56;
     /** Raised stretches: one every so many cells, this long at full height. */
-    private static final int RAISED_EVERY = 900, RAISED_LEN = 340;
+    private static final int RAISED_EVERY = 1800, RAISED_LEN = 340;
+    /** Rails under the grass where the line runs underground; cells it takes to get there; the shortest such stretch. */
+    private static final int COVER = 12, RAMP = 160, SHORTEST_BURIED = 140;
+    /** The longest way under open country without daylight, and how long the line stays up for a look round. */
+    private static final int LONGEST_BURIED = 1200, LOOKOUT = 160;
     /** Ground this far above the rails is bored through, not dug open. */
     static final int BORE = 11;
     /** Rails this far above the ground stand on a bridge, not a bank. */
@@ -73,6 +77,13 @@ final class RailPlan {
 
     Section section(int i) {
         return at[i];
+    }
+
+    /** Cells with water below them. */
+    int overWater() {
+        int out = 0;
+        for (boolean w : water) if (w) out++;
+        return out;
     }
 
     // ------------------------------------------------------------------ working it out
@@ -117,7 +128,7 @@ final class RailPlan {
 
     /** Cells whose level may not change: curves (a rail cannot climb round a bend), stations and town portals. */
     private boolean flat(int i) {
-        return (i >= line.arcStart && i <= line.arcEnd + 2) || i >= n - RailLine.PORTAL_LEN || i <= RailLine.PORTAL_LEN
+        return line.curved(i, 0) || line.leavingCurve(i) || i >= n - RailLine.PORTAL_LEN || i <= RailLine.PORTAL_LEN
                 || (line.stationStart() && i <= RailLine.STATION_RUN);
     }
 
@@ -136,11 +147,11 @@ final class RailPlan {
             // where the curve runs on (or beside) the parent line's bed it takes that line's level cell by cell
             int[] up = line.joins.heights(level);
             joined = new int[n];
-            int sx0 = line.joins.cx[0], sz0 = line.joins.cz[0], ldx = line.joins.dirX[0], ldz = line.joins.dirZ[0];
+            int j = line.joinIndex, sx0 = line.joins.cx[j], sz0 = line.joins.cz[j], ldx = line.joins.dirX[j], ldz = line.joins.dirZ[j];
             for (int i = n - 1; i > from; i--) {
                 int ox = line.cx[i] - sx0, oz = line.cz[i] - sz0;
                 if (i < n - 1 && Math.abs(ox * -ldz + oz * ldx) > 6) break;
-                joined[i] = up[Math.max(0, Math.min(up.length - 1, ox * ldx + oz * ldz))];
+                joined[i] = up[Math.max(0, Math.min(up.length - 1, j + ox * ldx + oz * ldz))];
                 to = i;
             }
             meet = joined[to];
@@ -161,8 +172,12 @@ final class RailPlan {
         java.util.Arrays.fill(least, -1000);
         for (int i = 0; i < n; i++) if (water[i]) least[i] = ground[i] + OVER_WATER;
         raised(land, least);
+        lookouts(land, v, least, from, to);
+        double[] most = envelope(buried(least, from, to), step, false);
+        for (int i = 0; i < n; i++) v[i] = Math.min(v[i], most[i]);
         least = envelope(least, step, true);
         for (int i = 0; i < n; i++) v[i] = Math.max(v[i], least[i]);
+        for (RailLine o : line.kept) part(v, step, from, to, o);
         if (meet != null) toward(v, step, to, meet);
         if (lot != null) toward(v, step, from, lot);
 
@@ -206,7 +221,87 @@ final class RailPlan {
                 hi = Math.max(hi, land[i]);
             }
             if (hi - lo > 26) continue;                    // hill country has its own bridges and tunnels
+            boolean shut = false;                          // nor over a village the line passes below
+            for (int[] u : line.under) shut |= u[0] < a + RAISED_LEN + RAMP && u[1] > a - RAMP;
+            if (shut) continue;
             for (int i = a; i < a + RAISED_LEN; i++) least[i] = Math.max(least[i], land[i] + RAISED);
+        }
+    }
+
+    /**
+     * Where a long way underground comes up on the way, in the lowest and flattest place near its middle: nearly two
+     * minutes in the dark was dull (a test ride, 2026-12-25).
+     */
+    private void lookouts(double[] land, double[] v, double[] least, int from, int to) {
+        for (int a = from; a <= to; a++) {
+            if (least[a] >= -999) continue;
+            int b = a;
+            while (b < to && least[b + 1] < -999) b++;
+            int run = b - a - 2 * RAMP, stops = Math.max(0, (run - 1) / LONGEST_BURIED), every = (b - a) / (stops + 1);
+            for (int s = 1; s <= stops; s++) {
+                int spot = -1;
+                double best = Double.MAX_VALUE;
+                for (int c = a + s * every - every / 4; c <= a + s * every + every / 4; c += 10) {
+                    double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+                    for (int i = c; i < c + LOOKOUT; i++) {
+                        lo = Math.min(lo, land[i]);
+                        hi = Math.max(hi, land[i]);
+                    }
+                    boolean shut = hi - v[c + LOOKOUT / 2] > 24;       // up a mountain
+                    for (int[] u : line.under) shut |= u[0] < c + LOOKOUT + RAMP && u[1] > c - RAMP;
+                    if (!shut && hi + (hi - lo) < best) {
+                        best = hi + (hi - lo);
+                        spot = c;
+                    }
+                }
+                if (spot >= 0) for (int i = spot; i < spot + LOOKOUT; i++) least[i] = land[i] + 1;
+            }
+            a = b;
+        }
+    }
+
+    /**
+     * The most the line may lie at where it runs underground: everywhere but by its ends, over water and on the raised
+     * stretches, wherever that leaves a tunnel worth having (owner 2026-12-25: "there should be more wild than tracks
+     * can cover"). Just under the grass, so well above a subway's platforms, and never under a town (RailRoute).
+     */
+    private double[] buried(double[] least, int from, int to) {
+        double[] most = new double[n], floor = window(ground, 6, false);
+        java.util.Arrays.fill(most, 10000);
+        int a = from + RAMP;
+        for (int i = from; i <= to; i++) {
+            if (i < to && least[i] < -999) continue;
+            int b = i - RAMP;                              // open from here on: room to climb out before it
+            if (b - a >= SHORTEST_BURIED) for (int k = a; k <= b; k++) most[k] = floor[k] - COVER;
+            while (i < to && least[i] >= -999) i++;
+            a = i + RAMP;
+        }
+        for (int[] u : line.under) for (int k = Math.max(from, u[0]); k <= Math.min(to, u[1]); k++) most[k] = floor[k] - COVER;
+        return most;
+    }
+
+    /** Takes the line well under, or well over, each place where it has to cross one that was there before it. */
+    private void part(double[] v, double[] step, int from, int to, RailLine other) {
+        if (other == line.joins) return;
+        List<int[]> cells = line.meeting(other, 9);
+        for (int a = 0; a < cells.size(); ) {
+            int b = a, lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+            while (b < cells.size() && cells.get(b)[0] - cells.get(a)[0] == b - a) {
+                int y = other.heights(level)[cells.get(b++)[1]];
+                lo = Math.min(lo, y);
+                hi = Math.max(hi, y);
+            }
+            int first = cells.get(a)[0], last = cells.get(b - 1)[0];
+            a = b;
+            if (last <= from || first >= to) continue;
+            double now = v[(first + last) / 2], under = lo - RailLine.PASS, over = hi + RailLine.PASS;
+            boolean wet = false;
+            for (int i = first; i <= last; i++) wet |= water[i];
+            double at = wet || over - now < now - under ? over : under;
+            if (at == over ? now >= over : now <= under) continue;
+            toward(v, step, first, at);
+            for (int i = first; i <= last; i++) v[i] = at;
+            toward(v, step, last, at);
         }
     }
 
@@ -254,7 +349,7 @@ final class RailPlan {
     // ------------------------------------------------------------------ the works
 
     private byte kind(int i) {
-        if ((i < RailLine.PORTAL_LEN && !line.stationStart()) || (i >= n - RailLine.PORTAL_LEN && !line.joinsLine())) return PORTAL;
+        if ((i < RailLine.PORTAL_LEN && !line.stationStart()) || (i >= n - RailLine.PORTAL_LEN && !line.joinsLine() && !line.terminus())) return PORTAL;
         double over = y[i] - ground[i];
         if (water[i] && over >= 2) return BRIDGE;
         if (over >= BANK) return BRIDGE;
@@ -343,7 +438,7 @@ final class RailPlan {
     }
 
     private boolean straight(int a, int b) {
-        return line.arcStart > line.arcEnd || b < line.arcStart || a > line.arcEnd;
+        return line.straight(a, b);
     }
 
     /** One crossing: usually one bridge, but a very long one is arches either side of one great span. */

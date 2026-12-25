@@ -357,6 +357,17 @@ def footbridge(t, bx, z_from, z_to, landings, sty, deck_y=7):
                 for y in range(deck_y - k + 2, deck_y + 4):
                     if x > bx + 3:
                         t.set(x, y, z, AIR)
+    # posts that carry the roof, standing on the deck in line with the rails: at both ends, either side of every
+    # stair, and at every lantern (owner 2026-12-25: "isnt this part of the roof on the overpass technically floating")
+    gaps = {z for lz, _ in landings for z in (lz + 2, lz + 3)}
+    frames = {z_from, z_to} | {z for lz, _ in landings for z in (lz + 1, lz + 4)}
+    frames |= {z for z in range(z_from, z_to + 1) if z % 5 == 0 and not frames & {z - 1, z + 1}}
+    for z in frames:
+        for x in (bx, bx + 3):
+            if x == bx + 3 and z in gaps:
+                continue
+            for y in range(deck_y + 1, deck_y + 4):
+                t.set(x, y, z, B(sty["canopy"] + "_log", axis="y"))
     return set(range(bx, bx + 4 + deck_y + 1))
 
 
