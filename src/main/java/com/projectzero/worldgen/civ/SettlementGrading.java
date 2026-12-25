@@ -64,7 +64,7 @@ public final class SettlementGrading {
 
                 int natY = SettlementTerrainBuilder.findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
                 BlockState top = level.getBlockState(m.set(wx, natY, wz));
-                if (!SettlementTerrainBuilder.isTerrainGround(top)) continue;
+                if (!SettlementTerrainBuilder.isTerrainGround(top) && !TreeGround.isNaturalGround(top)) continue;
                 if (Math.abs(natY - floorY) > MAX_DELTA) continue;
                 if (!level.getFluidState(m.set(wx, natY + 1, wz)).isEmpty()) continue;
 
@@ -82,7 +82,7 @@ public final class SettlementGrading {
                         BlockState st = level.getBlockState(m);
                         if (st.isAir()) continue;
                         if (y > natY ? st.canBeReplaced() && st.getFluidState().isEmpty()
-                                : SettlementTerrainBuilder.isTerrainGround(st)) {
+                                : SettlementTerrainBuilder.isTerrainGround(st) || TreeGround.isNaturalGround(st)) {
                             set(level, clip, m, Blocks.AIR.defaultBlockState(), flags);
                         } else if (y <= natY) {
                             target = Integer.MIN_VALUE; // Something built or odd is in the way: leave it.
@@ -92,7 +92,7 @@ public final class SettlementGrading {
                     if (target != Integer.MIN_VALUE) set(level, clip, m.set(wx, target, wz), surface, flags);
                 } else {
                     // Fill: bank soil up toward the floor so the foundation sits in the ground.
-                    if (top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.PODZOL) || top.is(Blocks.MOSS_BLOCK)) {
+                    if (top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.PODZOL) || top.is(Blocks.MYCELIUM) || top.is(Blocks.MOSS_BLOCK)) {
                         set(level, clip, m.set(wx, natY, wz), body, flags);
                     }
                     for (int y = natY + 1; y <= target; y++) {
@@ -108,7 +108,7 @@ public final class SettlementGrading {
 
     private static BlockState surfaceFor(BlockState top) {
         if (top.is(Blocks.SAND) || top.is(Blocks.RED_SAND) || top.is(Blocks.PODZOL) || top.is(Blocks.MOSS_BLOCK)
-                || top.is(Blocks.COARSE_DIRT) || top.is(Blocks.MUD) || top.is(Blocks.GRAVEL)) {
+                || top.is(Blocks.COARSE_DIRT) || top.is(Blocks.MYCELIUM) || top.is(Blocks.MUD) || top.is(Blocks.GRAVEL)) {
             return top.getBlock().defaultBlockState();
         }
         if (top.is(Blocks.STONE) || top.is(Blocks.ANDESITE)) return top.getBlock().defaultBlockState();
