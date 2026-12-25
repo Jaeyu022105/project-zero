@@ -127,6 +127,20 @@ public final class ModStreetscape {
     public static final RegistryObject<Block> BOARDWALK_RAILING = block("boardwalk_railing",
             () -> new RailingBlock(wood().noOcclusion(), 3, 1.5));
 
+    // The cargo wagon in a town's cart yard (§16a, owner 2026-12-25). Art and models: tools/textures/wagon.py.
+    public static final RegistryObject<Block> WAGON_BED = block("wagon_bed",
+            () -> new com.projectzero.city.WagonBedBlock(wood().noOcclusion()));
+    /** Hangs on the side of the bed; {@code facing} points away from it. */
+    public static final RegistryObject<Block> WAGON_WHEEL = block("wagon_wheel",
+            () -> new FacingPropBlock(wood().noOcclusion(), new double[][]{{0, 0, 11, 16, 16, 14}}));
+    public static final RegistryObject<Block> SMALL_WAGON_WHEEL = block("small_wagon_wheel",
+            () -> new FacingPropBlock(wood().noOcclusion(), new double[][]{{0, 0, 11, 16, 16, 14}}));
+    /** One of the pair of poles a horse stands between; {@code facing} points away from the bed. */
+    public static final RegistryObject<Block> WAGON_SHAFT = block("wagon_shaft",
+            () -> new FacingPropBlock(wood().noOcclusion(), new double[][]{{6, 6, 0, 10, 15, 16}}));
+    public static final RegistryObject<Block> GRAIN_SACKS = block("grain_sacks",
+            () -> new FacingPropBlock(canvas(MapColor.SAND), new double[][]{{1, 0, 2, 15, 13, 14}}));
+
     /** Creative tab order. */
     public static List<RegistryObject<Block>> all() {
         return ALL;

@@ -17,6 +17,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -1307,9 +1309,19 @@ public final class SettlementPlanner {
         //     stand alone in the grass with no way in).
         List<int[]> lotRects = new ArrayList<>();
         for (SettlementPlan.BuildingLot l : lots) lotRects.add(lotRect(l));
+        // The station's street comes first, so the paths of the houses near it can join it.
+        Map<Long, Integer> stationStreet = new HashMap<>();
+        Set<Integer> streetLots = new HashSet<>();
+        for (int li = 0; li < lots.size(); li++) {
+            BuildingType lt = lots.get(li).type();
+            if ((lt == BuildingType.TRAIN_STATION || lt == BuildingType.TRAIN_HALT)
+                    && layStationStreet(sampler, tiles, mapOriginX, mapOriginZ, mapSize, sqX, sqZ, lots, li, lotRects, railGround,
+                    tierNum, gridOriginX, gridOriginZ, gridSize, step, heights, water, stationStreet)) streetLots.add(li);
+        }
         for (int li = 0; li < lots.size(); li++) {
             SettlementPlan.BuildingLot l = lots.get(li);
             BuildingType lt = l.type();
+            if (streetLots.contains(li)) continue;
             if (lt == BuildingType.ASSOCIATION_OFFICE || lt == BuildingType.MARKET_STALL || lt == BuildingType.GATE_TOWER
                     || lt == BuildingType.QUAY
                     || (tierNum > 1 && lt == BuildingType.WATCHTOWER)) continue; // Wall towers are reached from the wall.
@@ -1324,6 +1336,10 @@ public final class SettlementPlanner {
         if (dense) {
             applyHillsideTerracing(tiles, mapOriginX, mapOriginZ, mapSize, lots, lotRects,
                     gridOriginX, gridOriginZ, gridSize, step, heights, water);
+            for (long k : stationStreet.keySet()) { // It has its own slope: no stair lane or terrace wall in it.
+                int kx = SettlementPlan.columnX(k), kz = SettlementPlan.columnZ(k);
+                setTile(tiles, mapOriginX, mapOriginZ, mapSize, kx, kz, SettlementPlan.TILE_LANE);
+            }
         }
 
         // 5. Terraced crop fields, orchards, and animal pens outside the houses / outer walls
@@ -1655,7 +1671,7 @@ public final class SettlementPlanner {
                 mapOriginX, mapOriginZ, mapSize, tiles,
                 lots, farms, lampSpots, benchSpots, leisureSpots,
                 wellPos, noticePos, cartYardCenter,
-                bridges, bridgeLandings(sampler, bridges, tiles, mapOriginX, mapOriginZ, mapSize, lots), terraceHeights, planted, plantedSpecies,
+                bridges, bridgeLandings(sampler, bridges, tiles, mapOriginX, mapOriginZ, mapSize, lots), terraceHeights, stationStreet, planted, plantedSpecies,
                 streetArches, plazaProps,
                 bestSqScore, hasWaterNearby, elapsedMs,
                 tier.continent(), modern
@@ -2138,6 +2154,193 @@ public final class SettlementPlanner {
             bridges.add(span);
             paintSpan(tiles, mapOriginX, mapOriginZ, mapSize, span);
         }
+    }
+
+    /** Blocks the station's street keeps from the station's own walls: past the banks graded around the lot. */
+    private static final int STATION_STREET_GAP = SettlementPlan.BuildingLot.STATION_BANK + 3;
+    private static final int STATION_STREET_REACH = 230;
+
+    /**
+     * Lays a real street from the station's entrance to the town's streets (owner playtest 2026-12-25: the station stood
+     * beside the town with no way to it; its one-block footpath ran along the wall, under the banks). It leaves the
+     * entrance straight out through the bank, goes round the lot, the tracks and the houses by the gentlest dry way,
+     * and ends on a street that is joined to the square. {@code out} gets its paving heights in half blocks, climbing
+     * at most half a block per step; it may run outside the tile map. Returns false if there is no such way.
+     */
+    private static boolean layStationStreet(TerrainSampler sampler, byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
+                                            int sqX, int sqZ, List<SettlementPlan.BuildingLot> lots, int own,
+                                            List<int[]> lotRects, List<int[]> railGround, int tierNum,
+                                            int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights, boolean[] water,
+                                            Map<Long, Integer> out) {
+        SettlementPlan.BuildingLot lot = lots.get(own);
+        int[] dl = lot.type().doorOutsideLocal(lot.width(), lot.depth());
+        BlockPos door = lot.toWorld(dl[0], 0, dl[1]);
+        int fx = lot.facing().getStepX(), fz = lot.facing().getStepZ();
+        int half = tierNum >= 3 ? 2 : 1;
+        // Straight out through the bank first.
+        List<int[]> route = new ArrayList<>();
+        for (int k = 0; k <= STATION_STREET_GAP; k++) {
+            int x = door.getX() + fx * k, z = door.getZ() + fz * k;
+            if (k > 0 && (insideAnyLot(lotRects, own, x, z)
+                    || sampleWater(x, z, gridOriginX, gridOriginZ, gridSize, step, water))) return false;
+            route.add(new int[]{x, z});
+            if (isStreetTile(getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z))) break;
+        }
+        int[] joined = streetsToSquare(tiles, mapOriginX, mapOriginZ, mapSize, sqX, sqZ);
+        int[] from = route.get(route.size() - 1);
+        if (streetSteps(joined, mapOriginX, mapOriginZ, mapSize, from[0], from[1]) < 0) {
+            List<int[]> way = stationStreetRoute(tiles, mapOriginX, mapOriginZ, mapSize, from[0], from[1], own, lotRects, railGround,
+                    half, joined, gridOriginX, gridOriginZ, gridSize, step, heights, water);
+            if (way == null) return false;
+            route.addAll(way.subList(1, way.size()));
+        }
+
+        // Heights: the land's own, evened out so no step is more than half a block, tied to the entrance and the street.
+        int n = route.size();
+        int[] land = new int[n];
+        for (int i = 0; i < n; i++) land[i] = 2 * sampler.surfaceY(route.get(i)[0], route.get(i)[1]);
+        int first = 2 * lot.floorY(), last = land[n - 1];
+        for (int i = 0; i < n; i++) {
+            int lo = Math.max(first - i, last - (n - 1 - i)), hi = Math.min(first + i, last + (n - 1 - i));
+            land[i] = lo > hi ? (first > last ? first - i : first + i) : Math.max(lo, Math.min(hi, land[i]));
+        }
+        int[] up = land.clone(), down = land.clone();
+        for (int i = 1; i < n; i++) { up[i] = Math.min(up[i], up[i - 1] + 1); down[i] = Math.max(down[i], down[i - 1] - 1); }
+        for (int i = n - 2; i >= 0; i--) { up[i] = Math.min(up[i], up[i + 1] + 1); down[i] = Math.max(down[i], down[i + 1] - 1); }
+
+        // Pave a round spot at every step; where spots overlap a column takes the height of the nearest one.
+        Map<Long, Integer> near = new HashMap<>();
+        for (int i = 0; i < n; i++) {
+            int h = Math.floorDiv(up[i] + down[i], 2);
+            for (int dz = -half; dz <= half; dz++) {
+                for (int dx = -half; dx <= half; dx++) {
+                    int d = dx * dx + dz * dz;
+                    if (d > half * half + 1) continue;
+                    int x = route.get(i)[0] + dx, z = route.get(i)[1] + dz;
+                    byte t = getTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z);
+                    if (isStreetTile(t) && !out.containsKey(SettlementPlan.columnKey(x, z))) continue;
+                    if (insideAnyRect(lotRects, x, z, 0)) continue;
+                    long key = SettlementPlan.columnKey(x, z);
+                    if (near.getOrDefault(key, Integer.MAX_VALUE) <= d) continue;
+                    near.put(key, d);
+                    out.put(key, h);
+                    setTile(tiles, mapOriginX, mapOriginZ, mapSize, x, z, SettlementPlan.TILE_LANE);
+                }
+            }
+        }
+        ProjectZero.LOGGER.debug("Station street of {} blocks from {} to {}, {}", n, door.toShortString(),
+                route.get(n - 1)[0], route.get(n - 1)[1]);
+        return true;
+    }
+
+    /** Cheapest way for a street {@code 2 * half + 1} wide, both ends included; null if there is none. */
+    private static @Nullable List<int[]> stationStreetRoute(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, int sx, int sz,
+                                                            int own, List<int[]> lotRects, List<int[]> railGround, int half,
+                                                            int[] joined, int gridOriginX, int gridOriginZ, int gridSize,
+                                                            int step, int[] heights, boolean[] water) {
+        final int r = STATION_STREET_REACH, w = r * 2 + 1;
+        int[] o = lotRects.get(own);
+        double[] dist = new double[w * w];
+        int[] prev = new int[w * w];
+        Arrays.fill(dist, Double.MAX_VALUE);
+        Arrays.fill(prev, -1);
+        int start = r * w + r, goal = -1;
+        double best = Double.MAX_VALUE;
+        dist[start] = 0;
+        PriorityQueue<double[]> pq = new PriorityQueue<>(Comparator.comparingDouble(a -> a[1]));
+        pq.add(new double[]{start, 0});
+        while (!pq.isEmpty()) {
+            double[] cur = pq.poll();
+            int u = (int) cur[0];
+            if (cur[1] >= best) break;
+            if (cur[1] > dist[u]) continue;
+            int ux = sx + u % w - r, uz = sz + u / w - r;
+            int steps = streetSteps(joined, mapOriginX, mapOriginZ, mapSize, ux, uz);
+            if (steps >= 0) { // On a street: the rest of the walk to the square counts too, or it joins some far road's end.
+                if (cur[1] + steps * 0.7 < best) {
+                    best = cur[1] + steps * 0.7;
+                    goal = u;
+                }
+                continue;
+            }
+            double uh = smoothHeight(ux, uz, gridOriginX, gridOriginZ, gridSize, step, heights);
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    int vxl = u % w + dx, vzl = u / w + dz;
+                    if ((dx == 0 && dz == 0) || vxl < 0 || vzl < 0 || vxl >= w || vzl >= w) continue;
+                    int vx = ux + dx, vz = uz + dz, v = vzl * w + vxl;
+                    if (vx >= o[0] - STATION_STREET_GAP + 1 && vx <= o[2] + STATION_STREET_GAP - 1
+                            && vz >= o[1] - STATION_STREET_GAP + 1 && vz <= o[3] + STATION_STREET_GAP - 1) continue;
+                    if (insideAnyRect(railGround, vx, vz, half) || insideAnyRect(lotRects, vx, vz, half + 1)) continue;
+                    byte vt = getTile(tiles, mapOriginX, mapOriginZ, mapSize, vx, vz);
+                    if (vt == SettlementPlan.TILE_FARM || vt == SettlementPlan.TILE_ORCHARD || vt == SettlementPlan.TILE_PEN) continue;
+                    if (!isStreetTile(vt) && sampleWater(vx, vz, gridOriginX, gridOriginZ, gridSize, step, water)) continue;
+                    // The town's fence or wall opens for the street, though a gate already there is better.
+                    boolean wall = vt == SettlementPlan.TILE_PALISADE || vt == SettlementPlan.TILE_HEDGE
+                            || vt == SettlementPlan.TILE_STONE_WALL || vt == SettlementPlan.TILE_INNER_WALL;
+                    double len = dx != 0 && dz != 0 ? 1.41421356 : 1.0;
+                    // A street climbs half a block per step; steeper land needs a cutting or a bank, so it costs far more.
+                    double climb = Math.abs(smoothHeight(vx, vz, gridOriginX, gridOriginZ, gridSize, step, heights) - uh);
+                    double nd = dist[u] + len + climb * 2.0 + Math.max(0.0, climb - 0.5 * len) * 5.0 + (wall ? 30.0 : 0.0);
+                    if (nd < dist[v]) {
+                        dist[v] = nd;
+                        prev[v] = u;
+                        pq.add(new double[]{v, nd});
+                    }
+                }
+            }
+        }
+        if (goal < 0) return null;
+        List<int[]> way = new ArrayList<>();
+        for (int c = goal; c >= 0; c = prev[c]) way.add(new int[]{sx + c % w - r, sz + c / w - r});
+        Collections.reverse(way);
+        return way;
+    }
+
+    /** The sampled ground between its grid points, for slopes; {@link #heightAtGrid} is a staircase. */
+    private static double smoothHeight(int wx, int wz, int originX, int originZ, int gridSize, int step, int[] heights) {
+        double fx = Math.max(0, Math.min(gridSize - 1.001, (wx - originX) / (double) step));
+        double fz = Math.max(0, Math.min(gridSize - 1.001, (wz - originZ) / (double) step));
+        int ix = (int) fx, iz = (int) fz;
+        double tx = fx - ix, tz = fz - iz;
+        double a = heights[iz * gridSize + ix] * (1 - tx) + heights[iz * gridSize + ix + 1] * tx;
+        double b = heights[(iz + 1) * gridSize + ix] * (1 - tx) + heights[(iz + 1) * gridSize + ix + 1] * tx;
+        return a * (1 - tz) + b * tz;
+    }
+
+    /** Steps from the square along streets to every street column of the tile map; -1 where there is no such way. */
+    private static int[] streetsToSquare(byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, int sqX, int sqZ) {
+        int[] steps = new int[mapSize * mapSize];
+        Arrays.fill(steps, -1);
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        int start = (sqZ - mapOriginZ) * mapSize + sqX - mapOriginX;
+        steps[start] = 0;
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            int u = queue.poll();
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    int x = u % mapSize + dx, z = u / mapSize + dz;
+                    if (x < 0 || z < 0 || x >= mapSize || z >= mapSize || steps[z * mapSize + x] >= 0
+                            || !isStreetTile(tiles[z * mapSize + x])) continue;
+                    steps[z * mapSize + x] = steps[u] + 1;
+                    queue.add(z * mapSize + x);
+                }
+            }
+        }
+        return steps;
+    }
+
+    private static int streetSteps(int[] steps, int mapOriginX, int mapOriginZ, int mapSize, int wx, int wz) {
+        int x = wx - mapOriginX, z = wz - mapOriginZ;
+        return x >= 0 && z >= 0 && x < mapSize && z < mapSize ? steps[z * mapSize + x] : -1;
+    }
+
+    private static boolean insideAnyRect(List<int[]> rects, int x, int z, int margin) {
+        for (int[] q : rects) {
+            if (x >= q[0] - margin && x <= q[2] + margin && z >= q[1] - margin && z <= q[3] + margin) return true;
+        }
+        return false;
     }
 
     /** Inside the walls of {@code ownLot}, or within one block (the eaves) of any other lot. */

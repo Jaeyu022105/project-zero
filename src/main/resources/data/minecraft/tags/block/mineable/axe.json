@@ -86,6 +86,10 @@
     "projectzero:court_lattice",
     "projectzero:hanji_lantern",
     "projectzero:ledger_desk",
-    "projectzero:hoar_bark"
+    "projectzero:hoar_bark",
+    "projectzero:wagon_bed",
+    "projectzero:wagon_wheel",
+    "projectzero:small_wagon_wheel",
+    "projectzero:wagon_shaft"
   ]
 }

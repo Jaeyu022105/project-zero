@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.PipeBlock;
 import com.projectzero.city.PromenadeLampPostBlock;
 import com.projectzero.city.QuayRibBlock;
 import com.projectzero.city.FacingPropBlock;
+import com.projectzero.city.WagonBedBlock;
 import com.projectzero.registry.ModStreetscape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -59,6 +61,7 @@ public final class SettlementTerrainBuilder {
             for (int wx = minX; wx <= maxX; wx++) {
                 byte tile = plan.tileAt(wx, wz);
                 if (tile == SettlementPlan.TILE_NONE) continue;
+                if (plan.stationStreet.containsKey(SettlementPlan.columnKey(wx, wz))) continue; // Paved below, on its own slope.
                 long colSeed = plan.seed ^ ((long) wx * 341873128712L) ^ ((long) wz * 132897987541L);
                 RandomSource rng = RandomSource.create(colSeed);
 
@@ -86,6 +89,9 @@ public final class SettlementTerrainBuilder {
                 }
             }
         }
+
+        // 1a. The street from the station's entrance into town.
+        placeStationStreet(level, plan, pal, clip, flags);
 
         // 1b. Orchard trees: a canopy reaches 2 blocks past its trunk, so also plant trees whose trunk is in a
         //     neighbouring chunk (the clip keeps only this chunk's leaves). Without this every orchard tree on a
@@ -297,20 +303,80 @@ public final class SettlementTerrainBuilder {
                                               boolean mainRoad, @Nullable BoundingBox clip, int flags) {
         Integer half = plan.bridgeLandings.get(SettlementPlan.columnKey(wx, wz));
         if (half == null) return false;
-        int y = Math.floorDiv(half, 2);
-        int natY = findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz));
         RandomSource rng = RandomSource.create(plan.seed ^ ((long) wx * 341873128712L) ^ ((long) wz * 132897987541L));
-        boolean city = plan.paved();
-        BlockState surface = plan.tileAt(wx, wz) == SettlementPlan.TILE_CRAFT_SQUARE ? pal.plazaStone(rng)
-                : !city ? pal.roadBlock(rng, mainRoad) : plan.modern ? ModCity.ASPHALT.get().defaultBlockState() : setts(rng);
+        BlockState surface = plan.tileAt(wx, wz) == SettlementPlan.TILE_CRAFT_SQUARE ? pal.plazaStone(rng) : streetSurface(plan, pal, rng, mainRoad);
+        paveAt(level, plan, pal, wx, wz, half, findNaturalGroundY(level, wx, wz, plan.heightAt(wx, wz)), surface, clip, flags);
+        return true;
+    }
+
+    private static BlockState streetSurface(SettlementPlan plan, BiomeCivPalette pal, RandomSource rng, boolean mainRoad) {
+        return !plan.paved() ? pal.roadBlock(rng, mainRoad) : plan.modern ? ModCity.ASPHALT.get().defaultBlockState() : setts(rng);
+    }
+
+    /** Paves one column at a planned height in half blocks, filling under it and clearing the land {@code natY} above it. */
+    private static void paveAt(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal, int wx, int wz, int half, int natY,
+                               BlockState surface, @Nullable BoundingBox clip, int flags) {
+        int y = Math.floorDiv(half, 2);
         set(level, clip, wx, y, wz, surface, flags);
-        fillUnder(level, clip, wx, y, wz, (city ? Blocks.COBBLESTONE : Blocks.DIRT).defaultBlockState(), flags);
+        fillUnder(level, clip, wx, y, wz, (plan.paved() ? Blocks.COBBLESTONE : Blocks.DIRT).defaultBlockState(), flags);
         clearRoadHeadroom(level, clip, wx, y, wz, Math.max(4, natY - y + 3), flags);
         if (Math.floorMod(half, 2) == 1) {
             set(level, clip, wx, y + 1, wz, (plan.modern ? ModCity.ASPHALT_SLAB.get() : pal.slabStepBlock()).defaultBlockState()
                     .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
         }
-        return true;
+    }
+
+    /**
+     * The street from the station into town ({@link SettlementPlan#stationStreet}): paved at its planned heights, with
+     * the land beside it eased up or down to it one block per step.
+     */
+    private static void placeStationStreet(LevelAccessor level, SettlementPlan plan, BiomeCivPalette pal,
+                                           @Nullable BoundingBox clip, int flags) {
+        int reach = SettlementPlan.STREET_VERGE;
+        java.util.Map<Long, int[]> verge = new java.util.HashMap<>();
+        for (var e : plan.stationStreet.entrySet()) {
+            int x = SettlementPlan.columnX(e.getKey()), z = SettlementPlan.columnZ(e.getKey());
+            if (clip != null && (x < clip.minX() - reach || x > clip.maxX() + reach
+                    || z < clip.minZ() - reach || z > clip.maxZ() + reach)) continue;
+            for (int dz = -reach; dz <= reach; dz++) {
+                for (int dx = -reach; dx <= reach; dx++) {
+                    int d = Math.max(Math.abs(dx), Math.abs(dz)), wx = x + dx, wz = z + dz;
+                    if (clip != null && (wx < clip.minX() || wx > clip.maxX() || wz < clip.minZ() || wz > clip.maxZ())) continue;
+                    long key = SettlementPlan.columnKey(wx, wz);
+                    int y = Math.floorDiv(e.getValue(), 2);
+                    if (d == 0) {
+                        verge.put(key, new int[]{0, y, y, e.getValue()});
+                        continue;
+                    }
+                    int[] v = verge.get(key);
+                    if (v == null || d < v[0]) verge.put(key, new int[]{d, y, y, 0});
+                    else if (d == v[0]) {
+                        v[1] = Math.min(v[1], y);
+                        v[2] = Math.max(v[2], y);
+                    }
+                }
+            }
+        }
+        BlockState bed = (plan.paved() ? Blocks.STONE_BRICKS.defaultBlockState() : pal.roadCobble());
+        for (var e : verge.entrySet()) {
+            int wx = SettlementPlan.columnX(e.getKey()), wz = SettlementPlan.columnZ(e.getKey());
+            int[] v = e.getValue();
+            int natY = findNaturalGroundY(level, wx, wz, v[1]);
+            if (v[0] == 0) {
+                RandomSource rng = RandomSource.create(plan.seed ^ ((long) wx * 341873128712L) ^ ((long) wz * 132897987541L));
+                BlockState surface = streetSurface(plan, pal, rng, true);
+                // The station's banks are graded afterwards and would take gravel or bare rock for wild ground.
+                if (surface.is(Blocks.GRAVEL) || TreeGround.isNaturalGround(surface)) surface = bed;
+                paveAt(level, plan, pal, wx, wz, v[3], natY, surface, clip, flags);
+                continue;
+            }
+            if (plan.tileAt(wx, wz) != SettlementPlan.TILE_NONE || insideAnyLotRect(plan, wx, wz)) continue;
+            BlockState top = level.getBlockState(new BlockPos(wx, natY, wz));
+            if (!isTerrainGround(top) && !TreeGround.isNaturalGround(top)) continue;
+            if (!level.getFluidState(new BlockPos(wx, natY + 1, wz)).isEmpty()) continue;
+            int target = Math.max(v[1] - v[0], Math.min(v[2] + v[0], natY));
+            if (target != natY) SettlementGrading.shape(level, clip, wx, wz, natY, target, top, flags);
+        }
     }
 
     /**
@@ -1527,28 +1593,51 @@ public final class SettlementTerrainBuilder {
     private static void buildCartYardProps(LevelAccessor level, BiomeCivPalette pal, BlockPos pos,
                                            @Nullable BoundingBox clip, int flags) {
         int ox = pos.getX(), oy = findNaturalGroundY(level, pos.getX(), pos.getZ(), pos.getY()), oz = pos.getZ();
-        // Ground apron + wooden cargo wagon with wheels, barrels, and hay bales
         for (int dx = -3; dx <= 3; dx++) {
             for (int dz = -3; dz <= 3; dz++) {
                 set(level, clip, ox + dx, oy, oz + dz, Blocks.COARSE_DIRT.defaultBlockState(), flags);
-                clearRoadHeadroom(level, clip, ox + dx, oy, oz + dz, 3, flags);
+                clearRoadHeadroom(level, clip, ox + dx, oy, oz + dz, 4, flags);
             }
         }
-        // Wagon wheels & bed
-        set(level, clip, ox - 1, oy + 1, oz - 1, Blocks.DARK_OAK_LOG.defaultBlockState(), flags);
-        set(level, clip, ox + 1, oy + 1, oz - 1, Blocks.DARK_OAK_LOG.defaultBlockState(), flags);
-        set(level, clip, ox - 1, oy + 1, oz + 1, Blocks.DARK_OAK_LOG.defaultBlockState(), flags);
-        set(level, clip, ox + 1, oy + 1, oz + 1, Blocks.DARK_OAK_LOG.defaultBlockState(), flags);
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                set(level, clip, ox + dx, oy + 2, oz + dz, pal.roofSlabB().defaultBlockState()
-                        .setValue(SlabBlock.TYPE, SlabType.BOTTOM), flags);
+        // A cargo wagon two blocks wide and four long, its shaft resting on the ground to the north. It stands beside
+        // the yard's middle, which is the carter's place of work.
+        int y = oy + 1;
+        for (int dx = 1; dx <= 2; dx++) {
+            for (int dz = -1; dz <= 2; dz++) {
+                set(level, clip, ox + dx, y, oz + dz, ModStreetscape.WAGON_BED.get().defaultBlockState()
+                        .setValue(WagonBedBlock.joined(Direction.WEST), dx == 2)
+                        .setValue(WagonBedBlock.joined(Direction.EAST), dx == 1)
+                        .setValue(WagonBedBlock.joined(Direction.NORTH), dz > -1)
+                        .setValue(WagonBedBlock.joined(Direction.SOUTH), dz < 2), flags);
             }
+            set(level, clip, ox + dx, y, oz - 2, facing(ModStreetscape.WAGON_SHAFT.get(), Direction.NORTH), flags);
         }
-        set(level, clip, ox, oy + 3, oz, Blocks.HAY_BLOCK.defaultBlockState(), flags);
-        set(level, clip, ox + 1, oy + 3, oz, Blocks.BARREL.defaultBlockState(), flags);
-        set(level, clip, ox - 2, oy + 1, oz + 2, Blocks.HAY_BLOCK.defaultBlockState(), flags);
-        set(level, clip, ox + 2, oy + 1, oz - 2, pal.fenceBlock().defaultBlockState(), flags);
+        for (Direction out : new Direction[]{Direction.WEST, Direction.EAST}) {
+            int wx = out == Direction.WEST ? ox : ox + 3;
+            set(level, clip, wx, y, oz - 1, facing(ModStreetscape.SMALL_WAGON_WHEEL.get(), out), flags);
+            set(level, clip, wx, y, oz + 2, facing(ModStreetscape.WAGON_WHEEL.get(), out), flags);
+        }
+        BlockState barrel = Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP);
+        BlockState hay = Blocks.HAY_BLOCK.defaultBlockState();
+        set(level, clip, ox + 1, y + 1, oz - 1, barrel, flags);
+        set(level, clip, ox + 2, y + 1, oz - 1, facing(ModStreetscape.GRAIN_SACKS.get(), Direction.NORTH), flags);
+        set(level, clip, ox + 1, y + 1, oz, facing(ModStreetscape.GRAIN_SACKS.get(), Direction.WEST), flags);
+        set(level, clip, ox + 2, y + 1, oz, barrel, flags);
+        set(level, clip, ox + 2, y + 1, oz + 1, facing(ModStreetscape.GRAIN_SACKS.get(), Direction.EAST), flags);
+        set(level, clip, ox + 1, y + 1, oz + 2, hay, flags);
+        set(level, clip, ox + 2, y + 1, oz + 2, hay.setValue(BlockStateProperties.AXIS, Direction.Axis.X), flags);
+        // Waiting to be loaded, and a rail to tie the horse to.
+        set(level, clip, ox - 2, y, oz + 2, hay, flags);
+        set(level, clip, ox - 1, y, oz + 2, facing(ModStreetscape.GRAIN_SACKS.get(), Direction.NORTH), flags);
+        BlockState rail = pal.fenceBlock().defaultBlockState();
+        for (int dz = -2; dz <= 0; dz++) {
+            set(level, clip, ox - 2, y, oz + dz, rail.setValue(BlockStateProperties.NORTH, dz > -2)
+                    .setValue(BlockStateProperties.SOUTH, dz < 0), flags);
+        }
+    }
+
+    private static BlockState facing(Block block, Direction dir) {
+        return block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, dir);
     }
 
     private static void fillUnder(LevelAccessor level, @Nullable BoundingBox clip, int wx, int y, int wz,

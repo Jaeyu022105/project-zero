@@ -73,35 +73,42 @@ public final class SettlementGrading {
                 int target = (int) Math.round(floorY + (natY - floorY) * s);
                 if (target == natY) continue;
 
-                BlockState surface = surfaceFor(top);
-                BlockState body = bodyFor(surface);
-                if (natY > target) {
-                    // Cut: take away soil above the target, plants on top included.
-                    for (int y = natY + 2; y > target; y--) {
-                        m.set(wx, y, wz);
-                        BlockState st = level.getBlockState(m);
-                        if (st.isAir()) continue;
-                        if (y > natY ? st.canBeReplaced() && st.getFluidState().isEmpty()
-                                : SettlementTerrainBuilder.isTerrainGround(st) || TreeGround.isNaturalGround(st)) {
-                            set(level, clip, m, Blocks.AIR.defaultBlockState(), flags);
-                        } else if (y <= natY) {
-                            target = Integer.MIN_VALUE; // Something built or odd is in the way: leave it.
-                            break;
-                        }
-                    }
-                    if (target != Integer.MIN_VALUE) set(level, clip, m.set(wx, target, wz), surface, flags);
-                } else {
-                    // Fill: bank soil up toward the floor so the foundation sits in the ground.
-                    if (top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.PODZOL) || top.is(Blocks.MYCELIUM) || top.is(Blocks.MOSS_BLOCK)) {
-                        set(level, clip, m.set(wx, natY, wz), body, flags);
-                    }
-                    for (int y = natY + 1; y <= target; y++) {
-                        m.set(wx, y, wz);
-                        BlockState st = level.getBlockState(m);
-                        if (!st.canBeReplaced() || !st.getFluidState().isEmpty()) break;
-                        set(level, clip, m, y == target ? surface : body, flags);
-                    }
+                shape(level, clip, wx, wz, natY, target, top, flags);
+            }
+        }
+    }
+
+    /** Cuts or fills one column of natural ground from {@code natY} to {@code target}, keeping its own cover {@code top}. */
+    static void shape(LevelAccessor level, @Nullable BoundingBox clip, int wx, int wz, int natY, int target, BlockState top,
+                      int flags) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        BlockState surface = surfaceFor(top);
+        BlockState body = bodyFor(surface);
+        if (natY > target) {
+            // Cut: take away soil above the target, plants on top included.
+            for (int y = natY + 2; y > target; y--) {
+                m.set(wx, y, wz);
+                BlockState st = level.getBlockState(m);
+                if (st.isAir()) continue;
+                if (y > natY ? st.canBeReplaced() && st.getFluidState().isEmpty()
+                        : SettlementTerrainBuilder.isTerrainGround(st) || TreeGround.isNaturalGround(st)) {
+                    set(level, clip, m, Blocks.AIR.defaultBlockState(), flags);
+                } else if (y <= natY) {
+                    target = Integer.MIN_VALUE; // Something built or odd is in the way: leave it.
+                    break;
                 }
+            }
+            if (target != Integer.MIN_VALUE) set(level, clip, m.set(wx, target, wz), surface, flags);
+        } else {
+            // Fill: bank soil up toward the floor so the foundation sits in the ground.
+            if (top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.PODZOL) || top.is(Blocks.MYCELIUM) || top.is(Blocks.MOSS_BLOCK)) {
+                set(level, clip, m.set(wx, natY, wz), body, flags);
+            }
+            for (int y = natY + 1; y <= target; y++) {
+                m.set(wx, y, wz);
+                BlockState st = level.getBlockState(m);
+                if (!st.canBeReplaced() || !st.getFluidState().isEmpty()) break;
+                set(level, clip, m, y == target ? surface : body, flags);
             }
         }
     }
