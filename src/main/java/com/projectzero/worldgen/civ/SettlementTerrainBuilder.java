@@ -1107,7 +1107,8 @@ public final class SettlementTerrainBuilder {
             }
         }
         for (SettlementPlan.BuildingLot lot : plan.lots) {
-            if (Math.abs(lot.centerX() - wx) > 20 || Math.abs(lot.centerZ() - wz) > 20) continue;
+            if (!lot.type().isTransportLot() // A long lot's door can be far from its middle.
+                    && (Math.abs(lot.centerX() - wx) > 20 || Math.abs(lot.centerZ() - wz) > 20)) continue;
             int[] dl = lot.type().doorOutsideLocal(lot.width(), lot.depth());
             BlockPos door = lot.toWorld(dl[0], 0, dl[1]);
             if (Math.abs(door.getX() - wx) <= 2 && Math.abs(door.getZ() - wz) <= 2) return true;
@@ -1172,7 +1173,8 @@ public final class SettlementTerrainBuilder {
     /** True when (x, z) is within {@code radius} (Chebyshev) of any building's front-door step. */
     private static boolean nearAnyDoor(SettlementPlan plan, int x, int z, int radius) {
         for (SettlementPlan.BuildingLot lot : plan.lots) {
-            if (Math.abs(lot.centerX() - x) > 24 || Math.abs(lot.centerZ() - z) > 24) continue;
+            if (!lot.type().isTransportLot() // A long lot's door can be far from its middle.
+                    && (Math.abs(lot.centerX() - x) > 24 || Math.abs(lot.centerZ() - z) > 24)) continue;
             int[] dl = lot.type().doorOutsideLocal(lot.width(), lot.depth());
             BlockPos door = lot.toWorld(dl[0], 0, dl[1]);
             if (Math.abs(door.getX() - x) <= radius && Math.abs(door.getZ() - z) <= radius) return true;
