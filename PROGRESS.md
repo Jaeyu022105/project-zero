@@ -11,7 +11,7 @@ Last updated: **2026-12-25**
 ## Done
 
 - **Train fronts and driver's cabs (2026-12-25, §16f):** new city train face with a full driver's desk, new steam engine front and a cab you can step into, working controls, horn and whistle. Awaiting the owner's look.
-- **Station street, lava and cargo wagon (2026-12-25, §16a 2c-2e):** a real street from the station into town, no open lava in towns, a proper wagon in the cart yard. Needs a new world; awaiting the owner's look.
+- **Station street, lava and cargo wagon (2026-12-25, §16a 2c-2e):** a real street from the station's front doors into town (2026-12-26: it had started at the side), no open lava in towns, a proper wagon in the cart yard. Needs a new world; awaiting the owner's look.
 - **Town ground and trees (2026-12-25, §16a):** no more pits where trees were cleared, no bare trunks, the woods beside a town stay. Needs a new world; awaiting the owner's look.
 - **Items and weapons in full detail (2026-12-23, §17e):** 205 flat items are now blocky 3D models in the hand, on the ground and in frames; plain weapons, staffs and shields redesigned. Awaiting the owner's look.
 - **Moon to match the sun (2026-12-23, §15c):** pixel disc with the sun's size and grain, eight lit phases, glow that clouds hide. Awaiting the owner's look.

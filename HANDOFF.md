@@ -8795,3 +8795,24 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - About 45% of the track on dry land is underground. `RAISED_EVERY`, `LONGEST_BURIED` and `LOOKOUT` in `RailPlan` set how much.
 - Trains go through towns' surroundings without a stop; stopover stations at towns on the way are the next step if the owner wants them.
 - Needs a new world: old ones keep their old rails.
+
+---
+
+### Session Log — 2026-12-26 (Claude: the station street starts at the front doors)
+
+**Context & Direction Check**
+- Owner, on a picture of the new station street: "why is the pathway not to the entrance?"
+
+**Changes Made**
+- `BuildingType.doorOutsideLocal` took the middle of the lot for a station's door. With the line running on to one side, the building is up to 54 blocks off the middle. It now uses the template's ticket gate, which every station's front doors are in line with.
+- `SettlementPlanner.layStationStreet`: with a house or a pond close in front of the doors it turns off before it, or runs along the lot's front; such stations got no street before. A stray road that the street crosses is laid again at the street's height instead of leaving a step or a hole.
+- `SettlementTerrainBuilder`: the two door checks no longer skip long lots whose door is far from the middle.
+
+**Verification Executed**
+- `compileJava`; dedicated server, seed 6100357328449392174. All 8 towns planned in the last run got a street from the doors. Walked on the saved blocks without a step over half a block: 264, 964; 1713, -3123; -25101, 10597 (all Tier 2) and 1788, 1940 (Tier 3). The first and last also seen in drawn views.
+- **Not checked:** the real client, Tier 4, the second continent.
+
+**Remaining Recommendations**
+- Needs a new world.
+
+---

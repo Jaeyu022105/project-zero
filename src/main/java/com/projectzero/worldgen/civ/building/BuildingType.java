@@ -129,8 +129,16 @@ public enum BuildingType {
             case WATERMILL -> new int[]{w / 2, d};
             case YSOLDE_COTTAGE -> new int[]{w / 2 + 1, -1};
             case TEMPLE -> new int[]{w / 2 - 1, -1};
+            case TRAIN_STATION, TRAIN_HALT -> new int[]{stationDoorX(w, d), -1};
             default -> new int[]{w / 2, -1};
         };
+    }
+
+    /** A station's front doors are in line with its ticket gate; with its tracks running on to one side, that is not the lot's middle. */
+    private int stationDoorX(int w, int d) {
+        com.projectzero.transport.StationTemplate t =
+                com.projectzero.transport.StationTemplate.forLot(this == TRAIN_STATION, w, d);
+        return t != null && t.gateTown != null ? t.gateTown[0] : w / 2;
     }
 
     public static BuildingType byId(String id) {
