@@ -62,6 +62,8 @@ public final class SettlementBuilder {
         //    (nothing of the town stands yet, so whole trees go wherever they stand, our own elder trees included)
         int cleared = SettlementVegetationGuard.clear(level, plan, null, p -> true,
                 net.minecraft.world.level.block.Block.UPDATE_CLIENTS, true).removed();
+        cleared += SettlementVegetationGuard.clearRoots(level, plan, null, p -> true,
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         ProjectZero.LOGGER.debug("Cleared {} natural tree/foliage blocks from '{}'", cleared, townName);
 
         // 0b. An ancient gate that generated here before the town was planned would end up inside a house

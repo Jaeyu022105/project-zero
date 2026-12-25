@@ -4,12 +4,13 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-23**
+Last updated: **2026-12-25**
 
 ---
 
 ## Done
 
+- **Town ground and trees (2026-12-25, §16a):** no more pits where trees were cleared, no bare trunks, the woods beside a town stay. Needs a new world; awaiting the owner's look.
 - **Items and weapons in full detail (2026-12-23, §17e):** 205 flat items are now blocky 3D models in the hand, on the ground and in frames; plain weapons, staffs and shields redesigned. Awaiting the owner's look.
 - **Moon to match the sun (2026-12-23, §15c):** pixel disc with the sun's size and grain, eight lit phases, glow that clouds hide. Awaiting the owner's look.
 

@@ -42,10 +42,11 @@ public final class SettlementStructurePieces {
         int rx0 = chunkPos.getMinBlockX() - 16, rx1 = chunkPos.getMaxBlockX() + 16;
         int rz0 = chunkPos.getMinBlockZ() - 16, rz1 = chunkPos.getMaxBlockZ() + 16;
         int ry0 = level.getMinBuildHeight(), ry1 = level.getMaxBuildHeight() - 1;
-        SettlementVegetationGuard.clear(level, plan, box,
-                p -> p.getX() >= rx0 && p.getX() <= rx1 && p.getZ() >= rz0 && p.getZ() <= rz1
-                        && p.getY() >= ry0 && p.getY() <= ry1,
-                net.minecraft.world.level.block.Block.UPDATE_CLIENTS, false);
+        java.util.function.Predicate<BlockPos> reach = p -> p.getX() >= rx0 && p.getX() <= rx1
+                && p.getZ() >= rz0 && p.getZ() <= rz1 && p.getY() >= ry0 && p.getY() <= ry1;
+        int flags = net.minecraft.world.level.block.Block.UPDATE_CLIENTS;
+        SettlementVegetationGuard.clear(level, plan, box, reach, flags, false);
+        SettlementVegetationGuard.clearRoots(level, plan, box, reach, flags);
         SettlementTerrainBuilder.placeTerrainOverlay(level, plan, box);
 
         ServerLevel serverLevel = level.getLevel();
