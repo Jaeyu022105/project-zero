@@ -375,3 +375,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-26 (Jaime), with 16 videos: shield with durability, dragon movement and attacks, diorama map, farther Sense for all mobs, ripples under slams, land of huge scale on every continent. Built (§40). Wing-walking in flight comes later (§40b).
 - 2026-12-26 (Jaime): fourth continent of Nordic islands and volcanoes with rough sea, Greek and Nordic bosses, gods to defy or serve at a price (§36k). Plan only.
 - 2026-12-26 (Jaime): "different continents have different ways of travelling from place to place because not every place can have trains". Transport follows the terrain; boats on the Nordic islands (§36a, §36k). Plan only.
+- 2026-12-26 (Jaime): circled the crowded corner of the world map ("Look at this"). Side panel laid out again.
