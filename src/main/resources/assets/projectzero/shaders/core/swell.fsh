@@ -21,14 +21,14 @@ uniform vec4 FogColor;
 
 in vec2 rest;
 in vec3 place;
-in vec3 cover;
+in vec4 cover;
 in float height;
 
 out vec4 fragColor;
 
 void main() {
     float open = cover.r;
-    if (cover.b < 0.02) discard; // blue is 1 where a cell has sea in it
+    if (cover.b < 0.02 || cover.a < 0.01) discard; // blue is 1 where a cell has water in it, alpha how much of that is sea
     for (int i = 0; i < 4; i++) {
         vec2 d = place.xz - Hulls[i].xy, ahead = Hulls[i].zw;
         float s = abs(dot(d, ahead)), wide = abs(d.x * ahead.y - d.y * ahead.x) * Slim[i];
@@ -111,7 +111,7 @@ void main() {
     float alpha = mix(0.30, 0.96, 1.0 - exp(-deep / 6.0));
     alpha = max(alpha, 0.8 * glance);
     alpha = max(alpha, lace);
-    alpha *= smoothstep(0.02, 0.3, cover.b);
+    alpha *= smoothstep(0.02, 0.3, cover.b) * smoothstep(0.0, 0.9, cover.a);
     if (!gl_FrontFacing) alpha = max(alpha, 0.75);
 
     float fog = FogEnd > FogStart ? smoothstep(FogStart, FogEnd, far) : 0.0;
