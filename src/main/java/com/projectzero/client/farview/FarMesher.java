@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.projectzero.farview.FarCells;
 import com.projectzero.farview.FarTile;
+import com.projectzero.sea.swell.SeaCover;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -46,6 +47,8 @@ final class FarMesher {
     private final FarColors colors;
     private final int level, step;
     private final BufferBuilder out;
+    /** How much of the sea there is in a column's water, as SeaCover works it out near by: it runs on a little way up rivers. */
+    private final float[] sea;
     private float low = Float.MAX_VALUE, high = -Float.MAX_VALUE;
 
     private FarMesher(int level, FarCells cells, FarColors colors, BufferBuilder out) {
@@ -54,6 +57,7 @@ final class FarMesher {
         this.c = cells;
         this.colors = colors;
         this.out = out;
+        this.sea = sea();
     }
 
     static Mesh nothing() { return new Mesh(new ByteBufferBuilder(16), null, 1, 0); }
@@ -73,6 +77,27 @@ final class FarMesher {
 
     // ---------------------------------------------------------------- colours
 
+    private float[] sea() {
+        float[] s = new float[W * W];
+        boolean some = false;
+        for (int k = 0; k < s.length; k++) {
+            s[k] = c.depth[k] <= 0 || c.ground[k] != colors.seaY ? -1 : colors.sea(c.biome[k]) ? 1 : 0;
+            some |= s[k] > 0;
+        }
+        float fade = SeaCover.FADE * step / SeaCover.CELL;
+        for (int pass = 0; some && fade < 1 && pass < 4; pass++) {
+            for (int n = 0; n < s.length; n++) {
+                int k = (pass & 1) == 0 ? n : s.length - 1 - n, x = k % W, z = k / W;
+                if (s[k] < 0 || s[k] == 1) continue;
+                if (x > 0) s[k] = Math.max(s[k], s[k - 1] - fade);
+                if (x < W - 1) s[k] = Math.max(s[k], s[k + 1] - fade);
+                if (z > 0) s[k] = Math.max(s[k], s[k - W] - fade);
+                if (z < W - 1) s[k] = Math.max(s[k], s[k + W] - fade);
+            }
+        }
+        return s;
+    }
+
     private boolean has(int f, int k) { return (c.flags[k] & f) != 0; }
 
     private boolean upper(int k) { return c.top[k] != FarCells.NONE; }
@@ -81,13 +106,16 @@ final class FarMesher {
     private boolean stands(int k) { return upper(k) && c.base[k] <= c.ground[k]; }
 
     private int floorTop(int k) {
-        if (c.depth[k] > 0 && colors.sea(c.biome[k])) return colors.seaColor(c.biome[k], c.depth[k]);
         int col = colors.top(c.groundBlock[k], c.biome[k]);
-        if (c.depth[k] > 0) return c.depth[k] < 5 ? FarColors.mix(col, 0xA9B08F, 0.24 - 0.045 * c.depth[k]) : col;
+        if (c.depth[k] > 0) {
+            if (c.depth[k] < 5) col = FarColors.mix(col, 0xA9B08F, 0.24 - 0.045 * c.depth[k]);
+            // in few steps, or no two squares would be of one colour
+            return sea[k] <= 0 ? col : FarColors.mix(col, colors.seaColor(c.biome[k], c.depth[k]), Math.round(sea[k] * 5) / 5.0);
+        }
         return has(FarCells.SNOW, k) ? FarColors.SNOW : col;
     }
 
-    private int wet(int k) { return c.depth[k] <= 0 ? 0 : colors.sea(c.biome[k]) ? WAVES : STILL; }
+    private int wet(int k) { return c.depth[k] <= 0 ? 0 : sea[k] > 0.5 ? WAVES : STILL; }
 
     private int floorSide(int k) {
         int block = !upper(k) && c.side[k] != 0 ? c.side[k] : c.groundBlock[k];

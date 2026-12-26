@@ -1,13 +1,16 @@
 package com.projectzero.sea.swell;
 
+import com.projectzero.ProjectZero;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
-import net.minecraft.tags.BiomeTags;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -24,23 +27,30 @@ public final class SeaCover {
     private static final int SIDE = 4 + 2 * REACH;
     private static final int RINGS = Mth.positiveCeilDiv(REACH, 4);
     private static final float STEP = (float) (CELL / SwellRules.SHORE), SLANT = STEP * 1.41421356F;
+    /** Water of these biomes is the sea: the oceans and their coasts. What runs into it is the sea for a little way too. */
+    public static final TagKey<Biome> SEA = TagKey.create(Registries.BIOME, ProjectZero.id("moving_sea"));
+    /** How much of the sea is lost with each cell up a river or into a bay of another biome. */
+    public static final float FADE = 1F / REACH;
     /** Chunks are read again after this, for harbours built and seas filled in. */
     private static final int STALE = 20 * 30;
 
     /** One chunk's 16 cells, z * 4 + x. Depth 0 is no sea. */
     public static final class Tile {
         public final float[] depth = new float[16], open = new float[16];
-        /** Cells with any sea in them: the sheet of water is drawn there, and the land hides the rest of it. */
+        /** Cells with any water at the sea's level: the sheet is drawn there, and the land hides the rest of it. */
         public final boolean[] wet = new boolean[16];
+        /** 1 on the sea, falling to 0 up a river: the sheet fades into the blocks' own water by it. */
+        public final float[] sea = new float[16];
         /** What each cell would allow by itself. */
         final float[] free = new float[16];
+        final boolean[] salt = new boolean[16];
         boolean whole;
         long readAt, openAt = Long.MIN_VALUE;
     }
 
     private final Level level;
     private final Long2ObjectOpenHashMap<Tile> tiles = new Long2ObjectOpenHashMap<>();
-    private final float[] work = new float[SIDE * SIDE];
+    private final float[] work = new float[SIDE * SIDE], salt = new float[SIDE * SIDE];
     public final int seaY;
 
     public SeaCover(Level level) {
@@ -76,12 +86,10 @@ public final class SeaCover {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 16; i++) {
             int x = (cx << 4) + (i & 3) * 4 + 2, z = (cz << 4) + (i >> 2) * 4 + 2;
-            int d = 0, seen = 0;
-            if (chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(seaY), QuartPos.fromBlock(z)).is(BiomeTags.IS_OCEAN)) {
-                seen = d = depth(chunk, p, x, seaY, z);
-                // a rock in the middle holds the waves, but the water around it still has to be drawn
-                for (int k = 0; seen == 0 && k < 16; k++) seen = depth(chunk, p, x - 2 + (k & 3), seaY, z - 2 + (k >> 2));
-            }
+            int d = depth(chunk, p, x, seaY, z), seen = d;
+            // a rock in the middle holds the waves, but the water around it still has to be drawn
+            for (int k = 0; seen == 0 && k < 16; k++) seen = depth(chunk, p, x - 2 + (k & 3), seaY, z - 2 + (k >> 2));
+            t.salt[i] = seen > 0 && chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(seaY), QuartPos.fromBlock(z)).is(SEA);
             t.depth[i] = seen;
             t.wet[i] = seen > 0;
             t.free[i] = (float) Mth.clamp((d - SwellRules.SHALLOW) / (SwellRules.DEEP - SwellRules.SHALLOW), 0, 1);
@@ -110,10 +118,15 @@ public final class SeaCover {
                 if (o == null) whole = false;
                 for (int i = 0; i < 16; i++) {
                     int x = dx * 4 + (i & 3) + REACH, z = dz * 4 + (i >> 2) + REACH;
-                    if (x >= 0 && z >= 0 && x < SIDE && z < SIDE) work[z * SIDE + x] = o == null ? 1F : o.free[i];
+                    if (x >= 0 && z >= 0 && x < SIDE && z < SIDE) {
+                        work[z * SIDE + x] = o == null ? 1F : o.free[i];
+                        // through water only: a pond behind the dunes stays a pond
+                        salt[z * SIDE + x] = o == null || !o.wet[i] ? -1F : o.salt[i] ? 1F : 0F;
+                    }
                 }
             }
         }
+        inland();
         for (int z = 0; z < SIDE; z++) {
             for (int x = 0; x < SIDE; x++) {
                 int k = z * SIDE + x;
@@ -141,11 +154,43 @@ public final class SeaCover {
             }
         }
         for (int i = 0; i < 16; i++) {
-            float v = work[((i >> 2) + REACH) * SIDE + (i & 3) + REACH];
-            t.open[i] = v * v * (3 - 2 * v);
+            int k = ((i >> 2) + REACH) * SIDE + (i & 3) + REACH;
+            float v = work[k], sea = salt[k];
+            // the last cell of land goes by the water beside it, or the sheet would thin out along every shore
+            if (sea < 0) for (int n = 0; n < 9; n++) sea = Math.max(sea, salt[k + (n / 3 - 1) * SIDE + n % 3 - 1]);
+            t.sea[i] = Math.max(0, sea);
+            t.open[i] = v * v * (3 - 2 * v) * t.sea[i];
         }
         t.whole = whole;
         t.openAt = now;
+    }
+
+    /** Lets the sea run on through water of other biomes, thinner with each cell. */
+    private void inland() {
+        boolean more = true;
+        for (int pass = 0; more && pass < 6; pass++) {
+            more = false;
+            for (int n = 0; n < SIDE * SIDE; n++) {
+                int k = (pass & 1) == 0 ? n : SIDE * SIDE - 1 - n, x = k % SIDE, z = k / SIDE;
+                float v = salt[k], was = v;
+                if (v < 0 || v == 1F) continue;
+                if (x > 0) v = Math.max(v, salt[k - 1] - FADE);
+                if (x < SIDE - 1) v = Math.max(v, salt[k + 1] - FADE);
+                if (z > 0) v = Math.max(v, salt[k - SIDE] - FADE);
+                if (z < SIDE - 1) v = Math.max(v, salt[k + SIDE] - FADE);
+                if (v > was) {
+                    salt[k] = v;
+                    more = true;
+                }
+            }
+        }
+    }
+
+    /** How much of the sea there is at a spot: 1 on it, 0 on land, in lakes and up rivers. */
+    public double sea(double x, double z) {
+        int ix = Mth.floor(x / CELL), iz = Mth.floor(z / CELL);
+        Tile t = tile(ix >> 2, iz >> 2);
+        return t == null || depth(x, z) <= 0.5 ? 0 : t.sea[(iz & 3) * 4 + (ix & 3)];
     }
 
     /** Openness at a spot, blended between cells exactly as the graphics card blends the same numbers. */

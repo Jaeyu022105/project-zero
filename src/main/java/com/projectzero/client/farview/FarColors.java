@@ -1,6 +1,7 @@
 package com.projectzero.client.farview;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.projectzero.sea.swell.SeaCover;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -9,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
@@ -38,14 +38,17 @@ final class FarColors {
     private final Map<Long, Integer> tops = new ConcurrentHashMap<>(), sides = new ConcurrentHashMap<>();
     private final Registry<Biome> biomes;
     private final BlockAndTintGetter light;
+    /** The top block of the sea. */
+    final int seaY;
 
-    FarColors(BlockAndTintGetter level, Registry<Biome> biomes) {
+    FarColors(BlockAndTintGetter level, Registry<Biome> biomes, int seaY) {
+        this.seaY = seaY;
         this.light = level;
         this.biomes = biomes;
     }
 
     static FarColors of(net.minecraft.client.multiplayer.ClientLevel level) {
-        return new FarColors(level, level.registryAccess().registryOrThrow(Registries.BIOME));
+        return new FarColors(level, level.registryAccess().registryOrThrow(Registries.BIOME), level.getSeaLevel() - 1);
     }
 
     int top(int block, int biome) {
@@ -62,7 +65,7 @@ final class FarColors {
 
     /** The open sea, which the game draws as moving waves of its own colour (client/sea/swell). */
     boolean sea(int biome) {
-        return biomes.getHolder(biome).map(h -> h.is(BiomeTags.IS_OCEAN)).orElse(false);
+        return biomes.getHolder(biome).map(h -> h.is(SeaCover.SEA)).orElse(false);
     }
 
     /** That sea's colour over a bed this deep, not yet lit (SeaSheet.colours and swell.fsh). */

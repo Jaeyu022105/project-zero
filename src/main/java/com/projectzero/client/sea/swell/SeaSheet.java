@@ -36,7 +36,7 @@ import java.util.Random;
 /**
  * Draws the moving sea (DESIGN-DOCUMENT §36l): one sheet of water round the camera, fine near it and coarse far away,
  * bent into waves on the graphics card ({@code shaders/core/swell}). It lies over the sea's blocks and fades into them
- * toward the shore, so no block changes and the edge doesn't show. Colours, light and foam are worked out per pixel of
+ * toward the shore and up the rivers, so no block changes and the edge doesn't show. Colours, light and foam are worked out per pixel of
  * an eighth of a block, to keep it Minecraft.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -95,8 +95,8 @@ public final class SeaSheet {
                     // no sea drawn, but deep and open: else the sheet's edge, where the far sea goes on, gets a shore's foam
                     int rgba = 0xFF00FFFF;
                     if (t != null) {
-                        rgba = (t.wet[i] ? 0xFFFF0000 : 0xFF000000) | (int) (t.depth[i] * 255F / SeaCover.DEEPEST) << 8 | (int) (t.open[i] * 255F + 0.5F);
-                        seen |= t.wet[i];
+                        rgba = (int) (t.sea[i] * 255F) << 24 | (t.wet[i] ? 0xFF0000 : 0) | (int) (t.depth[i] * 255F / SeaCover.DEEPEST) << 8 | (int) (t.open[i] * 255F + 0.5F);
+                        seen |= t.wet[i] && t.sea[i] > 0;
                     }
                     img.setPixelRGBA(px, pz, rgba);
                 }

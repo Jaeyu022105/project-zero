@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:is_ocean",
+    "#minecraft:is_beach",
+    "minecraft:stony_shore",
+    "projectzero:basalt_shore",
+    "projectzero:black_strand"
+  ]
+}
