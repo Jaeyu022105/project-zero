@@ -7,9 +7,5 @@
     "to_value": -1.5,
     "to_y": 410
   },
-  "argument2": {
-    "type": "minecraft:add",
-    "argument1": "projectzero:continent_two/overworld_large_biomes/offset",
-    "argument2": "projectzero:continent_two/terrain_shaping"
-  }
+  "argument2": "projectzero:continent_two/land_under_ceiling"
 }

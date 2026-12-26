@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "minecraft:add",
+    "argument1": "minecraft:overworld_large_biomes/offset",
+    "argument2": "projectzero:terrain_shaping"
+  }
+}

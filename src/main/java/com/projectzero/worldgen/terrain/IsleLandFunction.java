@@ -19,7 +19,8 @@ import static com.projectzero.worldgen.terrain.RangeShape.sq;
  *
  * <p>Built like {@link SkyLandFunction}: one place has one {@link Column}, and terrain and biomes both read it.
  */
-public record IsleLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part) implements DensityFunction.SimpleFunction {
+public record IsleLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part) implements DensityFunction.SimpleFunction,
+        RangeShape.Hollowed {
     /** Blocks per unit of depth in {@code continent_four}'s noise settings. */
     public static final double BLOCKS_PER_DEPTH = 173.0;
     public static final int SEA_LEVEL = 63;
@@ -68,6 +69,7 @@ public record IsleLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part)
     private static final class Column {
         @Nullable NormalNoise of;
         int x, z;
+        final double[] hollow = new double[1];
         double height, continents, ranges, form, warmth, wet, firm;
     }
 
@@ -97,6 +99,11 @@ public record IsleLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part)
             case WARMTH -> c.warmth;
             case WET -> c.wet;
         };
+    }
+
+    @Override
+    public double hollow(int x, int z) {
+        return noise.noise() == null ? 0.0 : column(x, z).hollow[0];
     }
 
     private Column column(int x, int z) {
@@ -175,6 +182,7 @@ public record IsleLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part)
     }
 
     private void work(Column c, int x, int z) {
+        c.hollow[0] = 0.0;
         double continents = continents(x, z);
         double table = smooth(0.02, 0.22, at(x, z, 2700, 7) + 0.15 * at(x, z, 500, 8));
         double ice = smooth(0.40, 0.52, at(x, z, 4600, 9) + 0.12 * at(x, z, 600, 14)) * smooth(0.06, 0.16, continents);
@@ -191,7 +199,7 @@ public record IsleLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part)
         double y = 70 + 10 * inland + (4 + 20 * hills) * at(x, z, 480, 21) + (2.5 + 6 * hills) * at(x, z, 170, 22) + 26 * hills;
         y += table * (52 + 26 * at(x, z, 900, 23) + 7 * at(x, z, 140, 24));
         y += ice * (96 + 14 * at(x, z, 700, 25));
-        double range = continents <= -0.02 ? -100 : RangeShape.height(ranges, GREAT, this::rangeMass, x, z);
+        double range = continents <= -0.02 ? -100 : RangeShape.height(ranges, GREAT, this::rangeMass, x, z, c.hollow);
         y += range >= 14 ? range : range <= -14 ? 0 : sq(range + 14) / 56;
 
         // the coast: a slow strand on low land, a wall where a tableland or a range comes to the sea

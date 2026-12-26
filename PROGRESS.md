@@ -10,6 +10,7 @@ Last updated: **2026-12-26**
 
 ## Done
 
+- **Mountains at a realistic scale (2026-12-26, §45):** gullies cut the way water does it, broken crests, snow and loose rock lying in the gullies, trees climbing the ribs, summits no longer cut flat at the build ceiling. New worlds only. Waiting for the owner's look.
 - **Clouds that react (2026-12-26, §44):** fire, blasts and flyers open holes and trails that drift and close, lightning lights clouds from inside with shadows, frost brings snow, sunbeams fall through holes. Existing worlds too. Waiting for the owner's look.
 - **Nine great builds from the owner's references (2026-12-26, §42):** palace, castle, causeway, arena, snow palace, ruined isle, canal town, ruined hall with light beams, cliff house. New worlds only. Waiting for the owner's look.
 - **Creatures that live (2026-12-26, §17g):** blinking, breathing by size and effort, weight, bracing before a blow, a stare and a stalk before the hunt, and animals that drink, sniff, groom, rest, keep to their herd and warn each other. Awaiting the owner's look.
@@ -390,3 +391,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-26 (Jaime): asked for the mechanics of SeedGen, Distant Horizons and Voxy, "seeing thousands of chunks ahead without having to explore it". Built as our own far view (§43). Not looked at by the owner yet.
 - 2026-12-26 (Jaime): clouds should react, "if you shoot fire through a cloud it leaves a hole", lightning seen from outside with shadows, and "add more to cloud physics based on what you can think of" (§44). Built; not looked at by the owner yet.
 - 2026-12-26 (Jaime): "we also want the far seeing view to be detailed". Built (§43): single blocks near by, the blocks' own textures, trunks, layered sea stacks, windows that light up at night. The same day, on a picture of the sea: "why do these water differ". Fixed: one moving sea up to the shore (§36l). Not looked at by the owner yet.
+- 2026-12-26 (Jaime): mountains and small details "realistic to scale", and "study the logic behind it. the why and implement it only if it fits our mod because we might be copying too much". Built (§45) from the causes in nature; nothing taken from the video's maps.

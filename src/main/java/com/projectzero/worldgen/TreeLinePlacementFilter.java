@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.projectzero.registry.ModFeatures;
 import com.projectzero.worldgen.continent.Continent;
+import com.projectzero.worldgen.terrain.Hollows;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
@@ -40,11 +41,21 @@ public class TreeLinePlacementFilter extends PlacementFilter {
     /** True for the plants that only grow near the line. */
     public boolean onlyAbove() { return fromY != Integer.MIN_VALUE; }
 
+    /** How much higher up a tree in this hollow is as good as standing, in blocks. */
+    public static int shift(double hollow) {
+        return (int) Math.round(hollow > 0.0 ? hollow * 44.0 : hollow * 14.0);
+    }
+
     @Override
     protected boolean shouldPlace(PlacementContext ctx, RandomSource random, BlockPos pos) {
         int y = pos.getY();
         // The third continent's ranges are twice as high, and pines climb to just above its cloud sea (§36e)
         if (ctx.getLevel().getLevel().dimension() == Continent.THIRD.dimension()) y -= 62;
+        // snow slides down the gullies and takes young trees along; on the ribs between them they climb higher (§45)
+        if (y > Math.min(startY, fromY) - 45) {
+            double hollow = Hollows.of(ctx.getLevel().getLevel().getChunkSource().randomState()).hollow(pos.getX(), pos.getZ());
+            y += shift(hollow);
+        }
         if (y < fromY) return false;
         if (y < startY) return true;
         if (y >= stopY) return false;

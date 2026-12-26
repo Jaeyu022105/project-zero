@@ -1,5 +1,6 @@
 package com.projectzero.worldgen;
 
+import com.projectzero.worldgen.terrain.Hollows;
 import com.projectzero.worldgen.terrain.SteepGround;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
@@ -55,6 +56,21 @@ public final class ModSurfaceRules {
                 buildRockBands(lo, mid - 1));
     }
 
+    /**
+     * Snow, then loose rock, as they gather on a great range (DESIGN-DOCUMENT §45); goes before the bare rock of steep
+     * ground. Snow lies from {@code line} up, hangs far lower in the gullies and leaves the ribs bare. Under it the
+     * gullies' beds hold what frost broke off above, where the slope is gentle enough for it to stay.
+     */
+    private static SurfaceRules.RuleSource gathered(int line, int looseFrom, SurfaceRules.RuleSource stones) {
+        SurfaceRules.RuleSource loose = SurfaceRules.sequence(
+                SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.30D), stones),
+                SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.35D), state(Blocks.GRAVEL)),
+                COARSE_DIRT);
+        return SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), SurfaceRules.sequence(
+                Hollows.above(line, 58, 30, 1.25, 1.6, SNOW_BLOCK),
+                SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, Hollows.inBeds(looseFrom, 0.16, 1.1, loose))));
+    }
+
     /** The third continent's rock, y 64..568: grey stone below, paler granite the higher it stands. */
     private static SurfaceRules.RuleSource buildPaleBands(int lo, int hi) {
         if (lo == hi) {
@@ -81,7 +97,14 @@ public final class ModSurfaceRules {
      * The stone columns keep their green tops, and the highlands (y ~200) stay grass.
      */
     public static SurfaceRules.RuleSource skyRock() {
-        return skySurface(buildPaleBands(0, 83));
+        SurfaceRules.RuleSource bands = buildPaleBands(0, 83);
+        return skySurface(bands);
+    }
+
+    /** What lies on the third continent's ranges, before {@link #skyRock} (§45). */
+    public static SurfaceRules.RuleSource skyGathered() {
+        return SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.isBiome(ModBiomes.CLOUD_COLUMNS)),
+                skySurface(gathered(296, 176, state(Blocks.ANDESITE))));
     }
 
     /** The third continent's snow above y 286 to 306 and scree below it (§36e); its stone columns keep their green tops. */
@@ -90,9 +113,9 @@ public final class ModSurfaceRules {
         return SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(240), 0), skySurface(
                 SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.isBiome(ModBiomes.CLOUD_COLUMNS)),
                         SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), SurfaceRules.sequence(
+                                // over the snow line whatever the snow has left is bare rock
                                 SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient("projectzero:sky_snow",
-                                        VerticalAnchor.absolute(286), VerticalAnchor.absolute(306))), SurfaceRules.sequence(
-                                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.55D), rock), SNOW_BLOCK)),
+                                        VerticalAnchor.absolute(286), VerticalAnchor.absolute(306))), rock),
                                 SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient("projectzero:sky_scree",
                                         VerticalAnchor.absolute(246), VerticalAnchor.absolute(290))),
                                         SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.15D), rock)))))));
@@ -166,12 +189,12 @@ public final class ModSurfaceRules {
         SurfaceRules.RuleSource caps = SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(160), 0), skySurface(
                 SurfaceRules.ifTrue(dry, SurfaceRules.sequence(
                         SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient("projectzero:isle_snow",
-                                VerticalAnchor.absolute(196), VerticalAnchor.absolute(222))), SurfaceRules.sequence(
-                                SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.6D), bands), SNOW_BLOCK)),
+                                VerticalAnchor.absolute(196), VerticalAnchor.absolute(222))), bands),
                         SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient("projectzero:isle_scree",
                                 VerticalAnchor.absolute(164), VerticalAnchor.absolute(200))),
                                 SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.05D), bands))))));
-        return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(), SurfaceRules.sequence(lava, tarn, ash, moss, shore, ice, rock, caps));
+        return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(), SurfaceRules.sequence(lava, tarn, ash, moss, shore, ice,
+                skySurface(gathered(209, 116, state(Blocks.TUFF))), rock, caps));
     }
 
     private static SurfaceRules.RuleSource skySurface(SurfaceRules.RuleSource rule) {
@@ -202,25 +225,24 @@ public final class ModSurfaceRules {
     }
 
     /**
-     * The upper slopes of the great ranges (DESIGN-DOCUMENT §40): bare banded rock on everything steep, whichever way
-     * it faces, so snow lies only in the gullies and on the shoulders. Snow from y 238 to 264 up with rock ribs
-     * through it; under that a belt of scree between grass, where the last small trees stand.
+     * The upper slopes of the great ranges (DESIGN-DOCUMENT §40d, §45): snow from about y 216 on the shoulders and down
+     * to 158 in the gullies, bare banded rock on every rib and everything steep, whichever way it faces, loose rock in
+     * the gullies' beds, and a belt of scree between grass where the last small trees stand.
      */
     private static SurfaceRules.RuleSource alpineCap() {
         SurfaceRules.RuleSource upper = SurfaceRules.sequence(
                 SteepGround.rule(ROCK_BANDS),
                 SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), SurfaceRules.sequence(
+                        // over the snow line whatever the snow has left is bare rock
                         SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient(
-                                "projectzero:alpine_snow", VerticalAnchor.absolute(204), VerticalAnchor.absolute(234))),
-                                SurfaceRules.sequence(
-                                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.6D), ROCK_BANDS),
-                                        SNOW_BLOCK)),
+                                "projectzero:alpine_snow", VerticalAnchor.absolute(204), VerticalAnchor.absolute(234))), ROCK_BANDS),
                         SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient(
                                 "projectzero:alpine_treeline", VerticalAnchor.absolute(178), VerticalAnchor.absolute(212))),
                                 SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.1D), ROCK_BANDS)))));
-        return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
-                SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(178), 0),
-                        SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(0, true, CaveSurface.FLOOR), upper)));
+        return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(), SurfaceRules.ifTrue(
+                SurfaceRules.stoneDepthCheck(0, true, CaveSurface.FLOOR), SurfaceRules.sequence(
+                        gathered(216, 132, state(Blocks.ANDESITE)),
+                        SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(178), 0), upper))));
     }
 
     /**
