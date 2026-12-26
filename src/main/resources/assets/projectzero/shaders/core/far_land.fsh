@@ -55,7 +55,9 @@ void main() {
             float a = length(dFdx(uv)), b = length(dFdy(uv)), lod = clamp(log2(16.0 * max(min(a, b), max(a, b) * 0.4)), 0.0, 4.0);
             c *= mix(picture(kind, uv, floor(lod)), picture(kind, uv, min(floor(lod) + 1.0, 4.0)), fract(lod));
         }
-        c *= 1.0 + (hash(floor(cell)) - 0.5) * 0.12 * near + (hash(floor(cell / 4.0)) - 0.5) * 0.09 * mid;
+        // tufts and flowers make a meadow more uneven than bare ground
+        float rough = abs(n.y) > 0.5 && c.g > max(c.r, c.b) * 1.12 ? 0.30 : 0.12;
+        c *= 1.0 + (hash(floor(cell)) - 0.5) * rough * near + (hash(floor(cell / 4.0)) - 0.5) * 0.09 * mid;
         // further out the sun shapes the hills, which up close is left to the blocks as in the rest of the game
         float side = dot(n, LightDir) - max(LightDir.y, 0.0);
         c *= 1.0 + clamp(side * 0.75, -0.38, 0.32) * Sun.x * smoothstep(Fog.z * 1.5, Fog.z * 1.5 + 900.0, d);

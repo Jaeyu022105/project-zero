@@ -202,7 +202,7 @@ public final class FarPlants {
             case "karst_islet" -> out.add(rock(n, ModNature.LIMESTONE.get(), 2, 9, 4, 8, true, true));
             case "sea_stack" -> {
                 out.add(rock(n, Blocks.ANDESITE, 14, 36, 3.5, 6, true, true).layered());
-                out.add(rock(n * 1.5, Blocks.ANDESITE, 3, 15, 1.4, 3, true, true).layered());
+                out.add(rock(n * 1.5, Blocks.ANDESITE, 3, 15, 1.4, 3, true, false).layered());
             }
             case "stone_spire" -> out.add(rock(n, Blocks.STONE, 40, 120, 2.5, 8, false, true));
             case "tsingy" -> out.add(rock(n * 14, ModNature.LIMESTONE.get(), 10, 34, 1, 2.5, false, false));

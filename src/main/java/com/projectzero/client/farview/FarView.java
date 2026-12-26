@@ -44,6 +44,9 @@ public final class FarView {
     private static final int KEEP = 1400, ASK_EVERY = 8, MOST = 384;
     /** The land this near must be there in full before the far view is shown; else its coarse stand-in lies all round. */
     private static final double MUST = 2300;
+    /** What stands in for that land first, so that it shows soon: these levels, the finer one only this near. */
+    private static final int STAND_IN = 4, STAND_IN_NEAR = 2;
+    private static final double NEAR = 500;
     /** Once shown it stays, unless land as near as this has nothing better than this many levels too coarse. */
     private static final double CLOSE = 400;
     private static final int TOO_COARSE = 4;
@@ -208,11 +211,7 @@ public final class FarView {
 
     private static boolean fineEnough(int lv, double distance) {
         if (lv == 0) return true;
-        // a tile is fine enough from where the next finer level ends
-        ClientConfig.FarDetail detail = ClientConfig.FAR_VIEW_DETAIL.get();
-        double from = detail.reach(lv - 1) * FarTile.span(lv - 1);
-        if (lv == 1 && detail.single()) from = Math.max(from, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 + 80);
-        return distance >= from;
+        return distance >= ClientConfig.FAR_VIEW_DETAIL.get().reach(lv) * FarTile.span(lv);
     }
 
     /** Lists what is missing: first the land close by, then the coarsest tiles for all the rest, then the right ones, nearest first. */
@@ -222,6 +221,11 @@ public final class FarView {
         Tile t = TILES.get(FarTile.key(lv, x, z));
         boolean there = t != null && t.mesh != null;
         if (!fineEnough(lv, d)) {
+            if (!there && (lv == STAND_IN && d < MUST || lv == STAND_IN_NEAR && d < NEAR) && !finer(lv, x, z)
+                    && !FarMask.hides((double) x * FarTile.span(lv), (double) z * FarTile.span(lv), FarTile.span(lv))) {
+                missing |= strength == 0;
+                WANTS.add(new Want(FarTile.key(lv, x, z), -1e8 + d));
+            }
             for (int i = 0; i < 4; i++) want(lv - 1, x * 2 + (i & 1), z * 2 + (i >> 1), cam, look, there ? lv : covered);
             return;
         }
@@ -229,7 +233,7 @@ public final class FarView {
         double span = FarTile.span(lv), half = span / 2;
         if (FarMask.hides(x * span, z * span, (int) span)) return;
         boolean behind = ((x * 2 + 1) * half - cam.x) * look.x + ((z * 2 + 1) * half - cam.z) * look.z < -half;
-        boolean must = !there && d < MUST && covered > lv + 2 && !finer(lv, x, z);
+        boolean must = !there && d < MUST && covered > Math.max(lv, STAND_IN) && !finer(lv, x, z);
         missing |= must && (strength == 0 || d < CLOSE && covered > lv + TOO_COARSE);
         WANTS.add(new Want(FarTile.key(lv, x, z), d * (behind ? 1.7 : 1) + (there ? 1500 : must ? -1e7 : 0)));
     }

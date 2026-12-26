@@ -9072,25 +9072,27 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 ---
 
-### Session Log — 2026-12-26 (Claude: a more detailed far view)
+### Session Log — 2026-12-26 (Claude: one sea, and a more detailed far view)
 
 **Context & Direction Check**
-- Owner: "we also want the far seeing view to be detailed". What that means in particular (single blocks, trunks, windows) is Claude's choice.
+- Owner, on a picture of the sunset: "why do these water differ". The moving sea was only drawn in ocean biomes; water of a beach biome stayed plain Minecraft water.
+- Owner: "we also want the far seeing view to be detailed". What that means in particular (single blocks, textures, trunks, layered stacks, windows) is Claude's choice.
 
 **Changes Made**
+- Sea: `SeaCover.SEA` is the tag `projectzero:moving_sea` (oceans, beaches, shores). Through water of other biomes the sea fades out over 44 blocks (`SeaCover.sea`, alpha of the cover texture); `FarMesher.sea` does the same for the far view. Ships and foam go by it too.
 - `FarTile`: a new finest level of single blocks, eleven levels in all; every level number moved up by one. Network protocol 80.
-- `ClientConfig.FarDetail`: LOW 1.5, MEDIUM 2.2 (the old HIGH), HIGH 3.2, ULTRA 4.5 tile widths. `FarView` keeps as many tiles as the detail needs.
+- `ClientConfig.FarDetail`: two numbers now, for the fine levels and for the wide ones. MEDIUM is about the old HIGH.
 - `FarColumns`, `FarStore`: explored land kept for every block instead of every 2 x 2. Format 2: older `projectzero_far` files are made again from the saved chunks. Chunks are read on the server's thread and written into the store by a worker (`FarService.Land.settle`), in the order they were seen.
-- `FarMesher`: trunks under crowns. `FarCells.HOUSE` marks houses of unvisited towns; `far_land.fsh` gives them windows, about half lit at night.
+- `FarPictures`: the blocks' textures on the far land, as differences from their average colour. The top byte of every colour in `FarMesher` and the vertex's alpha say which picture, or water, or windows.
+- `FarCells.TRUNK`, `LAYERS`, `TUFT`, `HOUSE`: trunks one block wide, rock bands and small spruces on sea stacks, windows on houses of unvisited towns, about half lit at night.
 - `/pz farview time`: plans the nearest unplanned town, then builds one tile of each level where you stand.
 
-**Verification Executed** (owner's PC, no game window opened)
-- `gradlew build` passes. Dedicated server on a fresh world, seed 3: every level builds and comes back unchanged from packing, explored land survives a restart, houses are marked in unvisited towns.
-- The shader compiles and links on the owner's RX 6650 XT, and a test drawing shows the windows by day and by night.
-- Measured: 40 to 100 ms for a tile of single blocks, 0.4 to 0.7 s for the wider ones, 0.25 to 0.56 ms of the server's thread per chunk read.
-- Not run: the game client. The meshes, the frame rate, graphics memory and the time a full view takes are unmeasured.
+**Verification Executed**
+- `gradlew build` passes. @@
+- Owner's PC, no game window: explored land survives a restart, and an earlier form of the shader (windows, no textures) links on the RX 6650 XT.
+- Not checked: frame rate on a real graphics card, the texture part of the shader on it, several players.
 
 **Remaining Recommendations**
-1. Look at it in the client: trunks, windows, frame rate. MEDIUM is about the old look with single blocks near by.
-2. A full view needs roughly twice as many tiles as before, so the far part sharpens more slowly. Tiles kept on disk would fix that.
+1. If frames drop: `farViewDetail` MEDIUM.
+2. Tiles kept on disk would make the horizon appear at once.
 3. Explored towns show their real blocks but no lit windows at night.

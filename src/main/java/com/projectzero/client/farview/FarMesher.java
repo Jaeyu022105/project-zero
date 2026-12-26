@@ -187,7 +187,7 @@ final class FarMesher {
 
     private static final Block[] LAYER = {Blocks.DEEPSLATE, Blocks.ANDESITE, Blocks.STONE, Blocks.TUFF, Blocks.ANDESITE, Blocks.CALCITE, Blocks.STONE};
 
-    /** The side of a rock tower: bands as SeaStackFeature lays them, turf and earth on top, and the crown of a small tree over that. */
+    /** The side of a rock tower: bands as SeaStackFeature lays them, turf on top, and the crown of a small tree over that. */
     private void layers(int d, int row, int i, int k, int from, int to) {
         boolean tuft = has(FarCells.TUFT, k), bands = has(FarCells.LAYERS, k);
         int rock = tuft ? to - 4 : to;
@@ -200,10 +200,10 @@ final class FarMesher {
                 next = Math.min(rock, to);
                 block = c.side[k];
             } else {
-                int turf = rock - 2;
+                int turf = tuft || has(FarCells.GREEN, k) ? rock - 1 : rock;
                 if (y >= turf) {
-                    next = Math.min(y + 1, rock);
-                    block = Block.getId((y == rock - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState());
+                    next = rock;
+                    block = Block.getId(Blocks.GRASS_BLOCK.defaultBlockState());
                 } else {
                     int layer = Math.floorMod(Math.floorDiv(y, 3) + (y * 7 >> 4), 7);
                     next = y + 1;
