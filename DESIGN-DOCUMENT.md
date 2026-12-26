@@ -2769,7 +2769,7 @@ This replaces "the world grows modern from tier to tier" (§16j) on the first co
 | First (overworld) | One huge kingdom | Frontier Town | Market Town | Walled ducal city | Royal capital |
 | Second | The modern land | Commuter Town | Borough | City | Metropolis |
 | Third (owner picked it 2026-12-26) | Mountain and sky temples | Valley hamlet | Temple town | Monastery city | Sky capital |
-| Fourth (planned, owner said yes 2026-12-26) | Nordic islands and volcanoes, home of the dragons, rough sea (§36k) | | | | |
+| Fourth | Nordic islands and volcanoes, home of the dragons, rough sea (§36k, §36m) | Fishing Village | Harbour Town | Jarl City | High Hall |
 
 Every continent has land of huge scale (owner 2026-12-26): great mountain ranges, not only big trees (§40d).
 
@@ -2778,7 +2778,7 @@ Every continent has land of huge scale (owner 2026-12-26): great mountain ranges
 |---|---|
 | First and second | Trains (§16f), subway in the modern cities |
 | Third | A mix (§36f): trains in the valleys, airships between the cities, cable cars up the steep sides, footpaths to hamlets and old temples |
-| Fourth | No trains. Boats between the islands that ride the waves (§36k) |
+| Fourth | No trains. Ferries between the harbours (§36m) and your own ship (§36l) |
 
 Order of work: second continent, then the kingdom look, then the standard plane, then an airport in each style with flights.
 
@@ -2833,7 +2833,7 @@ Owner: *"we can mix and match btw also we can have cable carts too"*, *"oh airsh
 - **Footpaths** (`worldgen/path/`): a winding way planned from the terrain formula on `RailNetwork.planner()`, then laid chunk by chunk as the land loads and saved with the world. Steps where it is steep, planks on posts over water and drops, a lamp every 30 blocks, an arch near a temple. It goes round towns and other buildings. `/pz paths`, `/pz paths tp <number> <percent>`, `/pz paths walk`.
 - **Towns give way to bigger towns [all continents]:** `civ/TownPrecedence`. A smaller town settles clear of a bigger one's land, or not at all. Before, a market town could stand on a capital's runway.
 
-### 36k. The fourth continent: Nordic islands and volcanoes [Being built; the sea and the ships are done, §36l]
+### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; bosses and gods planned]
 Owner 2026-12-26: *"should another continent be nordic islands and volcanoes"*, *"a lot of greek and nordic bossess here for the fourth continent like charybdis and the world serpent, and the gods, giants, titans and many more from like odyssey and the such sirens too"*, *"you can choose either to defy the gods or be a power sort of like constellations in other manhwas but im sure theres a tradeoff when they give you power"*. The rest of this section is Claude's proposal and not confirmed.
 - **Land and sea:** steep green and black islands, volcanoes, sea stacks. The dragons of §26d and §31 live here. The sea is part of the fight: long rolling swells, foam where a crest folds, ships that climb and drop with the water, storms, wrecks. Build order for the sea: waves, then boats that ride them, then foam and wakes, then clear shallows, then storms, then ships that break apart, then the monsters.
 - **Getting around [boats and no trains: owner 2026-12-26, details proposed]:** no trains here. Every town has a harbour, and boats join the islands. The physics come from the owner's sea clip (571e): the hull reads the water's height at bow, stern and both sides, climbs a swell, tips over the crest and slams down with spray; the sail fills with the wind and a long V of foam stays behind. A ferry sails between harbours for a ticket, so nobody has to steer; an own boat goes anywhere and small ones suffer more in a storm. Harbours stand in sheltered bays, and a ferry waits out a storm.
@@ -2908,6 +2908,17 @@ Circles open round the edge of the roof (`DenBossEntity.shot`, placed by looking
 | Corvelle | `needlework` | needles on threads from the left, the right, the left | she pulls them back to her through whoever is in between |
 
 Damage is 0.7 of the boss's attack for a hit or a burst and a quarter of that for a touch (`DenRules`). Claude's choices, not confirmed by the owner: which boss has which pattern, the damage, and that shards can be broken.
+
+### 36m. The land of the fourth continent, its towns and ferries [Built 2026-12-26, seen in the game client in the cloud]
+Owner: *"continue"* after §36l, and *"all of them should have huge scaling"*, *"for the nordic islands we have boats"*. Names, looks and town sizes are Claude's proposals. Needs a new world, or land nobody has visited.
+- Dimension `projectzero:continent_four`, y -64 to 576, written by `tools/worldgen/continent_four.py`. The ground height is Java (`worldgen/terrain/IsleLandFunction`), one column at a time like §36e. About half of it is sea.
+- **Land:** islands thousands of blocks long, ranges that stand with their feet in the water, fjords cut right through them, tablelands that end in sea cliffs, low green shores, ice caps, sea stacks.
+- **Volcanoes:** cones up to 1650 blocks from middle to foot. Awake ones have a lava lake and one to three lava rivers that run down to the sea. Sleeping ones are low and mossy, their top fell in, and a lake with an islet lies between stepped walls.
+- **Biomes (13):** Greenholm, Ling Moor, Birkshade, Pinefell, Greyfell, Whitefell, Hoarcap, Black Strand, Fjord, Cinderlands, Emberflow, Mosslava, Crater Lake. Cinderhorns nest in the ash, Hailwings on the snow, Cragbacks in the grey hills.
+- **Towns:** `civilizations/continent4_tier*.json`, look in `building/NordicBuildings`: painted boards, turf and shingle roofs with crossed gable ends, longhouses, stave halls, a thing hall, a great hall instead of a keep. Towns look for low land with a shore first (`CivilizationStructure.findCenter`).
+- **Harbours:** Tier 2 and up where a shore allows it (`SeaLanes.harbour`): a stone quay, a ferry house, drying racks, a crane, a pier, and a 47-block longship at its end. A town without such a shore has no ferry. The capital also has the airport.
+- **Ferries** (`FerryEntity`, the airship's service with a sea of its own): sit down, use the seat again to pick another harbour, 15 seconds later it sails. The course round the islands is worked out from the height formula (`SeaLanes.course`); the ship steers round sea stacks, rides the swell and leaves a wake. The bell skips the way for all aboard. It waits out thunderstorms.
+- Op commands: `/pz continent 4`, `/pz ferry tp`, `/pz ferry sail` (now, free, also in a storm).
 
 ---
 

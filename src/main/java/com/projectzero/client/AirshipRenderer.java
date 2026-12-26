@@ -50,7 +50,8 @@ public class AirshipRenderer extends EntityRenderer<SkyCraftEntity> {
     public static void onRenderLevel(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || mc.level == null) return;
-        float partial = event.getPartialTick();
+        // the event's own partial tick is the time since the last frame in this Forge version
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
         Vec3 cam = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         boolean any = false;
