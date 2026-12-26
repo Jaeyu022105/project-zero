@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "T  ",
+    "TT ",
+    "TTT"
+  ],
+  "key": {
+    "T": {
+      "item": "projectzero:turf_roof_tiles"
+    }
+  },
+  "result": {
+    "id": "projectzero:turf_roof_tile_stairs",
+    "count": 4
+  }
+}

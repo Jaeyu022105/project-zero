@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "TTT",
+    "TDT"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:grass_block"
+    },
+    "D": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "projectzero:turf_roof_tiles",
+    "count": 8
+  }
+}

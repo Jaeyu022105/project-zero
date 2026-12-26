@@ -9,6 +9,8 @@
     "projectzero:vermilion_roof_tile_slab",
     "projectzero:jade_roof_tile_slab",
     "projectzero:slate_roof_tile_slab",
-    "projectzero:boardwalk_slab"
+    "projectzero:boardwalk_slab",
+    "projectzero:turf_roof_tile_slab",
+    "projectzero:shingle_roof_tile_slab"
   ]
 }

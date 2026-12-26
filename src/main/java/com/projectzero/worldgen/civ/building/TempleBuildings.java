@@ -611,7 +611,7 @@ final class TempleBuildings {
      */
     static void airshipDock(BuildingKit.BuildCtx ctx) {
         int w = com.projectzero.transport.AirshipDock.WIDTH, d = com.projectzero.transport.AirshipDock.DEPTH;
-        int deck = com.projectzero.transport.AirshipDock.DECK, cx = com.projectzero.transport.AirshipDock.SHIP_X;
+        int deck = com.projectzero.transport.AirshipDock.Kind.SKY.deck, cx = com.projectzero.transport.AirshipDock.SHIP_X;
         int end = com.projectzero.transport.AirshipDock.PIER_END, back = 13;
         Airport.grade(ctx, w, d);
         for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) {
@@ -638,7 +638,7 @@ final class TempleBuildings {
             }
         }
         com.projectzero.transport.TrainConsist ship = com.projectzero.transport.TrainConsist.get(
-                com.projectzero.transport.AirshipDock.homeShip(ctx.lot.centerX(), ctx.lot.centerZ()));
+                com.projectzero.transport.AirshipDock.Kind.SKY.homeShip(ctx.lot.centerX(), ctx.lot.centerZ()));
         if (ship == null) return;
         net.minecraft.world.level.block.Rotation turn = com.projectzero.transport.TrainConsist.rotationFor(ctx.worldDir(Direction.WEST));
         com.projectzero.transport.AirshipDock.blocks(ship, (c, s) -> ctx.set(c[0], c[1], c[2], s.rotate(turn)));

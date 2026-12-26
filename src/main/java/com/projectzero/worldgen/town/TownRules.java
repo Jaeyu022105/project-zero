@@ -65,9 +65,16 @@ public final class TownRules {
             "Thousand Steps", "Paper Moon", "Incense Hill", "Kitesfall", "Bamboo Ford", "Morning Drum", "Snowbell",
             "Dragon's Rest", "Silkmere", "Tea Hollow", "Silver Carp", "Windprayer", "Lantern Bend", "Ricegold");
 
+    /** Names of the fourth continent's island towns (our own too). */
+    private static final List<String> NORDIC_TOWN_NAMES = List.of(
+            "Gullwick", "Tarholm", "Greyness", "Keelhaven", "Stormhythe", "Ravnsund", "Blackstrand", "Whaleback",
+            "Ashfirth", "Oarsrest", "Hollowvik", "Birkenes", "Saltbeard", "Longwake", "Netherholm", "Frostkeel",
+            "Skerrygate", "Emberwick", "Driftmoor", "Sundalen", "Hammersund", "Selkie Bay", "Rimehaven", "Tidewarden",
+            "Farhelm", "Cinderness", "Nine Oars", "Wolfsund");
+
     /** The names towns of this continent are given. */
     public static List<String> names(com.projectzero.worldgen.continent.Continent continent) {
-        return continent.number() == 3 ? TEMPLE_TOWN_NAMES : TOWN_NAMES;
+        return continent.number() == 4 ? NORDIC_TOWN_NAMES : continent.number() == 3 ? TEMPLE_TOWN_NAMES : TOWN_NAMES;
     }
 
     /** Original Project Zero Frontier Town names (never copied from any existing game or book). */

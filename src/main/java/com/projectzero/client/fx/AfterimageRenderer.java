@@ -109,7 +109,7 @@ public final class AfterimageRenderer {
 
         Camera camera = event.getCamera();
         Vec3 camPos = camera.getPosition();
-        float partial = event.getPartialTick();
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
         PoseStack poseStack = new PoseStack();
         poseStack.mulPose(event.getPoseStack());
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();

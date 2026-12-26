@@ -115,6 +115,17 @@ public final class ModEntities {
                             .clientTrackingRange(16)
                             .updateInterval(2)
                             .build("line_train"));
+    /** A ferry between two harbours of the fourth continent (§36m); drawn from its consist, never saved. */
+    public static final RegistryObject<EntityType<com.projectzero.transport.FerryEntity>> FERRY =
+            ENTITIES.register("ferry",
+                    () -> EntityType.Builder.<com.projectzero.transport.FerryEntity>of(
+                                    com.projectzero.transport.FerryEntity::new, MobCategory.MISC)
+                            .sized(1.0F, 1.0F)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .noSummon()
+                            .noSave()
+                            .build("ferry"));
     /** An airship between two cities of the third continent (§36f); drawn from its consist, never saved. */
     public static final RegistryObject<EntityType<com.projectzero.transport.AirshipEntity>> AIRSHIP =
             ENTITIES.register("airship",

@@ -1,0 +1,33 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "shattered_rose"
+  ],
+  "avoid": [
+    "minecraft:villages",
+    "projectzero:world_tree",
+    "projectzero:dead_world_tree",
+    "projectzero:tiered_hollow",
+    "projectzero:thornkeep",
+    "projectzero:glass_hollow",
+    "projectzero:fernfall_gorge",
+    "projectzero:broken_span",
+    "projectzero:lantern_pagoda",
+    "projectzero:cloudcrown_temple",
+    "projectzero:hanging_cloister",
+    "projectzero:sky_river_court",
+    "projectzero:verdigris_court",
+    "projectzero:emberbrick_keep",
+    "projectzero:candle_causeway",
+    "projectzero:echo_ring",
+    "projectzero:hoarglass_palace",
+    "projectzero:lantern_eyrie"
+  ],
+  "base": "low",
+  "max_relief": 16,
+  "blend": 10,
+  "biomes": "#projectzero:has_structure/shattered_rose",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

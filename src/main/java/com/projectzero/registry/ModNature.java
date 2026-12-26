@@ -198,6 +198,10 @@ public final class ModNature {
     public static final RegistryObject<Block> SPIRIT_LANTERN = block("spirit_lantern",
             () -> new net.minecraft.world.level.block.LanternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN)
                     .mapColor(MapColor.COLOR_LIGHT_GREEN).lightLevel(s -> 13)));
+    /** A slanting sheet of light, for beams through the windows of a dark hall (§41). */
+    public static final RegistryObject<Block> LIGHT_SHAFT = block("light_shaft",
+            () -> new com.projectzero.nature.LightShaftBlock(BlockBehaviour.Properties.of().replaceable().noCollission().noLootTable()
+                    .noOcclusion().sound(SoundType.WOOL).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
     /** Solid glowing mana crystal: Crystal Tundra outcrops. */
     public static final RegistryObject<Block> MANA_CRYSTAL_BLOCK = block("mana_crystal_block",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)
@@ -339,6 +343,14 @@ public final class ModNature {
     /** Third continent (§36e): rice in the flooded farm terraces. */
     public static final RegistryObject<Block> RICE = block("terrace_rice",
             () -> new com.projectzero.nature.TerraceRiceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SHORT_GRASS).mapColor(MapColor.PLANT)));
+
+    /** Fourth continent (§36k): ground lava, the sand of its beaches. */
+    public static final RegistryObject<Block> BLACK_SAND = block("black_sand",
+            () -> new net.minecraft.world.level.block.ColoredFallingBlock(new net.minecraft.util.ColorRGBA(0x2B2A2E),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.SAND).mapColor(MapColor.COLOR_BLACK)));
+    /** Fourth continent (§36k): loose ash and cinders on the volcanoes. */
+    public static final RegistryObject<Block> CINDER = block("cinder",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.GRAVEL).mapColor(MapColor.COLOR_GRAY)));
 
     /** A plant that is planted when used on the ground and eaten otherwise. */
     private static RegistryObject<Block> edible(String name, Supplier<Block> make, net.minecraft.world.food.FoodProperties food) {

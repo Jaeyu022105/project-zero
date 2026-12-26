@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:flat_cache",
+  "argument": {
+    "type": "minecraft:cache_2d",
+    "argument": {
+      "type": "projectzero:isle_land",
+      "noise": "projectzero:continent_four/land",
+      "ranges": "projectzero:continent_four/ranges",
+      "part": "ranges"
+    }
+  }
+}

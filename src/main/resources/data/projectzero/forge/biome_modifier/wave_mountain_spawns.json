@@ -12,7 +12,9 @@
     "projectzero:tsingy",
     "projectzero:heather_moor",
     "projectzero:greywind_heights",
-    "projectzero:prayer_steppe"
+    "projectzero:prayer_steppe",
+    "projectzero:ling_moor",
+    "projectzero:greyfell"
   ],
   "spawners": [
     {

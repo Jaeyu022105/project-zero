@@ -98,6 +98,82 @@ public final class ModSurfaceRules {
                                         SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.15D), rock)))))));
     }
 
+    /** The fourth continent's rock, y 64..568: dark lava rock in bands, greyer the higher it stands. */
+    private static SurfaceRules.RuleSource buildDarkBands(int lo, int hi) {
+        if (lo == hi) {
+            boolean high = lo > 22;
+            return switch (Math.floorMod(lo * 5 + lo / 4, 9)) {
+                case 0, 5 -> SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.2D), TUFF), high ? ANDESITE : state(Blocks.DEEPSLATE));
+                case 2 -> high ? TUFF : state(Blocks.SMOOTH_BASALT);
+                case 4, 7 -> SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.35D), ANDESITE), TUFF);
+                default -> SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.3D), ANDESITE), STONE);
+            };
+        }
+        int mid = (lo + hi + 1) / 2;
+        return SurfaceRules.sequence(
+                SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(64 + mid * 6), 2), buildDarkBands(mid, hi)),
+                buildDarkBands(lo, mid - 1));
+    }
+
+    /**
+     * Ground of the fourth continent (§36k), after bedrock and before vanilla's grass and dirt: lava in its beds, ash and
+     * basalt on the volcanoes, moss on old lava, black sand on the shores and under the shallows, ice on the caps, dark
+     * banded rock on everything steep, and snow from y 196 to 222 up.
+     */
+    public static SurfaceRules.RuleSource isleGround() {
+        SurfaceRules.RuleSource bands = buildDarkBands(0, 83), blackSand = state(com.projectzero.registry.ModNature.BLACK_SAND.get()),
+                cinder = state(com.projectzero.registry.ModNature.CINDER.get()), basalt = state(Blocks.SMOOTH_BASALT), black = state(Blocks.BLACKSTONE);
+        SurfaceRules.ConditionSource top = SurfaceRules.ON_FLOOR, under = SurfaceRules.stoneDepthCheck(3, true, CaveSurface.FLOOR),
+                dry = SurfaceRules.waterBlockCheck(-1, 0);
+        SurfaceRules.RuleSource lava = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.EMBERFLOW), SurfaceRules.sequence(
+                SurfaceRules.ifTrue(top, SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(65), 0), state(Blocks.LAVA))),
+                SurfaceRules.ifTrue(under, SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.0D), state(Blocks.MAGMA_BLOCK)), basalt))));
+        // The lake fills the top of the ground its crater was levelled to (IsleLandFunction), over a black bed.
+        SurfaceRules.RuleSource tarn = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.CRATER_LAKE), SurfaceRules.sequence(
+                SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(8, false, CaveSurface.FLOOR), state(Blocks.WATER)),
+                SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(11, false, CaveSurface.FLOOR), blackSand)));
+        SurfaceRules.RuleSource ash = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.CINDERLANDS), SurfaceRules.sequence(
+                SteepGround.rule(SurfaceRules.ifTrue(under, SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.15D), black), basalt))),
+                SurfaceRules.ifTrue(top, SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.5D), basalt),
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.32D), black),
+                        SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.noiseCondition(Noises.SURFACE, -0.62D)), TUFF),
+                        cinder)),
+                SurfaceRules.ifTrue(under, black)));
+        SurfaceRules.RuleSource moss = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.MOSSLAVA), SurfaceRules.sequence(
+                SteepGround.rule(SurfaceRules.ifTrue(top, SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.1D), state(Blocks.MOSS_BLOCK)), basalt))),
+                SurfaceRules.ifTrue(top, SurfaceRules.ifTrue(dry, SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.55D), basalt),
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.25D), state(Blocks.MOSS_BLOCK)),
+                        state(Blocks.GRASS_BLOCK)))),
+                SurfaceRules.ifTrue(under, TUFF)));
+        SurfaceRules.RuleSource shore = SurfaceRules.sequence(
+                SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.BLACK_STRAND), SurfaceRules.ifTrue(under, blackSand)),
+                SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.FJORD, Biomes.COLD_OCEAN, Biomes.DEEP_COLD_OCEAN),
+                        SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(44), 1), SurfaceRules.ifTrue(under, blackSand))));
+        SurfaceRules.RuleSource ice = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.HOARCAP), SurfaceRules.sequence(
+                SteepGround.rule(SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(5, true, CaveSurface.FLOOR), SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.35D), state(Blocks.BLUE_ICE)), state(Blocks.PACKED_ICE)))),
+                SurfaceRules.ifTrue(top, SNOW_BLOCK),
+                SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(5, true, CaveSurface.FLOOR), state(Blocks.PACKED_ICE))));
+        SurfaceRules.RuleSource rock = SteepGround.rule(skySurface(bands));
+        SurfaceRules.RuleSource caps = SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(160), 0), skySurface(
+                SurfaceRules.ifTrue(dry, SurfaceRules.sequence(
+                        SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient("projectzero:isle_snow",
+                                VerticalAnchor.absolute(196), VerticalAnchor.absolute(222))), SurfaceRules.sequence(
+                                SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.6D), bands), SNOW_BLOCK)),
+                        SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient("projectzero:isle_scree",
+                                VerticalAnchor.absolute(164), VerticalAnchor.absolute(200))),
+                                SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.05D), bands))))));
+        return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(), SurfaceRules.sequence(lava, tarn, ash, moss, shore, ice, rock, caps));
+    }
+
     private static SurfaceRules.RuleSource skySurface(SurfaceRules.RuleSource rule) {
         return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
                 SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(66), 0),

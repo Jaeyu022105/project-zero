@@ -17,7 +17,9 @@
     "projectzero:gloamwood",
     "projectzero:frostpine_heights",
     "projectzero:redmaple_woods",
-    "projectzero:old_cedar_shade"
+    "projectzero:old_cedar_shade",
+    "projectzero:birkshade",
+    "projectzero:pinefell"
   ],
   "spawners": [
     {

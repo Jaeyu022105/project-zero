@@ -40,6 +40,10 @@ public final class BuildingRecipes {
             ctx.finish();
             return ctx.markers;
         }
+        if (pal.isNordic() && NordicBuildings.build(ctx)) { // and the fourth's (§36m)
+            ctx.finish();
+            return ctx.markers;
+        }
         boolean kingdom = pal.isKingdom(); // the first continent's cities have their own civic buildings (§36c)
         switch (lot.type()) {
             case ASSOCIATION_OFFICE -> buildAssociationPad(ctx);
@@ -78,6 +82,7 @@ public final class BuildingRecipes {
             case SUBWAY_ENTRANCE -> SubwayStation.build(ctx);
             case AIRPORT -> Airport.build(ctx);
             case AIRSHIP_DOCK -> TempleBuildings.airshipDock(ctx);
+            case FERRY_DOCK -> NordicBuildings.ferryDock(ctx);
             case CABLE_STATION -> TempleBuildings.cableStation(ctx);
             case APARTMENT_BLOCK -> ModernBuildings.apartmentBlock(ctx);
             case OFFICE_BLOCK -> ModernBuildings.officeBlock(ctx);

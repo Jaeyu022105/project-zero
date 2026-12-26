@@ -78,15 +78,18 @@ public class FrontierTownStructure extends Structure {
                 }));
     }
 
-    /** Land the second and third continents' towns stand on (the first continent's list is by name, below). */
+    /** Land the other continents' towns stand on (the first continent's list is by name, below). */
     private static final TagKey<Biome> CONTINENT_TWO_TOWNS = TagKey.create(Registries.BIOME,
             ProjectZero.id("has_structure/continent_two_town"));
 
     private static final TagKey<Biome> CONTINENT_THREE_TOWNS = TagKey.create(Registries.BIOME,
             ProjectZero.id("has_structure/continent_three_town"));
 
+    private static final TagKey<Biome> CONTINENT_FOUR_TOWNS = TagKey.create(Registries.BIOME,
+            ProjectZero.id("has_structure/continent_four_town"));
+
     public static boolean isAllowedTemperateBiome(Holder<Biome> biome) {
-        if (biome.is(CONTINENT_TWO_TOWNS) || biome.is(CONTINENT_THREE_TOWNS)) return true;
+        if (biome.is(CONTINENT_TWO_TOWNS) || biome.is(CONTINENT_THREE_TOWNS) || biome.is(CONTINENT_FOUR_TOWNS)) return true;
         ResourceKey<Biome> key = biome.unwrapKey().orElse(null);
         if (key == null) return false;
         String path = key.location().getPath();

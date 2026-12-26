@@ -634,6 +634,8 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
 ### 15b. Landmarks, coasts and the land itself (owner reference set 2026-12-18)
 
+*Nine more, from the 2026-12-26 references, are in §42.*
+
 The owner sent six clips and a photo for terraforming and building: an alpine valley with autumn meadows and a ruined pass wall, a tower-house on a snowy rock in a frozen lake, a rainy old-town street, a giant terraced round pit with columned walls, Terraforged/Tectonic-style terrain (rolling forests, rivers, lakes, towering peaks, tall rock islands at sea) and a Mediterranean hillside port city with domes. Inspiration only (§21): each build below changes palette, shape and its signature details.
 
 - **[Built, not compiled] Landmark system** (`worldgen/landmark/`: `LandmarkStructure`, `LandmarkPiece`, `LandmarkTemplate`; templates from `tools/worldgen/landmarks.py` into `data/projectzero/landmarks/`). One structure type for hand-designed one-off builds. The structure JSON picks the template, the base (`median`, or `max` so piers reach down into dips), the most height difference it accepts under the footprint, and how far the ground is eased toward the build. The piece clears what grew above the footprint, places solid blocks then attached ones, carries pier columns down to the real ground and eases the ground around it, so a build sits in the land. Keeps out of the spawn town and 10 chunks from Frontier Towns; random rotation; chests take vanilla loot tables.
@@ -2783,7 +2785,7 @@ This replaces "the world grows modern from tier to tier" (§16j) on the first co
 | First (overworld) | One huge kingdom | Frontier Town | Market Town | Walled ducal city | Royal capital |
 | Second | The modern land | Commuter Town | Borough | City | Metropolis |
 | Third (owner picked it 2026-12-26) | Mountain and sky temples | Valley hamlet | Temple town | Monastery city | Sky capital |
-| Fourth (planned, owner said yes 2026-12-26) | Nordic islands and volcanoes, home of the dragons, rough sea (§36k) | | | | |
+| Fourth | Nordic islands and volcanoes, home of the dragons, rough sea (§36k, §36m) | Fishing Village | Harbour Town | Jarl City | High Hall |
 
 Every continent has land of huge scale (owner 2026-12-26): great mountain ranges, not only big trees (§40d).
 
@@ -2792,7 +2794,7 @@ Every continent has land of huge scale (owner 2026-12-26): great mountain ranges
 |---|---|
 | First and second | Trains (§16f), subway in the modern cities |
 | Third | A mix (§36f): trains in the valleys, airships between the cities, cable cars up the steep sides, footpaths to hamlets and old temples |
-| Fourth | No trains. Boats between the islands that ride the waves (§36k) |
+| Fourth | No trains. Ferries between the harbours (§36m) and your own ship (§36l) |
 
 Order of work: second continent, then the kingdom look, then the standard plane, then an airport in each style with flights.
 
@@ -2847,7 +2849,7 @@ Owner: *"we can mix and match btw also we can have cable carts too"*, *"oh airsh
 - **Footpaths** (`worldgen/path/`): a winding way planned from the terrain formula on `RailNetwork.planner()`, then laid chunk by chunk as the land loads and saved with the world. Steps where it is steep, planks on posts over water and drops, a lamp every 30 blocks, an arch near a temple. It goes round towns and other buildings. `/pz paths`, `/pz paths tp <number> <percent>`, `/pz paths walk`.
 - **Towns give way to bigger towns [all continents]:** `civ/TownPrecedence`. A smaller town settles clear of a bigger one's land, or not at all. Before, a market town could stand on a capital's runway.
 
-### 36k. The fourth continent: Nordic islands and volcanoes [Being built; the sea and the ships are done, §36l]
+### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; bosses and gods planned]
 Owner 2026-12-26: *"should another continent be nordic islands and volcanoes"*, *"a lot of greek and nordic bossess here for the fourth continent like charybdis and the world serpent, and the gods, giants, titans and many more from like odyssey and the such sirens too"*, *"you can choose either to defy the gods or be a power sort of like constellations in other manhwas but im sure theres a tradeoff when they give you power"*. The rest of this section is Claude's proposal and not confirmed.
 - **Land and sea:** steep green and black islands, volcanoes, sea stacks. The dragons of §26d and §31 live here. The sea is part of the fight: long rolling swells, foam where a crest folds, ships that climb and drop with the water, storms, wrecks. Build order for the sea: waves, then boats that ride them, then foam and wakes, then clear shallows, then storms, then ships that break apart, then the monsters.
 - **Getting around [boats and no trains: owner 2026-12-26, details proposed]:** no trains here. Every town has a harbour, and boats join the islands. The physics come from the owner's sea clip (571e): the hull reads the water's height at bow, stern and both sides, climbs a swell, tips over the crest and slams down with spray; the sail fills with the wind and a long V of foam stays behind. A ferry sails between harbours for a ticket, so nobody has to steer; an own boat goes anywhere and small ones suffer more in a storm. Harbours stand in sheltered bays, and a ferry waits out a storm.
@@ -2922,6 +2924,17 @@ Circles open round the edge of the roof (`DenBossEntity.shot`, placed by looking
 | Corvelle | `needlework` | needles on threads from the left, the right, the left | she pulls them back to her through whoever is in between |
 
 Damage is 0.7 of the boss's attack for a hit or a burst and a quarter of that for a touch (`DenRules`). Claude's choices, not confirmed by the owner: which boss has which pattern, the damage, and that shards can be broken.
+
+### 36m. The land of the fourth continent, its towns and ferries [Built 2026-12-26, seen in the game client in the cloud]
+Owner: *"continue"* after §36l, and *"all of them should have huge scaling"*, *"for the nordic islands we have boats"*. Names, looks and town sizes are Claude's proposals. Needs a new world, or land nobody has visited.
+- Dimension `projectzero:continent_four`, y -64 to 576, written by `tools/worldgen/continent_four.py`. The ground height is Java (`worldgen/terrain/IsleLandFunction`), one column at a time like §36e. About half of it is sea.
+- **Land:** islands thousands of blocks long, ranges that stand with their feet in the water, fjords cut right through them, tablelands that end in sea cliffs, low green shores, ice caps, sea stacks.
+- **Volcanoes:** cones up to 1650 blocks from middle to foot. Awake ones have a lava lake and one to three lava rivers that run down to the sea. Sleeping ones are low and mossy, their top fell in, and a lake with an islet lies between stepped walls.
+- **Biomes (13):** Greenholm, Ling Moor, Birkshade, Pinefell, Greyfell, Whitefell, Hoarcap, Black Strand, Fjord, Cinderlands, Emberflow, Mosslava, Crater Lake. Cinderhorns nest in the ash, Hailwings on the snow, Cragbacks in the grey hills.
+- **Towns:** `civilizations/continent4_tier*.json`, look in `building/NordicBuildings`: painted boards, turf and shingle roofs with crossed gable ends, longhouses, stave halls, a thing hall, a great hall instead of a keep. Towns look for low land with a shore first (`CivilizationStructure.findCenter`).
+- **Harbours:** Tier 2 and up where a shore allows it (`SeaLanes.harbour`): a stone quay, a ferry house, drying racks, a crane, a pier, and a 47-block longship at its end. A town without such a shore has no ferry. The capital also has the airport.
+- **Ferries** (`FerryEntity`, the airship's service with a sea of its own): sit down, use the seat again to pick another harbour, 15 seconds later it sails. The course round the islands is worked out from the height formula (`SeaLanes.course`); the ship steers round sea stacks, rides the swell and leaves a wake. The bell skips the way for all aboard. It waits out thunderstorms.
+- Op commands: `/pz continent 4`, `/pz ferry tp`, `/pz ferry sail` (now, free, also in a storm).
 
 ---
 
@@ -3004,3 +3017,26 @@ Everything else (spells, rolls, monster roars) goes through a net: the same soun
 
 ### 41c. Where
 `combat/sound/` (`Strike`, `Surface`, `HitSounds`, `HitSoundEvents`). Recordings: `tools/sounds/hits.py`, mixed from Kenney's CC0 packs (`tools/sounds/kenney/`) and our own synthesis. To listen: `/pz sounds play slash shield`, `/pz sounds tour slash`, `/pz sounds log`.
+
+## 42. Great builds from the owner's references (owner idea 2026-12-26) **[Built 2026-12-26, not yet seen by the owner]**
+
+Owner, with six clips and two pictures: *"the rest are just building inspiration especially the last video dont mind its text just the building"*. Nine builds came out of them. All are landmarks (§15b): new worlds only, found with `/locate structure projectzero:<id>`, each with one or two chests a player can walk to.
+
+| Build | id | Where | From, and what is ours |
+|---|---|---|---|
+| Verdigris Court | `verdigris_court` | overworld plains, meadow, birch, cherry | last clip, white domed palace. Copper-green domes, winding stair in the great tower, bell tower, twin pools |
+| Emberbrick Keep | `emberbrick_keep` | overworld dark forest, taiga, forest, capwood | last clip, dark red castle. Timber cone roofs, ramped gate, courtyard and hall |
+| Candle Causeway | `candle_causeway` | overworld swamps, on the water | last clip, gate with red spires, marsh road and watchtower. One road joins all three; candles on the parapet |
+| Echo Ring | `echo_ring` | overworld savanna, plains, desert, steppes | last clip, ring of arcades. An arena with seats, a fallen side, a cage under the sand |
+| Hoarglass Palace | `hoarglass_palace` | snowy land, all three continents | last clip, white palace in snow. Bulb towers on open iron frames, frost star over the door, market sheds |
+| Gullwatch Isle | `gullwatch_isle` | overworld shores and rivers | third clip, isle with ruined towers. The viaduct from the shore, its fallen arches patched with planks |
+| Redleaf Locks | `redleaf_locks` | red maple woods, amberwood | fifth clip, autumn canals. Vaulted tile roofs, terraces and a humped bridge over its own water, with fish |
+| Shattered Rose | `shattered_rose` | overworld dark forest, old taiga, forest; gloamwood | first picture. A ruined hall with a broken rose window, beams of light, a timber walk up to it |
+| Lantern Eyrie | `lantern_eyrie` | cliffs on the mountain continent and overworld peaks | second picture. Hall and pavilion hung on the rock, a stair between them, a ladder up from the slope |
+
+- **Water sites.** `site: water` in a landmark's structure file: most of the footprint must be water its piers can reach the bottom of (`max_relief` is the greatest depth, `water_share` the share of land allowed), and the end with the road must lie at a shore.
+- **Cliff builds** may hang lower or higher: `hang` is how far the floor stands over the highest ground in front.
+- **Towns come first.** A build 60 blocks or longer asks where towns will settle and stays clear. Railways go round them (`RailNetwork.room`).
+- **Light Shaft** (`projectzero:light_shaft`): a slanting beam of light with dust in it, no collision, also in the creative tab.
+- Not built from the last clip: its market street and its cave boardwalk. The caldera isle of the fourth clip went to the island continent.
+- Generator: `tools/worldgen/grand_builds.py` writes templates, structure files, biome tags and loot. Change it there, never in the JSON.

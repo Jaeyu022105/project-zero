@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:shattered_rose",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 54,
+    "separation": 24,
+    "salt": 287420759
+  }
+}

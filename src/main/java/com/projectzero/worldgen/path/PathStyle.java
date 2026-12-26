@@ -12,13 +12,14 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** What a continent's footpaths and airstrips are made of (DESIGN-DOCUMENT §36f). */
 public enum PathStyle {
-    KINGDOM, MODERN, TEMPLE;
+    KINGDOM, MODERN, TEMPLE, NORDIC;
 
     public static PathStyle of(Continent c) {
         return switch (c) {
             case FIRST -> KINGDOM;
             case SECOND -> MODERN;
             case THIRD -> TEMPLE;
+            case FOURTH -> NORDIC;
         };
     }
 
@@ -30,6 +31,7 @@ public enum PathStyle {
             case MODERN -> r < 11 ? Blocks.GRAVEL : r < 14 ? Blocks.COARSE_DIRT : Blocks.ANDESITE;
             case TEMPLE -> r < 6 ? Blocks.STONE_BRICKS : r < 8 ? Blocks.MOSSY_STONE_BRICKS : r < 11 ? Blocks.DIRT_PATH
                     : r < 13 ? Blocks.CRACKED_STONE_BRICKS : r < 15 ? Blocks.GRAVEL : Blocks.POLISHED_ANDESITE;
+            case NORDIC -> r < 7 ? Blocks.DIRT_PATH : r < 11 ? Blocks.GRAVEL : r < 14 ? Blocks.COBBLED_DEEPSLATE : Blocks.TUFF;
         };
         return b.defaultBlockState();
     }
@@ -40,6 +42,7 @@ public enum PathStyle {
             case KINGDOM -> moss ? Blocks.MOSSY_COBBLESTONE_STAIRS : Blocks.COBBLESTONE_STAIRS;
             case MODERN -> Blocks.STONE_BRICK_STAIRS;
             case TEMPLE -> moss ? Blocks.MOSSY_STONE_BRICK_STAIRS : Blocks.STONE_BRICK_STAIRS;
+            case NORDIC -> Blocks.COBBLED_DEEPSLATE_STAIRS;
         };
         return b.defaultBlockState();
     }
@@ -63,11 +66,12 @@ public enum PathStyle {
             case KINGDOM -> Blocks.SPRUCE_PLANKS;
             case MODERN -> ModStreetscape.STUCCO.get();
             case TEMPLE -> ModStreetscape.STUCCO.get();
+            case NORDIC -> Blocks.DARK_OAK_PLANKS;
         };
     }
 
     public ModStreetscape.Roof roof() {
-        return this == TEMPLE ? ModStreetscape.JADE_ROOF : this == MODERN ? ModStreetscape.SLATE_ROOF : ModStreetscape.VERMILION_ROOF;
+        return this == TEMPLE ? ModStreetscape.JADE_ROOF : this == MODERN || this == NORDIC ? ModStreetscape.SLATE_ROOF : ModStreetscape.VERMILION_ROOF;
     }
 
     /** A landing strip's surface. */
@@ -77,6 +81,7 @@ public enum PathStyle {
             case KINGDOM -> r < 10 ? Blocks.PACKED_MUD : r < 13 ? Blocks.COARSE_DIRT : Blocks.GRAVEL;
             case MODERN -> ModCity.ASPHALT.get();
             case TEMPLE -> r < 9 ? Blocks.STONE_BRICKS : r < 12 ? Blocks.POLISHED_ANDESITE : r < 14 ? Blocks.CRACKED_STONE_BRICKS : Blocks.ANDESITE;
+            case NORDIC -> r < 9 ? Blocks.GRAVEL : r < 13 ? Blocks.COBBLED_DEEPSLATE : Blocks.TUFF;
         };
         return b.defaultBlockState();
     }

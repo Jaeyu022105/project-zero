@@ -1,6 +1,11 @@
 {
   "replace": false,
   "values": [
-    "projectzero:basalt_shore"
+    "projectzero:basalt_shore",
+    "projectzero:black_strand",
+    "projectzero:cinderlands",
+    "projectzero:emberflow",
+    "projectzero:mosslava",
+    "projectzero:crater_lake"
   ]
 }

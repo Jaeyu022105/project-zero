@@ -4,7 +4,9 @@
     "projectzero:crystal_tundra",
     "projectzero:ice_cathedral",
     "minecraft:frozen_peaks",
-    "minecraft:jagged_peaks"
+    "minecraft:jagged_peaks",
+    "projectzero:whitefell",
+    "projectzero:hoarcap"
   ],
   "features": "projectzero:hailwing_drake_nest",
   "step": "surface_structures"
