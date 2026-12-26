@@ -6,6 +6,8 @@ import com.projectzero.combat.WeaponClass;
 import com.projectzero.combat.WeaponClassRules;
 import com.projectzero.combat.WeaponFeelRules;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
+import com.projectzero.combat.sound.HitSounds;
+import com.projectzero.combat.sound.Surface;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -195,8 +197,7 @@ public class HobgoblinShieldbearerEntity extends AbstractHobgoblinEntity {
 
     private void handleFrontShieldBlock(DamageSource source) {
         if (this.level() instanceof ServerLevel sLevel) {
-            sLevel.playSound(null, this.getX(), this.getY() + 1.1, this.getZ(),
-                    SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 0.9F, 0.9F);
+            HitSounds.guard(this, source, Surface.SHIELD);
         }
 
         Entity direct = source.getDirectEntity();

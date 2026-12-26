@@ -7,6 +7,8 @@ import com.projectzero.combat.enemy.EnemyApproachGoal;
 import com.projectzero.combat.enemy.EnemyAttack;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.mobs.beast.AbstractBeastEntity;
+import com.projectzero.combat.sound.HitSounds;
+import com.projectzero.combat.sound.Surface;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -120,7 +122,7 @@ public class ScalekinWarriorEntity extends AbstractBeastEntity {
                 }
                 return super.hurt(source, amount * 1.2F);
             }
-            this.playSound(SoundEvents.SHIELD_BLOCK, 1.0F, 0.75F);
+            HitSounds.guard(this, source, Surface.CHITIN);
             return super.hurt(source, amount * ScalekinRules.GUARD_FRONT_MULT);
         }
         return super.hurt(source, amount);

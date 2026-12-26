@@ -1,0 +1,30 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:spider",
+    "minecraft:cave_spider",
+    "minecraft:bee",
+    "minecraft:silverfish",
+    "minecraft:endermite",
+    "minecraft:turtle",
+    "minecraft:armadillo",
+    "minecraft:shulker",
+    "projectzero:lantern_crawler",
+    "projectzero:silkfang_brood",
+    "projectzero:loom_matron",
+    "projectzero:amberjaw_worker",
+    "projectzero:amberjaw_soldier",
+    "projectzero:amberjaw_spitter",
+    "projectzero:amberjaw_drone",
+    "projectzero:ossara",
+    "projectzero:veyrax",
+    "projectzero:webstalker",
+    "projectzero:velmira",
+    "projectzero:rotspinner",
+    "projectzero:tallyback",
+    "projectzero:brine_scuttler",
+    "projectzero:glowshell_snail",
+    "projectzero:lampsnuffer",
+    "projectzero:moorback"
+  ]
+}
