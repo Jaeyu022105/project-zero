@@ -81,7 +81,7 @@ public class AirshipRenderer extends EntityRenderer<SkyCraftEntity> {
         TrainConsist c = e.consist();
         if (c == null || c.anchor == null) return;
         DRAWN.add(e.getId());
-        List<LineTrainRenderer.Cell> mesh = LineTrainRenderer.mesh(c);
+        List<LineTrainRenderer.Cell> mesh = LineTrainRenderer.mesh(c, 0);
         Set<RenderType> types = new LinkedHashSet<>();
         for (LineTrainRenderer.Cell cell : mesh) types.addAll(cell.quads.keySet());
         // in the open sky one light does for the whole ship; its own lamps burn on

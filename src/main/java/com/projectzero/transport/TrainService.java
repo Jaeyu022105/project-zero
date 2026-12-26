@@ -121,6 +121,7 @@ public final class TrainService {
     private static final List<PendingArrival> PENDING_ARRIVALS = new ArrayList<>();
 
     public static void clearServerCaches() {
+        HaltService.clear();
         ACTIVE_DEPARTURES.clear();
         OPEN_GATES.clear();
         PENDING_ARRIVALS.clear();
@@ -992,7 +993,7 @@ public final class TrainService {
     /** Where a passenger under way is going, kept on them so that a log-out mid-ride ends at the right platform. */
     private static final String RIDE_TAG = "pz_train_to";
 
-    private static void rememberRide(ServerPlayer sp, ServerLevel level, TrainSavedData.TrainLink link) {
+    static void rememberRide(ServerPlayer sp, ServerLevel level, TrainSavedData.TrainLink link) {
         BlockPos p = TrainStationLayout.platformArrivalPos(link.destLot());
         net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
         t.putString("dim", level.dimension().location().toString());
