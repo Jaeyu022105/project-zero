@@ -595,5 +595,2885 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "combat.slash.flesh.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.flesh",
+    "sounds": [
+      "projectzero:combat/slash/flesh_1"
+    ]
+  },
+  "combat.slash.hide.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.hide",
+    "sounds": [
+      "projectzero:combat/slash/hide_1"
+    ]
+  },
+  "combat.slash.scale.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.scale",
+    "sounds": [
+      "projectzero:combat/slash/scale_1"
+    ]
+  },
+  "combat.slash.chitin.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.chitin",
+    "sounds": [
+      "projectzero:combat/slash/chitin_1"
+    ]
+  },
+  "combat.slash.bone.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.bone",
+    "sounds": [
+      "projectzero:combat/slash/bone_1"
+    ]
+  },
+  "combat.slash.plate.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.plate",
+    "sounds": [
+      "projectzero:combat/slash/plate_1"
+    ]
+  },
+  "combat.slash.mail.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.mail",
+    "sounds": [
+      "projectzero:combat/slash/mail_1"
+    ]
+  },
+  "combat.slash.stone.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.stone",
+    "sounds": [
+      "projectzero:combat/slash/stone_1"
+    ]
+  },
+  "combat.slash.wood.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.wood",
+    "sounds": [
+      "projectzero:combat/slash/wood_1"
+    ]
+  },
+  "combat.slash.slime.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.slime",
+    "sounds": [
+      "projectzero:combat/slash/slime_1"
+    ]
+  },
+  "combat.slash.crystal.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.crystal",
+    "sounds": [
+      "projectzero:combat/slash/crystal_1"
+    ]
+  },
+  "combat.slash.spirit.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.spirit",
+    "sounds": [
+      "projectzero:combat/slash/spirit_1"
+    ]
+  },
+  "combat.slash.soft.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.soft",
+    "sounds": [
+      "projectzero:combat/slash/soft_1"
+    ]
+  },
+  "combat.slash.shield.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.shield",
+    "sounds": [
+      "projectzero:combat/slash/shield_1"
+    ]
+  },
+  "combat.slash.iron_shield.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.iron_shield",
+    "sounds": [
+      "projectzero:combat/slash/iron_shield_1"
+    ]
+  },
+  "combat.slash.weapon.1": {
+    "subtitle": "subtitles.projectzero.combat.slash.weapon",
+    "sounds": [
+      "projectzero:combat/slash/weapon_1"
+    ]
+  },
+  "combat.chop.flesh.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.flesh",
+    "sounds": [
+      "projectzero:combat/chop/flesh_1"
+    ]
+  },
+  "combat.chop.hide.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.hide",
+    "sounds": [
+      "projectzero:combat/chop/hide_1"
+    ]
+  },
+  "combat.chop.scale.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.scale",
+    "sounds": [
+      "projectzero:combat/chop/scale_1"
+    ]
+  },
+  "combat.chop.chitin.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.chitin",
+    "sounds": [
+      "projectzero:combat/chop/chitin_1"
+    ]
+  },
+  "combat.chop.bone.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.bone",
+    "sounds": [
+      "projectzero:combat/chop/bone_1"
+    ]
+  },
+  "combat.chop.plate.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.plate",
+    "sounds": [
+      "projectzero:combat/chop/plate_1"
+    ]
+  },
+  "combat.chop.mail.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.mail",
+    "sounds": [
+      "projectzero:combat/chop/mail_1"
+    ]
+  },
+  "combat.chop.stone.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.stone",
+    "sounds": [
+      "projectzero:combat/chop/stone_1"
+    ]
+  },
+  "combat.chop.wood.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.wood",
+    "sounds": [
+      "projectzero:combat/chop/wood_1"
+    ]
+  },
+  "combat.chop.slime.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.slime",
+    "sounds": [
+      "projectzero:combat/chop/slime_1"
+    ]
+  },
+  "combat.chop.crystal.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.crystal",
+    "sounds": [
+      "projectzero:combat/chop/crystal_1"
+    ]
+  },
+  "combat.chop.spirit.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.spirit",
+    "sounds": [
+      "projectzero:combat/chop/spirit_1"
+    ]
+  },
+  "combat.chop.soft.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.soft",
+    "sounds": [
+      "projectzero:combat/chop/soft_1"
+    ]
+  },
+  "combat.chop.shield.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.shield",
+    "sounds": [
+      "projectzero:combat/chop/shield_1"
+    ]
+  },
+  "combat.chop.iron_shield.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.iron_shield",
+    "sounds": [
+      "projectzero:combat/chop/iron_shield_1"
+    ]
+  },
+  "combat.chop.weapon.1": {
+    "subtitle": "subtitles.projectzero.combat.chop.weapon",
+    "sounds": [
+      "projectzero:combat/chop/weapon_1"
+    ]
+  },
+  "combat.pierce.flesh.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.flesh",
+    "sounds": [
+      "projectzero:combat/pierce/flesh_1"
+    ]
+  },
+  "combat.pierce.hide.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.hide",
+    "sounds": [
+      "projectzero:combat/pierce/hide_1"
+    ]
+  },
+  "combat.pierce.scale.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.scale",
+    "sounds": [
+      "projectzero:combat/pierce/scale_1"
+    ]
+  },
+  "combat.pierce.chitin.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.chitin",
+    "sounds": [
+      "projectzero:combat/pierce/chitin_1"
+    ]
+  },
+  "combat.pierce.bone.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.bone",
+    "sounds": [
+      "projectzero:combat/pierce/bone_1"
+    ]
+  },
+  "combat.pierce.plate.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.plate",
+    "sounds": [
+      "projectzero:combat/pierce/plate_1"
+    ]
+  },
+  "combat.pierce.mail.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.mail",
+    "sounds": [
+      "projectzero:combat/pierce/mail_1"
+    ]
+  },
+  "combat.pierce.stone.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.stone",
+    "sounds": [
+      "projectzero:combat/pierce/stone_1"
+    ]
+  },
+  "combat.pierce.wood.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.wood",
+    "sounds": [
+      "projectzero:combat/pierce/wood_1"
+    ]
+  },
+  "combat.pierce.slime.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.slime",
+    "sounds": [
+      "projectzero:combat/pierce/slime_1"
+    ]
+  },
+  "combat.pierce.crystal.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.crystal",
+    "sounds": [
+      "projectzero:combat/pierce/crystal_1"
+    ]
+  },
+  "combat.pierce.spirit.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.spirit",
+    "sounds": [
+      "projectzero:combat/pierce/spirit_1"
+    ]
+  },
+  "combat.pierce.soft.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.soft",
+    "sounds": [
+      "projectzero:combat/pierce/soft_1"
+    ]
+  },
+  "combat.pierce.shield.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.shield",
+    "sounds": [
+      "projectzero:combat/pierce/shield_1"
+    ]
+  },
+  "combat.pierce.iron_shield.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.iron_shield",
+    "sounds": [
+      "projectzero:combat/pierce/iron_shield_1"
+    ]
+  },
+  "combat.pierce.weapon.1": {
+    "subtitle": "subtitles.projectzero.combat.pierce.weapon",
+    "sounds": [
+      "projectzero:combat/pierce/weapon_1"
+    ]
+  },
+  "combat.blunt.flesh.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.flesh",
+    "sounds": [
+      "projectzero:combat/blunt/flesh_1"
+    ]
+  },
+  "combat.blunt.hide.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.hide",
+    "sounds": [
+      "projectzero:combat/blunt/hide_1"
+    ]
+  },
+  "combat.blunt.scale.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.scale",
+    "sounds": [
+      "projectzero:combat/blunt/scale_1"
+    ]
+  },
+  "combat.blunt.chitin.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.chitin",
+    "sounds": [
+      "projectzero:combat/blunt/chitin_1"
+    ]
+  },
+  "combat.blunt.bone.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.bone",
+    "sounds": [
+      "projectzero:combat/blunt/bone_1"
+    ]
+  },
+  "combat.blunt.plate.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.plate",
+    "sounds": [
+      "projectzero:combat/blunt/plate_1"
+    ]
+  },
+  "combat.blunt.mail.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.mail",
+    "sounds": [
+      "projectzero:combat/blunt/mail_1"
+    ]
+  },
+  "combat.blunt.stone.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.stone",
+    "sounds": [
+      "projectzero:combat/blunt/stone_1"
+    ]
+  },
+  "combat.blunt.wood.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.wood",
+    "sounds": [
+      "projectzero:combat/blunt/wood_1"
+    ]
+  },
+  "combat.blunt.slime.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.slime",
+    "sounds": [
+      "projectzero:combat/blunt/slime_1"
+    ]
+  },
+  "combat.blunt.crystal.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.crystal",
+    "sounds": [
+      "projectzero:combat/blunt/crystal_1"
+    ]
+  },
+  "combat.blunt.spirit.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.spirit",
+    "sounds": [
+      "projectzero:combat/blunt/spirit_1"
+    ]
+  },
+  "combat.blunt.soft.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.soft",
+    "sounds": [
+      "projectzero:combat/blunt/soft_1"
+    ]
+  },
+  "combat.blunt.shield.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.shield",
+    "sounds": [
+      "projectzero:combat/blunt/shield_1"
+    ]
+  },
+  "combat.blunt.iron_shield.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.iron_shield",
+    "sounds": [
+      "projectzero:combat/blunt/iron_shield_1"
+    ]
+  },
+  "combat.blunt.weapon.1": {
+    "subtitle": "subtitles.projectzero.combat.blunt.weapon",
+    "sounds": [
+      "projectzero:combat/blunt/weapon_1"
+    ]
+  },
+  "combat.fist.flesh.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.flesh",
+    "sounds": [
+      "projectzero:combat/fist/flesh_1"
+    ]
+  },
+  "combat.fist.hide.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.hide",
+    "sounds": [
+      "projectzero:combat/fist/hide_1"
+    ]
+  },
+  "combat.fist.scale.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.scale",
+    "sounds": [
+      "projectzero:combat/fist/scale_1"
+    ]
+  },
+  "combat.fist.chitin.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.chitin",
+    "sounds": [
+      "projectzero:combat/fist/chitin_1"
+    ]
+  },
+  "combat.fist.bone.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.bone",
+    "sounds": [
+      "projectzero:combat/fist/bone_1"
+    ]
+  },
+  "combat.fist.plate.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.plate",
+    "sounds": [
+      "projectzero:combat/fist/plate_1"
+    ]
+  },
+  "combat.fist.mail.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.mail",
+    "sounds": [
+      "projectzero:combat/fist/mail_1"
+    ]
+  },
+  "combat.fist.stone.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.stone",
+    "sounds": [
+      "projectzero:combat/fist/stone_1"
+    ]
+  },
+  "combat.fist.wood.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.wood",
+    "sounds": [
+      "projectzero:combat/fist/wood_1"
+    ]
+  },
+  "combat.fist.slime.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.slime",
+    "sounds": [
+      "projectzero:combat/fist/slime_1"
+    ]
+  },
+  "combat.fist.crystal.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.crystal",
+    "sounds": [
+      "projectzero:combat/fist/crystal_1"
+    ]
+  },
+  "combat.fist.spirit.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.spirit",
+    "sounds": [
+      "projectzero:combat/fist/spirit_1"
+    ]
+  },
+  "combat.fist.soft.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.soft",
+    "sounds": [
+      "projectzero:combat/fist/soft_1"
+    ]
+  },
+  "combat.fist.shield.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.shield",
+    "sounds": [
+      "projectzero:combat/fist/shield_1"
+    ]
+  },
+  "combat.fist.iron_shield.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.iron_shield",
+    "sounds": [
+      "projectzero:combat/fist/iron_shield_1"
+    ]
+  },
+  "combat.fist.weapon.1": {
+    "subtitle": "subtitles.projectzero.combat.fist.weapon",
+    "sounds": [
+      "projectzero:combat/fist/weapon_1"
+    ]
+  },
+  "combat.lash.flesh.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.flesh",
+    "sounds": [
+      "projectzero:combat/lash/flesh_1"
+    ]
+  },
+  "combat.lash.hide.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.hide",
+    "sounds": [
+      "projectzero:combat/lash/hide_1"
+    ]
+  },
+  "combat.lash.scale.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.scale",
+    "sounds": [
+      "projectzero:combat/lash/scale_1"
+    ]
+  },
+  "combat.lash.chitin.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.chitin",
+    "sounds": [
+      "projectzero:combat/lash/chitin_1"
+    ]
+  },
+  "combat.lash.bone.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.bone",
+    "sounds": [
+      "projectzero:combat/lash/bone_1"
+    ]
+  },
+  "combat.lash.plate.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.plate",
+    "sounds": [
+      "projectzero:combat/lash/plate_1"
+    ]
+  },
+  "combat.lash.mail.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.mail",
+    "sounds": [
+      "projectzero:combat/lash/mail_1"
+    ]
+  },
+  "combat.lash.stone.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.stone",
+    "sounds": [
+      "projectzero:combat/lash/stone_1"
+    ]
+  },
+  "combat.lash.wood.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.wood",
+    "sounds": [
+      "projectzero:combat/lash/wood_1"
+    ]
+  },
+  "combat.lash.slime.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.slime",
+    "sounds": [
+      "projectzero:combat/lash/slime_1"
+    ]
+  },
+  "combat.lash.crystal.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.crystal",
+    "sounds": [
+      "projectzero:combat/lash/crystal_1"
+    ]
+  },
+  "combat.lash.spirit.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.spirit",
+    "sounds": [
+      "projectzero:combat/lash/spirit_1"
+    ]
+  },
+  "combat.lash.soft.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.soft",
+    "sounds": [
+      "projectzero:combat/lash/soft_1"
+    ]
+  },
+  "combat.lash.shield.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.shield",
+    "sounds": [
+      "projectzero:combat/lash/shield_1"
+    ]
+  },
+  "combat.lash.iron_shield.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.iron_shield",
+    "sounds": [
+      "projectzero:combat/lash/iron_shield_1"
+    ]
+  },
+  "combat.lash.weapon.1": {
+    "subtitle": "subtitles.projectzero.combat.lash.weapon",
+    "sounds": [
+      "projectzero:combat/lash/weapon_1"
+    ]
+  },
+  "combat.claw.flesh.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.flesh",
+    "sounds": [
+      "projectzero:combat/claw/flesh_1"
+    ]
+  },
+  "combat.claw.hide.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.hide",
+    "sounds": [
+      "projectzero:combat/claw/hide_1"
+    ]
+  },
+  "combat.claw.scale.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.scale",
+    "sounds": [
+      "projectzero:combat/claw/scale_1"
+    ]
+  },
+  "combat.claw.chitin.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.chitin",
+    "sounds": [
+      "projectzero:combat/claw/chitin_1"
+    ]
+  },
+  "combat.claw.bone.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.bone",
+    "sounds": [
+      "projectzero:combat/claw/bone_1"
+    ]
+  },
+  "combat.claw.plate.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.plate",
+    "sounds": [
+      "projectzero:combat/claw/plate_1"
+    ]
+  },
+  "combat.claw.mail.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.mail",
+    "sounds": [
+      "projectzero:combat/claw/mail_1"
+    ]
+  },
+  "combat.claw.stone.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.stone",
+    "sounds": [
+      "projectzero:combat/claw/stone_1"
+    ]
+  },
+  "combat.claw.wood.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.wood",
+    "sounds": [
+      "projectzero:combat/claw/wood_1"
+    ]
+  },
+  "combat.claw.slime.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.slime",
+    "sounds": [
+      "projectzero:combat/claw/slime_1"
+    ]
+  },
+  "combat.claw.crystal.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.crystal",
+    "sounds": [
+      "projectzero:combat/claw/crystal_1"
+    ]
+  },
+  "combat.claw.spirit.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.spirit",
+    "sounds": [
+      "projectzero:combat/claw/spirit_1"
+    ]
+  },
+  "combat.claw.soft.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.soft",
+    "sounds": [
+      "projectzero:combat/claw/soft_1"
+    ]
+  },
+  "combat.claw.shield.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.shield",
+    "sounds": [
+      "projectzero:combat/claw/shield_1"
+    ]
+  },
+  "combat.claw.iron_shield.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.iron_shield",
+    "sounds": [
+      "projectzero:combat/claw/iron_shield_1"
+    ]
+  },
+  "combat.claw.weapon.1": {
+    "subtitle": "subtitles.projectzero.combat.claw.weapon",
+    "sounds": [
+      "projectzero:combat/claw/weapon_1"
+    ]
+  },
+  "combat.swing.light.1": {
+    "subtitle": "subtitles.projectzero.combat.swing.light",
+    "sounds": [
+      "projectzero:combat/swing/light_1"
+    ]
+  },
+  "combat.swing.blade.1": {
+    "subtitle": "subtitles.projectzero.combat.swing.blade",
+    "sounds": [
+      "projectzero:combat/swing/blade_1"
+    ]
+  },
+  "combat.swing.heavy.1": {
+    "subtitle": "subtitles.projectzero.combat.swing.heavy",
+    "sounds": [
+      "projectzero:combat/swing/heavy_1"
+    ]
+  },
+  "combat.swing.thrust.1": {
+    "subtitle": "subtitles.projectzero.combat.swing.thrust",
+    "sounds": [
+      "projectzero:combat/swing/thrust_1"
+    ]
+  },
+  "combat.swing.lash.1": {
+    "subtitle": "subtitles.projectzero.combat.swing.lash",
+    "sounds": [
+      "projectzero:combat/swing/lash_1"
+    ]
+  },
+  "combat.swing.fist.1": {
+    "subtitle": "subtitles.projectzero.combat.swing.fist",
+    "sounds": [
+      "projectzero:combat/swing/fist_1"
+    ]
+  },
+  "combat.parry.1": {
+    "subtitle": "subtitles.projectzero.combat.parry",
+    "sounds": [
+      "projectzero:combat/parry_1"
+    ]
+  },
+  "combat.weight.1": {
+    "subtitle": "subtitles.projectzero.combat.weight",
+    "sounds": [
+      "projectzero:combat/weight_1"
+    ]
+  },
+  "combat.slash.flesh.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.flesh",
+    "sounds": [
+      "projectzero:combat/slash/flesh_2"
+    ]
+  },
+  "combat.slash.hide.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.hide",
+    "sounds": [
+      "projectzero:combat/slash/hide_2"
+    ]
+  },
+  "combat.slash.scale.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.scale",
+    "sounds": [
+      "projectzero:combat/slash/scale_2"
+    ]
+  },
+  "combat.slash.chitin.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.chitin",
+    "sounds": [
+      "projectzero:combat/slash/chitin_2"
+    ]
+  },
+  "combat.slash.bone.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.bone",
+    "sounds": [
+      "projectzero:combat/slash/bone_2"
+    ]
+  },
+  "combat.slash.plate.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.plate",
+    "sounds": [
+      "projectzero:combat/slash/plate_2"
+    ]
+  },
+  "combat.slash.mail.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.mail",
+    "sounds": [
+      "projectzero:combat/slash/mail_2"
+    ]
+  },
+  "combat.slash.stone.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.stone",
+    "sounds": [
+      "projectzero:combat/slash/stone_2"
+    ]
+  },
+  "combat.slash.wood.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.wood",
+    "sounds": [
+      "projectzero:combat/slash/wood_2"
+    ]
+  },
+  "combat.slash.slime.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.slime",
+    "sounds": [
+      "projectzero:combat/slash/slime_2"
+    ]
+  },
+  "combat.slash.crystal.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.crystal",
+    "sounds": [
+      "projectzero:combat/slash/crystal_2"
+    ]
+  },
+  "combat.slash.spirit.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.spirit",
+    "sounds": [
+      "projectzero:combat/slash/spirit_2"
+    ]
+  },
+  "combat.slash.soft.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.soft",
+    "sounds": [
+      "projectzero:combat/slash/soft_2"
+    ]
+  },
+  "combat.slash.shield.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.shield",
+    "sounds": [
+      "projectzero:combat/slash/shield_2"
+    ]
+  },
+  "combat.slash.iron_shield.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.iron_shield",
+    "sounds": [
+      "projectzero:combat/slash/iron_shield_2"
+    ]
+  },
+  "combat.slash.weapon.2": {
+    "subtitle": "subtitles.projectzero.combat.slash.weapon",
+    "sounds": [
+      "projectzero:combat/slash/weapon_2"
+    ]
+  },
+  "combat.chop.flesh.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.flesh",
+    "sounds": [
+      "projectzero:combat/chop/flesh_2"
+    ]
+  },
+  "combat.chop.hide.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.hide",
+    "sounds": [
+      "projectzero:combat/chop/hide_2"
+    ]
+  },
+  "combat.chop.scale.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.scale",
+    "sounds": [
+      "projectzero:combat/chop/scale_2"
+    ]
+  },
+  "combat.chop.chitin.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.chitin",
+    "sounds": [
+      "projectzero:combat/chop/chitin_2"
+    ]
+  },
+  "combat.chop.bone.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.bone",
+    "sounds": [
+      "projectzero:combat/chop/bone_2"
+    ]
+  },
+  "combat.chop.plate.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.plate",
+    "sounds": [
+      "projectzero:combat/chop/plate_2"
+    ]
+  },
+  "combat.chop.mail.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.mail",
+    "sounds": [
+      "projectzero:combat/chop/mail_2"
+    ]
+  },
+  "combat.chop.stone.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.stone",
+    "sounds": [
+      "projectzero:combat/chop/stone_2"
+    ]
+  },
+  "combat.chop.wood.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.wood",
+    "sounds": [
+      "projectzero:combat/chop/wood_2"
+    ]
+  },
+  "combat.chop.slime.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.slime",
+    "sounds": [
+      "projectzero:combat/chop/slime_2"
+    ]
+  },
+  "combat.chop.crystal.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.crystal",
+    "sounds": [
+      "projectzero:combat/chop/crystal_2"
+    ]
+  },
+  "combat.chop.spirit.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.spirit",
+    "sounds": [
+      "projectzero:combat/chop/spirit_2"
+    ]
+  },
+  "combat.chop.soft.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.soft",
+    "sounds": [
+      "projectzero:combat/chop/soft_2"
+    ]
+  },
+  "combat.chop.shield.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.shield",
+    "sounds": [
+      "projectzero:combat/chop/shield_2"
+    ]
+  },
+  "combat.chop.iron_shield.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.iron_shield",
+    "sounds": [
+      "projectzero:combat/chop/iron_shield_2"
+    ]
+  },
+  "combat.chop.weapon.2": {
+    "subtitle": "subtitles.projectzero.combat.chop.weapon",
+    "sounds": [
+      "projectzero:combat/chop/weapon_2"
+    ]
+  },
+  "combat.pierce.flesh.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.flesh",
+    "sounds": [
+      "projectzero:combat/pierce/flesh_2"
+    ]
+  },
+  "combat.pierce.hide.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.hide",
+    "sounds": [
+      "projectzero:combat/pierce/hide_2"
+    ]
+  },
+  "combat.pierce.scale.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.scale",
+    "sounds": [
+      "projectzero:combat/pierce/scale_2"
+    ]
+  },
+  "combat.pierce.chitin.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.chitin",
+    "sounds": [
+      "projectzero:combat/pierce/chitin_2"
+    ]
+  },
+  "combat.pierce.bone.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.bone",
+    "sounds": [
+      "projectzero:combat/pierce/bone_2"
+    ]
+  },
+  "combat.pierce.plate.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.plate",
+    "sounds": [
+      "projectzero:combat/pierce/plate_2"
+    ]
+  },
+  "combat.pierce.mail.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.mail",
+    "sounds": [
+      "projectzero:combat/pierce/mail_2"
+    ]
+  },
+  "combat.pierce.stone.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.stone",
+    "sounds": [
+      "projectzero:combat/pierce/stone_2"
+    ]
+  },
+  "combat.pierce.wood.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.wood",
+    "sounds": [
+      "projectzero:combat/pierce/wood_2"
+    ]
+  },
+  "combat.pierce.slime.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.slime",
+    "sounds": [
+      "projectzero:combat/pierce/slime_2"
+    ]
+  },
+  "combat.pierce.crystal.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.crystal",
+    "sounds": [
+      "projectzero:combat/pierce/crystal_2"
+    ]
+  },
+  "combat.pierce.spirit.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.spirit",
+    "sounds": [
+      "projectzero:combat/pierce/spirit_2"
+    ]
+  },
+  "combat.pierce.soft.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.soft",
+    "sounds": [
+      "projectzero:combat/pierce/soft_2"
+    ]
+  },
+  "combat.pierce.shield.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.shield",
+    "sounds": [
+      "projectzero:combat/pierce/shield_2"
+    ]
+  },
+  "combat.pierce.iron_shield.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.iron_shield",
+    "sounds": [
+      "projectzero:combat/pierce/iron_shield_2"
+    ]
+  },
+  "combat.pierce.weapon.2": {
+    "subtitle": "subtitles.projectzero.combat.pierce.weapon",
+    "sounds": [
+      "projectzero:combat/pierce/weapon_2"
+    ]
+  },
+  "combat.blunt.flesh.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.flesh",
+    "sounds": [
+      "projectzero:combat/blunt/flesh_2"
+    ]
+  },
+  "combat.blunt.hide.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.hide",
+    "sounds": [
+      "projectzero:combat/blunt/hide_2"
+    ]
+  },
+  "combat.blunt.scale.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.scale",
+    "sounds": [
+      "projectzero:combat/blunt/scale_2"
+    ]
+  },
+  "combat.blunt.chitin.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.chitin",
+    "sounds": [
+      "projectzero:combat/blunt/chitin_2"
+    ]
+  },
+  "combat.blunt.bone.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.bone",
+    "sounds": [
+      "projectzero:combat/blunt/bone_2"
+    ]
+  },
+  "combat.blunt.plate.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.plate",
+    "sounds": [
+      "projectzero:combat/blunt/plate_2"
+    ]
+  },
+  "combat.blunt.mail.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.mail",
+    "sounds": [
+      "projectzero:combat/blunt/mail_2"
+    ]
+  },
+  "combat.blunt.stone.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.stone",
+    "sounds": [
+      "projectzero:combat/blunt/stone_2"
+    ]
+  },
+  "combat.blunt.wood.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.wood",
+    "sounds": [
+      "projectzero:combat/blunt/wood_2"
+    ]
+  },
+  "combat.blunt.slime.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.slime",
+    "sounds": [
+      "projectzero:combat/blunt/slime_2"
+    ]
+  },
+  "combat.blunt.crystal.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.crystal",
+    "sounds": [
+      "projectzero:combat/blunt/crystal_2"
+    ]
+  },
+  "combat.blunt.spirit.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.spirit",
+    "sounds": [
+      "projectzero:combat/blunt/spirit_2"
+    ]
+  },
+  "combat.blunt.soft.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.soft",
+    "sounds": [
+      "projectzero:combat/blunt/soft_2"
+    ]
+  },
+  "combat.blunt.shield.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.shield",
+    "sounds": [
+      "projectzero:combat/blunt/shield_2"
+    ]
+  },
+  "combat.blunt.iron_shield.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.iron_shield",
+    "sounds": [
+      "projectzero:combat/blunt/iron_shield_2"
+    ]
+  },
+  "combat.blunt.weapon.2": {
+    "subtitle": "subtitles.projectzero.combat.blunt.weapon",
+    "sounds": [
+      "projectzero:combat/blunt/weapon_2"
+    ]
+  },
+  "combat.fist.flesh.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.flesh",
+    "sounds": [
+      "projectzero:combat/fist/flesh_2"
+    ]
+  },
+  "combat.fist.hide.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.hide",
+    "sounds": [
+      "projectzero:combat/fist/hide_2"
+    ]
+  },
+  "combat.fist.scale.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.scale",
+    "sounds": [
+      "projectzero:combat/fist/scale_2"
+    ]
+  },
+  "combat.fist.chitin.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.chitin",
+    "sounds": [
+      "projectzero:combat/fist/chitin_2"
+    ]
+  },
+  "combat.fist.bone.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.bone",
+    "sounds": [
+      "projectzero:combat/fist/bone_2"
+    ]
+  },
+  "combat.fist.plate.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.plate",
+    "sounds": [
+      "projectzero:combat/fist/plate_2"
+    ]
+  },
+  "combat.fist.mail.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.mail",
+    "sounds": [
+      "projectzero:combat/fist/mail_2"
+    ]
+  },
+  "combat.fist.stone.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.stone",
+    "sounds": [
+      "projectzero:combat/fist/stone_2"
+    ]
+  },
+  "combat.fist.wood.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.wood",
+    "sounds": [
+      "projectzero:combat/fist/wood_2"
+    ]
+  },
+  "combat.fist.slime.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.slime",
+    "sounds": [
+      "projectzero:combat/fist/slime_2"
+    ]
+  },
+  "combat.fist.crystal.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.crystal",
+    "sounds": [
+      "projectzero:combat/fist/crystal_2"
+    ]
+  },
+  "combat.fist.spirit.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.spirit",
+    "sounds": [
+      "projectzero:combat/fist/spirit_2"
+    ]
+  },
+  "combat.fist.soft.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.soft",
+    "sounds": [
+      "projectzero:combat/fist/soft_2"
+    ]
+  },
+  "combat.fist.shield.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.shield",
+    "sounds": [
+      "projectzero:combat/fist/shield_2"
+    ]
+  },
+  "combat.fist.iron_shield.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.iron_shield",
+    "sounds": [
+      "projectzero:combat/fist/iron_shield_2"
+    ]
+  },
+  "combat.fist.weapon.2": {
+    "subtitle": "subtitles.projectzero.combat.fist.weapon",
+    "sounds": [
+      "projectzero:combat/fist/weapon_2"
+    ]
+  },
+  "combat.lash.flesh.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.flesh",
+    "sounds": [
+      "projectzero:combat/lash/flesh_2"
+    ]
+  },
+  "combat.lash.hide.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.hide",
+    "sounds": [
+      "projectzero:combat/lash/hide_2"
+    ]
+  },
+  "combat.lash.scale.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.scale",
+    "sounds": [
+      "projectzero:combat/lash/scale_2"
+    ]
+  },
+  "combat.lash.chitin.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.chitin",
+    "sounds": [
+      "projectzero:combat/lash/chitin_2"
+    ]
+  },
+  "combat.lash.bone.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.bone",
+    "sounds": [
+      "projectzero:combat/lash/bone_2"
+    ]
+  },
+  "combat.lash.plate.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.plate",
+    "sounds": [
+      "projectzero:combat/lash/plate_2"
+    ]
+  },
+  "combat.lash.mail.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.mail",
+    "sounds": [
+      "projectzero:combat/lash/mail_2"
+    ]
+  },
+  "combat.lash.stone.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.stone",
+    "sounds": [
+      "projectzero:combat/lash/stone_2"
+    ]
+  },
+  "combat.lash.wood.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.wood",
+    "sounds": [
+      "projectzero:combat/lash/wood_2"
+    ]
+  },
+  "combat.lash.slime.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.slime",
+    "sounds": [
+      "projectzero:combat/lash/slime_2"
+    ]
+  },
+  "combat.lash.crystal.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.crystal",
+    "sounds": [
+      "projectzero:combat/lash/crystal_2"
+    ]
+  },
+  "combat.lash.spirit.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.spirit",
+    "sounds": [
+      "projectzero:combat/lash/spirit_2"
+    ]
+  },
+  "combat.lash.soft.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.soft",
+    "sounds": [
+      "projectzero:combat/lash/soft_2"
+    ]
+  },
+  "combat.lash.shield.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.shield",
+    "sounds": [
+      "projectzero:combat/lash/shield_2"
+    ]
+  },
+  "combat.lash.iron_shield.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.iron_shield",
+    "sounds": [
+      "projectzero:combat/lash/iron_shield_2"
+    ]
+  },
+  "combat.lash.weapon.2": {
+    "subtitle": "subtitles.projectzero.combat.lash.weapon",
+    "sounds": [
+      "projectzero:combat/lash/weapon_2"
+    ]
+  },
+  "combat.claw.flesh.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.flesh",
+    "sounds": [
+      "projectzero:combat/claw/flesh_2"
+    ]
+  },
+  "combat.claw.hide.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.hide",
+    "sounds": [
+      "projectzero:combat/claw/hide_2"
+    ]
+  },
+  "combat.claw.scale.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.scale",
+    "sounds": [
+      "projectzero:combat/claw/scale_2"
+    ]
+  },
+  "combat.claw.chitin.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.chitin",
+    "sounds": [
+      "projectzero:combat/claw/chitin_2"
+    ]
+  },
+  "combat.claw.bone.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.bone",
+    "sounds": [
+      "projectzero:combat/claw/bone_2"
+    ]
+  },
+  "combat.claw.plate.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.plate",
+    "sounds": [
+      "projectzero:combat/claw/plate_2"
+    ]
+  },
+  "combat.claw.mail.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.mail",
+    "sounds": [
+      "projectzero:combat/claw/mail_2"
+    ]
+  },
+  "combat.claw.stone.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.stone",
+    "sounds": [
+      "projectzero:combat/claw/stone_2"
+    ]
+  },
+  "combat.claw.wood.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.wood",
+    "sounds": [
+      "projectzero:combat/claw/wood_2"
+    ]
+  },
+  "combat.claw.slime.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.slime",
+    "sounds": [
+      "projectzero:combat/claw/slime_2"
+    ]
+  },
+  "combat.claw.crystal.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.crystal",
+    "sounds": [
+      "projectzero:combat/claw/crystal_2"
+    ]
+  },
+  "combat.claw.spirit.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.spirit",
+    "sounds": [
+      "projectzero:combat/claw/spirit_2"
+    ]
+  },
+  "combat.claw.soft.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.soft",
+    "sounds": [
+      "projectzero:combat/claw/soft_2"
+    ]
+  },
+  "combat.claw.shield.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.shield",
+    "sounds": [
+      "projectzero:combat/claw/shield_2"
+    ]
+  },
+  "combat.claw.iron_shield.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.iron_shield",
+    "sounds": [
+      "projectzero:combat/claw/iron_shield_2"
+    ]
+  },
+  "combat.claw.weapon.2": {
+    "subtitle": "subtitles.projectzero.combat.claw.weapon",
+    "sounds": [
+      "projectzero:combat/claw/weapon_2"
+    ]
+  },
+  "combat.swing.light.2": {
+    "subtitle": "subtitles.projectzero.combat.swing.light",
+    "sounds": [
+      "projectzero:combat/swing/light_2"
+    ]
+  },
+  "combat.swing.blade.2": {
+    "subtitle": "subtitles.projectzero.combat.swing.blade",
+    "sounds": [
+      "projectzero:combat/swing/blade_2"
+    ]
+  },
+  "combat.swing.heavy.2": {
+    "subtitle": "subtitles.projectzero.combat.swing.heavy",
+    "sounds": [
+      "projectzero:combat/swing/heavy_2"
+    ]
+  },
+  "combat.swing.thrust.2": {
+    "subtitle": "subtitles.projectzero.combat.swing.thrust",
+    "sounds": [
+      "projectzero:combat/swing/thrust_2"
+    ]
+  },
+  "combat.swing.lash.2": {
+    "subtitle": "subtitles.projectzero.combat.swing.lash",
+    "sounds": [
+      "projectzero:combat/swing/lash_2"
+    ]
+  },
+  "combat.swing.fist.2": {
+    "subtitle": "subtitles.projectzero.combat.swing.fist",
+    "sounds": [
+      "projectzero:combat/swing/fist_2"
+    ]
+  },
+  "combat.parry.2": {
+    "subtitle": "subtitles.projectzero.combat.parry",
+    "sounds": [
+      "projectzero:combat/parry_2"
+    ]
+  },
+  "combat.weight.2": {
+    "subtitle": "subtitles.projectzero.combat.weight",
+    "sounds": [
+      "projectzero:combat/weight_2"
+    ]
+  },
+  "combat.slash.flesh.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.flesh",
+    "sounds": [
+      "projectzero:combat/slash/flesh_3"
+    ]
+  },
+  "combat.slash.hide.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.hide",
+    "sounds": [
+      "projectzero:combat/slash/hide_3"
+    ]
+  },
+  "combat.slash.scale.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.scale",
+    "sounds": [
+      "projectzero:combat/slash/scale_3"
+    ]
+  },
+  "combat.slash.chitin.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.chitin",
+    "sounds": [
+      "projectzero:combat/slash/chitin_3"
+    ]
+  },
+  "combat.slash.bone.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.bone",
+    "sounds": [
+      "projectzero:combat/slash/bone_3"
+    ]
+  },
+  "combat.slash.plate.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.plate",
+    "sounds": [
+      "projectzero:combat/slash/plate_3"
+    ]
+  },
+  "combat.slash.mail.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.mail",
+    "sounds": [
+      "projectzero:combat/slash/mail_3"
+    ]
+  },
+  "combat.slash.stone.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.stone",
+    "sounds": [
+      "projectzero:combat/slash/stone_3"
+    ]
+  },
+  "combat.slash.wood.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.wood",
+    "sounds": [
+      "projectzero:combat/slash/wood_3"
+    ]
+  },
+  "combat.slash.slime.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.slime",
+    "sounds": [
+      "projectzero:combat/slash/slime_3"
+    ]
+  },
+  "combat.slash.crystal.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.crystal",
+    "sounds": [
+      "projectzero:combat/slash/crystal_3"
+    ]
+  },
+  "combat.slash.spirit.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.spirit",
+    "sounds": [
+      "projectzero:combat/slash/spirit_3"
+    ]
+  },
+  "combat.slash.soft.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.soft",
+    "sounds": [
+      "projectzero:combat/slash/soft_3"
+    ]
+  },
+  "combat.slash.shield.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.shield",
+    "sounds": [
+      "projectzero:combat/slash/shield_3"
+    ]
+  },
+  "combat.slash.iron_shield.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.iron_shield",
+    "sounds": [
+      "projectzero:combat/slash/iron_shield_3"
+    ]
+  },
+  "combat.slash.weapon.3": {
+    "subtitle": "subtitles.projectzero.combat.slash.weapon",
+    "sounds": [
+      "projectzero:combat/slash/weapon_3"
+    ]
+  },
+  "combat.chop.flesh.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.flesh",
+    "sounds": [
+      "projectzero:combat/chop/flesh_3"
+    ]
+  },
+  "combat.chop.hide.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.hide",
+    "sounds": [
+      "projectzero:combat/chop/hide_3"
+    ]
+  },
+  "combat.chop.scale.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.scale",
+    "sounds": [
+      "projectzero:combat/chop/scale_3"
+    ]
+  },
+  "combat.chop.chitin.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.chitin",
+    "sounds": [
+      "projectzero:combat/chop/chitin_3"
+    ]
+  },
+  "combat.chop.bone.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.bone",
+    "sounds": [
+      "projectzero:combat/chop/bone_3"
+    ]
+  },
+  "combat.chop.plate.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.plate",
+    "sounds": [
+      "projectzero:combat/chop/plate_3"
+    ]
+  },
+  "combat.chop.mail.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.mail",
+    "sounds": [
+      "projectzero:combat/chop/mail_3"
+    ]
+  },
+  "combat.chop.stone.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.stone",
+    "sounds": [
+      "projectzero:combat/chop/stone_3"
+    ]
+  },
+  "combat.chop.wood.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.wood",
+    "sounds": [
+      "projectzero:combat/chop/wood_3"
+    ]
+  },
+  "combat.chop.slime.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.slime",
+    "sounds": [
+      "projectzero:combat/chop/slime_3"
+    ]
+  },
+  "combat.chop.crystal.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.crystal",
+    "sounds": [
+      "projectzero:combat/chop/crystal_3"
+    ]
+  },
+  "combat.chop.spirit.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.spirit",
+    "sounds": [
+      "projectzero:combat/chop/spirit_3"
+    ]
+  },
+  "combat.chop.soft.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.soft",
+    "sounds": [
+      "projectzero:combat/chop/soft_3"
+    ]
+  },
+  "combat.chop.shield.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.shield",
+    "sounds": [
+      "projectzero:combat/chop/shield_3"
+    ]
+  },
+  "combat.chop.iron_shield.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.iron_shield",
+    "sounds": [
+      "projectzero:combat/chop/iron_shield_3"
+    ]
+  },
+  "combat.chop.weapon.3": {
+    "subtitle": "subtitles.projectzero.combat.chop.weapon",
+    "sounds": [
+      "projectzero:combat/chop/weapon_3"
+    ]
+  },
+  "combat.pierce.flesh.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.flesh",
+    "sounds": [
+      "projectzero:combat/pierce/flesh_3"
+    ]
+  },
+  "combat.pierce.hide.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.hide",
+    "sounds": [
+      "projectzero:combat/pierce/hide_3"
+    ]
+  },
+  "combat.pierce.scale.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.scale",
+    "sounds": [
+      "projectzero:combat/pierce/scale_3"
+    ]
+  },
+  "combat.pierce.chitin.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.chitin",
+    "sounds": [
+      "projectzero:combat/pierce/chitin_3"
+    ]
+  },
+  "combat.pierce.bone.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.bone",
+    "sounds": [
+      "projectzero:combat/pierce/bone_3"
+    ]
+  },
+  "combat.pierce.plate.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.plate",
+    "sounds": [
+      "projectzero:combat/pierce/plate_3"
+    ]
+  },
+  "combat.pierce.mail.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.mail",
+    "sounds": [
+      "projectzero:combat/pierce/mail_3"
+    ]
+  },
+  "combat.pierce.stone.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.stone",
+    "sounds": [
+      "projectzero:combat/pierce/stone_3"
+    ]
+  },
+  "combat.pierce.wood.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.wood",
+    "sounds": [
+      "projectzero:combat/pierce/wood_3"
+    ]
+  },
+  "combat.pierce.slime.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.slime",
+    "sounds": [
+      "projectzero:combat/pierce/slime_3"
+    ]
+  },
+  "combat.pierce.crystal.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.crystal",
+    "sounds": [
+      "projectzero:combat/pierce/crystal_3"
+    ]
+  },
+  "combat.pierce.spirit.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.spirit",
+    "sounds": [
+      "projectzero:combat/pierce/spirit_3"
+    ]
+  },
+  "combat.pierce.soft.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.soft",
+    "sounds": [
+      "projectzero:combat/pierce/soft_3"
+    ]
+  },
+  "combat.pierce.shield.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.shield",
+    "sounds": [
+      "projectzero:combat/pierce/shield_3"
+    ]
+  },
+  "combat.pierce.iron_shield.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.iron_shield",
+    "sounds": [
+      "projectzero:combat/pierce/iron_shield_3"
+    ]
+  },
+  "combat.pierce.weapon.3": {
+    "subtitle": "subtitles.projectzero.combat.pierce.weapon",
+    "sounds": [
+      "projectzero:combat/pierce/weapon_3"
+    ]
+  },
+  "combat.blunt.flesh.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.flesh",
+    "sounds": [
+      "projectzero:combat/blunt/flesh_3"
+    ]
+  },
+  "combat.blunt.hide.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.hide",
+    "sounds": [
+      "projectzero:combat/blunt/hide_3"
+    ]
+  },
+  "combat.blunt.scale.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.scale",
+    "sounds": [
+      "projectzero:combat/blunt/scale_3"
+    ]
+  },
+  "combat.blunt.chitin.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.chitin",
+    "sounds": [
+      "projectzero:combat/blunt/chitin_3"
+    ]
+  },
+  "combat.blunt.bone.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.bone",
+    "sounds": [
+      "projectzero:combat/blunt/bone_3"
+    ]
+  },
+  "combat.blunt.plate.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.plate",
+    "sounds": [
+      "projectzero:combat/blunt/plate_3"
+    ]
+  },
+  "combat.blunt.mail.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.mail",
+    "sounds": [
+      "projectzero:combat/blunt/mail_3"
+    ]
+  },
+  "combat.blunt.stone.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.stone",
+    "sounds": [
+      "projectzero:combat/blunt/stone_3"
+    ]
+  },
+  "combat.blunt.wood.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.wood",
+    "sounds": [
+      "projectzero:combat/blunt/wood_3"
+    ]
+  },
+  "combat.blunt.slime.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.slime",
+    "sounds": [
+      "projectzero:combat/blunt/slime_3"
+    ]
+  },
+  "combat.blunt.crystal.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.crystal",
+    "sounds": [
+      "projectzero:combat/blunt/crystal_3"
+    ]
+  },
+  "combat.blunt.spirit.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.spirit",
+    "sounds": [
+      "projectzero:combat/blunt/spirit_3"
+    ]
+  },
+  "combat.blunt.soft.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.soft",
+    "sounds": [
+      "projectzero:combat/blunt/soft_3"
+    ]
+  },
+  "combat.blunt.shield.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.shield",
+    "sounds": [
+      "projectzero:combat/blunt/shield_3"
+    ]
+  },
+  "combat.blunt.iron_shield.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.iron_shield",
+    "sounds": [
+      "projectzero:combat/blunt/iron_shield_3"
+    ]
+  },
+  "combat.blunt.weapon.3": {
+    "subtitle": "subtitles.projectzero.combat.blunt.weapon",
+    "sounds": [
+      "projectzero:combat/blunt/weapon_3"
+    ]
+  },
+  "combat.fist.flesh.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.flesh",
+    "sounds": [
+      "projectzero:combat/fist/flesh_3"
+    ]
+  },
+  "combat.fist.hide.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.hide",
+    "sounds": [
+      "projectzero:combat/fist/hide_3"
+    ]
+  },
+  "combat.fist.scale.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.scale",
+    "sounds": [
+      "projectzero:combat/fist/scale_3"
+    ]
+  },
+  "combat.fist.chitin.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.chitin",
+    "sounds": [
+      "projectzero:combat/fist/chitin_3"
+    ]
+  },
+  "combat.fist.bone.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.bone",
+    "sounds": [
+      "projectzero:combat/fist/bone_3"
+    ]
+  },
+  "combat.fist.plate.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.plate",
+    "sounds": [
+      "projectzero:combat/fist/plate_3"
+    ]
+  },
+  "combat.fist.mail.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.mail",
+    "sounds": [
+      "projectzero:combat/fist/mail_3"
+    ]
+  },
+  "combat.fist.stone.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.stone",
+    "sounds": [
+      "projectzero:combat/fist/stone_3"
+    ]
+  },
+  "combat.fist.wood.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.wood",
+    "sounds": [
+      "projectzero:combat/fist/wood_3"
+    ]
+  },
+  "combat.fist.slime.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.slime",
+    "sounds": [
+      "projectzero:combat/fist/slime_3"
+    ]
+  },
+  "combat.fist.crystal.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.crystal",
+    "sounds": [
+      "projectzero:combat/fist/crystal_3"
+    ]
+  },
+  "combat.fist.spirit.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.spirit",
+    "sounds": [
+      "projectzero:combat/fist/spirit_3"
+    ]
+  },
+  "combat.fist.soft.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.soft",
+    "sounds": [
+      "projectzero:combat/fist/soft_3"
+    ]
+  },
+  "combat.fist.shield.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.shield",
+    "sounds": [
+      "projectzero:combat/fist/shield_3"
+    ]
+  },
+  "combat.fist.iron_shield.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.iron_shield",
+    "sounds": [
+      "projectzero:combat/fist/iron_shield_3"
+    ]
+  },
+  "combat.fist.weapon.3": {
+    "subtitle": "subtitles.projectzero.combat.fist.weapon",
+    "sounds": [
+      "projectzero:combat/fist/weapon_3"
+    ]
+  },
+  "combat.lash.flesh.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.flesh",
+    "sounds": [
+      "projectzero:combat/lash/flesh_3"
+    ]
+  },
+  "combat.lash.hide.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.hide",
+    "sounds": [
+      "projectzero:combat/lash/hide_3"
+    ]
+  },
+  "combat.lash.scale.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.scale",
+    "sounds": [
+      "projectzero:combat/lash/scale_3"
+    ]
+  },
+  "combat.lash.chitin.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.chitin",
+    "sounds": [
+      "projectzero:combat/lash/chitin_3"
+    ]
+  },
+  "combat.lash.bone.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.bone",
+    "sounds": [
+      "projectzero:combat/lash/bone_3"
+    ]
+  },
+  "combat.lash.plate.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.plate",
+    "sounds": [
+      "projectzero:combat/lash/plate_3"
+    ]
+  },
+  "combat.lash.mail.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.mail",
+    "sounds": [
+      "projectzero:combat/lash/mail_3"
+    ]
+  },
+  "combat.lash.stone.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.stone",
+    "sounds": [
+      "projectzero:combat/lash/stone_3"
+    ]
+  },
+  "combat.lash.wood.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.wood",
+    "sounds": [
+      "projectzero:combat/lash/wood_3"
+    ]
+  },
+  "combat.lash.slime.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.slime",
+    "sounds": [
+      "projectzero:combat/lash/slime_3"
+    ]
+  },
+  "combat.lash.crystal.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.crystal",
+    "sounds": [
+      "projectzero:combat/lash/crystal_3"
+    ]
+  },
+  "combat.lash.spirit.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.spirit",
+    "sounds": [
+      "projectzero:combat/lash/spirit_3"
+    ]
+  },
+  "combat.lash.soft.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.soft",
+    "sounds": [
+      "projectzero:combat/lash/soft_3"
+    ]
+  },
+  "combat.lash.shield.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.shield",
+    "sounds": [
+      "projectzero:combat/lash/shield_3"
+    ]
+  },
+  "combat.lash.iron_shield.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.iron_shield",
+    "sounds": [
+      "projectzero:combat/lash/iron_shield_3"
+    ]
+  },
+  "combat.lash.weapon.3": {
+    "subtitle": "subtitles.projectzero.combat.lash.weapon",
+    "sounds": [
+      "projectzero:combat/lash/weapon_3"
+    ]
+  },
+  "combat.claw.flesh.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.flesh",
+    "sounds": [
+      "projectzero:combat/claw/flesh_3"
+    ]
+  },
+  "combat.claw.hide.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.hide",
+    "sounds": [
+      "projectzero:combat/claw/hide_3"
+    ]
+  },
+  "combat.claw.scale.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.scale",
+    "sounds": [
+      "projectzero:combat/claw/scale_3"
+    ]
+  },
+  "combat.claw.chitin.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.chitin",
+    "sounds": [
+      "projectzero:combat/claw/chitin_3"
+    ]
+  },
+  "combat.claw.bone.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.bone",
+    "sounds": [
+      "projectzero:combat/claw/bone_3"
+    ]
+  },
+  "combat.claw.plate.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.plate",
+    "sounds": [
+      "projectzero:combat/claw/plate_3"
+    ]
+  },
+  "combat.claw.mail.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.mail",
+    "sounds": [
+      "projectzero:combat/claw/mail_3"
+    ]
+  },
+  "combat.claw.stone.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.stone",
+    "sounds": [
+      "projectzero:combat/claw/stone_3"
+    ]
+  },
+  "combat.claw.wood.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.wood",
+    "sounds": [
+      "projectzero:combat/claw/wood_3"
+    ]
+  },
+  "combat.claw.slime.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.slime",
+    "sounds": [
+      "projectzero:combat/claw/slime_3"
+    ]
+  },
+  "combat.claw.crystal.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.crystal",
+    "sounds": [
+      "projectzero:combat/claw/crystal_3"
+    ]
+  },
+  "combat.claw.spirit.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.spirit",
+    "sounds": [
+      "projectzero:combat/claw/spirit_3"
+    ]
+  },
+  "combat.claw.soft.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.soft",
+    "sounds": [
+      "projectzero:combat/claw/soft_3"
+    ]
+  },
+  "combat.claw.shield.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.shield",
+    "sounds": [
+      "projectzero:combat/claw/shield_3"
+    ]
+  },
+  "combat.claw.iron_shield.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.iron_shield",
+    "sounds": [
+      "projectzero:combat/claw/iron_shield_3"
+    ]
+  },
+  "combat.claw.weapon.3": {
+    "subtitle": "subtitles.projectzero.combat.claw.weapon",
+    "sounds": [
+      "projectzero:combat/claw/weapon_3"
+    ]
+  },
+  "combat.swing.light.3": {
+    "subtitle": "subtitles.projectzero.combat.swing.light",
+    "sounds": [
+      "projectzero:combat/swing/light_3"
+    ]
+  },
+  "combat.swing.blade.3": {
+    "subtitle": "subtitles.projectzero.combat.swing.blade",
+    "sounds": [
+      "projectzero:combat/swing/blade_3"
+    ]
+  },
+  "combat.swing.heavy.3": {
+    "subtitle": "subtitles.projectzero.combat.swing.heavy",
+    "sounds": [
+      "projectzero:combat/swing/heavy_3"
+    ]
+  },
+  "combat.swing.thrust.3": {
+    "subtitle": "subtitles.projectzero.combat.swing.thrust",
+    "sounds": [
+      "projectzero:combat/swing/thrust_3"
+    ]
+  },
+  "combat.swing.lash.3": {
+    "subtitle": "subtitles.projectzero.combat.swing.lash",
+    "sounds": [
+      "projectzero:combat/swing/lash_3"
+    ]
+  },
+  "combat.swing.fist.3": {
+    "subtitle": "subtitles.projectzero.combat.swing.fist",
+    "sounds": [
+      "projectzero:combat/swing/fist_3"
+    ]
+  },
+  "combat.parry.3": {
+    "subtitle": "subtitles.projectzero.combat.parry",
+    "sounds": [
+      "projectzero:combat/parry_3"
+    ]
+  },
+  "combat.weight.3": {
+    "subtitle": "subtitles.projectzero.combat.weight",
+    "sounds": [
+      "projectzero:combat/weight_3"
+    ]
+  },
+  "combat.slash.flesh.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.flesh",
+    "sounds": [
+      "projectzero:combat/slash/flesh_4"
+    ]
+  },
+  "combat.slash.hide.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.hide",
+    "sounds": [
+      "projectzero:combat/slash/hide_4"
+    ]
+  },
+  "combat.slash.scale.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.scale",
+    "sounds": [
+      "projectzero:combat/slash/scale_4"
+    ]
+  },
+  "combat.slash.chitin.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.chitin",
+    "sounds": [
+      "projectzero:combat/slash/chitin_4"
+    ]
+  },
+  "combat.slash.bone.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.bone",
+    "sounds": [
+      "projectzero:combat/slash/bone_4"
+    ]
+  },
+  "combat.slash.plate.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.plate",
+    "sounds": [
+      "projectzero:combat/slash/plate_4"
+    ]
+  },
+  "combat.slash.mail.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.mail",
+    "sounds": [
+      "projectzero:combat/slash/mail_4"
+    ]
+  },
+  "combat.slash.stone.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.stone",
+    "sounds": [
+      "projectzero:combat/slash/stone_4"
+    ]
+  },
+  "combat.slash.wood.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.wood",
+    "sounds": [
+      "projectzero:combat/slash/wood_4"
+    ]
+  },
+  "combat.slash.slime.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.slime",
+    "sounds": [
+      "projectzero:combat/slash/slime_4"
+    ]
+  },
+  "combat.slash.crystal.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.crystal",
+    "sounds": [
+      "projectzero:combat/slash/crystal_4"
+    ]
+  },
+  "combat.slash.spirit.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.spirit",
+    "sounds": [
+      "projectzero:combat/slash/spirit_4"
+    ]
+  },
+  "combat.slash.soft.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.soft",
+    "sounds": [
+      "projectzero:combat/slash/soft_4"
+    ]
+  },
+  "combat.slash.shield.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.shield",
+    "sounds": [
+      "projectzero:combat/slash/shield_4"
+    ]
+  },
+  "combat.slash.iron_shield.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.iron_shield",
+    "sounds": [
+      "projectzero:combat/slash/iron_shield_4"
+    ]
+  },
+  "combat.slash.weapon.4": {
+    "subtitle": "subtitles.projectzero.combat.slash.weapon",
+    "sounds": [
+      "projectzero:combat/slash/weapon_4"
+    ]
+  },
+  "combat.chop.flesh.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.flesh",
+    "sounds": [
+      "projectzero:combat/chop/flesh_4"
+    ]
+  },
+  "combat.chop.hide.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.hide",
+    "sounds": [
+      "projectzero:combat/chop/hide_4"
+    ]
+  },
+  "combat.chop.scale.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.scale",
+    "sounds": [
+      "projectzero:combat/chop/scale_4"
+    ]
+  },
+  "combat.chop.chitin.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.chitin",
+    "sounds": [
+      "projectzero:combat/chop/chitin_4"
+    ]
+  },
+  "combat.chop.bone.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.bone",
+    "sounds": [
+      "projectzero:combat/chop/bone_4"
+    ]
+  },
+  "combat.chop.plate.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.plate",
+    "sounds": [
+      "projectzero:combat/chop/plate_4"
+    ]
+  },
+  "combat.chop.mail.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.mail",
+    "sounds": [
+      "projectzero:combat/chop/mail_4"
+    ]
+  },
+  "combat.chop.stone.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.stone",
+    "sounds": [
+      "projectzero:combat/chop/stone_4"
+    ]
+  },
+  "combat.chop.wood.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.wood",
+    "sounds": [
+      "projectzero:combat/chop/wood_4"
+    ]
+  },
+  "combat.chop.slime.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.slime",
+    "sounds": [
+      "projectzero:combat/chop/slime_4"
+    ]
+  },
+  "combat.chop.crystal.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.crystal",
+    "sounds": [
+      "projectzero:combat/chop/crystal_4"
+    ]
+  },
+  "combat.chop.spirit.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.spirit",
+    "sounds": [
+      "projectzero:combat/chop/spirit_4"
+    ]
+  },
+  "combat.chop.soft.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.soft",
+    "sounds": [
+      "projectzero:combat/chop/soft_4"
+    ]
+  },
+  "combat.chop.shield.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.shield",
+    "sounds": [
+      "projectzero:combat/chop/shield_4"
+    ]
+  },
+  "combat.chop.iron_shield.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.iron_shield",
+    "sounds": [
+      "projectzero:combat/chop/iron_shield_4"
+    ]
+  },
+  "combat.chop.weapon.4": {
+    "subtitle": "subtitles.projectzero.combat.chop.weapon",
+    "sounds": [
+      "projectzero:combat/chop/weapon_4"
+    ]
+  },
+  "combat.pierce.flesh.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.flesh",
+    "sounds": [
+      "projectzero:combat/pierce/flesh_4"
+    ]
+  },
+  "combat.pierce.hide.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.hide",
+    "sounds": [
+      "projectzero:combat/pierce/hide_4"
+    ]
+  },
+  "combat.pierce.scale.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.scale",
+    "sounds": [
+      "projectzero:combat/pierce/scale_4"
+    ]
+  },
+  "combat.pierce.chitin.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.chitin",
+    "sounds": [
+      "projectzero:combat/pierce/chitin_4"
+    ]
+  },
+  "combat.pierce.bone.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.bone",
+    "sounds": [
+      "projectzero:combat/pierce/bone_4"
+    ]
+  },
+  "combat.pierce.plate.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.plate",
+    "sounds": [
+      "projectzero:combat/pierce/plate_4"
+    ]
+  },
+  "combat.pierce.mail.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.mail",
+    "sounds": [
+      "projectzero:combat/pierce/mail_4"
+    ]
+  },
+  "combat.pierce.stone.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.stone",
+    "sounds": [
+      "projectzero:combat/pierce/stone_4"
+    ]
+  },
+  "combat.pierce.wood.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.wood",
+    "sounds": [
+      "projectzero:combat/pierce/wood_4"
+    ]
+  },
+  "combat.pierce.slime.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.slime",
+    "sounds": [
+      "projectzero:combat/pierce/slime_4"
+    ]
+  },
+  "combat.pierce.crystal.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.crystal",
+    "sounds": [
+      "projectzero:combat/pierce/crystal_4"
+    ]
+  },
+  "combat.pierce.spirit.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.spirit",
+    "sounds": [
+      "projectzero:combat/pierce/spirit_4"
+    ]
+  },
+  "combat.pierce.soft.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.soft",
+    "sounds": [
+      "projectzero:combat/pierce/soft_4"
+    ]
+  },
+  "combat.pierce.shield.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.shield",
+    "sounds": [
+      "projectzero:combat/pierce/shield_4"
+    ]
+  },
+  "combat.pierce.iron_shield.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.iron_shield",
+    "sounds": [
+      "projectzero:combat/pierce/iron_shield_4"
+    ]
+  },
+  "combat.pierce.weapon.4": {
+    "subtitle": "subtitles.projectzero.combat.pierce.weapon",
+    "sounds": [
+      "projectzero:combat/pierce/weapon_4"
+    ]
+  },
+  "combat.blunt.flesh.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.flesh",
+    "sounds": [
+      "projectzero:combat/blunt/flesh_4"
+    ]
+  },
+  "combat.blunt.hide.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.hide",
+    "sounds": [
+      "projectzero:combat/blunt/hide_4"
+    ]
+  },
+  "combat.blunt.scale.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.scale",
+    "sounds": [
+      "projectzero:combat/blunt/scale_4"
+    ]
+  },
+  "combat.blunt.chitin.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.chitin",
+    "sounds": [
+      "projectzero:combat/blunt/chitin_4"
+    ]
+  },
+  "combat.blunt.bone.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.bone",
+    "sounds": [
+      "projectzero:combat/blunt/bone_4"
+    ]
+  },
+  "combat.blunt.plate.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.plate",
+    "sounds": [
+      "projectzero:combat/blunt/plate_4"
+    ]
+  },
+  "combat.blunt.mail.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.mail",
+    "sounds": [
+      "projectzero:combat/blunt/mail_4"
+    ]
+  },
+  "combat.blunt.stone.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.stone",
+    "sounds": [
+      "projectzero:combat/blunt/stone_4"
+    ]
+  },
+  "combat.blunt.wood.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.wood",
+    "sounds": [
+      "projectzero:combat/blunt/wood_4"
+    ]
+  },
+  "combat.blunt.slime.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.slime",
+    "sounds": [
+      "projectzero:combat/blunt/slime_4"
+    ]
+  },
+  "combat.blunt.crystal.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.crystal",
+    "sounds": [
+      "projectzero:combat/blunt/crystal_4"
+    ]
+  },
+  "combat.blunt.spirit.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.spirit",
+    "sounds": [
+      "projectzero:combat/blunt/spirit_4"
+    ]
+  },
+  "combat.blunt.soft.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.soft",
+    "sounds": [
+      "projectzero:combat/blunt/soft_4"
+    ]
+  },
+  "combat.blunt.shield.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.shield",
+    "sounds": [
+      "projectzero:combat/blunt/shield_4"
+    ]
+  },
+  "combat.blunt.iron_shield.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.iron_shield",
+    "sounds": [
+      "projectzero:combat/blunt/iron_shield_4"
+    ]
+  },
+  "combat.blunt.weapon.4": {
+    "subtitle": "subtitles.projectzero.combat.blunt.weapon",
+    "sounds": [
+      "projectzero:combat/blunt/weapon_4"
+    ]
+  },
+  "combat.fist.flesh.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.flesh",
+    "sounds": [
+      "projectzero:combat/fist/flesh_4"
+    ]
+  },
+  "combat.fist.hide.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.hide",
+    "sounds": [
+      "projectzero:combat/fist/hide_4"
+    ]
+  },
+  "combat.fist.scale.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.scale",
+    "sounds": [
+      "projectzero:combat/fist/scale_4"
+    ]
+  },
+  "combat.fist.chitin.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.chitin",
+    "sounds": [
+      "projectzero:combat/fist/chitin_4"
+    ]
+  },
+  "combat.fist.bone.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.bone",
+    "sounds": [
+      "projectzero:combat/fist/bone_4"
+    ]
+  },
+  "combat.fist.plate.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.plate",
+    "sounds": [
+      "projectzero:combat/fist/plate_4"
+    ]
+  },
+  "combat.fist.mail.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.mail",
+    "sounds": [
+      "projectzero:combat/fist/mail_4"
+    ]
+  },
+  "combat.fist.stone.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.stone",
+    "sounds": [
+      "projectzero:combat/fist/stone_4"
+    ]
+  },
+  "combat.fist.wood.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.wood",
+    "sounds": [
+      "projectzero:combat/fist/wood_4"
+    ]
+  },
+  "combat.fist.slime.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.slime",
+    "sounds": [
+      "projectzero:combat/fist/slime_4"
+    ]
+  },
+  "combat.fist.crystal.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.crystal",
+    "sounds": [
+      "projectzero:combat/fist/crystal_4"
+    ]
+  },
+  "combat.fist.spirit.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.spirit",
+    "sounds": [
+      "projectzero:combat/fist/spirit_4"
+    ]
+  },
+  "combat.fist.soft.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.soft",
+    "sounds": [
+      "projectzero:combat/fist/soft_4"
+    ]
+  },
+  "combat.fist.shield.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.shield",
+    "sounds": [
+      "projectzero:combat/fist/shield_4"
+    ]
+  },
+  "combat.fist.iron_shield.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.iron_shield",
+    "sounds": [
+      "projectzero:combat/fist/iron_shield_4"
+    ]
+  },
+  "combat.fist.weapon.4": {
+    "subtitle": "subtitles.projectzero.combat.fist.weapon",
+    "sounds": [
+      "projectzero:combat/fist/weapon_4"
+    ]
+  },
+  "combat.lash.flesh.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.flesh",
+    "sounds": [
+      "projectzero:combat/lash/flesh_4"
+    ]
+  },
+  "combat.lash.hide.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.hide",
+    "sounds": [
+      "projectzero:combat/lash/hide_4"
+    ]
+  },
+  "combat.lash.scale.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.scale",
+    "sounds": [
+      "projectzero:combat/lash/scale_4"
+    ]
+  },
+  "combat.lash.chitin.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.chitin",
+    "sounds": [
+      "projectzero:combat/lash/chitin_4"
+    ]
+  },
+  "combat.lash.bone.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.bone",
+    "sounds": [
+      "projectzero:combat/lash/bone_4"
+    ]
+  },
+  "combat.lash.plate.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.plate",
+    "sounds": [
+      "projectzero:combat/lash/plate_4"
+    ]
+  },
+  "combat.lash.mail.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.mail",
+    "sounds": [
+      "projectzero:combat/lash/mail_4"
+    ]
+  },
+  "combat.lash.stone.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.stone",
+    "sounds": [
+      "projectzero:combat/lash/stone_4"
+    ]
+  },
+  "combat.lash.wood.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.wood",
+    "sounds": [
+      "projectzero:combat/lash/wood_4"
+    ]
+  },
+  "combat.lash.slime.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.slime",
+    "sounds": [
+      "projectzero:combat/lash/slime_4"
+    ]
+  },
+  "combat.lash.crystal.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.crystal",
+    "sounds": [
+      "projectzero:combat/lash/crystal_4"
+    ]
+  },
+  "combat.lash.spirit.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.spirit",
+    "sounds": [
+      "projectzero:combat/lash/spirit_4"
+    ]
+  },
+  "combat.lash.soft.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.soft",
+    "sounds": [
+      "projectzero:combat/lash/soft_4"
+    ]
+  },
+  "combat.lash.shield.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.shield",
+    "sounds": [
+      "projectzero:combat/lash/shield_4"
+    ]
+  },
+  "combat.lash.iron_shield.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.iron_shield",
+    "sounds": [
+      "projectzero:combat/lash/iron_shield_4"
+    ]
+  },
+  "combat.lash.weapon.4": {
+    "subtitle": "subtitles.projectzero.combat.lash.weapon",
+    "sounds": [
+      "projectzero:combat/lash/weapon_4"
+    ]
+  },
+  "combat.claw.flesh.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.flesh",
+    "sounds": [
+      "projectzero:combat/claw/flesh_4"
+    ]
+  },
+  "combat.claw.hide.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.hide",
+    "sounds": [
+      "projectzero:combat/claw/hide_4"
+    ]
+  },
+  "combat.claw.scale.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.scale",
+    "sounds": [
+      "projectzero:combat/claw/scale_4"
+    ]
+  },
+  "combat.claw.chitin.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.chitin",
+    "sounds": [
+      "projectzero:combat/claw/chitin_4"
+    ]
+  },
+  "combat.claw.bone.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.bone",
+    "sounds": [
+      "projectzero:combat/claw/bone_4"
+    ]
+  },
+  "combat.claw.plate.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.plate",
+    "sounds": [
+      "projectzero:combat/claw/plate_4"
+    ]
+  },
+  "combat.claw.mail.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.mail",
+    "sounds": [
+      "projectzero:combat/claw/mail_4"
+    ]
+  },
+  "combat.claw.stone.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.stone",
+    "sounds": [
+      "projectzero:combat/claw/stone_4"
+    ]
+  },
+  "combat.claw.wood.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.wood",
+    "sounds": [
+      "projectzero:combat/claw/wood_4"
+    ]
+  },
+  "combat.claw.slime.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.slime",
+    "sounds": [
+      "projectzero:combat/claw/slime_4"
+    ]
+  },
+  "combat.claw.crystal.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.crystal",
+    "sounds": [
+      "projectzero:combat/claw/crystal_4"
+    ]
+  },
+  "combat.claw.spirit.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.spirit",
+    "sounds": [
+      "projectzero:combat/claw/spirit_4"
+    ]
+  },
+  "combat.claw.soft.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.soft",
+    "sounds": [
+      "projectzero:combat/claw/soft_4"
+    ]
+  },
+  "combat.claw.shield.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.shield",
+    "sounds": [
+      "projectzero:combat/claw/shield_4"
+    ]
+  },
+  "combat.claw.iron_shield.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.iron_shield",
+    "sounds": [
+      "projectzero:combat/claw/iron_shield_4"
+    ]
+  },
+  "combat.claw.weapon.4": {
+    "subtitle": "subtitles.projectzero.combat.claw.weapon",
+    "sounds": [
+      "projectzero:combat/claw/weapon_4"
+    ]
+  },
+  "combat.swing.light.4": {
+    "subtitle": "subtitles.projectzero.combat.swing.light",
+    "sounds": [
+      "projectzero:combat/swing/light_4"
+    ]
+  },
+  "combat.swing.blade.4": {
+    "subtitle": "subtitles.projectzero.combat.swing.blade",
+    "sounds": [
+      "projectzero:combat/swing/blade_4"
+    ]
+  },
+  "combat.swing.heavy.4": {
+    "subtitle": "subtitles.projectzero.combat.swing.heavy",
+    "sounds": [
+      "projectzero:combat/swing/heavy_4"
+    ]
+  },
+  "combat.swing.thrust.4": {
+    "subtitle": "subtitles.projectzero.combat.swing.thrust",
+    "sounds": [
+      "projectzero:combat/swing/thrust_4"
+    ]
+  },
+  "combat.swing.lash.4": {
+    "subtitle": "subtitles.projectzero.combat.swing.lash",
+    "sounds": [
+      "projectzero:combat/swing/lash_4"
+    ]
+  },
+  "combat.swing.fist.4": {
+    "subtitle": "subtitles.projectzero.combat.swing.fist",
+    "sounds": [
+      "projectzero:combat/swing/fist_4"
+    ]
+  },
+  "combat.parry.4": {
+    "subtitle": "subtitles.projectzero.combat.parry",
+    "sounds": [
+      "projectzero:combat/parry_4"
+    ]
+  },
+  "combat.weight.4": {
+    "subtitle": "subtitles.projectzero.combat.weight",
+    "sounds": [
+      "projectzero:combat/weight_4"
+    ]
   }
 }

@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "projectzero:riftbound_sentinel",
+    "projectzero:nithrak",
+    "projectzero:monolith_giant",
+    "projectzero:skyridge_colossus",
+    "projectzero:plinthguard",
+    "projectzero:calliper",
+    "projectzero:orvane",
+    "projectzero:urnling",
+    "projectzero:stone_statue",
+    "projectzero:hidden_warden",
+    "projectzero:cragback_drake",
+    "projectzero:ruinhorn",
+    "projectzero:marblewidow",
+    "projectzero:glyph_warden",
+    "projectzero:last_magistrate",
+    "projectzero:hollow_chorister"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:armor_stand",
+    "projectzero:rootwalker",
+    "projectzero:old_mossback",
+    "projectzero:briarhold",
+    "projectzero:thornwalker",
+    "projectzero:rift_vine",
+    "projectzero:stringling",
+    "projectzero:understudy",
+    "projectzero:corvelle",
+    "projectzero:bramble_golem",
+    "projectzero:coffer_maw",
+    "projectzero:hravane"
+  ]
+}

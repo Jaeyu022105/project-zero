@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:iron_golem",
+    "projectzero:vowless_sworn",
+    "projectzero:vowless_lancer",
+    "projectzero:vowless_banneret",
+    "projectzero:oath_hollow",
+    "projectzero:pennant_hollow",
+    "projectzero:caldrith",
+    "projectzero:gilt_warden",
+    "projectzero:slagling",
+    "projectzero:brondt",
+    "projectzero:starhusk",
+    "projectzero:shrikeflock",
+    "projectzero:spoilheap"
+  ]
+}
