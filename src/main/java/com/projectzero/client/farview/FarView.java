@@ -229,7 +229,7 @@ public final class FarView {
         double span = FarTile.span(lv), half = span / 2;
         if (FarMask.hides(x * span, z * span, (int) span)) return;
         boolean behind = ((x * 2 + 1) * half - cam.x) * look.x + ((z * 2 + 1) * half - cam.z) * look.z < -half;
-        boolean must = !there && d < MUST && covered > lv + 1 && !finer(lv, x, z);
+        boolean must = !there && d < MUST && covered > lv + 2 && !finer(lv, x, z);
         missing |= must && (strength == 0 || d < CLOSE && covered > lv + TOO_COARSE);
         WANTS.add(new Want(FarTile.key(lv, x, z), d * (behind ? 1.7 : 1) + (there ? 1500 : must ? -1e7 : 0)));
     }

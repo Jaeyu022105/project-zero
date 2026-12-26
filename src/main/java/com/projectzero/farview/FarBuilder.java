@@ -38,8 +38,8 @@ final class FarBuilder {
         ground(c, biome, h, x0 + middle, z0 + middle, step, lv);
         if (lv <= SINGLE_TREES) trees(c, biome, x0, z0, step);
         else woods(c, biome, x0, z0, step);
-        if (lv <= 5) towns.stamp(c, x0, z0, W, step, middle);
-        if (lv <= 5) store.fill(c, x0, z0, W, step, middle);
+        if (lv < FarService.REAL_LEVELS) towns.stamp(c, x0, z0, W, step, middle);
+        if (lv < FarService.REAL_LEVELS) store.fill(c, x0, z0, W, step, middle);
         return c;
     }
 
@@ -50,7 +50,7 @@ final class FarBuilder {
             for (int j = 0; j < W; j++) for (int i = 0; i < W; i++) h[j * W + i] = land.height(x0 + i * step, z0 + j * step);
             return h;
         }
-        int gx = Math.floorDiv(x0, 4), gz = Math.floorDiv(z0, 4), n = (W * step + 3) / 4 + 2;
+        int gx = Math.floorDiv(x0, 4), gz = Math.floorDiv(z0, 4), n = W * step / 4 + 3;
         float[] g = new float[n * n];
         for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) g[j * n + i] = land.height((gx + i) * 4, (gz + j) * 4);
         for (int j = 0; j < W; j++) {

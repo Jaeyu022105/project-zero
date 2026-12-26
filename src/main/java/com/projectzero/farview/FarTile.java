@@ -17,7 +17,6 @@ import java.util.zip.Inflater;
  */
 public final class FarTile {
     public static final int N = 64, W = N + 2, LEVELS = 11;
-    private static final int LIMIT = 1 << 20;
 
     public final int level, x, z;
     public final FarCells cells;
@@ -79,6 +78,7 @@ public final class FarTile {
 
     /** Null if the bytes are no tile. */
     public static @Nullable FarCells unpack(byte[] packed, int size) {
+        int limit = size * 32 + (1 << 16);
         Inflater inf = new Inflater();
         try {
             inf.setInput(packed);
@@ -86,7 +86,7 @@ public final class FarTile {
             byte[] part = new byte[8192];
             while (!inf.finished()) {
                 int n = inf.inflate(part);
-                if (n == 0 && (inf.needsInput() || inf.needsDictionary()) || raw.size() > LIMIT) return null;
+                if (n == 0 && (inf.needsInput() || inf.needsDictionary()) || raw.size() > limit) return null;
                 raw.write(part, 0, n);
             }
             FriendlyByteBuf b = new FriendlyByteBuf(Unpooled.wrappedBuffer(raw.toByteArray()));

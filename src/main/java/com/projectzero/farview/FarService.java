@@ -38,6 +38,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -50,9 +51,12 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class FarService {
     private FarService() {}
 
-    private static final int KEEP_TILES = 5000, MOST_WANTED = 512, STALE_EVERY = 100;
+    private static final int KEEP_TILES = 6000, MOST_WANTED = 512, STALE_EVERY = 100;
     /** Levels fine enough to show real chunks and towns. */
-    private static final int REAL_LEVELS = 6;
+    static final int REAL_LEVELS = 6;
+
+    /** What a chunk looked like when it came or went. */
+    private record Seen(ChunkPos at, FarCells cells) {}
 
     private static final class Land {
         final ServerLevel level;
@@ -67,12 +71,23 @@ public final class FarService {
         final LongOpenHashSet stale = new LongOpenHashSet();
         volatile boolean planning;
         volatile int planAgain;
+        final ConcurrentLinkedQueue<Seen> seen = new ConcurrentLinkedQueue<>();
+        final AtomicBoolean settling = new AtomicBoolean();
 
         Land(ServerLevel level) {
             this.level = level;
             store = new FarStore(level);
             towns = new FarTowns(level);
             builder = ThreadLocal.withInitial(() -> new FarBuilder(level));
+        }
+
+        /** Writes the chunks seen into the store, in the order they were seen. Opening its files takes too long for the server's thread. */
+        void settle() {
+            synchronized (seen) {
+                for (Seen s; (s = seen.poll()) != null; ) {
+                    if (store.put(s.at, s.cells, false)) changed(s.at.getMinBlockX(), s.at.getMinBlockZ(), s.at.getMaxBlockX(), s.at.getMaxBlockZ());
+                }
+            }
         }
 
         /** Throws away every tile the area lies in. */
@@ -274,8 +289,11 @@ public final class FarService {
         Land land = land(level);
         if (land == null) return;
         long t = System.nanoTime();
-        ChunkPos p = chunk.getPos();
-        if (land.store.take(chunk)) land.changed(p.getMinBlockX(), p.getMinBlockZ(), p.getMaxBlockX(), p.getMaxBlockZ());
+        land.seen.add(new Seen(chunk.getPos(), land.store.look(chunk)));
+        if (land.settling.compareAndSet(false, true) && !run(() -> {
+            land.settling.set(false);
+            land.settle();
+        })) land.settling.set(false);
         TAKE_NANOS.addAndGet(System.nanoTime() - t);
         TAKEN.incrementAndGet();
     }
@@ -293,7 +311,10 @@ public final class FarService {
     @SubscribeEvent
     public static void onSave(LevelEvent.Save event) {
         Land land = event.getLevel() instanceof ServerLevel s ? LANDS.get(s.dimension()) : null;
-        if (land != null) run(land.store::save);
+        if (land != null) run(() -> {
+            land.settle();
+            land.store.save();
+        });
     }
 
     // ---------------------------------------------------------------- coming and going
@@ -316,7 +337,10 @@ public final class FarService {
 
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent event) {
-        LANDS.values().forEach(l -> l.store.save());
+        LANDS.values().forEach(l -> {
+            l.settle();
+            l.store.save();
+        });
         LANDS.clear();
         VIEWERS.clear();
         READY.clear();
@@ -330,6 +354,36 @@ public final class FarService {
     }
 
     // ---------------------------------------------------------------- for the command
+
+    /** Plans the nearest town not planned yet, then works out the tile at a place on every level: how long each takes and how large it is. */
+    static List<String> time(ServerLevel level, int x, int z) {
+        Land land = land(level);
+        if (land == null) return List.of("no far view here");
+        List<String> out = new ArrayList<>();
+        land.settle();
+        land.towns.planNext(x, z, 6500, b -> {
+            land.changed(b.minX(), b.minZ(), b.maxX(), b.maxZ());
+            out.add("planned the town at " + b.getCenter().toShortString());
+        });
+        FarBuilder b = new FarBuilder(level);
+        for (int lv = 0; lv < FarTile.LEVELS; lv++) {
+            long t = System.nanoTime();
+            FarCells c = b.build(lv, Math.floorDiv(x, FarTile.span(lv)), Math.floorDiv(z, FarTile.span(lv)), land.store, land.towns);
+            double ms = (System.nanoTime() - t) / 1e6;
+            byte[] packed = FarTile.pack(c);
+            FarCells back = FarTile.unpack(packed, c.size);
+            int upper = 0, real = 0, house = 0, wrong = 0;
+            for (int i = 0; i < c.size; i++) {
+                if (c.top[i] != FarCells.NONE) upper++;
+                if ((c.flags[i] & FarCells.REAL) != 0) real++;
+                if ((c.flags[i] & FarCells.HOUSE) != 0) house++;
+                if (back == null || !back.same(i, c, i)) wrong++;
+            }
+            out.add(String.format("level %d, %d blocks a column: %.1f ms, %.1f KB, %d%% overgrown, %d%% explored, %d of houses, %d lost on the way",
+                    lv, FarTile.cell(lv), ms, packed.length / 1024.0, upper * 100 / c.size, real * 100 / c.size, house, wrong));
+        }
+        return out;
+    }
 
     static List<String> report(ServerLevel level) {
         List<String> out = new ArrayList<>();
