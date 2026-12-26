@@ -607,7 +607,7 @@ def husk_body(root, body, arms, legs, skin, dark, h, w, rag, starved=1.0):
 
 
 def corpse_head(head, skin, dark, eye, h=6.5):
-    m = {"skin": skin, "dark": dark, "socket": "socket", "eye": eye, "lip": dark, "tooth": "tooth"}
+    m = {"skin": skin, "dark": dark, "socket": "socket", "eye": eye, "lip": dark, "tooth": "tooth", "blink": False}
     head.box(skin, -2.8, -h, -2.7, 5.6, h * 0.62, 5.6)
     head.box(skin, -2.3, -h * 0.42, -2.6, 4.6, h * 0.30, 4.6)
     head.box(dark, -1.6, -1.2, -1.2, 3.2, 1.6, 2.6)                            # stringy neck

@@ -1,6 +1,8 @@
 package com.projectzero.combat;
 
 import com.projectzero.anim.PlayerAnim;
+import com.projectzero.combat.sound.HitSounds;
+import com.projectzero.combat.sound.Surface;
 import com.projectzero.client.ClientSkillVisuals;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.ParryFeedbackPacket;
@@ -263,12 +265,11 @@ public final class ParryService {
                 openRiposteWindow(player, attacker, ParryRules.RIPOSTE_WINDOW_TICKS, true);
             }
 
-            // TODO(claude-art): placeholder parry clang (pitched anvil) and vanilla sparks at contact point.
+            // TODO(claude-art): vanilla sparks at contact point.
             Vec3 contact = (directEntity != null && directEntity != attacker)
                     ? player.getEyePosition().lerp(directEntity.position(), 0.5)
                     : player.getEyePosition().lerp(attacker.getEyePosition(), 0.45);
-            level.playSound(null, contact.x, contact.y, contact.z,
-                    SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.55F, 1.75F);
+            HitSounds.parry(level, contact);
             level.sendParticles(ParticleTypes.CRIT, contact.x, contact.y, contact.z, 10, 0.25, 0.25, 0.25, 0.2);
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, contact.x, contact.y, contact.z, 12, 0.25, 0.25, 0.25, 0.25);
 
@@ -299,8 +300,7 @@ public final class ParryService {
             if (activeShield == ShieldKind.TOWER) {
                 event.setCanceled(true);
                 s.caughtHit = true;
-                level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
-                        SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.7F, 0.85F);
+                HitSounds.guard(player, source, Surface.IRON_SHIELD);
                 debugLog(player, s, "BLOCK (tower shield projectile negated)");
                 return;
             }
@@ -328,9 +328,7 @@ public final class ParryService {
         float blockedPortion = event.getAmount() * (1.0F - blockMult);
         com.projectzero.combat.stamina.StaminaService.drainGuardHit(player, Math.max(1.0F, blockedPortion));
 
-        // TODO(claude-art): placeholder plain-block sound.
-        level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
-                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.5F, 1.2F);
+        HitSounds.guard(player, source, Surface.ofGuard(player));
         int attackerId = attackerEntity != null ? attackerEntity.getId() : -1;
         ModNetwork.sendToPlayer(player, new ParryFeedbackPacket(
                 player.getId(), attackerId, ParryFeedbackPacket.KIND_BLOCK, 2));

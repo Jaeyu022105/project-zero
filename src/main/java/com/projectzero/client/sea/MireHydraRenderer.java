@@ -2,6 +2,7 @@ package com.projectzero.client.sea;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.mobs.hydra.MireHydraEntity;
 import com.projectzero.mobs.hydra.HydraRules;
@@ -122,6 +123,8 @@ public class MireHydraRenderer extends EntityRenderer<MireHydraEntity> {
                 ModelPart jaw = i == 0 ? elderJaw : headJaw;
                 piece.root.getAllParts().forEach(ModelPart::resetPose);
                 float snap = biting ? Math.max(0F, Mth.sin(age * 0.5F + i * 0.9F)) * 0.7F : Math.max(0F, Mth.sin(age * 0.07F + i)) * 0.12F;
+                CreatureLife.eyes(piece.root, e, age, i + 1);
+                if (state == 5) CreatureLife.shut(piece.root, 1F);
                 jaw.xRot += state == 5 ? 0.5F : snap;
                 pose.pushPose();
                 pose.translate(tip.x, tip.y, tip.z);

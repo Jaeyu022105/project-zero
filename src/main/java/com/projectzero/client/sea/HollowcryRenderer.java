@@ -1,6 +1,7 @@
 package com.projectzero.client.sea;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.sea.mobs.HollowcryEntity;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -74,6 +75,7 @@ public class HollowcryRenderer extends EntityRenderer<HollowcryEntity> {
         frillL.zRot -= flare;
         frillR.zRot += flare;
 
+        CreatureLife.eyes(head.root, e, age, 0);
         Vec3 headDir = SeaPiece.facing(bodyYaw, pitch);
         pose.pushPose();
         pose.translate(0.0, halfH, 0.0);

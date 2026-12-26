@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.mobs.glasswing.GlasswingEntity;
@@ -82,18 +83,18 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
                 PartPose.offsetAndRotation(0F, 0F, 1.5F, 0F, 0F, 0F));
         p_hips.addOrReplaceChild("hip_fin0", CubeListBuilder.create()
                         .texOffs(21, 141).mirror(false).addBox(-1.9F, -3.15F, -0.6F, 3.8F, 3.15F, 1.2F)
-                        .texOffs(35, 155).mirror(false).addBox(-1.558F, -5.85F, -0.468F, 3.116F, 2.85F, 0.936F)
-                        .texOffs(212, 155).mirror(false).addBox(-0.95F, -7.5F, -0.336F, 1.9F, 1.8F, 0.672F),
+                        .texOffs(46, 155).mirror(false).addBox(-1.558F, -5.85F, -0.468F, 3.116F, 2.85F, 0.936F)
+                        .texOffs(223, 155).mirror(false).addBox(-0.95F, -7.5F, -0.336F, 1.9F, 1.8F, 0.672F),
                 PartPose.offsetAndRotation(0F, -5.8F, 5F, -0.95F, 0F, 0F));
         p_hips.addOrReplaceChild("hip_fin1", CubeListBuilder.create()
                         .texOffs(0, 149).mirror(false).addBox(-1.7F, -2.73F, -0.6F, 3.4F, 2.73F, 1.2F)
-                        .texOffs(46, 155).mirror(false).addBox(-1.394F, -5.07F, -0.468F, 2.788F, 2.47F, 0.936F)
-                        .texOffs(219, 155).mirror(false).addBox(-0.85F, -6.5F, -0.336F, 1.7F, 1.56F, 0.672F),
+                        .texOffs(57, 155).mirror(false).addBox(-1.394F, -5.07F, -0.468F, 2.788F, 2.47F, 0.936F)
+                        .texOffs(230, 155).mirror(false).addBox(-0.85F, -6.5F, -0.336F, 1.7F, 1.56F, 0.672F),
                 PartPose.offsetAndRotation(0F, -5.8F, 10F, -0.95F, 0F, 0F));
         p_hips.addOrReplaceChild("hip_fin2", CubeListBuilder.create()
                         .texOffs(13, 149).mirror(false).addBox(-1.5F, -2.52F, -0.6F, 3F, 2.52F, 1.2F)
-                        .texOffs(55, 155).mirror(false).addBox(-1.23F, -4.68F, -0.468F, 2.46F, 2.28F, 0.936F)
-                        .texOffs(226, 155).mirror(false).addBox(-0.75F, -6F, -0.336F, 1.5F, 1.44F, 0.672F),
+                        .texOffs(66, 155).mirror(false).addBox(-1.23F, -4.68F, -0.468F, 2.46F, 2.28F, 0.936F)
+                        .texOffs(237, 155).mirror(false).addBox(-0.75F, -6F, -0.336F, 1.5F, 1.44F, 0.672F),
                 PartPose.offsetAndRotation(0F, -5.8F, 15F, -0.95F, 0F, 0F));
         PartDefinition p_left_leg = p_hips.addOrReplaceChild("left_leg", CubeListBuilder.create()
                         .texOffs(325, 0).mirror(false).addBox(-3.3F, -2.5F, -3.9F, 6.6F, 11F, 7.8F)
@@ -105,7 +106,7 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
         p_left_leg_lower.addOrReplaceChild("left_leg_spur", CubeListBuilder.create()
                         .texOffs(24, 149).mirror(false).addBox(-1.1F, -0.4F, 0F, 2.2F, 0.8F, 3.36F)
                         .texOffs(39, 149).mirror(false).addBox(-0.902F, -0.312F, 3.2F, 1.804F, 0.624F, 3.04F)
-                        .texOffs(233, 155).mirror(false).addBox(-0.55F, -0.224F, 6.08F, 1.1F, 0.448F, 1.92F),
+                        .texOffs(244, 155).mirror(false).addBox(-0.55F, -0.224F, 6.08F, 1.1F, 0.448F, 1.92F),
                 PartPose.offsetAndRotation(0F, 1F, 2.1F, 0.7F, 0F, 0F));
         p_left_leg_lower.addOrReplaceChild("left_leg_foot", CubeListBuilder.create()
                         .texOffs(480, 98).mirror(false).addBox(-3F, 0F, -4.2F, 6F, 2.4F, 6.6F)
@@ -123,7 +124,7 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
         p_right_leg_lower.addOrReplaceChild("right_leg_spur", CubeListBuilder.create()
                         .texOffs(85, 149).mirror().addBox(-1.1F, -0.4F, 0F, 2.2F, 0.8F, 3.36F)
                         .texOffs(100, 149).mirror().addBox(-0.902F, -0.312F, 3.2F, 1.804F, 0.624F, 3.04F)
-                        .texOffs(242, 155).mirror().addBox(-0.55F, -0.224F, 6.08F, 1.1F, 0.448F, 1.92F),
+                        .texOffs(253, 155).mirror().addBox(-0.55F, -0.224F, 6.08F, 1.1F, 0.448F, 1.92F),
                 PartPose.offsetAndRotation(0F, 1F, 2.1F, 0.7F, 0F, 0F));
         p_right_leg_lower.addOrReplaceChild("right_leg_foot", CubeListBuilder.create()
                         .texOffs(0, 111).mirror().addBox(-3F, 0F, -4.2F, 6F, 2.4F, 6.6F)
@@ -136,54 +137,54 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
                         .texOffs(42, 83).mirror(false).addBox(-3.5F, 3.4F, 0F, 7F, 1.3F, 11F),
                 PartPose.offsetAndRotation(0F, -1F, 19.5F, -0.24F, 0F, 0F));
         p_tail0.addOrReplaceChild("tail_fin0", CubeListBuilder.create()
-                        .texOffs(64, 155).mirror(false).addBox(-1.764F, -2.772F, -0.5F, 3.528F, 2.772F, 1F)
-                        .texOffs(75, 155).mirror(false).addBox(-1.446F, -5.148F, -0.39F, 2.893F, 2.508F, 0.78F)
-                        .texOffs(251, 155).mirror(false).addBox(-0.882F, -6.6F, -0.28F, 1.764F, 1.584F, 0.56F),
+                        .texOffs(75, 155).mirror(false).addBox(-1.764F, -2.772F, -0.5F, 3.528F, 2.772F, 1F)
+                        .texOffs(86, 155).mirror(false).addBox(-1.446F, -5.148F, -0.39F, 2.893F, 2.508F, 0.78F)
+                        .texOffs(262, 155).mirror(false).addBox(-0.882F, -6.6F, -0.28F, 1.764F, 1.584F, 0.56F),
                 PartPose.offsetAndRotation(0F, -3.7F, 5.5F, -1.05F, 0F, 0F));
         PartDefinition p_tail1 = p_tail0.addOrReplaceChild("tail1", CubeListBuilder.create()
                         .texOffs(387, 0).mirror(false).addBox(-3.5F, -3.5F, -1F, 7F, 7F, 12F)
                         .texOffs(79, 83).mirror(false).addBox(-2.8F, 2.7F, 0F, 5.6F, 1.3F, 11F),
                 PartPose.offsetAndRotation(0F, 0F, 10.4F, -0.02F, 0F, 0F));
         p_tail1.addOrReplaceChild("tail_fin1", CubeListBuilder.create()
-                        .texOffs(84, 155).mirror(false).addBox(-1.47F, -2.562F, -0.5F, 2.94F, 2.562F, 1F)
-                        .texOffs(93, 155).mirror(false).addBox(-1.205F, -4.758F, -0.39F, 2.411F, 2.318F, 0.78F)
-                        .texOffs(258, 155).mirror(false).addBox(-0.735F, -6.1F, -0.28F, 1.47F, 1.464F, 0.56F),
+                        .texOffs(95, 155).mirror(false).addBox(-1.47F, -2.562F, -0.5F, 2.94F, 2.562F, 1F)
+                        .texOffs(104, 155).mirror(false).addBox(-1.205F, -4.758F, -0.39F, 2.411F, 2.318F, 0.78F)
+                        .texOffs(269, 155).mirror(false).addBox(-0.735F, -6.1F, -0.28F, 1.47F, 1.464F, 0.56F),
                 PartPose.offsetAndRotation(0F, -3F, 5.5F, -1.05F, 0F, 0F));
         PartDefinition p_tail2 = p_tail1.addOrReplaceChild("tail2", CubeListBuilder.create()
                         .texOffs(29, 29).mirror(false).addBox(-2.9F, -2.9F, -1F, 5.8F, 5.8F, 12F)
                         .texOffs(114, 83).mirror(false).addBox(-2.2F, 2.1F, 0F, 4.4F, 1.3F, 11F),
                 PartPose.offsetAndRotation(0F, 0F, 10.4F, 0.08F, 0F, 0F));
         p_tail2.addOrReplaceChild("tail_fin2", CubeListBuilder.create()
-                        .texOffs(102, 155).mirror(false).addBox(-1.218F, -2.352F, -0.5F, 2.436F, 2.352F, 1F)
-                        .texOffs(111, 155).mirror(false).addBox(-0.999F, -4.368F, -0.39F, 1.998F, 2.128F, 0.78F)
-                        .texOffs(265, 155).mirror(false).addBox(-0.609F, -5.6F, -0.28F, 1.218F, 1.344F, 0.56F),
+                        .texOffs(113, 155).mirror(false).addBox(-1.218F, -2.352F, -0.5F, 2.436F, 2.352F, 1F)
+                        .texOffs(122, 155).mirror(false).addBox(-0.999F, -4.368F, -0.39F, 1.998F, 2.128F, 0.78F)
+                        .texOffs(276, 155).mirror(false).addBox(-0.609F, -5.6F, -0.28F, 1.218F, 1.344F, 0.56F),
                 PartPose.offsetAndRotation(0F, -2.4F, 5.5F, -1.05F, 0F, 0F));
         PartDefinition p_tail3 = p_tail2.addOrReplaceChild("tail3", CubeListBuilder.create()
                         .texOffs(313, 29).mirror(false).addBox(-2.3F, -2.3F, -1F, 4.6F, 4.6F, 12F)
                         .texOffs(147, 83).mirror(false).addBox(-1.6F, 1.5F, 0F, 3.2F, 1.3F, 11F),
                 PartPose.offsetAndRotation(0F, 0F, 10.4F, 0.1F, 0F, 0F));
         p_tail3.addOrReplaceChild("tail_fin3", CubeListBuilder.create()
-                        .texOffs(118, 155).mirror(false).addBox(-0.966F, -2.142F, -0.5F, 1.932F, 2.142F, 1F)
-                        .texOffs(272, 155).mirror(false).addBox(-0.792F, -3.978F, -0.39F, 1.584F, 1.938F, 0.78F)
-                        .texOffs(279, 155).mirror(false).addBox(-0.483F, -5.1F, -0.28F, 0.966F, 1.224F, 0.56F),
+                        .texOffs(129, 155).mirror(false).addBox(-0.966F, -2.142F, -0.5F, 1.932F, 2.142F, 1F)
+                        .texOffs(283, 155).mirror(false).addBox(-0.792F, -3.978F, -0.39F, 1.584F, 1.938F, 0.78F)
+                        .texOffs(290, 155).mirror(false).addBox(-0.483F, -5.1F, -0.28F, 0.966F, 1.224F, 0.56F),
                 PartPose.offsetAndRotation(0F, -1.8F, 5.5F, -1.05F, 0F, 0F));
         PartDefinition p_tail4 = p_tail3.addOrReplaceChild("tail4", CubeListBuilder.create()
                         .texOffs(47, 67).mirror(false).addBox(-1.8F, -1.8F, -1F, 3.6F, 3.6F, 11F)
                         .texOffs(448, 83).mirror(false).addBox(-1.1F, 1F, 0F, 2.2F, 1.3F, 10F),
                 PartPose.offsetAndRotation(0F, 0F, 10.4F, 0.06F, 0F, 0F));
         p_tail4.addOrReplaceChild("tail_fin4", CubeListBuilder.create()
-                        .texOffs(284, 155).mirror(false).addBox(-0.9F, -1.932F, -0.5F, 1.8F, 1.932F, 1F)
-                        .texOffs(291, 155).mirror(false).addBox(-0.738F, -3.588F, -0.39F, 1.476F, 1.748F, 0.78F)
-                        .texOffs(298, 155).mirror(false).addBox(-0.45F, -4.6F, -0.28F, 0.9F, 1.104F, 0.56F),
+                        .texOffs(295, 155).mirror(false).addBox(-0.9F, -1.932F, -0.5F, 1.8F, 1.932F, 1F)
+                        .texOffs(302, 155).mirror(false).addBox(-0.738F, -3.588F, -0.39F, 1.476F, 1.748F, 0.78F)
+                        .texOffs(309, 155).mirror(false).addBox(-0.45F, -4.6F, -0.28F, 0.9F, 1.104F, 0.56F),
                 PartPose.offsetAndRotation(0F, -1.3F, 5F, -1.05F, 0F, 0F));
         PartDefinition p_tail5 = p_tail4.addOrReplaceChild("tail5", CubeListBuilder.create()
                         .texOffs(178, 83).mirror(false).addBox(-1.4F, -1.4F, -1F, 2.8F, 2.8F, 10F)
                         .texOffs(74, 98).mirror(false).addBox(-0.7F, 0.6F, 0F, 1.4F, 1.3F, 9F),
                 PartPose.offsetAndRotation(0F, 0F, 9.4F, 0.02F, 0F, 0F));
         p_tail5.addOrReplaceChild("tail_fin5", CubeListBuilder.create()
-                        .texOffs(303, 155).mirror(false).addBox(-0.9F, -1.722F, -0.5F, 1.8F, 1.722F, 1F)
-                        .texOffs(310, 155).mirror(false).addBox(-0.738F, -3.198F, -0.39F, 1.476F, 1.558F, 0.78F)
-                        .texOffs(389, 155).mirror(false).addBox(-0.45F, -4.1F, -0.28F, 0.9F, 0.984F, 0.56F),
+                        .texOffs(314, 155).mirror(false).addBox(-0.9F, -1.722F, -0.5F, 1.8F, 1.722F, 1F)
+                        .texOffs(321, 155).mirror(false).addBox(-0.738F, -3.198F, -0.39F, 1.476F, 1.558F, 0.78F)
+                        .texOffs(414, 155).mirror(false).addBox(-0.45F, -4.1F, -0.28F, 0.9F, 0.984F, 0.56F),
                 PartPose.offsetAndRotation(0F, -0.9F, 4.5F, -1.05F, 0F, 0F));
         p_tail5.addOrReplaceChild("fan0", CubeListBuilder.create()
                         .texOffs(88, 132).mirror(false).addBox(-2.6F, -0.5F, 0F, 5.2F, 1F, 5.88F)
@@ -213,17 +214,17 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
         p_body.addOrReplaceChild("back_fin0", CubeListBuilder.create()
                         .texOffs(51, 141).mirror(false).addBox(-2F, -3.36F, -0.65F, 4F, 3.36F, 1.3F)
                         .texOffs(64, 141).mirror(false).addBox(-1.64F, -6.24F, -0.507F, 3.28F, 3.04F, 1.014F)
-                        .texOffs(317, 155).mirror(false).addBox(-1F, -8F, -0.364F, 2F, 1.92F, 0.728F),
+                        .texOffs(328, 155).mirror(false).addBox(-1F, -8F, -0.364F, 2F, 1.92F, 0.728F),
                 PartPose.offsetAndRotation(0F, -7F, -9.5F, -0.85F, 0F, 0F));
         p_body.addOrReplaceChild("back_fin1", CubeListBuilder.create()
                         .texOffs(77, 141).mirror(false).addBox(-2.2F, -3.99F, -0.65F, 4.4F, 3.99F, 1.3F)
                         .texOffs(92, 141).mirror(false).addBox(-1.804F, -7.41F, -0.507F, 3.608F, 3.61F, 1.014F)
-                        .texOffs(125, 155).mirror(false).addBox(-1.1F, -9.5F, -0.364F, 2.2F, 2.28F, 0.728F),
+                        .texOffs(136, 155).mirror(false).addBox(-1.1F, -9.5F, -0.364F, 2.2F, 2.28F, 0.728F),
                 PartPose.offsetAndRotation(0F, -7F, -4.5F, -0.85F, 0F, 0F));
         p_body.addOrReplaceChild("back_fin2", CubeListBuilder.create()
                         .texOffs(105, 141).mirror(false).addBox(-2.1F, -3.57F, -0.65F, 4.2F, 3.57F, 1.3F)
                         .texOffs(120, 141).mirror(false).addBox(-1.722F, -6.63F, -0.507F, 3.444F, 3.23F, 1.014F)
-                        .texOffs(134, 155).mirror(false).addBox(-1.05F, -8.5F, -0.364F, 2.1F, 2.04F, 0.728F),
+                        .texOffs(145, 155).mirror(false).addBox(-1.05F, -8.5F, -0.364F, 2.1F, 2.04F, 0.728F),
                 PartPose.offsetAndRotation(0F, -7F, 0.5F, -0.85F, 0F, 0F));
         PartDefinition p_neck0 = p_body.addOrReplaceChild("neck0", CubeListBuilder.create()
                         .texOffs(245, 0).mirror(false).addBox(-4.5F, -4.8F, -9F, 9F, 9.6F, 10.5F)
@@ -233,8 +234,8 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
                 PartPose.offsetAndRotation(0F, -2.5F, -11.5F, -0.62F, 0F, 0F));
         p_neck0.addOrReplaceChild("neck_fin0", CubeListBuilder.create()
                         .texOffs(206, 149).mirror(false).addBox(-1.6F, -2.436F, -0.55F, 3.2F, 2.436F, 1.1F)
-                        .texOffs(143, 155).mirror(false).addBox(-1.312F, -4.524F, -0.429F, 2.624F, 2.204F, 0.858F)
-                        .texOffs(324, 155).mirror(false).addBox(-0.8F, -5.8F, -0.308F, 1.6F, 1.392F, 0.616F),
+                        .texOffs(154, 155).mirror(false).addBox(-1.312F, -4.524F, -0.429F, 2.624F, 2.204F, 0.858F)
+                        .texOffs(335, 155).mirror(false).addBox(-0.8F, -5.8F, -0.308F, 1.6F, 1.392F, 0.616F),
                 PartPose.offsetAndRotation(0F, -4.2F, -4.05F, -1F, 0F, 0F));
         PartDefinition p_neck1 = p_neck0.addOrReplaceChild("neck1", CubeListBuilder.create()
                         .texOffs(286, 0).mirror(false).addBox(-3.9F, -4.1F, -9F, 7.8F, 8.2F, 10.5F)
@@ -244,8 +245,8 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
                 PartPose.offsetAndRotation(0F, 0F, -8.2F, -0.3F, 0F, 0F));
         p_neck1.addOrReplaceChild("neck_fin1", CubeListBuilder.create()
                         .texOffs(219, 149).mirror(false).addBox(-1.6F, -2.604F, -0.55F, 3.2F, 2.604F, 1.1F)
-                        .texOffs(152, 155).mirror(false).addBox(-1.312F, -4.836F, -0.429F, 2.624F, 2.356F, 0.858F)
-                        .texOffs(331, 155).mirror(false).addBox(-0.8F, -6.2F, -0.308F, 1.6F, 1.488F, 0.616F),
+                        .texOffs(163, 155).mirror(false).addBox(-1.312F, -4.836F, -0.429F, 2.624F, 2.356F, 0.858F)
+                        .texOffs(342, 155).mirror(false).addBox(-0.8F, -6.2F, -0.308F, 1.6F, 1.488F, 0.616F),
                 PartPose.offsetAndRotation(0F, -3.5F, -4.05F, -1F, 0F, 0F));
         PartDefinition p_neck2 = p_neck1.addOrReplaceChild("neck2", CubeListBuilder.create()
                         .texOffs(426, 0).mirror(false).addBox(-3.4F, -3.6F, -9F, 6.8F, 7.2F, 10.5F)
@@ -255,8 +256,8 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
                 PartPose.offsetAndRotation(0F, 0F, -8.2F, 0.1F, 0F, 0F));
         p_neck2.addOrReplaceChild("neck_fin2", CubeListBuilder.create()
                         .texOffs(232, 149).mirror(false).addBox(-1.6F, -2.772F, -0.55F, 3.2F, 2.772F, 1.1F)
-                        .texOffs(161, 155).mirror(false).addBox(-1.312F, -5.148F, -0.429F, 2.624F, 2.508F, 0.858F)
-                        .texOffs(338, 155).mirror(false).addBox(-0.8F, -6.6F, -0.308F, 1.6F, 1.584F, 0.616F),
+                        .texOffs(172, 155).mirror(false).addBox(-1.312F, -5.148F, -0.429F, 2.624F, 2.508F, 0.858F)
+                        .texOffs(349, 155).mirror(false).addBox(-0.8F, -6.6F, -0.308F, 1.6F, 1.584F, 0.616F),
                 PartPose.offsetAndRotation(0F, -3F, -4.05F, -1F, 0F, 0F));
         PartDefinition p_neck3 = p_neck2.addOrReplaceChild("neck3", CubeListBuilder.create()
                         .texOffs(348, 29).mirror(false).addBox(-3.1F, -3.3F, -8F, 6.2F, 6.6F, 9.5F)
@@ -266,8 +267,8 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
                 PartPose.offsetAndRotation(0F, 0F, -8.2F, 0.34F, 0F, 0F));
         p_neck3.addOrReplaceChild("neck_fin3", CubeListBuilder.create()
                         .texOffs(245, 149).mirror(false).addBox(-1.6F, -2.94F, -0.55F, 3.2F, 2.94F, 1.1F)
-                        .texOffs(170, 155).mirror(false).addBox(-1.312F, -5.46F, -0.429F, 2.624F, 2.66F, 0.858F)
-                        .texOffs(345, 155).mirror(false).addBox(-0.8F, -7F, -0.308F, 1.6F, 1.68F, 0.616F),
+                        .texOffs(181, 155).mirror(false).addBox(-1.312F, -5.46F, -0.429F, 2.624F, 2.66F, 0.858F)
+                        .texOffs(356, 155).mirror(false).addBox(-0.8F, -7F, -0.308F, 1.6F, 1.68F, 0.616F),
                 PartPose.offsetAndRotation(0F, -2.7F, -3.6F, -1F, 0F, 0F));
         PartDefinition p_head = p_neck3.addOrReplaceChild("head", CubeListBuilder.create()
                         .texOffs(78, 67).mirror(false).addBox(-4.4F, -3.8F, -7.5F, 8.8F, 6.6F, 8F)
@@ -278,12 +279,18 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
                         .texOffs(486, 111).mirror().addBox(-2.85F, 1.6F, -14F, 0.5F, 1.7F, 6.6F)
                         .texOffs(271, 149).mirror().addBox(-2.75F, 1.4F, -14.4F, 1.1F, 2.6F, 1.1F)
                         .texOffs(280, 149).mirror().addBox(-4.55F, -1.8F, -6.4F, 0.4F, 1.3F, 2.6F)
-                        .texOffs(394, 155).mirror().addBox(-4.15F, -1.7F, -7.65F, 1.6F, 1F, 0.3F)
+                        .texOffs(419, 155).mirror().addBox(-4.15F, -1.7F, -7.65F, 1.6F, 1F, 0.3F)
                         .texOffs(0, 122).mirror(false).addBox(2.35F, 1.6F, -14F, 0.5F, 1.7F, 6.6F)
                         .texOffs(289, 149).mirror(false).addBox(1.65F, 1.4F, -14.4F, 1.1F, 2.6F, 1.1F)
                         .texOffs(298, 149).mirror(false).addBox(4.15F, -1.8F, -6.4F, 0.4F, 1.3F, 2.6F)
-                        .texOffs(401, 155).mirror(false).addBox(2.55F, -1.7F, -7.65F, 1.6F, 1F, 0.3F),
+                        .texOffs(426, 155).mirror(false).addBox(2.55F, -1.7F, -7.65F, 1.6F, 1F, 0.3F),
                 PartPose.offsetAndRotation(0F, 0F, -6.8F, 0.46F, 0F, 0F));
+        p_head.addOrReplaceChild("blink0", CubeListBuilder.create()
+                        .texOffs(307, 149).mirror(false).addBox(-0.34F, 0F, -1.44F, 0.68F, 1.58F, 2.88F),
+                PartPose.offsetAndRotation(-4.35F, -1.94F, -5.1F, 0F, 0F, 0F));
+        p_head.addOrReplaceChild("blink1", CubeListBuilder.create()
+                        .texOffs(363, 155).mirror(false).addBox(-0.94F, 0F, -0.29F, 1.88F, 1.28F, 0.58F),
+                PartPose.offsetAndRotation(-3.35F, -1.84F, -7.5F, 0F, 0F, 0F));
         p_head.addOrReplaceChild("right_brow", CubeListBuilder.create()
                         .texOffs(17, 122).mirror().addBox(-1.1F, -1.2F, -1.2F, 2.2F, 1.5F, 6.2F),
                 PartPose.offsetAndRotation(-3.9F, -2.6F, -6.9F, 0.25F, -0.14F, 0.3F));
@@ -295,13 +302,19 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
         p_head.addOrReplaceChild("right_crest1", CubeListBuilder.create()
                         .texOffs(38, 122).mirror().addBox(-1.7F, -0.55F, 0F, 3.4F, 1.1F, 6.3F)
                         .texOffs(214, 132).mirror().addBox(-1.394F, -0.429F, 6F, 2.788F, 0.858F, 5.7F)
-                        .texOffs(307, 149).mirror().addBox(-0.85F, -0.308F, 11.4F, 1.7F, 0.616F, 3.6F),
+                        .texOffs(316, 149).mirror().addBox(-0.85F, -0.308F, 11.4F, 1.7F, 0.616F, 3.6F),
                 PartPose.offsetAndRotation(-3.3F, -2F, -0.8F, 0.22F, -0.42F, -0.9F));
         p_head.addOrReplaceChild("right_crest2", CubeListBuilder.create()
                         .texOffs(233, 132).mirror().addBox(-1.5F, -0.55F, 0F, 3F, 1.1F, 4.62F)
                         .texOffs(148, 141).mirror().addBox(-1.23F, -0.429F, 4.4F, 2.46F, 0.858F, 4.18F)
-                        .texOffs(179, 155).mirror().addBox(-0.75F, -0.308F, 8.36F, 1.5F, 0.616F, 2.64F),
+                        .texOffs(190, 155).mirror().addBox(-0.75F, -0.308F, 8.36F, 1.5F, 0.616F, 2.64F),
                 PartPose.offsetAndRotation(-4F, 0.2F, -0.8F, -0.08F, -0.66F, -1.25F));
+        p_head.addOrReplaceChild("blink2", CubeListBuilder.create()
+                        .texOffs(329, 149).mirror(false).addBox(-0.34F, 0F, -1.44F, 0.68F, 1.58F, 2.88F),
+                PartPose.offsetAndRotation(4.35F, -1.94F, -5.1F, 0F, 0F, 0F));
+        p_head.addOrReplaceChild("blink3", CubeListBuilder.create()
+                        .texOffs(370, 155).mirror(false).addBox(-0.94F, 0F, -0.29F, 1.88F, 1.28F, 0.58F),
+                PartPose.offsetAndRotation(3.35F, -1.84F, -7.5F, 0F, 0F, 0F));
         p_head.addOrReplaceChild("left_brow", CubeListBuilder.create()
                         .texOffs(61, 122).mirror(false).addBox(-1.1F, -1.2F, -1.2F, 2.2F, 1.5F, 6.2F),
                 PartPose.offsetAndRotation(3.9F, -2.6F, -6.9F, 0.25F, 0.14F, -0.3F));
@@ -313,23 +326,23 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
         p_head.addOrReplaceChild("left_crest1", CubeListBuilder.create()
                         .texOffs(82, 122).mirror(false).addBox(-1.7F, -0.55F, 0F, 3.4F, 1.1F, 6.3F)
                         .texOffs(250, 132).mirror(false).addBox(-1.394F, -0.429F, 6F, 2.788F, 0.858F, 5.7F)
-                        .texOffs(320, 149).mirror(false).addBox(-0.85F, -0.308F, 11.4F, 1.7F, 0.616F, 3.6F),
+                        .texOffs(338, 149).mirror(false).addBox(-0.85F, -0.308F, 11.4F, 1.7F, 0.616F, 3.6F),
                 PartPose.offsetAndRotation(3.3F, -2F, -0.8F, 0.22F, 0.42F, 0.9F));
         p_head.addOrReplaceChild("left_crest2", CubeListBuilder.create()
                         .texOffs(269, 132).mirror(false).addBox(-1.5F, -0.55F, 0F, 3F, 1.1F, 4.62F)
                         .texOffs(180, 141).mirror(false).addBox(-1.23F, -0.429F, 4.4F, 2.46F, 0.858F, 4.18F)
-                        .texOffs(190, 155).mirror(false).addBox(-0.75F, -0.308F, 8.36F, 1.5F, 0.616F, 2.64F),
+                        .texOffs(201, 155).mirror(false).addBox(-0.75F, -0.308F, 8.36F, 1.5F, 0.616F, 2.64F),
                 PartPose.offsetAndRotation(4F, 0.2F, -0.8F, -0.08F, 0.66F, 1.25F));
         PartDefinition p_jaw = p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(475, 83).mirror(false).addBox(-2.6F, 0F, -9F, 5.2F, 1.9F, 9.6F)
                         .texOffs(105, 122).mirror(false).addBox(-2.1F, -0.25F, -8.4F, 4.2F, 0.4F, 8F)
-                        .texOffs(352, 155).mirror().addBox(-2.35F, -1.6F, -8.8F, 0.9F, 1.9F, 0.9F)
-                        .texOffs(357, 155).mirror(false).addBox(1.45F, -1.6F, -8.8F, 0.9F, 1.9F, 0.9F),
+                        .texOffs(377, 155).mirror().addBox(-2.35F, -1.6F, -8.8F, 0.9F, 1.9F, 0.9F)
+                        .texOffs(382, 155).mirror(false).addBox(1.45F, -1.6F, -8.8F, 0.9F, 1.9F, 0.9F),
                 PartPose.offsetAndRotation(0F, 2.2F, -5.2F, 0.05F, 0F, 0F));
         p_jaw.addOrReplaceChild("chin_fin", CubeListBuilder.create()
-                        .texOffs(333, 149).mirror(false).addBox(-1.2F, -0.45F, 0F, 2.4F, 0.9F, 3.15F)
-                        .texOffs(201, 155).mirror(false).addBox(-0.984F, -0.351F, 3F, 1.968F, 0.702F, 2.85F)
-                        .texOffs(362, 155).mirror(false).addBox(-0.6F, -0.252F, 5.7F, 1.2F, 0.504F, 1.8F),
+                        .texOffs(351, 149).mirror(false).addBox(-1.2F, -0.45F, 0F, 2.4F, 0.9F, 3.15F)
+                        .texOffs(212, 155).mirror(false).addBox(-0.984F, -0.351F, 3F, 1.968F, 0.702F, 2.85F)
+                        .texOffs(387, 155).mirror(false).addBox(-0.6F, -0.252F, 5.7F, 1.2F, 0.504F, 1.8F),
                 PartPose.offsetAndRotation(0F, 1.4F, -4.5F, 0.5F, 0F, 0F));
         PartDefinition p_left_arm = p_body.addOrReplaceChild("left_arm", CubeListBuilder.create()
                         .texOffs(463, 0).mirror(false).addBox(-3F, -2.5F, -3.6F, 6F, 11F, 7.2F)
@@ -339,15 +352,15 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
                         .texOffs(0, 83).mirror(false).addBox(-2.2F, -0.5F, -2.2F, 4.4F, 8.6F, 4.4F),
                 PartPose.offsetAndRotation(0F, 7.6F, 0.2F, -0.52F, 0F, 0.1F));
         p_left_arm_lower.addOrReplaceChild("left_arm_spur", CubeListBuilder.create()
-                        .texOffs(348, 149).mirror(false).addBox(-1.1F, -0.4F, 0F, 2.2F, 0.8F, 3.36F)
-                        .texOffs(363, 149).mirror(false).addBox(-0.902F, -0.312F, 3.2F, 1.804F, 0.624F, 3.04F)
-                        .texOffs(371, 155).mirror(false).addBox(-0.55F, -0.224F, 6.08F, 1.1F, 0.448F, 1.92F),
+                        .texOffs(366, 149).mirror(false).addBox(-1.1F, -0.4F, 0F, 2.2F, 0.8F, 3.36F)
+                        .texOffs(381, 149).mirror(false).addBox(-0.902F, -0.312F, 3.2F, 1.804F, 0.624F, 3.04F)
+                        .texOffs(396, 155).mirror(false).addBox(-0.55F, -0.224F, 6.08F, 1.1F, 0.448F, 1.92F),
                 PartPose.offsetAndRotation(0F, 1F, 1.8F, 0.7F, 0F, 0F));
         p_left_arm_lower.addOrReplaceChild("left_arm_foot", CubeListBuilder.create()
                         .texOffs(104, 111).mirror(false).addBox(-3F, 0F, -4.2F, 6F, 2.4F, 6.6F)
-                        .texOffs(376, 149).mirror(false).addBox(-2.7F, 0.7F, -6.4F, 1.4F, 1.7F, 2.8F)
-                        .texOffs(387, 149).mirror(false).addBox(-0.7F, 0.7F, -6.4F, 1.4F, 1.7F, 2.8F)
-                        .texOffs(398, 149).mirror(false).addBox(1.3F, 0.7F, -6.4F, 1.4F, 1.7F, 2.8F),
+                        .texOffs(394, 149).mirror(false).addBox(-2.7F, 0.7F, -6.4F, 1.4F, 1.7F, 2.8F)
+                        .texOffs(405, 149).mirror(false).addBox(-0.7F, 0.7F, -6.4F, 1.4F, 1.7F, 2.8F)
+                        .texOffs(416, 149).mirror(false).addBox(1.3F, 0.7F, -6.4F, 1.4F, 1.7F, 2.8F),
                 PartPose.offsetAndRotation(0F, 7.4F, 0F, 0.18F, 0F, 0F));
         PartDefinition p_left_wing = p_body.addOrReplaceChild("left_wing", CubeListBuilder.create()
                         .texOffs(234, 83).mirror(false).addBox(-1.5F, -3F, -3.2F, 7F, 6F, 6.4F)
@@ -357,7 +370,7 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
         PartDefinition p_left_wing_fore = p_left_wing.addOrReplaceChild("left_wing_fore", CubeListBuilder.create()
                         .texOffs(131, 111).mirror(false).addBox(-1.6F, -2.2F, -2.4F, 5F, 4.4F, 4.8F)
                         .texOffs(286, 132).mirror(false).addBox(2F, -1.5F, -1.6F, 20F, 3F, 3.2F)
-                        .texOffs(409, 149).mirror(false).addBox(1F, -2.1F, -2F, 14F, 1.4F, 2.6F),
+                        .texOffs(427, 149).mirror(false).addBox(1F, -2.1F, -2F, 14F, 1.4F, 2.6F),
                 PartPose.offsetAndRotation(19F, 0F, 0F, 0F, 0F, 0F));
         p_left_wing_fore.addOrReplaceChild("left_wing_claw0", CubeListBuilder.create()
                         .texOffs(335, 132).mirror(false).addBox(-0.6F, -0.6F, -4F, 1.2F, 1.4F, 4.4F),
@@ -424,15 +437,15 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
                         .texOffs(21, 83).mirror().addBox(-2.2F, -0.5F, -2.2F, 4.4F, 8.6F, 4.4F),
                 PartPose.offsetAndRotation(0F, 7.6F, 0.2F, -0.52F, 0F, -0.1F));
         p_right_arm_lower.addOrReplaceChild("right_arm_spur", CubeListBuilder.create()
-                        .texOffs(444, 149).mirror().addBox(-1.1F, -0.4F, 0F, 2.2F, 0.8F, 3.36F)
-                        .texOffs(459, 149).mirror().addBox(-0.902F, -0.312F, 3.2F, 1.804F, 0.624F, 3.04F)
-                        .texOffs(380, 155).mirror().addBox(-0.55F, -0.224F, 6.08F, 1.1F, 0.448F, 1.92F),
+                        .texOffs(462, 149).mirror().addBox(-1.1F, -0.4F, 0F, 2.2F, 0.8F, 3.36F)
+                        .texOffs(477, 149).mirror().addBox(-0.902F, -0.312F, 3.2F, 1.804F, 0.624F, 3.04F)
+                        .texOffs(405, 155).mirror().addBox(-0.55F, -0.224F, 6.08F, 1.1F, 0.448F, 1.92F),
                 PartPose.offsetAndRotation(0F, 1F, 1.8F, 0.7F, 0F, 0F));
         p_right_arm_lower.addOrReplaceChild("right_arm_foot", CubeListBuilder.create()
                         .texOffs(239, 111).mirror().addBox(-3F, 0F, -4.2F, 6F, 2.4F, 6.6F)
-                        .texOffs(472, 149).mirror().addBox(-2.7F, 0.7F, -6.4F, 1.4F, 1.7F, 2.8F)
-                        .texOffs(483, 149).mirror().addBox(-0.7F, 0.7F, -6.4F, 1.4F, 1.7F, 2.8F)
-                        .texOffs(494, 149).mirror().addBox(1.3F, 0.7F, -6.4F, 1.4F, 1.7F, 2.8F),
+                        .texOffs(490, 149).mirror().addBox(-2.7F, 0.7F, -6.4F, 1.4F, 1.7F, 2.8F)
+                        .texOffs(501, 149).mirror().addBox(-0.7F, 0.7F, -6.4F, 1.4F, 1.7F, 2.8F)
+                        .texOffs(0, 155).mirror().addBox(1.3F, 0.7F, -6.4F, 1.4F, 1.7F, 2.8F),
                 PartPose.offsetAndRotation(0F, 7.4F, 0F, 0.18F, 0F, 0F));
         PartDefinition p_right_wing = p_body.addOrReplaceChild("right_wing", CubeListBuilder.create()
                         .texOffs(341, 83).mirror().addBox(-5.5F, -3F, -3.2F, 7F, 6F, 6.4F)
@@ -442,7 +455,7 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
         PartDefinition p_right_wing_fore = p_right_wing.addOrReplaceChild("right_wing_fore", CubeListBuilder.create()
                         .texOffs(266, 111).mirror().addBox(-3.4F, -2.2F, -2.4F, 5F, 4.4F, 4.8F)
                         .texOffs(401, 132).mirror().addBox(-22F, -1.5F, -1.6F, 20F, 3F, 3.2F)
-                        .texOffs(0, 155).mirror().addBox(-15F, -2.1F, -2F, 14F, 1.4F, 2.6F),
+                        .texOffs(11, 155).mirror().addBox(-15F, -2.1F, -2F, 14F, 1.4F, 2.6F),
                 PartPose.offsetAndRotation(-19F, 0F, 0F, 0F, 0F, 0F));
         p_right_wing_fore.addOrReplaceChild("right_wing_claw0", CubeListBuilder.create()
                         .texOffs(450, 132).mirror().addBox(-0.6F, -0.6F, -4F, 1.2F, 1.4F, 4.4F),
@@ -696,7 +709,7 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
         hips.yRot -= Mth.cos(w) * 0.10F * amt;
 
         // ---- idle life
-        float breath = Mth.sin(age * 0.05F), alive = dead ? 0F : 1F;
+        float breath = CreatureLife.breath(e, age), alive = dead ? 0F : 1F;
         body.y += breath * 0.35F * alive;
         float look = (attacking ? 0.2F : 0.7F) * alive;
         for (int i = 0; i < NECKS; i++) {
@@ -767,6 +780,7 @@ public class GlasswingModel extends HierarchicalModel<GlasswingEntity> {
             body.y += d * 2.6F;
             body.zRot += d * 0.16F;
         }
+        CreatureLife.animate(root, e, age, yaw, pitch);
     }
 
     /**

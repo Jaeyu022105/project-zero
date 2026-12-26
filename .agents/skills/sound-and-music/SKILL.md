@@ -20,6 +20,7 @@ Before adding files, write an event list for the feature:
 - Ids: `<group>.<thing>.<action>`, lowercase, like `gate.rift.surge`, `skill.shadow_step.cast`, `ui.system.notice`.
 - Categories (`SoundSource`): hostile (mobs and bosses), player (your attacks and skills), ambient (gate hum, dungeon air), blocks, music, master for [System] UI blips.
 - Every repeated sound gets 2-4 variants and a pitch range so it never sounds like a loop.
+- **Blows go through `combat/sound/HitSounds`** (`DESIGN-DOCUMENT.md` §41), never a bare `playSound`: it picks weapon times surface, deals the takes and varies pitch and volume. A new mob needs its `sounds_like/<surface>` entity tag.
 - Separate **charge**, **swing** and **impact** sounds; impact plays on the hit tick from the server at the victim (`game-feel` §3.8).
 
 ## 2. Ambience layers

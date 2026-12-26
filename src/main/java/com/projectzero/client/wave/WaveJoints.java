@@ -47,6 +47,30 @@ public final class WaveJoints {
             j.xRot += fold[0] * k;
         }
 
+        /**
+         * Folds the leg under a body that lies down: each bone goes the other way from the last (knee forward, hoof
+         * back) and drops no lower than the ground, {@code room} pixels under the hip. {@code front} legs and hind legs
+         * both start forward. {@code t} 0 to 1.
+         */
+        void lie(float room, float t) {
+            float turned = 0F, left = room - 1.2F;
+            for (int i = 0; i <= joints.length; i++) {
+                ModelPart bone = i == 0 ? hip : joints[i - 1];
+                float along = 0F, length = 3F;
+                if (i < joints.length) {
+                    along = (float) Mth.atan2(joints[i].getInitialPose().z, joints[i].getInitialPose().y);
+                    length = Mth.sqrt(joints[i].getInitialPose().z * joints[i].getInitialPose().z + joints[i].getInitialPose().y * joints[i].getInitialPose().y);
+                }
+                float down = Mth.clamp(left / Math.max(0.5F, length), 0.04F, 0.92F);
+                float want = (float) Math.acos(down) * (i % 2 == 0 ? -1F : 1F);
+                if (i == joints.length) want = turned >= 0F ? 1.5F : -1.5F;      // the hoof lies along the bone above it
+                left -= down * length;
+                float turn = want - along;
+                bone.xRot = Mth.lerp(t, bone.xRot, turn - turned);
+                turned = turn;
+            }
+        }
+
         /** Puts the joints back; for models that do not reset every part each frame. */
         public void rest() {
             for (ModelPart j : joints) j.resetPose();
@@ -110,6 +134,11 @@ public final class WaveJoints {
 
     public Collection<Limb> all() {
         return limbs.values();
+    }
+
+    /** Folds every leg under a body that has sunk {@code drop} pixels to lie down. */
+    void lie(float drop, float t) {
+        for (Limb l : legs) l.lie(24F - l.hip.getInitialPose().y - drop, t);
     }
 
     boolean isEmpty() {

@@ -66,6 +66,7 @@ public abstract class WaveHostile extends AbstractBeastEntity implements WaveAni
         this.goalSelector.addGoal(6, new net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal(this, 0.8) {
             @Override public boolean canUse() { return canWanderNow() && super.canUse(); }
         });
+        this.goalSelector.addGoal(6, new SniffGoal());
         this.goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this,
                 net.minecraft.world.entity.player.Player.class, 8.0F));
         this.goalSelector.addGoal(8, new net.minecraft.world.entity.ai.goal.RandomLookAroundGoal(this));
@@ -73,6 +74,34 @@ public abstract class WaveHostile extends AbstractBeastEntity implements WaveAni
         if (huntPlayers) {
             this.targetSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,
                     net.minecraft.world.entity.player.Player.class, 10, true, false, this::wantsToHunt));
+        }
+    }
+
+    /** With nobody to hunt it stops now and then and reads the ground. */
+    private class SniffGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        SniffGoal() {
+            setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return getTarget() == null && canWanderNow() && onGround() && waveAction() == ACT_NONE && getRandom().nextInt(180) == 0;
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+            actions.set(ACT_SNIFF, 40 + getRandom().nextInt(35));
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return getTarget() == null && waveAction() == ACT_SNIFF;
+        }
+
+        @Override
+        public void stop() {
+            if (waveAction() == ACT_SNIFF) actions.set(ACT_NONE, 0);
         }
     }
 

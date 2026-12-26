@@ -1077,6 +1077,18 @@ Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, n
 - **[Built]** **Loose parts and habits.** Coats, kilts, chains, keys, plumes, snakes and feelers sway with the walk and jolt with a blow. A mob left alone looks round, cocks its head, scrapes the ground, shakes itself, rolls its shoulders, looks its weapon over or yawns, each at its own time.
 - New mobs use the helpers in `tools/mobs/anatomy.py`. Check them with `tools/mobs/sheet.py` and then in the real client.
 
+### 17g. Creatures move and behave like living things (owner direction 2026-12-26)
+
+- **[Built]** The owner on a clip of a dinosaur mod: "how it moves and behaves feel natural and realistic even down to the minute details like blinking and breathing and even the preparation for the attack". Read as: bring that to the creatures we have, not add a dinosaur. It applies to every existing and future mob.
+- **Eyes:** real eyelids (`blink0..N`, made by `tools/mobs/anatomy.py`). Blinks come at uneven times, sometimes two in a row. Shut asleep and in death, squeezed shut when hurt, narrowed on prey, and never blinking while a blow is coming. Snakes, eels, undead and masks have no lids.
+- **Breath:** slow in big bodies, fast in small ones, heavy after running, fighting or at low health, visible in cold biomes. Held through a wind-up and let out with the blow.
+- **Head and weight:** the head eases into a turn and settles; birds snap and hold. Bodies rock on a start or stop, lean into turns, sink on landing, and four-legged ones stand along a slope.
+- **Before a blow:** eyes narrow, muscles tremble, heavy feet dig up dirt. Attack timings and damage are unchanged; still no warning overlays.
+- **Hunting:** a mob that first sees someone more than 5 blocks away stops and stares for 0.7 to 1.2 s (`EnemyAttackRules.NOTICE_*`), unless it was hit. Two in five beasts then stalk closer in short, slow bouts before they rush. Between attacks mobs circle in bouts and hold still in between. Beasts without prey stop to sniff.
+- **Animals (`WaveAnimal`):** graze, sniff, groom, lie down by day, stretch and yawn when they get up, drink at water, walk back to their herd, pass an alarm on, and come to look at someone standing still. A lying body rests on its belly with its legs folded under it.
+- **For a new mob:** use the part names of the generators and call `CreatureLife.animate` last in `setupAnim` (`CreatureLife.eyes` for bosses drawn piece by piece); use `CreatureLife.breath` for anything that moves with the breath.
+- **Not built:** knees and elbows for orcs, Duskborn and the older beasts; lids for people drawn with player skins.
+
 ## 18. Monster materials and drops (owner direction 2026-11-27)
 
 - **No vanilla mobs (owner, 2026-11-29):** parts dropping from vanilla wolves, spiders and so on are placeholders until our own mobs exist; then the drop table moves to them.
@@ -2979,3 +2991,25 @@ A heavy blow makes the ground hop in a ring that runs outward: near blocks first
 ### 40e. Sense feels everything, and the world map is a scale model
 - **Sense:** the server sends each player the creatures within `16 + 128p / (p + 100)` blocks: every kind, not only enemies. On the minimap: red hostile, green calm, blue your own; one that hunts you pulses and holds the rim. On the world map: heads from the creatures' own models, with name, distance and height on hover.
 - **World map (M):** the explored land stands up as a tilted scale model with shaded sides and hill shadows; places not explored yet lie under drifting clouds. Right-drag turns and tilts it, a button switches to the flat map. The mouse shows place, biome and distance.
+
+## 41. Hits that sound like what they hit (owner idea 2026-12-26) **[Built 2026-12-26, not yet heard by the owner]**
+
+Owner, on a short video about game sound: *"we should probably implement this for our weapons and stuff applicable also like situational sounds too what would it sound if it was a sword on a sheild vs a sword on a person or animal"*, *"watch this video too about consecutive hits"*. The video's lesson: the same recording twice in a row sounds like a machine gun, so vary pitch and volume and rotate several recordings.
+
+### 41a. What struck, times what it met
+- **Seven strikes:** slash, chop (heavy blades, axes), pierce (points, arrows), blunt, fist, lash, claw. A sword's thrust is a pierce and its cut a slash. Wooden weapons knock and never ring.
+- **Sixteen surfaces:** flesh, hide, scale, chitin, bone, plate, mail, stone, wood, slime, crystal, spirit, soft, shield, iron shield, weapon.
+- **Creatures** are sorted by entity type tags, `#projectzero:sounds_like/<surface>`, vanilla mobs too. In none of them means flesh. **Give every new mob its tag.**
+- **Armour:** a blow finds the chest, legs, head or feet by chance; a bare spot sounds like the body under it.
+- **Monsters** mostly carry weapons in their model, so the attack's name decides (`tail_slam` is blunt, `rime_claw` claws), then the held item, then the body. Attack files that name a special impact (glass, fire, a bell) keep it.
+- **Walls and arrows** use the same table by block: stone, wood, metal, glass, earth.
+- Bigger bodies sound deeper, heavy blows get a low thump underneath, one swing through a crowd gets quieter per body, and everything is dull under water.
+- A **parry** has one bright ring of its own, so the ear learns it.
+
+### 41b. Never the same twice
+Four recordings per sound, dealt like a shuffled hand: all four come before any returns, and never the same twice across the seam. Each plays at its own pitch (within 8%, always clearly off the last) and volume (within 12%). Numbers in `HitSounds`.
+
+Everything else (spells, rolls, monster roars) goes through a net: the same sound at the same pitch within five seconds is moved a little. Notes, bells and horns keep theirs.
+
+### 41c. Where
+`combat/sound/` (`Strike`, `Surface`, `HitSounds`, `HitSoundEvents`). Recordings: `tools/sounds/hits.py`, mixed from Kenney's CC0 packs (`tools/sounds/kenney/`) and our own synthesis. To listen: `/pz sounds play slash shield`, `/pz sounds tour slash`, `/pz sounds log`.

@@ -207,6 +207,8 @@ def neck_and_head(body, c, front_z, top_y):
     eye_h = 1.1 if "ears" in c["extras"] else 1.3
     head.box("eye", -hw / 2 - 0.25, -hh * 0.45, -hd + 0.6, 0.4, eye_h, 1.8)
     head.box("eye", hw / 2 - 0.15, -hh * 0.45, -hd + 0.6, 0.4, eye_h, 1.8, True)
+    A.eyelid(head, "hide", (-hw / 2 - 0.25, -hh * 0.45, -hd + 0.6, 0.4, eye_h, 1.8))
+    A.eyelid(head, "hide", (hw / 2 - 0.15, -hh * 0.45, -hd + 0.6, 0.4, eye_h, 1.8))
     tip = -hd - sl - 2.0
     for k in range(4):
         z = tip + 0.4 + k * (sl / 4)

@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.rootwalker.OldMossbackEntity;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -159,6 +160,12 @@ public class OldMossbackModel extends TreantModel<OldMossbackEntity> {
                         .texOffs(226, 123).mirror(false).addBox(-5.6F, -9.4F, -4F, 4F, 1F, 4F)
                         .texOffs(193, 93).mirror(false).addBox(-5F, -10F, -2F, 10F, 1.4F, 7F),
                 PartPose.offsetAndRotation(0F, -1F, -3.6F, -0.248F, 0F, 0F));
+        p_head.addOrReplaceChild("blink0", CubeListBuilder.create()
+                        .texOffs(170, 131).mirror(false).addBox(-1.24F, 0F, -0.24F, 2.48F, 1.68F, 0.48F),
+                PartPose.offsetAndRotation(-2.9F, -5.14F, -6.4F, 0F, 0F, 0F));
+        p_head.addOrReplaceChild("blink1", CubeListBuilder.create()
+                        .texOffs(179, 131).mirror(false).addBox(-1.24F, 0F, -0.24F, 2.48F, 1.68F, 0.48F),
+                PartPose.offsetAndRotation(2.9F, -5.14F, -6.4F, 0F, 0F, 0F));
         PartDefinition p_left_horn = p_head.addOrReplaceChild("left_horn", CubeListBuilder.create()
                         .texOffs(228, 93).mirror(false).addBox(-1.2F, -6F, -1.2F, 2.4F, 6F, 2.4F),
                 PartPose.offsetAndRotation(4.6F, -8F, -3F, -0.7F, 0.3F, 0.5F));
@@ -185,7 +192,7 @@ public class OldMossbackModel extends TreantModel<OldMossbackEntity> {
                 PartPose.offsetAndRotation(0F, -2F, 0F, 0.6F, 0F, -0.9F));
         PartDefinition p_jaw = p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(0, 93).mirror(false).addBox(-4.8F, 0F, -6.4F, 9.6F, 3F, 7F)
-                        .texOffs(170, 131).mirror(false).addBox(-3.6F, -0.2F, -6.5F, 7.2F, 0.8F, 0.4F),
+                        .texOffs(188, 131).mirror(false).addBox(-3.6F, -0.2F, -6.5F, 7.2F, 0.8F, 0.4F),
                 PartPose.offsetAndRotation(0F, 0.6F, -2F, 0F, 0F, 0F));
         PartDefinition p_beard = p_jaw.addOrReplaceChild("beard", CubeListBuilder.create()
                         .texOffs(176, 114).mirror(false).addBox(-4F, 0F, -1.2F, 8F, 4F, 2.4F),
@@ -285,7 +292,7 @@ public class OldMossbackModel extends TreantModel<OldMossbackEntity> {
         float amt = Math.min(1.0F, limbSwingAmount);
 
         // ---- slow, old breathing: the whole back heaves
-        float breath = Mth.sin(ageInTicks * 0.05F);
+        float breath = CreatureLife.breath(entity, ageInTicks);
         chest.xRot += breath * 0.025F;
         jaw.xRot += Math.max(0F, breath) * 0.05F;
 
@@ -324,5 +331,6 @@ public class OldMossbackModel extends TreantModel<OldMossbackEntity> {
         saplingLeaves.zRot += st.swing * 0.3F + Mth.sin(ageInTicks * 0.13F) * 0.05F;
 
         TreantPoses.apply(this, entity, ageInTicks, 1F);
+        CreatureLife.animate(root, entity, ageInTicks, netHeadYaw, headPitch);
     }
 }

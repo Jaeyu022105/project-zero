@@ -22,3 +22,8 @@ uniform is set by `VoidFxRenderer`, and the GALAXY effect's slit tapers to point
 client option `godWandArt` (projectzero-client.toml) switches the textures back to our own art. No other
 God Wand code, sounds, models, names or branding are used; the terrain behaviour of our spells is our own
 code written to match what God Wand's spells do.
+
+## Hit sounds
+
+The combat sounds in `assets/projectzero/sounds/combat/` are mixed by `tools/sounds/hits.py` from our own synthesis and
+recordings from "Impact Sounds" and "RPG Audio" by [Kenney](https://kenney.nl), CC0 1.0 (no credit required).

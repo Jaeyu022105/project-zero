@@ -22,6 +22,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import anatomy as A  # noqa: E402
 from mobmodel import Part, pack, face_regions, java_layer, render, world_transforms, rot_matrix  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -95,6 +96,7 @@ def build_head():
         bx(h, "gold", s, 5.6, -8.0, -19.0, 4.0, 2.4, 10.5, m)                       # brow ridge
         bx(h, "dark", s, 5.4, -5.8, -18.4, 3.0, 5.6, 7.4, m)                        # eye socket and eye
         bx(h, "eye", s, 6.0, -5.3, -18.8, 3.0, 4.4, 6.6, m)
+        A.eyelid(h, h.boxes[0].mat, (6.0 if s > 0 else -9.0, -5.3, -18.8, 3.0, 4.4, 6.6))
         bx(h, "plate", s, 8.8, -3.4, -10.5, 1.2, 5.5, 3.6, m)                       # cheek plates
         bx(h, "plate", s, 8.9, -2.2, -6.4, 1.2, 5.0, 3.6, m)
         # two long fangs over the lip, then a row of teeth

@@ -2,6 +2,7 @@ package com.projectzero.client.sea;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.sea.mobs.MoorbackEntity;
 import net.minecraft.client.model.HierarchicalModel;
@@ -80,6 +81,7 @@ public class MoorbackRenderer extends MobRenderer<MoorbackEntity, MoorbackRender
             body.xRot += Mth.sin(beat) * 0.01F + (e.isDiving() ? 0.12F : 0F);
             head.xRot += Mth.sin(age * 0.03F) * 0.02F;
             jaw.xRot += Math.max(0F, Mth.sin(age * 0.05F)) * 0.06F;
+            CreatureLife.animate(root, e, age, yaw, pitch);
         }
     }
 

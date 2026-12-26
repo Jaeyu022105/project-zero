@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -102,15 +103,15 @@ public class HouzhanModel<T extends LivingEntity> extends HierarchicalModel<T> {
                 PartPose.offsetAndRotation(0F, 8F, 0F, -0.5F, 0F, 0F));
         p_left_foot.addOrReplaceChild("left_toe_0", CubeListBuilder.create()
                         .texOffs(115, 80).mirror(false).addBox(0F, -0.9F, -2.2F, 1.3F, 1.8F, 2.2F)
-                        .texOffs(201, 93).mirror(false).addBox(0.15F, -1F, -2.6F, 1F, 1F, 0.6F),
+                        .texOffs(219, 93).mirror(false).addBox(0.15F, -1F, -2.6F, 1F, 1F, 0.6F),
                 PartPose.offsetAndRotation(-2.2F, 1F, -6.4F, 0.15F, 0F, 0F));
         p_left_foot.addOrReplaceChild("left_toe_1", CubeListBuilder.create()
                         .texOffs(126, 80).mirror(false).addBox(0F, -0.9F, -2.2F, 1.3F, 1.8F, 2.2F)
-                        .texOffs(206, 93).mirror(false).addBox(0.15F, -1F, -2.6F, 1F, 1F, 0.6F),
+                        .texOffs(224, 93).mirror(false).addBox(0.15F, -1F, -2.6F, 1F, 1F, 0.6F),
                 PartPose.offsetAndRotation(-0.75F, 1F, -6.4F, 0.15F, 0F, 0F));
         p_left_foot.addOrReplaceChild("left_toe_2", CubeListBuilder.create()
                         .texOffs(137, 80).mirror(false).addBox(0F, -0.9F, -2.2F, 1.3F, 1.8F, 2.2F)
-                        .texOffs(211, 93).mirror(false).addBox(0.15F, -1F, -2.6F, 1F, 1F, 0.6F),
+                        .texOffs(229, 93).mirror(false).addBox(0.15F, -1F, -2.6F, 1F, 1F, 0.6F),
                 PartPose.offsetAndRotation(0.7F, 1F, -6.4F, 0.15F, 0F, 0F));
         p_left_foot.addOrReplaceChild("left_big_toe", CubeListBuilder.create()
                         .texOffs(148, 80).mirror(false).addBox(-0.7F, -0.8F, -2.6F, 1.4F, 1.6F, 2.6F),
@@ -130,15 +131,15 @@ public class HouzhanModel<T extends LivingEntity> extends HierarchicalModel<T> {
                 PartPose.offsetAndRotation(0F, 8F, 0F, -0.5F, 0F, 0F));
         p_right_foot.addOrReplaceChild("right_toe_0", CubeListBuilder.create()
                         .texOffs(176, 80).mirror().addBox(0F, -0.9F, -2.2F, 1.3F, 1.8F, 2.2F)
-                        .texOffs(216, 93).mirror().addBox(0.15F, -1F, -2.6F, 1F, 1F, 0.6F),
+                        .texOffs(234, 93).mirror().addBox(0.15F, -1F, -2.6F, 1F, 1F, 0.6F),
                 PartPose.offsetAndRotation(0.9F, 1F, -6.4F, 0.15F, 0F, 0F));
         p_right_foot.addOrReplaceChild("right_toe_1", CubeListBuilder.create()
                         .texOffs(187, 80).mirror().addBox(0F, -0.9F, -2.2F, 1.3F, 1.8F, 2.2F)
-                        .texOffs(221, 93).mirror().addBox(0.15F, -1F, -2.6F, 1F, 1F, 0.6F),
+                        .texOffs(239, 93).mirror().addBox(0.15F, -1F, -2.6F, 1F, 1F, 0.6F),
                 PartPose.offsetAndRotation(-0.55F, 1F, -6.4F, 0.15F, 0F, 0F));
         p_right_foot.addOrReplaceChild("right_toe_2", CubeListBuilder.create()
                         .texOffs(198, 80).mirror().addBox(0F, -0.9F, -2.2F, 1.3F, 1.8F, 2.2F)
-                        .texOffs(226, 93).mirror().addBox(0.15F, -1F, -2.6F, 1F, 1F, 0.6F),
+                        .texOffs(244, 93).mirror().addBox(0.15F, -1F, -2.6F, 1F, 1F, 0.6F),
                 PartPose.offsetAndRotation(-2F, 1F, -6.4F, 0.15F, 0F, 0F));
         p_right_foot.addOrReplaceChild("right_big_toe", CubeListBuilder.create()
                         .texOffs(209, 80).mirror().addBox(-0.7F, -0.8F, -2.6F, 1.4F, 1.6F, 2.6F),
@@ -196,11 +197,17 @@ public class HouzhanModel<T extends LivingEntity> extends HierarchicalModel<T> {
                         .texOffs(101, 72).mirror(false).addBox(-3.4F, -6.4F, -5.2F, 6.8F, 5.6F, 1F)
                         .texOffs(0, 87).mirror(false).addBox(-4.4F, -7.4F, -5.9F, 8.8F, 1.8F, 2.4F)
                         .texOffs(99, 63).mirror(false).addBox(-2.6F, -3.6F, -8F, 5.2F, 3.4F, 3.2F)
-                        .texOffs(231, 93).mirror(false).addBox(-1.5F, -3.6F, -8.25F, 3F, 1F, 0.4F)
+                        .texOffs(0, 98).mirror(false).addBox(-1.5F, -3.6F, -8.25F, 3F, 1F, 0.4F)
                         .texOffs(114, 93).mirror(false).addBox(-2.9F, -5.6F, -5.3F, 1.9F, 1.1F, 0.2F)
                         .texOffs(121, 93).mirror().addBox(1F, -5.6F, -5.3F, 1.9F, 1.1F, 0.2F)
                         .texOffs(0, 53).mirror(false).addBox(-4.8F, -9F, -2F, 9.6F, 2F, 6.5F),
                 PartPose.offsetAndRotation(0F, -2.6F, -2.6F, -0.279F, 0F, 0F));
+        p_head.addOrReplaceChild("blink0", CubeListBuilder.create()
+                        .texOffs(128, 93).mirror(false).addBox(-1.09F, 0F, -0.24F, 2.18F, 1.38F, 0.48F),
+                PartPose.offsetAndRotation(-1.95F, -5.74F, -5.2F, 0F, 0F, 0F));
+        p_head.addOrReplaceChild("blink1", CubeListBuilder.create()
+                        .texOffs(137, 93).mirror(false).addBox(-1.09F, 0F, -0.24F, 2.18F, 1.38F, 0.48F),
+                PartPose.offsetAndRotation(1.95F, -5.74F, -5.2F, 0F, 0F, 0F));
         p_head.addOrReplaceChild("left_cheek_fur", CubeListBuilder.create()
                         .texOffs(35, 53).mirror(false).addBox(-1F, -2.5F, -1F, 3F, 5F, 4F),
                 PartPose.offsetAndRotation(4F, -3F, -3F, 0F, -0.35F, -0.3F));
@@ -216,12 +223,12 @@ public class HouzhanModel<T extends LivingEntity> extends HierarchicalModel<T> {
         p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(118, 72).mirror(false).addBox(-2.4F, 0F, -4F, 4.8F, 1.8F, 4.2F)
                         .texOffs(139, 72).mirror(false).addBox(-3.2F, 0.8F, -2.6F, 6.4F, 2.2F, 3.8F)
-                        .texOffs(240, 93).mirror(false).addBox(-2F, -0.5F, -3.8F, 0.8F, 0.6F, 0.6F)
-                        .texOffs(245, 93).mirror().addBox(1.2F, -0.5F, -3.8F, 0.8F, 0.6F, 0.6F),
+                        .texOffs(9, 98).mirror(false).addBox(-2F, -0.5F, -3.8F, 0.8F, 0.6F, 0.6F)
+                        .texOffs(14, 98).mirror().addBox(1.2F, -0.5F, -3.8F, 0.8F, 0.6F, 0.6F),
                 PartPose.offsetAndRotation(0F, -0.6F, -4F, 0.05F, 0F, 0F));
         p_head.addOrReplaceChild("circlet", CubeListBuilder.create()
                         .texOffs(207, 87).mirror(false).addBox(-4.7F, -0.7F, -5.2F, 9.4F, 1.4F, 1.2F)
-                        .texOffs(128, 93).mirror(false).addBox(-4.7F, -0.7F, 3.9F, 9.4F, 1.4F, 0.7F)
+                        .texOffs(146, 93).mirror(false).addBox(-4.7F, -0.7F, 3.9F, 9.4F, 1.4F, 0.7F)
                         .texOffs(141, 41).mirror(false).addBox(-4.7F, -0.7F, -4F, 0.7F, 1.4F, 7.9F)
                         .texOffs(160, 41).mirror().addBox(4F, -0.7F, -4F, 0.7F, 1.4F, 7.9F)
                         .texOffs(232, 87).mirror(false).addBox(-0.9F, -1.5F, -5.6F, 1.8F, 2.2F, 0.8F),
@@ -244,19 +251,19 @@ public class HouzhanModel<T extends LivingEntity> extends HierarchicalModel<T> {
                 PartPose.offsetAndRotation(0F, 12F, 0F, 0.2F, 0F, 0F));
         p_left_hand.addOrReplaceChild("left_finger_0", CubeListBuilder.create()
                         .texOffs(241, 72).mirror(false).addBox(-0.55F, 0F, -1.2F, 1.1F, 2.6F, 2.4F)
-                        .texOffs(250, 93).mirror(false).addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
+                        .texOffs(19, 98).mirror(false).addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
                 PartPose.offsetAndRotation(-1.8F, 3.4F, -1.4F, 0.7F, 0F, 0F));
         p_left_hand.addOrReplaceChild("left_finger_1", CubeListBuilder.create()
                         .texOffs(0, 80).mirror(false).addBox(-0.55F, 0F, -1.2F, 1.1F, 2.6F, 2.4F)
-                        .texOffs(0, 98).mirror(false).addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
+                        .texOffs(24, 98).mirror(false).addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
                 PartPose.offsetAndRotation(-0.6F, 3.4F, -1.4F, 0.7F, 0F, 0F));
         p_left_hand.addOrReplaceChild("left_finger_2", CubeListBuilder.create()
                         .texOffs(11, 80).mirror(false).addBox(-0.55F, 0F, -1.2F, 1.1F, 2.6F, 2.4F)
-                        .texOffs(5, 98).mirror(false).addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
+                        .texOffs(29, 98).mirror(false).addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
                 PartPose.offsetAndRotation(0.6F, 3.4F, -1.4F, 0.7F, 0F, 0F));
         p_left_hand.addOrReplaceChild("left_finger_3", CubeListBuilder.create()
                         .texOffs(22, 80).mirror(false).addBox(-0.55F, 0F, -1.2F, 1.1F, 2.6F, 2.4F)
-                        .texOffs(10, 98).mirror(false).addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
+                        .texOffs(34, 98).mirror(false).addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
                 PartPose.offsetAndRotation(1.8F, 3.4F, -1.4F, 0.7F, 0F, 0F));
         p_left_hand.addOrReplaceChild("left_thumb", CubeListBuilder.create()
                         .texOffs(34, 87).mirror(false).addBox(-0.6F, 0F, -0.6F, 1.2F, 2.8F, 1.2F),
@@ -279,19 +286,19 @@ public class HouzhanModel<T extends LivingEntity> extends HierarchicalModel<T> {
                 PartPose.offsetAndRotation(0.2F, 12F, 0F, 0.2F, 0F, 0F));
         p_right_hand.addOrReplaceChild("right_finger_0", CubeListBuilder.create()
                         .texOffs(33, 80).mirror().addBox(-0.55F, 0F, -1.2F, 1.1F, 2.6F, 2.4F)
-                        .texOffs(15, 98).mirror().addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
+                        .texOffs(39, 98).mirror().addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
                 PartPose.offsetAndRotation(-1.8F, 3.4F, -1.4F, 0.7F, 0F, 0F));
         p_right_hand.addOrReplaceChild("right_finger_1", CubeListBuilder.create()
                         .texOffs(44, 80).mirror().addBox(-0.55F, 0F, -1.2F, 1.1F, 2.6F, 2.4F)
-                        .texOffs(20, 98).mirror().addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
+                        .texOffs(44, 98).mirror().addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
                 PartPose.offsetAndRotation(-0.6F, 3.4F, -1.4F, 0.7F, 0F, 0F));
         p_right_hand.addOrReplaceChild("right_finger_2", CubeListBuilder.create()
                         .texOffs(55, 80).mirror().addBox(-0.55F, 0F, -1.2F, 1.1F, 2.6F, 2.4F)
-                        .texOffs(25, 98).mirror().addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
+                        .texOffs(49, 98).mirror().addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
                 PartPose.offsetAndRotation(0.6F, 3.4F, -1.4F, 0.7F, 0F, 0F));
         p_right_hand.addOrReplaceChild("right_finger_3", CubeListBuilder.create()
                         .texOffs(66, 80).mirror().addBox(-0.55F, 0F, -1.2F, 1.1F, 2.6F, 2.4F)
-                        .texOffs(30, 98).mirror().addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
+                        .texOffs(54, 98).mirror().addBox(-0.5F, 2.5F, -1.25F, 1F, 0.6F, 1F),
                 PartPose.offsetAndRotation(1.8F, 3.4F, -1.4F, 0.7F, 0F, 0F));
         p_right_hand.addOrReplaceChild("right_thumb", CubeListBuilder.create()
                         .texOffs(52, 87).mirror().addBox(-0.6F, 0F, -0.6F, 1.2F, 2.8F, 1.2F),
@@ -301,17 +308,17 @@ public class HouzhanModel<T extends LivingEntity> extends HierarchicalModel<T> {
                         .texOffs(239, 87).mirror(false).addBox(-1F, -7.4F, -1F, 2F, 1.2F, 2F)
                         .texOffs(248, 87).mirror(false).addBox(-1F, -6.2F, -1F, 2F, 1.8F, 2F)
                         .texOffs(70, 87).mirror(false).addBox(-1F, -4.4F, -1F, 2F, 3F, 2F)
-                        .texOffs(151, 93).mirror(false).addBox(-1F, -1.4F, -1F, 2F, 1F, 2F)
+                        .texOffs(169, 93).mirror(false).addBox(-1F, -1.4F, -1F, 2F, 1F, 2F)
                         .texOffs(79, 87).mirror(false).addBox(-1F, -0.4F, -1F, 2F, 2.6F, 2F)
                         .texOffs(0, 93).mirror(false).addBox(-1F, 2.2F, -1F, 2F, 1.2F, 2F)
                         .texOffs(9, 93).mirror(false).addBox(-1F, 3.4F, -1F, 2F, 1.8F, 2F)
                         .texOffs(88, 87).mirror(false).addBox(-1F, 5.2F, -1F, 2F, 3F, 2F)
-                        .texOffs(160, 93).mirror(false).addBox(-1F, 8.2F, -1F, 2F, 1F, 2F)
-                        .texOffs(169, 93).mirror(false).addBox(-1F, 9.2F, -1F, 2F, 0.8F, 2F)
+                        .texOffs(178, 93).mirror(false).addBox(-1F, 8.2F, -1F, 2F, 1F, 2F)
+                        .texOffs(187, 93).mirror(false).addBox(-1F, 9.2F, -1F, 2F, 0.8F, 2F)
                         .texOffs(18, 93).mirror(false).addBox(-1.15F, -6F, 0.6F, 0.5F, 2.4F, 0.6F)
                         .texOffs(23, 93).mirror(false).addBox(0.65F, -2F, -1.2F, 0.5F, 2.4F, 0.6F)
                         .texOffs(28, 93).mirror(false).addBox(-1.15F, 3F, -0.9F, 0.5F, 2.4F, 0.6F)
-                        .texOffs(178, 93).mirror(false).addBox(0.65F, 6.8F, 0.4F, 0.5F, 2F, 0.6F),
+                        .texOffs(196, 93).mirror(false).addBox(0.65F, 6.8F, 0.4F, 0.5F, 2F, 0.6F),
                 PartPose.offsetAndRotation(0F, 2.2F, 0F, 1.321F, 0F, 0F));
         p_staff.addOrReplaceChild("staff_head", CubeListBuilder.create()
                         .texOffs(0, 0).mirror(false).addBox(-0.6F, 0F, -0.6F, 1.2F, 22F, 1.2F)
@@ -319,7 +326,7 @@ public class HouzhanModel<T extends LivingEntity> extends HierarchicalModel<T> {
                         .texOffs(33, 93).mirror(false).addBox(-0.85F, -9.4F, -0.85F, 1.7F, 1.2F, 1.7F)
                         .texOffs(42, 93).mirror(false).addBox(-0.85F, -8.2F, -0.85F, 1.7F, 1.8F, 1.7F)
                         .texOffs(106, 87).mirror(false).addBox(-0.85F, -6.4F, -0.85F, 1.7F, 3F, 1.7F)
-                        .texOffs(183, 93).mirror(false).addBox(-0.85F, -3.4F, -0.85F, 1.7F, 1F, 1.7F)
+                        .texOffs(201, 93).mirror(false).addBox(-0.85F, -3.4F, -0.85F, 1.7F, 1F, 1.7F)
                         .texOffs(115, 87).mirror(false).addBox(-0.85F, -2.4F, -0.85F, 1.7F, 2.4F, 1.7F)
                         .texOffs(124, 87).mirror(false).addBox(-1.1F, -13F, -1.1F, 2.2F, 1.4F, 2.2F)
                         .texOffs(51, 93).mirror(false).addBox(-1.15F, -9F, -1.15F, 2.3F, 0.8F, 2.3F)
@@ -331,7 +338,7 @@ public class HouzhanModel<T extends LivingEntity> extends HierarchicalModel<T> {
                         .texOffs(69, 93).mirror(false).addBox(-0.85F, 2.6F, -0.85F, 1.7F, 1.2F, 1.7F)
                         .texOffs(78, 93).mirror(false).addBox(-0.85F, 3.8F, -0.85F, 1.7F, 1.8F, 1.7F)
                         .texOffs(146, 87).mirror(false).addBox(-0.85F, 5.6F, -0.85F, 1.7F, 3F, 1.7F)
-                        .texOffs(192, 93).mirror(false).addBox(-0.85F, 8.6F, -0.85F, 1.7F, 1F, 1.7F)
+                        .texOffs(210, 93).mirror(false).addBox(-0.85F, 8.6F, -0.85F, 1.7F, 1F, 1.7F)
                         .texOffs(155, 87).mirror(false).addBox(-0.85F, 9.6F, -0.85F, 1.7F, 2.4F, 1.7F)
                         .texOffs(164, 87).mirror(false).addBox(-1.1F, 11.6F, -1.1F, 2.2F, 1.4F, 2.2F)
                         .texOffs(87, 93).mirror(false).addBox(-1.15F, 8F, -1.15F, 2.3F, 0.8F, 2.3F)
@@ -375,7 +382,7 @@ public class HouzhanModel<T extends LivingEntity> extends HierarchicalModel<T> {
         float amt = Math.min(1.0F, limbSwingAmount);
 
         // ---- breathing and a heavy, rolling ape gait
-        float breath = Mth.sin(ageInTicks * 0.07F);
+        float breath = CreatureLife.breath(entity, ageInTicks);
         chest.xRot += breath * 0.025F;
         leftArm.zRot -= breath * 0.02F;
         rightArm.zRot += breath * 0.02F;
@@ -420,6 +427,7 @@ public class HouzhanModel<T extends LivingEntity> extends HierarchicalModel<T> {
         rightRuff.zRot += st.sag * 0.15F;
 
         HouzhanPoses.apply(this, entity, ageInTicks);
+        CreatureLife.animate(root, entity, ageInTicks, netHeadYaw, headPitch);
     }
 
     /** Slides the staff's outer segments out by {@code amount} pixels (0 = rest). */

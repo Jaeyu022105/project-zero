@@ -1,0 +1,23 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:vex",
+    "minecraft:allay",
+    "minecraft:blaze",
+    "minecraft:breeze",
+    "minecraft:ghast",
+    "projectzero:mist_wraith",
+    "projectzero:mist_double",
+    "projectzero:gull_wraith",
+    "projectzero:proving_shade",
+    "projectzero:echo_knight",
+    "projectzero:spirit_hound",
+    "projectzero:petal_wisp",
+    "projectzero:driftmote",
+    "projectzero:lantern_choir",
+    "projectzero:mendmoth_swarm",
+    "projectzero:voidhound",
+    "projectzero:namebearer",
+    "projectzero:halvorn"
+  ]
+}
