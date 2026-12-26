@@ -18,6 +18,29 @@ uniform vec4 Slim;
 uniform float FogStart;
 uniform float FogEnd;
 uniform vec4 FogColor;
+uniform vec4 Whirl;  // sea/swell/Whirl.java: middle, half width, 0 shut to 1 wide open
+uniform vec2 Ring;   // a ring of water running out: how far it is, how high
+uniform vec3 Spin;   // its depth, how far it has turned, and the hole in its middle
+
+float fall(float r) {
+    float s = 1.0 - clamp((r - 8.0) / (Whirl.z - 8.0), 0.0, 1.0);
+    return s * s;
+}
+
+float dip(vec2 p) {
+    vec2 d = p - Whirl.xy;
+    float r = length(d), off = (r - Ring.x) / 6.5, up = Ring.y > 0.0 ? Ring.y * exp(-off * off) : 0.0;
+    if (Whirl.w <= 0.0 || r >= Whirl.z) return up;
+    float f = fall(r);
+    float ridge = sin(3.0 * (atan(d.y, d.x) - Spin.y) + 7.8 * log(max(r, 2.0)));
+    return up - Spin.x * Whirl.w * f + ridge * 0.55 * Whirl.w * 4.0 * f * (1.0 - f);
+}
+
+float calm(vec2 p) {
+    float r = length(p - Whirl.xy);
+    if (Whirl.w <= 0.0 || r >= Whirl.z) return 1.0;
+    return 1.0 - min(1.0, Whirl.w * 1.5) * min(1.0, (1.0 - r / Whirl.z) * 2.2) * 0.92;
+}
 
 in vec2 rest;
 in vec3 place;
@@ -27,8 +50,9 @@ in float height;
 out vec4 fragColor;
 
 void main() {
-    float open = cover.r;
+    float open = cover.r * calm(rest);
     if (cover.b < 0.02 || cover.a < 0.01) discard; // blue is 1 where a cell has water in it, alpha how much of that is sea
+    if (length(rest - Whirl.xy) < Spin.z) discard; // the maw at the bottom
     for (int i = 0; i < 4; i++) {
         vec2 d = place.xz - Hulls[i].xy, ahead = Hulls[i].zw;
         float s = abs(dot(d, ahead)), wide = abs(d.x * ahead.y - d.y * ahead.x) * Slim[i];
@@ -58,6 +82,15 @@ void main() {
     }
     // the sheet is held up over the blocks, so its troughs are flatter than the waves alone would make them
     n.xz *= 0.5 + 0.5 * up / sqrt(up * up + Shape.y * Shape.y);
+    // the wall of a whirlpool
+    vec2 off = q - Whirl.xy;
+    float round = length(off), sunk = Whirl.w > 0.0 && round < Whirl.z ? fall(round) : 0.0;
+    float in_whirl = smoothstep(0.0, 0.10, sunk) * min(1.0, Whirl.w * 3.0);
+    float by = Ring.y > 0.0 ? (round - Ring.x) / 6.5 : 9.0, rolling = exp(-by * by) * min(1.0, Ring.y);
+    if (in_whirl > 0.0 || rolling > 0.02) {
+        n.x -= (dip(q + vec2(0.3, 0.0)) - dip(q - vec2(0.3, 0.0))) / 0.6;
+        n.z -= (dip(q + vec2(0.0, 0.3)) - dip(q - vec2(0.0, 0.3))) / 0.6;
+    }
     // small wind ripples on the backs of the waves, two sheets of grain sliding over each other
     float t = Light.w * 0.05;
     vec2 m = q + Origin.xy; // the same spot of the sea wherever the sheet lies; its patterns repeat within that texture's size
@@ -71,7 +104,7 @@ void main() {
     vec3 l = normalize(LightDir);
 
     // the deeper the water under a spot, the less of the floor comes through and the darker it is
-    float deep = cover.g * 40.0 + height;
+    float deep = max(cover.g * 40.0 + height, in_whirl * 9.0);
     float murk = 1.0 - exp(-deep / 9.0);
     vec3 col = mix(ShallowCol, DeepCol, murk);
     // light comes through the thin top of a wave
@@ -91,7 +124,7 @@ void main() {
 
     // foam: on crests that fold, and wherever something left it
     float near = 1.0 - smoothstep(100.0, 122.0, max(abs(place.x), abs(place.z)));
-    float lying = texture(Foam, m / Origin.w).r * near;
+    float lying = texture(Foam, m / Origin.w).r * near * (1.0 - in_whirl);
     float breaking = clamp((fold - Crest.y * open) / 0.9, 0.0, 1.0) * open;
     // the swash along a shore: it comes, and draws back
     float swash = smoothstep(2.6, 0.4, deep) * (0.34 + 0.16 * sin(t * 1.3 - deep * 2.2 + r2.g * 0.8));
@@ -100,6 +133,20 @@ void main() {
     float foam = max(max(breaking, lying), swash);
     // two sizes of lace; thick foam closes the small meshes first, thin foam leaves only the large threads
     float web = max(texture(Lace, m / 16.0).r * 0.92, texture(Lace, (m.yx * vec2(1.0, -1.0)) / 32.0).r);
+    if (in_whirl > 0.0) {
+        // foam drawn out into threads that run round and down, thickest on the ridges and round the throat
+        float turn = atan(off.y, off.x) / 6.2831853, down = log(max(round, 2.0));
+        float spin = Spin.y / 6.2831853;
+        vec2 thread = vec2((turn - spin) * 3.0 + down * 1.24, down * 1.1 + t * 0.012);
+        float drawn = max(texture(Lace, thread).r, 0.9 * texture(Lace, thread * vec2(2.0, 2.6) + vec2(0.31, t * 0.02)).r);
+        web = mix(web, drawn, in_whirl);
+        float ridge = sin(18.849556 * (turn - spin) + 7.8 * down);
+        foam = max(foam, in_whirl * (0.30 + 0.26 * smoothstep(0.2, 1.0, ridge) + 0.42 * smoothstep(0.55, 1.0, sunk)) * min(1.0, Whirl.w * 1.6));
+        // the deeper down the funnel, the less sky
+        col *= 1.0 - 0.45 * sunk * Whirl.w;
+    }
+    // the ring breaks along its top and trails foam behind it
+    foam = max(foam, max(rolling, by < 0.0 ? 0.62 * exp(by * 0.45) * min(1.0, Ring.y) : 0.0));
     float speck = texture(Lace, m / 32.0 + 0.37).g;
     float lace = smoothstep(0.0, 0.16, web - (1.0 - foam * 0.80) - 0.10 * speck) * smoothstep(0.02, 0.15, foam);
     vec3 white = vec3(0.88, 0.94, 0.97) * (Light.x * (0.72 + 0.28 * clamp(dot(n, l), 0.0, 1.0)));

@@ -930,6 +930,23 @@ def world_serpent_fang(n):
 # ================================================================ glands, jellies, hearts and eyes
 
 @item
+def heart_of_the_maelstrom(n):
+    """Charybdis' heart: a fist of dark muscle split open round a whirl of water that has not stopped turning."""
+    k = Kit(n, a=(0x6C324E, "flesh"), d=(0x3A1830, "flesh"), l=(0xAC6274, "flesh"), w=(0x3E9CB4, "glow"), f=(0xDDF6F2, "glow"), g=(0xFF764A, "glow"), p=(0xB0928E, "flesh"))
+    k.ball(8, 7, 7.4, 5.4, 5.6, 4.2, lambda f: "d" if f < .4 else "a").ball(4.4, 9.4, 7.8, 2.6, 2.8, 2.8, "l").ball(11.8, 9.2, 7.6, 2.4, 2.6, 2.6, "a")
+    for j, (r, y) in enumerate(((3.7, 0), (2.7, .35), (1.7, .7))):
+        for i in range(10):
+            a = i * math.pi / 5 + j * .5
+            if (i + j) % 5 == 4:
+                continue
+            k.c(8 + math.cos(a) * r, 7.2 + math.sin(a) * r, 11.4 + y, 1.5 - j * .2, 1.5 - j * .2, .9, "f" if (i + j) % 3 == 0 else "w", ("z", 45 if i % 2 else 0), glow=True)
+    k.c(8, 7.2, 12.4, 1.2, 1.2, .8, "g", ("z", 45), glow=True)
+    k.tube([(6.4, 11.6, 7.4), (6.0, 14, 7.2), (4.8, 15.4, 7.2)], [1.3, 1.1, .9], "p").tube([(9.6, 11.4, 7.4), (10.4, 13.6, 7.2), (12, 14.6, 7)], [1.2, 1, .8], "l")
+    k.tube([(11.6, 3.6, 8.4), (13.2, 1.8, 8.6)], [.8, .4], "p", step=.6)
+    return k
+
+
+@item
 def acid_gland(n):
     """A tight, bright gland with a second lobe and a corroded valve on top."""
     k = Kit(n, a=(0x8EC83A, "flesh"), d=(0x5E8E22, "flesh"), l=(0xD4FF6A, "glow"), t=(0x7A5A3A, "flesh"), r=(0x4A6A1E, "worn"))

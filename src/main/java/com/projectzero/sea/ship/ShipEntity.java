@@ -305,18 +305,20 @@ public class ShipEntity extends Entity {
         double way = Mth.clamp(speed / (kind.speed * 0.45), -1, 1);
         // a little turning by the oars even when she lies still
         float turn = (float) (-rudder * kind.turn * (Math.abs(way) < 0.18 ? 0.18 : way));
-        if (turn != 0F) {
-            int touching = aground();
-            setYRot(getYRot() + turn);
-            if (aground() > touching) {
-                // her end would swing into the rocks
-                setYRot(getYRot() - turn);
-                return;
-            }
-            for (Entity e : getPassengers()) {
-                e.setYRot(e.getYRot() + turn);
-                e.setYHeadRot(e.getYHeadRot() + turn);
-            }
+        if (turn != 0F) swing(turn);
+    }
+
+    private void swing(float turn) {
+        int touching = aground();
+        setYRot(getYRot() + turn);
+        if (aground() > touching) {
+            // her end would swing into the rocks
+            setYRot(getYRot() - turn);
+            return;
+        }
+        for (Entity e : getPassengers()) {
+            e.setYRot(e.getYRot() + turn);
+            e.setYHeadRot(e.getYHeadRot() + turn);
         }
     }
 
@@ -371,7 +373,11 @@ public class ShipEntity extends Entity {
         if (wet == 0) speed *= 0.998;
 
         double f = Math.cos(pitch) * speed;
-        setDeltaMovement(-Math.sin(a) * f + driftX, heave, Math.cos(a) * f + driftZ);
+        // the water of a whirlpool takes her along, and turns her with it
+        Vec3 run = sea == null || wet == 0 ? Vec3.ZERO : sea.swell.whirl.current(getX(), getZ());
+        double runX = driftX + run.x, runZ = driftZ + run.z;
+        if (run != Vec3.ZERO) swing((float) (Math.signum(run.x * Math.cos(a) + run.z * Math.sin(a)) * -run.length() * 1.1));
+        setDeltaMovement(-Math.sin(a) * f + runX, heave, Math.cos(a) * f + runZ);
         driftX *= 0.94;
         driftZ *= 0.94;
         if (blocked(getDeltaMovement())) {
@@ -408,7 +414,7 @@ public class ShipEntity extends Entity {
 
     /** The water's surface near this height: the swell at sea, the top of the block elsewhere; NaN where there is none. */
     private double water(SeaService.@Nullable Sea sea, double x, double y, double z) {
-        if (sea != null && Math.abs(y - sea.cover.still()) < 24 && sea.here(x, z)) return sea.surface(x, z);
+        if (sea != null && Math.abs(y - sea.cover.still()) < 40 && sea.here(x, z)) return sea.surface(x, z);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dy = 2; dy >= -2; dy--) {
             p.set(x, y + dy, z);
