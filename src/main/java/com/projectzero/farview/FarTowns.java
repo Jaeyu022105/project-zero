@@ -75,7 +75,7 @@ final class FarTowns {
     private static void streets(SettlementPlan p, FarCells c, int x0, int z0, int side, int step, int middle) {
         BiomeCivPalette pal = p.palette();
         int road = Block.getId(p.paved() ? Blocks.STONE_BRICKS.defaultBlockState() : pal.roadMain()), square = Block.getId(pal.roadCobble());
-        int farm = Block.getId(Blocks.HAY_BLOCK.defaultBlockState()), wall = Block.getId(pal.foundationAlt());
+        int wheat = Block.getId(Blocks.MOSS_BLOCK.defaultBlockState()), soil = Block.getId(Blocks.FARMLAND.defaultBlockState()), wall = Block.getId(pal.foundationAlt());
         double r2 = (double) p.plannedRadius * p.plannedRadius;
         for (int j = 0; j < side; j++) {
             for (int i = 0; i < side; i++) {
@@ -92,7 +92,7 @@ final class FarTowns {
                     case SettlementPlan.TILE_MAIN_ROAD, SettlementPlan.TILE_LANE, SettlementPlan.TILE_APPROACH_ROAD,
                          SettlementPlan.TILE_STAIR_LANE, SettlementPlan.TILE_FOOTPATH -> c.groundBlock[k] = road;
                     case SettlementPlan.TILE_SQUARE, SettlementPlan.TILE_CRAFT_SQUARE, SettlementPlan.TILE_QUAY_PROMENADE -> c.groundBlock[k] = square;
-                    case SettlementPlan.TILE_FARM -> c.groundBlock[k] = farm;
+                    case SettlementPlan.TILE_FARM -> c.groundBlock[k] = (x >> 3 & 1) == 0 ? wheat : soil;
                     case SettlementPlan.TILE_STONE_WALL, SettlementPlan.TILE_INNER_WALL -> {
                         c.top[k] = (short) (c.ground[k] + 8);
                         c.base[k] = c.ground[k];

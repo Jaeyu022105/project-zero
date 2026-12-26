@@ -75,7 +75,7 @@ public final class ServerConfig {
                 .define("farView", true);
         FAR_VIEW_CHUNKS = b.comment("How far players may see that way, in chunks.")
                 .defineInRange("farViewChunks", 4096, 32, 4096);
-        FAR_VIEW_THREADS = b.comment("Processor threads that work it out. 0 picks by the processor: a third of its threads, at most 6.")
+        FAR_VIEW_THREADS = b.comment("Processor threads that work it out. 0 picks by the processor: half of its threads, at most 6.")
                 .defineInRange("farViewThreads", 0, 0, 32);
         FAR_VIEW_TOWNS = b.comment("Also show towns nobody has been to yet.")
                 .define("farViewTowns", true);

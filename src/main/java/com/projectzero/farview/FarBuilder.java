@@ -68,11 +68,17 @@ final class FarBuilder {
         // a wide step flattens the slopes between its points; the rock on them would go missing
         double steeper = (1 + 0.22 * Math.max(0, lv - 1)) / step;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        // the game keeps biomes for every 4 blocks: on the finest level two columns by two share one
+        int[] biomeY = new int[W * W];
+        java.util.Arrays.fill(biomeY, Integer.MIN_VALUE);
         for (int j = 0, k = 0; j < W; j++) {
             for (int i = 0; i < W; i++, k++) {
                 int x = x0 + i * step, z = z0 + j * step, y = Mth.floor(h[k]) - 1;
                 boolean wet = y < land.sea - 1;
-                Holder<Biome> b = biome[k] = land.biome(x, Math.max(y, land.sea - 1), z);
+                int by = Math.max(y, land.sea - 1) >> 2, twin = k - (step < 4 && i > 0 ? x >> 1 & 1 : 0);
+                if (step < 4 && j > 0) twin -= (z >> 1 & 1) * W;
+                Holder<Biome> b = biome[k] = biomeY[twin] == by ? biome[twin] : land.biome(x, by << 2, z);
+                biomeY[k] = by;
                 if (!wet && b.is(ModBiomes.SHATTERED_PLATEAU)) y = ShatteredPlateauFeature.farTop(level.getSeed(), x, z);
                 c.biome[k] = land.biomes.getId(b.value());
                 if (wet) {

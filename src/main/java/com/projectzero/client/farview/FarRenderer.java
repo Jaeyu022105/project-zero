@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.projectzero.ProjectZero;
+import com.projectzero.client.sea.swell.ClientSwell;
 import com.projectzero.client.sky.SkyState;
 import com.projectzero.config.ClientConfig;
 import com.projectzero.farview.FarTile;
@@ -56,8 +57,10 @@ public final class FarRenderer {
 
     private static @Nullable ShaderInstance land, lay;
     private static @Nullable RenderTarget target;
-    private static final List<FarView.Tile> DRAW = new ArrayList<>();
-    static int drawn;
+    private static final List<FarView.Piece> DRAW = new ArrayList<>();
+    static int drawn, corners;
+    /** What a frame costs the processor, evened out. */
+    static double nanos;
     private static boolean shown;
     private static float far;
 
@@ -95,9 +98,9 @@ public final class FarRenderer {
 
     /** Blocks over which clear air takes most of the colour out of the land. */
     public static float haze() {
-        float h = Mth.lerp(SkyState.dusk, 13000F, 9500F);
-        h = Mth.lerp(SkyState.rain, h, 2600F);
-        return Mth.lerp(SkyState.thunder, h, 1500F) / Math.max(0.05F, ClientConfig.FAR_VIEW_HAZE.get().floatValue());
+        float h = Mth.lerp(SkyState.dusk, 8000F, 6500F);
+        h = Mth.lerp(SkyState.rain, h, 2200F);
+        return Mth.lerp(SkyState.thunder, h, 1300F) / Math.max(0.05F, ClientConfig.FAR_VIEW_HAZE.get().floatValue());
     }
 
     // ---------------------------------------------------------------- fog
@@ -139,6 +142,7 @@ public final class FarRenderer {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRender(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
+        long began = System.nanoTime();
         shown = false;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
@@ -167,19 +171,20 @@ public final class FarRenderer {
         proj.m02(depthA() * proj.m03()).m12(depthA() * proj.m13()).m22(depthA() * proj.m23()).m32(depthA() * proj.m33() - depthB());
 
         DRAW.clear();
-        FarView.eachRoot(cam, (lv, x, z) -> FarView.collect(lv, x, z, cam, DRAW));
+        FarView.eachRoot(cam, (lv, x, z) -> FarView.collect(lv, x, z, cam, null, DRAW));
         Frustum frustum = new Frustum(view4, proj);
         frustum.prepare(cam.x, cam.y, cam.z);
         DRAW.removeIf(t -> {
-            FarView.touch(t);
-            int span = FarTile.span(FarTile.level(t.key));
-            return t.high < t.low || FarMask.hides(t.x(), t.z(), span)
-                    || !frustum.isVisible(new AABB(t.x(), t.low, t.z(), t.x() + span, t.high, t.z() + span));
+            FarView.touch(t.tile());
+            return t.tile().high < t.tile().low || FarMask.hides(t.x(), t.z(), t.span())
+                    || !frustum.isVisible(new AABB(t.x(), t.tile().low, t.z(), t.x() + t.span(), t.tile().high, t.z() + t.span()));
         });
         drawn = DRAW.size();
+        corners = DRAW.stream().mapToInt(t -> t.tile().corners).sum();
         if (DRAW.isEmpty()) return;
         // nearest first, so that hills hide what is behind them before it costs anything
-        DRAW.sort(java.util.Comparator.comparingDouble(t -> FarView.distance(FarTile.level(t.key), FarTile.x(t.key), FarTile.z(t.key), cam)));
+        DRAW.sort(java.util.Comparator.comparingDouble(p ->
+                Math.max(Math.abs(p.x() + p.span() / 2.0 - cam.x), Math.abs(p.z() + p.span() / 2.0 - cam.z)) - p.span() / 2.0));
 
         RenderTarget main = mc.getMainRenderTarget();
         if (target == null || target.width != main.width || target.height != main.height) {
@@ -213,9 +218,14 @@ public final class FarRenderer {
         sh.safeGetUniform("MaskAt").set((float) (FarMask.x0 * 16.0 - cam.x), (float) (FarMask.z0 * 16.0 - cam.z), FarMask.SIZE * 16F);
         sh.safeGetUniform("LightDir").set(SkyState.LIGHT_DIR.x, SkyState.LIGHT_DIR.y, SkyState.LIGHT_DIR.z);
         sh.safeGetUniform("Sun").set((1F - 0.8F * SkyState.rain) * (0.35F + 0.65F * SkyState.day), SkyState.dusk);
+        // lit like the moving sea near by
+        float turn = level.getSunAngle(partial), sx = -Mth.sin(turn), sy = Mth.cos(turn);
+        var swell = ClientSwell.sea();
+        sh.safeGetUniform("SeaLight").set(sy < 0 ? -sx : sx, Math.abs(sy), 0.12F, swell == null ? 0F : swell.rough * 0.75F);
         sh.apply();
-        Uniform at = sh.getUniform("TileAt"), grain = sh.getUniform("TileGrain");
-        for (FarView.Tile t : DRAW) {
+        Uniform at = sh.getUniform("TileAt"), grain = sh.getUniform("TileGrain"), only = sh.getUniform("Only");
+        for (FarView.Piece p : DRAW) {
+            FarView.Tile t = p.tile();
             if (at != null) {
                 at.set((float) (t.x() - cam.x), (float) -cam.y, (float) (t.z() - cam.z));
                 at.upload();
@@ -223,6 +233,12 @@ public final class FarRenderer {
             if (grain != null) {
                 grain.set((float) (t.x() - Math.floor(t.x() / WRAP) * WRAP), (float) (t.z() - Math.floor(t.z() / WRAP) * WRAP));
                 grain.upload();
+            }
+            if (only != null) {
+                // the whole tile keeps what reaches a little over its edge
+                float x = (float) (p.x() - cam.x), z = (float) (p.z() - cam.z), over = p.span() < FarTile.span(FarTile.level(t.key)) ? 0F : 64F;
+                only.set(x - over, z - over, x + p.span() + over, z + p.span() + over);
+                only.upload();
             }
             t.mesh.bind();
             t.mesh.draw();
@@ -250,6 +266,7 @@ public final class FarRenderer {
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
         shown = true;
+        nanos += (System.nanoTime() - began - nanos) * 0.05;
     }
 
     @SubscribeEvent

@@ -92,7 +92,8 @@ public final class SeaSheet {
                 SeaCover.Tile t = Math.abs(cz - mz) > far || Math.abs(cx - mx) > far ? null : sea.cover.tile(cx, cz);
                 for (int i = 0; i < 16; i++) {
                     int px = Math.floorMod(cx * 4 + (i & 3), COVER), pz = Math.floorMod(cz * 4 + (i >> 2), COVER);
-                    int rgba = 0;
+                    // no sea drawn, but deep and open: else the sheet's edge, where the far sea goes on, gets a shore's foam
+                    int rgba = 0xFF00FFFF;
                     if (t != null) {
                         rgba = (t.wet[i] ? 0xFFFF0000 : 0xFF000000) | (int) (t.depth[i] * 255F / SeaCover.DEEPEST) << 8 | (int) (t.open[i] * 255F + 0.5F);
                         seen |= t.wet[i];

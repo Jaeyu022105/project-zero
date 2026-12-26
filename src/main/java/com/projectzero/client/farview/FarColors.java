@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
@@ -58,6 +59,24 @@ final class FarColors {
     int grass(int biome) {
         return top(Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()), biome);
     }
+
+    /** The open sea, which the game draws as moving waves of its own colour (client/sea/swell). */
+    boolean sea(int biome) {
+        return biomes.getHolder(biome).map(h -> h.is(BiomeTags.IS_OCEAN)).orElse(false);
+    }
+
+    /** That sea's colour over a bed this deep, not yet lit (SeaSheet.colours and swell.fsh). */
+    int seaColor(int biome, int depth) {
+        Biome b = biomes.byId(biome);
+        int c = b == null ? 0x3F76E4 : b.getWaterColor();
+        double r = (c >> 16 & 255) / 255.0, g = (c >> 8 & 255) / 255.0, u = (c & 255) / 255.0, murk = 1 - Math.exp(-Math.min(depth, 40) / 9.0);
+        // a few steps of depth, so that the open sea stays one large face
+        murk = Math.round(murk * 12) / 12.0;
+        return rgb(255 * mid(murk, 0.05 + r * 0.40, 0.02 + r * 0.10), 255 * mid(murk, 0.42 + g * 0.68, 0.09 + g * 0.42),
+                255 * mid(murk, 0.34 + u * 0.52, 0.12 + u * 0.36));
+    }
+
+    private static double mid(double t, double a, double b) { return Math.min(1, a + (b - a) * t); }
 
     private int look(int id, int biome, Direction face) {
         BlockState s = Block.stateById(id);

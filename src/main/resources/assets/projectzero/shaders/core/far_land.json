@@ -16,6 +16,8 @@
         { "name": "Edge", "type": "float", "count": 2, "values": [25000.0, 30000.0] },
         { "name": "MaskAt", "type": "float", "count": 3, "values": [0.0, 0.0, 2048.0] },
         { "name": "LightDir", "type": "float", "count": 3, "values": [0.0, 1.0, 0.0] },
+        { "name": "SeaLight", "type": "float", "count": 4, "values": [0.0, 1.0, 0.12, 0.0] },
+        { "name": "Only", "type": "float", "count": 4, "values": [-1000000.0, -1000000.0, 1000000.0, 1000000.0] },
         { "name": "Sun", "type": "float", "count": 2, "values": [1.0, 0.0] }
     ]
 }

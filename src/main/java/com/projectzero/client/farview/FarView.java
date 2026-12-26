@@ -10,6 +10,7 @@ import com.projectzero.network.FarWantPacket;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.worldgen.continent.Continent;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
@@ -41,13 +42,17 @@ public final class FarView {
     private FarView() {}
 
     private static final int KEEP = 700, ASK_EVERY = 8, MOST = 384;
-    /** Missing tiles from here on out don't hold the far view back. */
-    private static final double MUST = 1200;
+    /** The land this near must be there in full before the far view is shown; else its coarse stand-in lies all round. */
+    private static final double MUST = 2300;
+    /** Once shown it stays, unless land as near as this has nothing better than this many levels too coarse. */
+    private static final double CLOSE = 400;
+    private static final int TOO_COARSE = 3;
 
     static final class Tile {
         final long key;
         @Nullable VertexBuffer mesh;
         float low, high;
+        int corners;
         long used;
         /** The land has changed since; shown until the new one is here. */
         boolean stale;
@@ -61,9 +66,13 @@ public final class FarView {
 
     private record Built(int run, long key, FarMesher.Mesh mesh) {}
 
+    private static final FarMesher.Mesh FAILED = FarMesher.nothing();
+
     private record Want(long key, double when) {}
 
     private static final Long2ObjectOpenHashMap<Tile> TILES = new Long2ObjectOpenHashMap<>();
+    /** Here, but still being turned into a mesh. */
+    private static final LongOpenHashSet COMING = new LongOpenHashSet();
     private static final ConcurrentLinkedQueue<Built> BUILT = new ConcurrentLinkedQueue<>();
     private static final ExecutorService MESHERS = Executors.newFixedThreadPool(2, r -> {
         Thread t = new Thread(r, "Far view mesher");
@@ -100,13 +109,20 @@ public final class FarView {
         ClientLevel l = Minecraft.getInstance().level;
         if (!on(l) || l != level || !l.dimension().location().equals(dimension)) return;
         int now = run;
+        COMING.add(key);
         FarColors with = colors;
         MESHERS.execute(() -> {
             if (now != run) return;
             try {
+                if (packed.length == 0) {
+                    // beyond what the server shows
+                    BUILT.add(new Built(now, key, FarMesher.nothing()));
+                    return;
+                }
                 FarCells cells = FarTile.unpack(packed, FarTile.W * FarTile.W);
-                if (cells != null) BUILT.add(new Built(now, key, FarMesher.build(FarTile.level(key), cells, with)));
+                BUILT.add(new Built(now, key, cells == null ? FAILED : FarMesher.build(FarTile.level(key), cells, with)));
             } catch (RuntimeException e) {
+                BUILT.add(new Built(now, key, FAILED));
                 ProjectZero.LOGGER.warn("Far view: a tile could not be built", e);
             }
         });
@@ -140,7 +156,8 @@ public final class FarView {
         ticks++;
         if (ticks % 4 == 0) FarMask.update(level, mc.gameRenderer.getMainCamera().getPosition());
         if (ticks % ASK_EVERY == 0) ask(mc);
-        if (!missing && !TILES.isEmpty() || strength > 0) strength = Math.min(1F, strength + 0.03F);
+        // where the land hasn't come yet, after a jump to elsewhere, the old fog closes in again meanwhile
+        strength = Mth.clamp(strength + (missing || TILES.isEmpty() ? -0.05F : 0.025F), 0F, 1F);
     }
 
     private static void ask(Minecraft mc) {
@@ -148,7 +165,17 @@ public final class FarView {
         Vector3f look = mc.gameRenderer.getMainCamera().getLookVector();
         WANTS.clear();
         missing = false;
-        eachRoot(cam, (lv, x, z) -> want(lv, x, z, cam, look, false));
+        eachRoot(cam, (lv, x, z) -> {
+            if (distance(lv, x, z, cam) > reach()) return;
+            Tile t = TILES.get(FarTile.key(lv, x, z));
+            boolean there = t != null && t.mesh != null;
+            if (!there) {
+                missing |= strength == 0;
+                WANTS.add(new Want(FarTile.key(lv, x, z), -1e6 + distance(lv, x, z, cam)));
+            }
+            want(lv, x, z, cam, look, there ? lv : 99);
+        });
+        WANTS.removeIf(w -> COMING.contains(w.key));
         WANTS.sort(Comparator.comparingDouble(Want::when));
         long[] keys = new long[Math.min(WANTS.size(), MOST)];
         for (int i = 0; i < keys.length; i++) keys[i] = WANTS.get(i).key;
@@ -183,58 +210,75 @@ public final class FarView {
         return lv == 0 || distance >= ClientConfig.FAR_VIEW_DETAIL.get().reach * FarTile.span(lv);
     }
 
-    /** Lists what is missing: first coarse tiles where there is nothing at all, then the right ones, nearest first. */
-    private static void want(int lv, int x, int z, Vec3 cam, Vector3f look, boolean covered) {
+    /** Lists what is missing: first the land close by, then the coarsest tiles for all the rest, then the right ones, nearest first. */
+    private static void want(int lv, int x, int z, Vec3 cam, Vector3f look, int covered) {
         double d = distance(lv, x, z, cam);
         if (d > reach()) return;
         Tile t = TILES.get(FarTile.key(lv, x, z));
         boolean there = t != null && t.mesh != null;
-        if (fineEnough(lv, d)) {
-            if (there && !t.stale) return;
-            if (FarMask.hides(x * (double) FarTile.span(lv), z * (double) FarTile.span(lv), FarTile.span(lv))) return;
-            double half = FarTile.span(lv) / 2.0;
-            boolean behind = ((x * 2 + 1) * half - cam.x) * look.x + ((z * 2 + 1) * half - cam.z) * look.z < -half;
-            if (!there && !covered && d < MUST) missing = true;
-            WANTS.add(new Want(FarTile.key(lv, x, z), d * (behind ? 1.7 : 1) + (there ? 1500 : covered ? 0 : -3000)));
+        if (!fineEnough(lv, d)) {
+            for (int i = 0; i < 4; i++) want(lv - 1, x * 2 + (i & 1), z * 2 + (i >> 1), cam, look, there ? lv : covered);
             return;
         }
-        if (!there && !covered && lv >= 4) WANTS.add(new Want(FarTile.key(lv, x, z), -1e6 - lv * 1e5 + d));
-        for (int i = 0; i < 4; i++) want(lv - 1, x * 2 + (i & 1), z * 2 + (i >> 1), cam, look, covered || there);
+        if (there && !t.stale) return;
+        double span = FarTile.span(lv), half = span / 2;
+        if (FarMask.hides(x * span, z * span, (int) span)) return;
+        boolean behind = ((x * 2 + 1) * half - cam.x) * look.x + ((z * 2 + 1) * half - cam.z) * look.z < -half;
+        boolean must = !there && d < MUST && covered > lv + 1 && !finer(lv, x, z);
+        missing |= must && (strength == 0 || d < CLOSE && covered > lv + TOO_COARSE);
+        WANTS.add(new Want(FarTile.key(lv, x, z), d * (behind ? 1.7 : 1) + (there ? 1500 : must ? -1e7 : 0)));
+    }
+
+    /** All four of the next finer tiles are here. */
+    private static boolean finer(int lv, int x, int z) {
+        for (int i = 0; lv > 0 && i < 4; i++) {
+            Tile f = TILES.get(FarTile.key(lv - 1, x * 2 + (i & 1), z * 2 + (i >> 1)));
+            if (f == null || f.mesh == null) return false;
+        }
+        return lv > 0;
     }
 
     // ---------------------------------------------------------------- every frame
 
-    /** Gathers the tiles to draw. True when they cover the whole of this one. */
-    static boolean collect(int lv, int x, int z, Vec3 cam, List<Tile> out) {
+    /** A tile to draw, or only the square of it at x, z where no finer one is here yet. */
+    record Piece(Tile tile, double x, double z, int span) {
+        static Piece whole(Tile t) { return new Piece(t, t.x(), t.z(), FarTile.span(FarTile.level(t.key))); }
+    }
+
+    /**
+     * Gathers what to draw. Squares whose own tile is still missing are filled with that part of the coarser {@code over},
+     * the nearest one above them that is here. True when there is nothing at all for this one, for the caller to fill.
+     */
+    static boolean collect(int lv, int x, int z, Vec3 cam, @Nullable Tile over, List<Piece> out) {
         double d = distance(lv, x, z, cam);
-        if (d > reach()) return true;
+        if (d > reach()) return false;
         Tile t = TILES.get(FarTile.key(lv, x, z));
         boolean there = t != null && t.mesh != null;
-        if (fineEnough(lv, d)) {
-            if (there) {
-                out.add(t);
-                return true;
-            }
-            if (lv == 0) return FarMask.hides(x * 128.0, z * 128.0, 128);
-            // moving away: the finer ones are still here
-            int all = 0;
-            for (int i = 0; i < 4; i++) {
-                Tile f = TILES.get(FarTile.key(lv - 1, x * 2 + (i & 1), z * 2 + (i >> 1)));
-                if (f != null && f.mesh != null) {
-                    out.add(f);
-                    all++;
-                }
-            }
-            return all == 4;
+        boolean leaf = fineEnough(lv, d);
+        if (leaf && there) {
+            out.add(Piece.whole(t));
+            return false;
         }
-        int mark = out.size();
-        boolean all = true;
-        for (int i = 0; i < 4; i++) all &= collect(lv - 1, x * 2 + (i & 1), z * 2 + (i >> 1), cam, out);
-        if (all) return true;
-        if (!there) return false;
-        while (out.size() > mark) out.removeLast();
-        out.add(t);
-        return true;
+        if (lv == 0) return !FarMask.hides(x * 128.0, z * 128.0, 128);
+        if (there) over = t;
+        int span = FarTile.span(lv - 1), gaps = 0;
+        for (int i = 0; i < 4; i++) {
+            int cx = x * 2 + (i & 1), cz = z * 2 + (i >> 1);
+            if (leaf) {
+                // moving away: the finer ones may still be here
+                Tile f = TILES.get(FarTile.key(lv - 1, cx, cz));
+                if (f != null && f.mesh != null) out.add(Piece.whole(f));
+                else gaps |= 1 << i;
+            } else if (collect(lv - 1, cx, cz, cam, over, out)) gaps |= 1 << i;
+        }
+        if (gaps == 15) {
+            if (there) out.add(Piece.whole(t));
+            return !there;
+        }
+        for (int i = 0; i < 4 && over != null; i++) {
+            if ((gaps >> i & 1) != 0) out.add(new Piece(over, (x * 2 + (i & 1)) * (double) span, (z * 2 + (i >> 1)) * (double) span, span));
+        }
+        return false;
     }
 
     /** Hands finished meshes to the graphics card, a few milliseconds' worth in a frame. */
@@ -242,14 +286,17 @@ public final class FarView {
         long until = System.nanoTime() + 3_000_000L;
         for (Built b; System.nanoTime() < until && (b = BUILT.poll()) != null; ) {
             if (b.run != run) {
-                b.mesh.close();
+                if (b.mesh != FAILED) b.mesh.close();
                 continue;
             }
+            COMING.remove(b.key);
+            if (b.mesh == FAILED) continue;
             Tile t = TILES.computeIfAbsent(b.key, Tile::new);
             if (t.mesh != null) t.mesh.close();
             t.mesh = new VertexBuffer(VertexBuffer.Usage.STATIC);
             t.low = b.mesh.low;
             t.high = b.mesh.high;
+            t.corners = b.mesh.data == null ? 0 : b.mesh.data.drawState().vertexCount();
             t.stale = false;
             t.used = ticks;
             if (b.mesh.data != null) {
@@ -279,7 +326,8 @@ public final class FarView {
             if (t.mesh != null) t.mesh.close();
         });
         TILES.clear();
-        for (Built b; (b = BUILT.poll()) != null; ) b.mesh.close();
+        COMING.clear();
+        for (Built b; (b = BUILT.poll()) != null; ) if (b.mesh != FAILED) b.mesh.close();
         level = null;
         asked = new long[0];
         missing = true;
@@ -301,6 +349,8 @@ public final class FarView {
 
     /** For the debug screen. */
     static String report() {
-        return "Far view: " + TILES.size() + " tiles, " + WANTS.size() + " to come, " + FarRenderer.drawn + " drawn";
+        return "Far view: " + TILES.size() + " tiles, " + WANTS.size() + " to come, " + FarRenderer.drawn + " drawn ("
+                + FarRenderer.corners / 4000 + "k faces), " + TILES.values().stream().mapToLong(t -> t.corners).sum() * 16 / 1048576 + " MB, "
+                + String.format("%.1f ms", FarRenderer.nanos / 1e6);
     }
 }

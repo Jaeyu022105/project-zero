@@ -95,6 +95,7 @@ public final class FarService {
 
     private static final class Viewer {
         ResourceKey<Level> dimension;
+        int askedAt = -100;
         final ArrayDeque<Long> wants = new ArrayDeque<>();
         final LongOpenHashSet has = new LongOpenHashSet();
         /** Being made for this player right now. */
@@ -118,7 +119,7 @@ public final class FarService {
     private static ExecutorService workers() {
         if (workers == null) {
             int set = ServerConfig.FAR_VIEW_THREADS.get();
-            threads = set > 0 ? set : Math.clamp(Runtime.getRuntime().availableProcessors() / 3, 1, 6);
+            threads = set > 0 ? set : Math.clamp(Runtime.getRuntime().availableProcessors() / 2, 1, 6);
             AtomicInteger n = new AtomicInteger();
             workers = Executors.newFixedThreadPool(threads, r -> {
                 Thread t = new Thread(r, "Far view " + n.incrementAndGet());
@@ -152,6 +153,9 @@ public final class FarService {
         Land land = land(player.level());
         if (land == null) return;
         Viewer v = VIEWERS.computeIfAbsent(player.getUUID(), k -> new Viewer());
+        int now = player.server.getTickCount();
+        if (now - v.askedAt < 3 && now >= v.askedAt) return;
+        v.askedAt = now;
         if (v.dimension != player.level().dimension()) {
             v.dimension = player.level().dimension();
             v.has.clear();
@@ -165,6 +169,8 @@ public final class FarService {
             double dx = Math.max(0, Math.abs((FarTile.x(keys[i]) + 0.5) * span - player.getX()) - span / 2);
             double dz = Math.max(0, Math.abs((FarTile.z(keys[i]) + 0.5) * span - player.getZ()) - span / 2);
             if (dx * dx + dz * dz <= reach * reach) v.wants.add(keys[i]);
+            // an empty tile: there is nothing to come
+            else ModNetwork.sendToPlayer(player, new FarTilePacket(v.dimension.location(), keys[i], new byte[0]));
         }
     }
 
