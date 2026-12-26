@@ -68,6 +68,16 @@ public final class GroundHeights {
         return gen.getBaseHeight(x, z, type, h, rs);
     }
 
+    /**
+     * One above the highest solid block at a corner of the noise grid (x and z multiples of 4), or
+     * {@link Integer#MIN_VALUE} where the quick way is off. Reads the corner's own values only and skips caves near the
+     * surface and hill lakes, so it is several times cheaper still: for land seen from far away (DESIGN-DOCUMENT §43).
+     */
+    public static int corner(ChunkGenerator gen, int x, int z, LevelHeightAccessor h, RandomState rs) {
+        Column c = column(gen, h, rs);
+        return c == null ? Integer.MIN_VALUE : c.corner(x, z);
+    }
+
     private static @Nullable Column column(ChunkGenerator gen, LevelHeightAccessor h, RandomState rs) {
         if (broken || gen.getClass() != NoiseBasedChunkGenerator.class) return null;
         SoftReference<Column>[] slots = PER_THREAD.get();
@@ -220,6 +230,34 @@ public final class GroundHeights {
                 // An aquifer wall is solid where density and pressure add up: only then the exact density matters
                 if (st == null && cap != density) st = aquifer.computeSubstance(p, density.compute(p));
                 if (st == null || (!solidOnly && !st.isAir())) return y + 1;
+            }
+            return minHeight;
+        }
+
+        private final Corner bare = new Corner();
+
+        /** The ground at a noise corner: between two layers of the noise it runs straight. */
+        int corner(int x, int z) {
+            int qx = Math.floorDiv(x, cellW), qz = Math.floorDiv(z, cellW);
+            bare.x = qx * cellW;
+            bare.z = qz * cellW;
+            double above = Double.NaN;
+            for (int layer = cells; layer >= 0; layer--) {
+                if (ceiling != null && !ceilingAt(qx, qz, layer)) {
+                    above = Double.NaN;
+                    continue;
+                }
+                bare.y = (layer + minCell) * cellH;
+                double d = cap.compute(bare);
+                if (d > 0.0) {
+                    if (above != above) {
+                        if (layer == cells) return maxHeight;
+                        bare.y += cellH;
+                        above = Math.min(cap.compute(bare), 0.0);
+                    }
+                    return (layer + minCell) * cellH + Math.max(1, Mth.ceil(d / (d - above) * cellH));
+                }
+                above = d;
             }
             return minHeight;
         }

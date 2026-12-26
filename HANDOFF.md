@@ -9048,3 +9048,24 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 1. Needs a new world, or land nobody has visited. `/pz continent 4`, `/pz ferry tp`, `/pz ferry sail`. Seed 3: capital 1922 2386, harbour 2222 2530, jarl's city 2467 1467, crater lake -1940 -6000.
 2. The first course between two harbours takes up to a minute and a half to work out, in the background.
 3. Next parts, planned only (§36k): ships that break, sea monsters, giants, gods to serve or defy. Ask the owner about the gods' prices first.
+
+---
+
+### Session Log — 2026-12-26 (Claude: the far view)
+
+**Context & Direction Check**
+- Owner: wants the mechanics of SeedGen, Distant Horizons and Voxy, "thousands of chunks ahead without having to explore it", in our game. Built as our own code (§43); the licenses of those mods don't suit taking theirs.
+- Not confirmed by the owner: 2,048 chunks as the usual distance, the strength of the haze, unvisited towns being visible.
+
+**Changes Made**
+- `farview/` (tiles from the seed, explored land, towns, worker threads), `client/farview/` (tiles, meshes, mask, drawing, fog), shaders `core/far_land` and `core/far_lay`, three packets, network protocol 79, settings on both sides, `/pz farview`.
+- `GroundHeights.corner`, `ShatteredPlateauFeature.farTop`, `CivilizationSiteIndex.cells/evaluate`, getters in `TreeLinePlacementFilter`. `sky_volume` stops at the far land. `BiomeMist`, `WeatherZoneClientFx` and `SkyAtmosphere` blend fog distances by ratio. The edge of `SeaSheet` no longer gets shore foam.
+
+**Verification Executed** (cloud, real client, dedicated server, seed 3)
+- Full build passes; `/pz terrain verify` 0 different. Seen on all four continents: day, sunset, night, rain, from the ground and from high up, 1,600 blocks of flight, unvisited capitals, explored land.
+- Measured: 150 to 400 ms of one thread per tile on a busy 4-core machine, about 560 tiles for a full view, about 180 MB of graphics memory, 1.2 million faces in view.
+- Not checked: frame rate on a real graphics card, several players, Fabulous graphics, shader packs (off with those), the last two small changes (the capital's hall as a hall, no rocks in deep water) by eye.
+
+**Remaining Recommendations**
+- If it costs too many frames: detail MEDIUM or a shorter distance first. Tiles are worked out again each time a world is opened; keeping them on disk would make the horizon appear at once.
+- Night: far towns have no lit windows yet.

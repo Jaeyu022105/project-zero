@@ -3040,3 +3040,19 @@ Owner, with six clips and two pictures: *"the rest are just building inspiration
 - **Light Shaft** (`projectzero:light_shaft`): a slanting beam of light with dust in it, no collision, also in the creative tab.
 - Not built from the last clip: its market street and its cave boardwalk. The caldera isle of the fourth clip went to the island continent.
 - Generator: `tools/worldgen/grand_builds.py` writes templates, structure files, biome tags and loot. Change it there, never in the JSON.
+
+---
+
+## 43. The far view: land to the horizon without exploring it (owner, 2026-12-26) **[Built 2026-12-26, not yet seen by the owner]**
+
+The owner asked for what the SeedGen, Distant Horizons and Voxy mods do: "seeing thousands of chunks ahead without having to explore it", in our own game. It is our own code. Voxy and both SeedGen mods are All Rights Reserved and Distant Horizons is LGPL, so none of their code was looked at or used.
+
+- **What you see.** Past the normal view distance the land goes on to 2,048 chunks (32 km): hills, seas, sea stacks, sky islands, woods with their own tree shapes, snow, and towns nobody has visited yet. Land you have explored shows as it really is, buildings included. On all four continents, in existing worlds too. No blocks change.
+- **Where it comes from.** The server works it out from the seed (`farview/`): ground heights from `GroundHeights.corner`, the block from the game's own surface rules, plants from each biome's own features (`FarPlants`), towns from their plans (`FarTowns`), explored chunks from what was loaded or saved (`FarStore`). The seed never leaves the server.
+- **Tiles.** 64 x 64 columns, 2, 4, 8 ... 512 blocks apart. A finer level is used within 2.2 tile widths (setting). The fine three levels are blocks, the coarser ones slopes. A missing tile is filled by that part of the coarser one.
+- **Drawing** (`client/farview/`). After the sky, into its own picture with its own depth, laid under the real chunks. Chunks the game has drawn are cut out of it, with one ring of overlap. Clouds and the cloud sea stop at its depth (`FarRenderer.depth()`), far sea has the moving sea's colour.
+- **Haze.** With it on, the game's fog moves out to the end of the land and an evenly growing blue haze takes over; rain and storms close it in, biome mist and white-outs still win. After a jump to a new place the old fog stays until the land within 2,300 blocks is there.
+- **Settings.** Client: on/off, distance, detail (LOW to ULTRA), haze. Server: on/off, largest distance, threads (0 = half, at most 6), towns.
+- **Off** with Iris or Oculus, in gates and other dimensions, and under water.
+- **Commands.** `/pz farview` (state and speed), `/pz farview check` (how close its heights are to the real ones: 97 to 99% exact, over 99% within 2 blocks).
+- **Rule for new terrain.** Land that is changed by a feature after the noise (like the Shattered Plateau) needs its height in `FarBuilder.ground`; our own large plants and rocks need a line in `FarPlants.ours`. A new continent works by itself once it is in `Continent`.

@@ -164,7 +164,7 @@ public final class WeatherZoneClientFx {
             default -> event.getFarPlaneDistance();
         };
         if (far >= event.getFarPlaneDistance()) return;
-        float end = Mth.lerp(k, event.getFarPlaneDistance(), far);
+        float end = com.projectzero.client.farview.FarRenderer.between(k, event.getFarPlaneDistance(), far);
         event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), end * 0.2F));
         event.setFarPlaneDistance(end);
         event.setCanceled(true);

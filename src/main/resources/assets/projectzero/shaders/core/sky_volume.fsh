@@ -21,6 +21,8 @@ uniform vec4 Cloud;         // coverage, base y, thickness, wet
 uniform vec4 Layers;        // sea strength, sea top y, thunder, evolve
 uniform vec4 Sea;           // thickness, noise value where holes open, billow height, lift of the high clouds
 uniform float MoonGlow;     // 0 new moon or day, 1 clear full moon night
+uniform sampler2D FarSampler; // depth of the far land (§43)
+uniform vec2 Far;           // turns it into blocks; 0 when there is none
 uniform vec4 Look;          // haze distance, dusk, day, quality (1 fancy, 0.5 fast)
 
 in vec2 ndc;
@@ -183,7 +185,7 @@ void march(float y0, float y1, int kind, float maxSteps) {
         t0 = max(min(a, b), 0.0);
         t1 = max(a, b);
     }
-    t1 = min(t1, min(sceneDist, 9000.0));
+    t1 = min(t1, min(sceneDist, kind == 1 && Far.x > 0.0 ? 40000.0 : 9000.0));
     if (kind == 1 && Sea.z > 0.0) t1 = min(t1, t0 + 1100.0);     // thick enough to stop the eye well before that
     if (t1 <= t0) return;
     float len = t1 - t0;
@@ -245,6 +247,13 @@ void main() {
     vec3 dirView = normalize(far.xyz / far.w);
     rd = normalize((InvView * vec4(dirView, 0.0)).xyz);
     sceneDist = depth >= 0.99999 ? BIG : length(v.xyz);
+    if (depth >= 0.99999 && Far.x > 0.0) {
+        float fd = texture(FarSampler, uv).r;
+        if (fd < 1.0) {
+            depth = 0.5;
+            sceneDist = Far.y / (Far.x - (fd * 2.0 - 1.0)) / max(-dirView.z, 0.05);
+        }
+    }
     cam = vec3(NoiseOrigin.x, NoiseOrigin.y, NoiseOrigin.z);
     mu = dot(rd, LightDir);
     cover = 0.5 + (0.5 - Cloud.x) * 0.42;
