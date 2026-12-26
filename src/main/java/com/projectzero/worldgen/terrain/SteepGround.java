@@ -66,12 +66,17 @@ public final class SteepGround extends SurfaceRules {
     }
 
     private static boolean steep(ChunkAccess chunk, int x, int z) {
+        return rise(chunk, x, z) >= STEEP;
+    }
+
+    /** Squared height difference across two blocks. */
+    static int rise(ChunkAccess chunk, int x, int z) {
         int x0 = Math.max(x - 1, 0), x1 = Math.min(x + 1, 15), z0 = Math.max(z - 1, 0), z1 = Math.min(z + 1, 15);
         int dx = height(chunk, x1, z) - height(chunk, x0, z), dz = height(chunk, x, z1) - height(chunk, x, z0);
         // at a chunk's edge only one neighbour is known, so the drop over it counts double
         if (x1 - x0 == 1) dx *= 2;
         if (z1 - z0 == 1) dz *= 2;
-        return dx * dx + dz * dz >= STEEP;
+        return dx * dx + dz * dz;
     }
 
     private static int height(ChunkAccess chunk, int x, int z) {
