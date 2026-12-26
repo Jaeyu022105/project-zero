@@ -171,6 +171,10 @@ public final class BuildingKit {
         }
 
         public void setWorld(BlockPos p, BlockState state) {
+            place(p, pal.isNordic() ? NordicBuildings.dress(state, lot.variantSeed()) : state);
+        }
+
+        private void place(BlockPos p, BlockState state) {
             BlockPos key = p.immutable();
             BlockState before = intended.put(key, state);
             List<String> watch = AUDIT_OVERWRITES.get();
@@ -192,6 +196,11 @@ public final class BuildingKit {
                 connectables.add(key);
             }
             if (state.is(Blocks.GLASS_PANE) && oldStyleLot) windows.add(key);
+        }
+
+        /** Without this continent's paint and roofing: a ship keeps the blocks it is known by. */
+        void setAsIs(int lx, int ly, int lz, BlockState state) {
+            place(world(lx, ly, lz), state);
         }
 
         void markWindow(int lx, int ly, int lz) {
@@ -934,6 +943,7 @@ public final class BuildingKit {
                     }
                 }
             }
+            if (ctx.pal.isNordic()) NordicBuildings.ridgeEnds(ctx, x0 - 1, (z0 + z1) / 2, x1 + 1, (z0 + z1) / 2, yBase + half + 1, true);
         } else {
             int span = x1 - x0 + 1;
             int half = span / 2;
@@ -966,6 +976,7 @@ public final class BuildingKit {
                     }
                 }
             }
+            if (ctx.pal.isNordic()) NordicBuildings.ridgeEnds(ctx, (x0 + x1) / 2, z0 - 1, (x0 + x1) / 2, z1 + 1, yBase + half + 1, false);
         }
     }
 
@@ -1283,7 +1294,10 @@ public final class BuildingKit {
                         .setValue(TrapDoorBlock.FACING, ctx.worldDir(outwardLocal.getOpposite()))
                         .setValue(TrapDoorBlock.HALF, Half.TOP)
                         .setValue(TrapDoorBlock.OPEN, false));
-                ctx.set(ox, y, oz, pottedFlower(ctx.rng.nextBoolean() ? ctx.pal.flowerA() : ctx.pal.flowerB(), ctx.rng));
+                // Its own dice: whether the spot is open is read from the ground, which two chunk pieces of one house can see
+                // differently, and drawing from ctx.rng here gave such a house two roofs (2026-12-26).
+                RandomSource pot = RandomSource.create(ctx.lot.variantSeed() ^ ctx.world(ox, y, oz).asLong());
+                ctx.set(ox, y, oz, pottedFlower(pot.nextBoolean() ? ctx.pal.flowerA() : ctx.pal.flowerB(), pot));
             }
         }
         if (shutters) {

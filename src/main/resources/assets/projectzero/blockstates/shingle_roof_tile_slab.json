@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "projectzero:block/shingle_roof_tile_slab"
+    },
+    "type=top": {
+      "model": "projectzero:block/shingle_roof_tile_slab_top"
+    },
+    "type=double": {
+      "model": "projectzero:block/shingle_roof_tiles"
+    }
+  }
+}

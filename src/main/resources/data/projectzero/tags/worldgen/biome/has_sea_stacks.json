@@ -6,6 +6,12 @@
     "minecraft:stony_shore",
     "minecraft:deep_cold_ocean",
     "minecraft:deep_ocean",
-    "projectzero:basalt_shore"
+    "projectzero:basalt_shore",
+    "projectzero:black_strand",
+    "projectzero:fjord",
+    "projectzero:cinderlands",
+    "projectzero:emberflow",
+    "projectzero:mosslava",
+    "projectzero:crater_lake"
   ]
 }

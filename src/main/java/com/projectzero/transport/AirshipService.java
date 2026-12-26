@@ -44,7 +44,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Airships between the third continent's cities (DESIGN-DOCUMENT §36f). A passenger walks up through the dock's hall,
+ * Airships between the third continent's cities (DESIGN-DOCUMENT §36f) and ferries between the fourth's harbours (§36m). A passenger walks up through the dock's hall,
  * over the gangway and sits down aboard; after a short countdown the ship leaves with everyone seated, and the fare is
  * taken then. Using a seat again while seated picks the next city it could fly to. The flight is {@link AirshipEntity}.
  */
@@ -71,6 +71,10 @@ public final class AirshipService {
         return level.dimension().location() + "|" + lot.centerX() + "|" + lot.centerZ();
     }
 
+    private static String msg(net.minecraft.world.level.Level level, String key) {
+        return "notice.projectzero." + AirshipDock.Kind.of(level).name + "." + key;
+    }
+
     private static String seatId(TrainStationLayout.LotGeom lot) {
         return "airship:" + lot.centerX() + ":" + lot.centerZ();
     }
@@ -78,7 +82,8 @@ public final class AirshipService {
     // ------------------------------------------------------------------ docks and their flights
 
     private static @Nullable SettlementPlan.BuildingLot dockOf(SettlementPlan plan) {
-        return plan.firstLotOf(BuildingType.AIRSHIP_DOCK);
+        SettlementPlan.BuildingLot harbour = plan.firstLotOf(BuildingType.FERRY_DOCK);
+        return harbour != null ? harbour : plan.firstLotOf(BuildingType.AIRSHIP_DOCK);
     }
 
     /** Called when a town is finalized: remembers its dock, if it has one. */
@@ -105,10 +110,35 @@ public final class AirshipService {
 
     /** The two nearest monastery cities and the nearest sky capital, nearest first. Slow: off the server thread. */
     private static List<AirshipSavedData.Stop> routes(ServerLevel level, BlockPos from) {
+        if (AirshipDock.Kind.of(level) == AirshipDock.Kind.SEA) return ferryRoutes(level, from);
         List<AirshipSavedData.Stop> out = new ArrayList<>();
         for (int tier : new int[]{3, 3, 4}) {
             AirshipSavedData.Stop s = nearest(level, tier, from, out);
             if (s != null) out.add(s);
+        }
+        out.sort(java.util.Comparator.comparingDouble(s -> Math.hypot(s.lot().centerX() - from.getX(), s.lot().centerZ() - from.getZ())));
+        return out;
+    }
+
+    /** The two nearest harbour towns, the nearest city and the nearest capital that deep water leads to, each with its course. */
+    private static List<AirshipSavedData.Stop> ferryRoutes(ServerLevel level, BlockPos from) {
+        SeaLanes.Ground ground = SeaLanes.ground(level);
+        AirshipSavedData.Dock here = null;
+        for (AirshipSavedData.Dock d : AirshipSavedData.get(level).all()) if (centre(d.stop().lot()).distSqr(from) < 100) here = d;
+        List<AirshipSavedData.Stop> out = new ArrayList<>(), seen = new ArrayList<>();
+        for (int tier : new int[]{2, 2, 3, 4}) for (int go = 0; go < 3; go++) {
+            AirshipSavedData.Stop s = nearest(level, tier, from, seen);
+            if (s == null) break;
+            seen.add(s);
+            if (here == null) {         // only looking for a harbour (/pz airship tp)
+                out.add(s);
+                break;
+            }
+            net.minecraft.world.phys.Vec3 a = FerryEntity.roads(level, here.stop().lot()), b = FerryEntity.roads(level, s.lot());
+            int[] way = SeaLanes.course(ground, (int) a.x, (int) a.z, (int) b.x, (int) b.z);
+            if (way == null) continue;
+            out.add(s.by(way));
+            break;
         }
         out.sort(java.util.Comparator.comparingDouble(s -> Math.hypot(s.lot().centerX() - from.getX(), s.lot().centerZ() - from.getZ())));
         return out;
@@ -198,8 +228,8 @@ public final class AirshipService {
         List<AirshipSavedData.Stop> routes = d.routes();
         if (routes == null || routes.isEmpty()) return;
         AirshipSavedData.Stop to = routes.get(b.route % routes.size());
-        SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.airship.bound", to.townName(), fare(p, d.stop(), to)));
-        if (routes.size() > 1) SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.airship.can_change"));
+        SystemNotices.system(p, NoticeType.QUEST, Component.translatable(msg(p.level(), "bound"), to.townName(), fare(p, d.stop(), to)));
+        if (routes.size() > 1) SystemNotices.system(p, NoticeType.QUEST, Component.translatable(msg(p.level(), "can_change")));
     }
 
     private static void next(ServerLevel level, AirshipSavedData.Dock d, Boarding b) {
@@ -272,22 +302,27 @@ public final class AirshipService {
         if (riders.isEmpty()) return true;
         List<AirshipSavedData.Stop> routes = d.routes();
         if (routes == null) {
-            if (now % 40 == 0) for (ServerPlayer p : riders) p.displayClientMessage(Component.translatable("notice.projectzero.airship.planning"), true);
+            if (now % 40 == 0) for (ServerPlayer p : riders) p.displayClientMessage(Component.translatable(msg(level, "planning")), true);
             return false;
         }
         if (routes.isEmpty()) {
             for (ServerPlayer p : riders) {
                 p.stopRiding();
-                SystemNotices.system(p, NoticeType.WARNING, Component.translatable("notice.projectzero.airship.no_route"));
+                SystemNotices.system(p, NoticeType.WARNING, Component.translatable(msg(level, "no_route")));
             }
             return true;
         }
         AirshipSavedData.Stop to = routes.get(b.route % routes.size());
+        if (!b.free && level.isThundering() && AirshipDock.Kind.of(level) == AirshipDock.Kind.SEA) {    // no ferry puts out in a storm
+            b.departAt = -1;
+            if (now % 40 == 0) for (ServerPlayer p : riders) p.displayClientMessage(Component.translatable(msg(level, "storm"), to.townName()), true);
+            return false;
+        }
         if (b.departAt < 0) b.departAt = now + (b.free ? 40 : COUNTDOWN);
         long left = b.departAt - now;
         if (left > 0) {
             if (left % 20 == 0) for (ServerPlayer p : riders) {
-                p.displayClientMessage(Component.translatable("notice.projectzero.airship.countdown", to.townName(), fare(p, here, to), left / 20), true);
+                p.displayClientMessage(Component.translatable(msg(level, "countdown"), to.townName(), fare(p, here, to), left / 20), true);
             }
             return false;
         }
@@ -310,9 +345,10 @@ public final class AirshipService {
             }
         }
         if (going.isEmpty()) return;
+        int deck = AirshipDock.Kind.of(level).deck;
         // whoever only looked round the deck is put back on the pier before it goes
-        BlockPos a = here.lot().toWorld(0, AirshipDock.DECK - 6, AirshipDock.PIER_END),
-                b = here.lot().toWorld(AirshipDock.WIDTH - 1, AirshipDock.DECK + 40, AirshipDock.DEPTH - 1), pier = AirshipDock.pier(here.lot());
+        BlockPos a = here.lot().toWorld(0, deck - 6, AirshipDock.PIER_END),
+                b = here.lot().toWorld(AirshipDock.WIDTH - 1, deck + 40, AirshipDock.DEPTH - 1), pier = AirshipDock.pier(level, here.lot());
         for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, AABB.encapsulatingFullBlocks(a, b))) {
             if (!going.containsKey(p) && !p.isSpectator()) p.teleportTo(pier.getX() + 0.5, pier.getY(), pier.getZ() + 0.5);
         }
@@ -361,33 +397,37 @@ public final class AirshipService {
 
     /**
      * {@code /pz airship tp}: to the pier of the nearest city with a dock. {@code /pz airship fly}: seats you in the ship
-     * of the nearest known dock and leaves at once, with no fare or rank.
+     * of the nearest known dock and leaves at once, with no fare or rank. {@code /pz ferry tp} and {@code /pz ferry sail}
+     * are the same on the fourth continent.
      */
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("pz").requires(src -> src.hasPermission(2))
                 .then(Commands.literal("airship")
                         .then(Commands.literal("tp").executes(ctx -> teleport(ctx.getSource())))
-                        .then(Commands.literal("fly").executes(ctx -> fly(ctx.getSource())))));
+                        .then(Commands.literal("fly").executes(ctx -> fly(ctx.getSource()))))
+                .then(Commands.literal("ferry")
+                        .then(Commands.literal("tp").executes(ctx -> teleport(ctx.getSource())))
+                        .then(Commands.literal("sail").executes(ctx -> fly(ctx.getSource())))));
     }
 
     private static int teleport(CommandSourceStack src) throws CommandSyntaxException {
         ServerPlayer player = src.getPlayerOrException();
         ServerLevel level = src.getLevel();
         BlockPos from = player.blockPosition();
-        src.sendSuccess(() -> Component.literal("Looking for the nearest city with an airship, this can take a minute..."), false);
+        src.sendSuccess(() -> Component.literal("Looking for the nearest town with a dock, this can take a minute..."), false);
         CompletableFuture.supplyAsync(() -> routes(level, from), RailNetwork.planner()).whenComplete((found, ex) -> level.getServer().execute(() -> {
             if (ex != null) ProjectZero.LOGGER.warn("Airship search failed", ex);
             if (found == null || found.isEmpty() || player.isRemoved()) {
-                src.sendFailure(Component.literal("No city with an airship dock found."));
+                src.sendFailure(Component.literal("No town with a dock found."));
                 return;
             }
             AirshipSavedData.Stop s = found.get(0);
             landed(level, s);
-            BlockPos pier = AirshipDock.pier(s.lot());
+            BlockPos pier = AirshipDock.pier(level, s.lot());
             level.getChunk(pier);
             player.teleportTo(level, pier.getX() + 0.5, pier.getY(), pier.getZ() + 0.5, AirshipDock.yaw(s.lot()) - 90, 0.0F);
-            src.sendSuccess(() -> Component.literal("Airship dock of " + s.townName() + "."), false);
+            src.sendSuccess(() -> Component.literal("Dock of " + s.townName() + "."), false);
         }));
         return 1;
     }
@@ -401,7 +441,7 @@ public final class AirshipService {
             if (best == null || centre(d.stop().lot()).distSqr(player.blockPosition()) < centre(best.stop().lot()).distSqr(player.blockPosition())) best = d;
         }
         if (best == null) {
-            src.sendFailure(Component.literal("No airship lies at a dock near you. Use /pz airship tp first."));
+            src.sendFailure(Component.literal("No ship lies at a dock near you. Use /pz airship tp or /pz ferry tp first."));
             return 0;
         }
         TrainStationLayout.LotGeom lot = best.stop().lot();

@@ -584,7 +584,7 @@ public final class RopeBridges {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || BRIDGES.isEmpty() || world == null) return;
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = event.getCamera().getPosition();
-        float partial = mc.isPaused() ? 1F : event.getPartialTick();
+        float partial = mc.isPaused() ? 1F : mc.getTimer().getGameTimeDeltaPartialTick(false);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         BlockRenderDispatcher blocks = mc.getBlockRenderer();
         TextureAtlasSprite rope = mc.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ProjectZero.id("block/rope_rail_rope"));

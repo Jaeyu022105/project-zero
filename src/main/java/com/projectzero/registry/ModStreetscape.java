@@ -72,6 +72,9 @@ public final class ModStreetscape {
     public static final Roof VERMILION_ROOF = roof("vermilion_roof_tiles", MapColor.COLOR_ORANGE);
     public static final Roof JADE_ROOF = roof("jade_roof_tiles", MapColor.WARPED_WART_BLOCK);
     public static final Roof SLATE_ROOF = roof("slate_roof_tiles", MapColor.COLOR_GRAY);
+    /** The Nordic islands' roofs (DESIGN-DOCUMENT §36m); the modern cities do not use them. */
+    public static final Roof TURF_ROOF = roof("turf_roof_tiles", MapColor.GRASS);
+    public static final Roof SHINGLE_ROOF = roof("shingle_roof_tiles", MapColor.COLOR_BROWN);
     public static final List<Roof> ROOFS = List.of(VERMILION_ROOF, JADE_ROOF, SLATE_ROOF);
 
     public static final RegistryObject<Block> STUCCO = block("stucco",

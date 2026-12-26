@@ -44,7 +44,12 @@
     "projectzero:lotus_mere",
     "projectzero:redmaple_woods",
     "projectzero:old_cedar_shade",
-    "projectzero:prayer_steppe"
+    "projectzero:prayer_steppe",
+    "projectzero:greenholm",
+    "projectzero:ling_moor",
+    "projectzero:birkshade",
+    "projectzero:pinefell",
+    "projectzero:greyfell"
   ],
   "spawners": [
     {

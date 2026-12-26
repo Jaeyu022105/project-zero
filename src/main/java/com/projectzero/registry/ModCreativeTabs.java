@@ -79,6 +79,8 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.BAOBAB_SAPLING.get());
                         output.accept(ModNature.BAOBAB_LEAVES.get());
                         output.accept(ModNature.SALT_CRUST.get());
+                        output.accept(ModNature.BLACK_SAND.get());
+                        output.accept(ModNature.CINDER.get());
                         output.accept(ModItems.SALT.get());
                         output.accept(ModNature.SALT_BLOCK.get());
                         output.accept(ModNature.POLISHED_SALT.get());

@@ -14,23 +14,34 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The airship docks of a level's cities and where their ships fly (DESIGN-DOCUMENT §36f). */
+/** The airship docks and harbours of a level's towns and where their ships go (DESIGN-DOCUMENT §36f, §36m). */
 public final class AirshipSavedData extends SavedData {
     private static final String DATA_NAME = "projectzero_airships";
 
     /** A city's dock, known from its plan before the city itself is built. */
-    public record Stop(String townId, String townName, int tier, TrainStationLayout.LotGeom lot) {
+    public record Stop(String townId, String townName, int tier, TrainStationLayout.LotGeom lot, int[] way) {
+        Stop(String townId, String townName, int tier, TrainStationLayout.LotGeom lot) {
+            this(townId, townName, tier, lot, new int[0]);
+        }
+
+        /** The same town at the end of a course (§36m); airships fly straight and have none. */
+        Stop by(int[] way) {
+            return new Stop(townId, townName, tier, lot, way);
+        }
+
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
             t.putString("TownId", townId);
             t.putString("TownName", townName);
             t.putInt("Tier", tier);
             t.put("Lot", AirportSavedData.saveLot(lot));
+            if (way.length > 0) t.putIntArray("Way", way);
             return t;
         }
 
         static Stop load(CompoundTag t) {
-            return new Stop(t.getString("TownId"), t.getString("TownName"), t.getInt("Tier"), AirportSavedData.loadLot(t.getCompound("Lot")));
+            return new Stop(t.getString("TownId"), t.getString("TownName"), t.getInt("Tier"), AirportSavedData.loadLot(t.getCompound("Lot")),
+                    t.getIntArray("Way"));
         }
 
         boolean sameDock(TrainStationLayout.LotGeom g) {

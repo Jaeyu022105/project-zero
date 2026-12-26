@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.projectzero.ProjectZero;
 import com.projectzero.worldgen.ModSurfaceRules;
 import com.projectzero.worldgen.terrain.GreatRangesFunction;
+import com.projectzero.worldgen.terrain.IsleLandFunction;
 import com.projectzero.worldgen.terrain.SkyLandFunction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.KeyDispatchDataCodec;
@@ -39,6 +40,9 @@ public final class ContinentWorldgen extends SurfaceRules {
         BIOME_SOURCES.register("sky_continent", () -> SkyBiomeSource.CODEC);
         DENSITY_FUNCTIONS.register("great_ranges", () -> GreatRangesFunction.CODEC.codec());
         DENSITY_FUNCTIONS.register("sky_land", () -> SkyLandFunction.CODEC.codec());
+        BIOME_SOURCES.register("isle_continent", () -> IsleBiomeSource.CODEC);
+        DENSITY_FUNCTIONS.register("isle_land", () -> IsleLandFunction.CODEC.codec());
+        SURFACE_RULES.register("isle_ground", () -> IsleGround.CODEC.codec());
         BIOME_SOURCES.register("continent", () -> ContinentBiomeSource.CODEC);
         SURFACE_RULES.register("sky_ground", () -> SkyGround.CODEC.codec());
         SURFACE_RULES.register("if_steep", () -> com.projectzero.worldgen.terrain.SteepGround.IfSteep.CODEC.codec());
@@ -67,6 +71,26 @@ public final class ContinentWorldgen extends SurfaceRules {
         @Override
         public SurfaceRule apply(Context context) {
             if (rules == null) rules = ModSurfaceRules.vanillaTerrainRules();
+            return rules.apply(context);
+        }
+    }
+
+    /** The fourth continent's ground ({@link ModSurfaceRules#isleGround}). */
+    public enum IsleGround implements SurfaceRules.RuleSource {
+        INSTANCE;
+
+        static final KeyDispatchDataCodec<IsleGround> CODEC = KeyDispatchDataCodec.of(MapCodec.unit(INSTANCE));
+
+        private volatile SurfaceRules.RuleSource rules;
+
+        @Override
+        public KeyDispatchDataCodec<? extends SurfaceRules.RuleSource> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public SurfaceRule apply(Context context) {
+            if (rules == null) rules = ModSurfaceRules.isleGround();
             return rules.apply(context);
         }
     }

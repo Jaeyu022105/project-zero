@@ -111,6 +111,42 @@ public final class ModBiomes {
     /** White peaks standing out of the clouds. */
     public static final ResourceKey<Biome> CLOUD_SEA_PEAKS = key("cloud_sea_peaks");
 
+    // ---- The fourth continent (§36k). Laid out by worldgen/continent/IsleBiomeSource; the data comes from
+    // tools/worldgen/continent_four.py.
+    /** Low green shore land; most of the towns stand here. */
+    public static final ResourceKey<Biome> GREENHOLM = key("greenholm");
+    /** Open moor of faded grass and flowers. */
+    public static final ResourceKey<Biome> LING_MOOR = key("ling_moor");
+    /** Light birch woods. */
+    public static final ResourceKey<Biome> BIRKSHADE = key("birkshade");
+    /** Dark conifer woods. */
+    public static final ResourceKey<Biome> PINEFELL = key("pinefell");
+    /** Bare grey mountain sides. */
+    public static final ResourceKey<Biome> GREYFELL = key("greyfell");
+    /** Snow and rock above the snow line. */
+    public static final ResourceKey<Biome> WHITEFELL = key("whitefell");
+    /** An ice cap: flat snow over ice, broken off at its edges. */
+    public static final ResourceKey<Biome> HOARCAP = key("hoarcap");
+    /** Beaches of black sand. */
+    public static final ResourceKey<Biome> BLACK_STRAND = key("black_strand");
+    /** Deep, still sea water between steep walls. */
+    public static final ResourceKey<Biome> FJORD = key("fjord");
+    /** The ash and basalt of a living volcano; dragons nest here. */
+    public static final ResourceKey<Biome> CINDERLANDS = key("cinderlands");
+    /** Running lava, and the lake it comes from. */
+    public static final ResourceKey<Biome> EMBERFLOW = key("emberflow");
+    public static final ResourceKey<Biome> CRATER_LAKE = key("crater_lake");
+    /** Old lava under moss, with hot springs. */
+    public static final ResourceKey<Biome> MOSSLAVA = key("mosslava");
+
+    private static final java.util.Set<ResourceKey<Biome>> CONTINENT_FOUR = java.util.Set.of(
+            GREENHOLM, LING_MOOR, BIRKSHADE, PINEFELL, GREYFELL, WHITEFELL, HOARCAP,
+            BLACK_STRAND, FJORD, CINDERLANDS, EMBERFLOW, MOSSLAVA, CRATER_LAKE);
+
+    public static boolean isContinentFour(ResourceKey<Biome> biome) {
+        return CONTINENT_FOUR.contains(biome);
+    }
+
     private static final java.util.Set<ResourceKey<Biome>> CONTINENT_THREE = java.util.Set.of(
             JADE_VALE, LADDER_FIELDS, LOTUS_MERE, PEACHBLOOM_HOLLOW, REDMAPLE_WOODS, WHISPER_BAMBOO, OLD_CEDAR_SHADE,
             MISTPINE_SLOPES, PRAYER_STEPPE, STILLSNOW_PLATEAU, CLOUD_COLUMNS, CLOUD_SEA_PEAKS);

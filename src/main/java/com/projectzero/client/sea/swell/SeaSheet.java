@@ -124,7 +124,7 @@ public final class SeaSheet {
         if (level == null || cover == null || !any || !wanted(sea, cam)) return;
         if (mesh == null) build();
         if (lace == null) lace();
-        float partial = event.getPartialTick();
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
         double ox = Math.floor(cam.x / SNAP) * SNAP, oz = Math.floor(cam.z / SNAP) * SNAP;
 
         double was = sea.swell.time;

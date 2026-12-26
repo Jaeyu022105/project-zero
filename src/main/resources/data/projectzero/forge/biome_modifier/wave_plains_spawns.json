@@ -12,7 +12,9 @@
     "projectzero:copper_steppe",
     "projectzero:jade_vale",
     "projectzero:ladder_fields",
-    "projectzero:prayer_steppe"
+    "projectzero:prayer_steppe",
+    "projectzero:greenholm",
+    "projectzero:ling_moor"
   ],
   "spawners": [
     {
