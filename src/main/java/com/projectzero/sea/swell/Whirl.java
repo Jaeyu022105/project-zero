@@ -27,16 +27,32 @@ public final class Whirl {
     public float pace = 0.01F;
     /** How hard the current pulls; 1 is what a ship under full sail can just leave from half way down. */
     public float pull = 1F;
+    /** The sheet of water is open this far round the middle: the maw of whatever lies there. 0 for none. */
+    public float hole;
+    /** A ring of water that runs out from the middle: ticks since it left, less than 0 when there is none, and how high it began. */
+    public float ringAge = -1, ringHigh;
+    public static final double RING_START = 8.6, RING_SPEED = 1.35, RING_WIDTH = 6.5;
+    public static final float RING_LIFE = 52;
     /** How far the water has turned, radians. */
     public double turned;
 
+    public void sendRing(float high) {
+        ringAge = 0;
+        ringHigh = high;
+    }
+
+    /** Where the ring runs, and how high it is there. */
+    public double ringRadius() { return RING_START + RING_SPEED * ringAge; }
+    public double ringCrest() { return ringAge < 0 ? 0 : ringHigh * Math.min(1, ringAge / 4) * (1 - ringAge / RING_LIFE); }
+
     public void tick() {
+        if (ringAge >= 0 && ++ringAge >= RING_LIFE) ringAge = -1;
         openBefore = open;
         open = open < want ? Math.min(want, open + pace) : Math.max(want, open - pace);
         turned = (turned + 0.02 + 0.05 * open) % (Math.PI * 2);
     }
 
-    public boolean shut() { return open <= 0 && want <= 0; }
+    public boolean shut() { return open <= 0 && want <= 0 && hole <= 0 && ringAge < 0; }
 
     /** 1 at the bottom to 0 at the brim, by distance from the middle. */
     public double fall(double r) {
@@ -44,11 +60,17 @@ public final class Whirl {
         return s * s;
     }
 
-    /** What the sheet of water is moved by at a place, blocks; never above 0 by more than a ridge. */
+    /** What the sheet of water is moved by at a place, blocks: down into the funnel, up over the ring. */
     public double dip(double px, double pz) {
         double dx = px - x, dz = pz - z, r2 = dx * dx + dz * dz;
-        if (open <= 0 || r2 >= radius * radius) return 0;
-        double r = Math.sqrt(r2), f = fall(r);
+        if (ringAge < 0) return r2 >= radius * radius ? 0 : funnel(dx, dz, Math.sqrt(r2));
+        double r = Math.sqrt(r2), off = (r - ringRadius()) / RING_WIDTH;
+        return funnel(dx, dz, r) + ringCrest() * Math.exp(-off * off);
+    }
+
+    private double funnel(double dx, double dz, double r) {
+        if (open <= 0 || r >= radius) return 0;
+        double f = fall(r);
         double ridge = Math.sin(RIDGES * (Math.atan2(dz, dx) - turned) + WIND * RIDGES * Math.log(Math.max(r, 2)));
         return -depth * open * f + ridge * RIDGE * open * 4 * f * (1 - f);
     }

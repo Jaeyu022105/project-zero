@@ -130,7 +130,7 @@ public final class SeaSwellEvents {
         if (sea == null) return 0;
         Whirl w = sea.swell.whirl;
         Vec3 p = w.shut() ? src.getPosition() : new Vec3(w.x, 0, w.z);
-        WhirlService.hold(src.getLevel(), p.x, p.z, open, 0.008F, 1F, 20 * 600);
+        WhirlService.hold(src.getLevel(), p.x, p.z, open, 0.008F, 1F, 0F, 20 * 600);
         src.sendSuccess(() -> Component.literal("The whirlpool goes to " + open + "."), true);
         return 1;
     }

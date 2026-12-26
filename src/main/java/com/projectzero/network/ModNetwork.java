@@ -76,7 +76,7 @@ public final class ModNetwork {
     // 80: What passes through the clouds (CloudStirPacket, §44).
     // 81: The far view starts at single blocks (every level one up, §43).
     // 82: Whirlpools (WhirlPacket, §36o).
-    private static final int PROTOCOL_VERSION = 82;
+    private static final int PROTOCOL_VERSION = 83;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

@@ -2850,7 +2850,7 @@ Owner: *"we can mix and match btw also we can have cable carts too"*, *"oh airsh
 - **Footpaths** (`worldgen/path/`): a winding way planned from the terrain formula on `RailNetwork.planner()`, then laid chunk by chunk as the land loads and saved with the world. Steps where it is steep, planks on posts over water and drops, a lamp every 30 blocks, an arch near a temple. It goes round towns and other buildings. `/pz paths`, `/pz paths tp <number> <percent>`, `/pz paths walk`.
 - **Towns give way to bigger towns [all continents]:** `civ/TownPrecedence`. A smaller town settles clear of a bigger one's land, or not at all. Before, a market town could stand on a capital's runway.
 
-### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; World Serpent built, §36n; other bosses and gods planned]
+### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; World Serpent built, §36n; Charybdis built, §36o; other bosses and gods planned]
 Owner 2026-12-26: *"should another continent be nordic islands and volcanoes"*, *"a lot of greek and nordic bossess here for the fourth continent like charybdis and the world serpent, and the gods, giants, titans and many more from like odyssey and the such sirens too"*, *"you can choose either to defy the gods or be a power sort of like constellations in other manhwas but im sure theres a tradeoff when they give you power"*. The rest of this section is Claude's proposal and not confirmed.
 - **Land and sea:** steep green and black islands, volcanoes, sea stacks. The dragons of §26d and §31 live here. The sea is part of the fight: long rolling swells, foam where a crest folds, ships that climb and drop with the water, storms, wrecks. Build order for the sea: waves, then boats that ride them, then foam and wakes, then clear shallows, then storms, then ships that break apart, then the monsters.
 - **Getting around [boats and no trains: owner 2026-12-26, details proposed]:** no trains here. Every town has a harbour, and boats join the islands. The physics come from the owner's sea clip (571e): the hull reads the water's height at bow, stern and both sides, climbs a swell, tips over the crest and slams down with spray; the sail fills with the wind and a long V of foam stays behind. A ferry sails between harbours for a ticket, so nobody has to steer; an own boat goes anywhere and small ones suffer more in a storm. Harbours stand in sheltered bays, and a ferry waits out a storm.
@@ -2952,6 +2952,21 @@ First of the great beasts of §36k. Details below are Claude's proposals, not co
 - **Reset**: with nobody left to fight it swims back to its ring, heals, and sleeps. After a world is loaded again it is asleep.
 - **Reward**: the World Serpent's Fang, sell value 900. No recipe uses it yet.
 - Look and model: `tools/mobs/jormungand.py`. Commands: `/pz serpent`, `/pz serpent tp`, `/pz serpent here`.
+
+### 36o. Charybdis and her whirlpool [Built 2026-12-26, seen in the game client in the cloud]
+
+Second of the great beasts of §36k. Details below are Claude's proposals, not confirmed by the owner.
+
+- **Where**: one place per world, deep open sea on the fourth continent, at least 900 blocks from the World Serpent (`MaelstromWaters`; both look for their place with `sea/SeaSites`). Airships go round it.
+- **The whirlpool** (`sea/swell/Whirl`, `WhirlService`): the sea itself sinks into a turning funnel with foam in its spiral. Ships and swimmers are drawn round and down. The water blocks inside are held back as `hollow_sea` while she lives and put back when she dies.
+- **Asleep**: she lies stretched out under the water. Only a shallow, foaming eddy shows. Sail or swim within 40 blocks, or hit her, and she rises.
+- **Awake**: a ring of teeth 17 blocks across at the bottom of the pit, five eyes, six arms that reach 56 blocks.
+- **Attacks** (`enemy_attacks/charybdis`): arm slam; arm sweep; stone spit, a volley of boulders she has swallowed; swallow, the pit opens wide and pulls hard, and whatever reaches the teeth is bitten; then spew, all of it comes up again as a column of water with a ring wave that throws ships.
+- **The time to strike**: after the spew the pit is shut and she lies spent at the surface with her arms on the water; she takes 1.6 times the damage. The gullet always takes more than the arms.
+- **Second half**: below half health she calls the storm, the pit is deeper, and all arms come down one after another (arm storm).
+- **Reset**: with nobody left to fight for 15 seconds she heals, sinks and sleeps. After a world is loaded again she is asleep.
+- **Reward**: the Heart of the Maelstrom, sell value 900, hanging in the light over the closing pit. No recipe uses it yet.
+- Look and model: `tools/mobs/charybdis.py`. Commands: `/pz charybdis`, `/pz charybdis tp`, `/pz charybdis here`.
 
 ---
 

@@ -190,7 +190,10 @@ public final class SeaSheet {
 
         com.projectzero.sea.swell.Whirl w = sea.swell.whirl;
         shader.safeGetUniform("Whirl").set((float) (w.x - ox), (float) (w.z - oz), (float) w.radius, Mth.lerp(partial, w.openBefore, w.open));
-        shader.safeGetUniform("Spin").set((float) w.depth, (float) (w.turned + (partial - 1) * (0.02 + 0.05 * w.open)));
+        shader.safeGetUniform("Spin").set((float) w.depth, (float) (w.turned + (partial - 1) * (0.02 + 0.05 * w.open)), w.hole);
+
+        float ringAge = w.ringAge < 0 ? -1 : w.ringAge + partial - 1;
+        shader.safeGetUniform("Ring").set((float) (com.projectzero.sea.swell.Whirl.RING_START + com.projectzero.sea.swell.Whirl.RING_SPEED * ringAge), (float) w.ringCrest());
 
         hulls(level, cam, partial);
 

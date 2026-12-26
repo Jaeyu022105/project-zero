@@ -18,6 +18,8 @@ public final class SeaSwimming {
     public static double under(SeaService.Sea sea, LivingEntity e) {
         double still = sea.cover.still();
         if (e.getY() < still - DIVE - sea.swell.whirl.depth || e.getY() > still + 16) return 0;
+        // the room kept clear for a whirlpool is water to whoever is in it, wherever its sheet stands just now
+        if (e.level().getBlockState(e.blockPosition()).is(com.projectzero.registry.ModBlocks.HOLLOW_SEA.get())) return Math.max(0, sea.surface(e.getX(), e.getZ()) - e.getY());
         double floor = sea.floor(e.getX(), e.getZ());
         if (e.getY() < floor - DIVE) return 0;
         double top = sea.surface(e.getX(), e.getZ());

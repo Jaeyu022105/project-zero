@@ -24,6 +24,7 @@ public final class ClientSeaState {
         WhirlPacket p = whirl;
         if (p == null || ++silence > 80) {
             w.want = 0;
+            w.hole = 0;
             w.pace = 0.02F;
         } else {
             boolean fresh = w.shut() || Math.abs(w.x - p.x()) + Math.abs(w.z - p.z()) > 1;
@@ -34,7 +35,12 @@ public final class ClientSeaState {
             w.want = p.want();
             w.pace = p.pace();
             w.pull = p.pull();
+            w.hole = p.hole();
             if (silence == 1) {
+                if (p.ringAge() >= 0 && w.ringAge < 0) {
+                    w.ringAge = p.ringAge();
+                    w.ringHigh = p.ringHigh();
+                }
                 if (fresh) {
                     w.open = w.openBefore = p.open();
                     w.turned = p.turned();

@@ -135,7 +135,7 @@ public final class AirshipService {
                 break;
             }
             net.minecraft.world.phys.Vec3 a = FerryEntity.roads(level, here.stop().lot()), b = FerryEntity.roads(level, s.lot());
-            int[] way = SeaLanes.course(com.projectzero.mobs.jormungand.SerpentWaters.avoided(level, ground), (int) a.x, (int) a.z, (int) b.x, (int) b.z);
+            int[] way = SeaLanes.course(com.projectzero.mobs.charybdis.MaelstromWaters.avoided(level, ground), (int) a.x, (int) a.z, (int) b.x, (int) b.z);
             if (way == null) continue;
             out.add(s.by(way));
             break;
