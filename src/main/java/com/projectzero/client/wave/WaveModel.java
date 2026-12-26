@@ -194,6 +194,13 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
                 for (ModelPart l : quadBack) l.xRot += 0.8F;
             }
         }
+        float fold = e.waveWingFold(partial), song = e.waveSong(partial);
+        if (fold > 0F && wingL != null && wingR != null) {
+            float down = fold * (1.22F - 0.62F * song + Mth.sin(age * 0.045F) * 0.10F * song);
+            wingL.zRot += down; wingR.zRot -= down;
+            wingL.yRot -= fold * (0.55F - 0.35F * song); wingR.yRot += fold * (0.55F - 0.35F * song);
+        }
+        if (song > 0F) sing(song, age);
         if (rig.hover() && body != null) body.y += Mth.sin(age * 0.1F) * 1.2F;
 
         // ---- life: breathing, look, tail, segments, ears, orbits
@@ -840,6 +847,18 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
     }
 
     /** Each mob's signature move, picked by the parts it has. */
+    /** Long breaths, the throat alight, both arms held out to whoever listens. */
+    private void sing(float k, float age) {
+        float swell = 0.5F + 0.5F * Mth.sin(age * 0.045F), sway = Mth.sin(age * 0.032F);
+        if (body != null) { body.zRot += 0.05F * sway * k; body.xRot -= 0.05F * swell * k; }
+        ModelPart look = neck != null ? neck : head;
+        if (look != null) { look.xRot -= (0.10F + 0.16F * swell) * k; look.zRot -= 0.10F * sway * k; }
+        if (jaw != null) jaw.xRot += (0.10F + 0.16F * swell + 0.03F * Mth.sin(age * 0.6F)) * k;
+        if (armL != null) { armL.xRot -= (0.75F + 0.30F * swell) * k; armL.zRot -= (0.28F + 0.18F * swell) * k; }
+        if (armR != null) { armR.xRot -= (0.75F + 0.30F * Mth.sin(age * 0.045F + 0.7F)) * k; armR.zRot += (0.28F + 0.18F * swell) * k; }
+        if (sac != null) sac.xScale = sac.yScale = sac.zScale = 1F + (0.25F + 0.35F * swell) * k;
+    }
+
     private void special(T e, float at, float age) {
         float t = ease(at / 8F) * (1F - ease((at - 30F) / 10F));
         ModelPart look = neck != null ? neck : head;

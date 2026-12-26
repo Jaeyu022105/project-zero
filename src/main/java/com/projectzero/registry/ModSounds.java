@@ -33,6 +33,12 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> ARCANE = reg("magic.arcane");
     public static final RegistryObject<SoundEvent> GEOMANCY = reg("magic.geomancy");
 
+    /** The sirens' song, a loop for each of the three voices (tools/sounds/siren_song.py). */
+    public static final java.util.List<RegistryObject<SoundEvent>> SIREN_SONG = java.util.List.of(reg("siren.song_high"), reg("siren.song_mid"), reg("siren.song_low"));
+    public static final RegistryObject<SoundEvent> SIREN_SCREAM = reg("siren.scream");
+    public static final RegistryObject<SoundEvent> SIREN_HURT = reg("siren.hurt");
+    public static final RegistryObject<SoundEvent> SIREN_DEATH = reg("siren.death");
+
     // Houzhan fight staging cues (placeholder pitched vanilla sounds; music paused per owner).
     public static final RegistryObject<SoundEvent> HOUZHAN_INTRO = reg("boss.houzhan.intro");
     public static final RegistryObject<SoundEvent> HOUZHAN_PHASE_TWO = reg("boss.houzhan.phase_two");

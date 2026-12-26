@@ -327,6 +327,7 @@ public final class ModItems {
     // Icons and the helm's worn layer: tools/textures/sea_items.py.
     public static final RegistryObject<Item> TIDEGLASS_HELM = ITEMS.register("tideglass_helm",
             com.projectzero.sea.TideglassHelmItem::new);
+    public static final RegistryObject<Item> EAR_WAX = ITEMS.register("ear_wax", com.projectzero.mobs.siren.EarWaxItem::new);
     public static final RegistryObject<Item> GILLROOT_DRAUGHT = ITEMS.register("gillroot_draught",
             com.projectzero.sea.GillrootDraughtItem::new);
 

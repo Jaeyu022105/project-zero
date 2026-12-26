@@ -97,6 +97,8 @@ public final class WaveClient {
         addSea(MythEntities.TALISMAN_TORN, "talisman_torn", WaveLayers::talisman_torn, WaveRig.hopper(0.4F, 0F), 0.45F, 1.03F);
         addSea(MythEntities.SHRIKEFLOCK, "shrikeflock", WaveLayers::shrikeflock, WaveRig.bird(0.9F, 1.2F, 0.9F), 0.3F, 0.65F);
         addSea(MythEntities.SNATCHWING, "snatchwing", WaveLayers::snatchwing, WaveRig.bird(0.6F, 1.0F, 1.0F), 0.35F, 0.83F);
+        // §36p, the sirens of the sea stacks (model: tools/mobs/sea_singers.py).
+        addSea(com.projectzero.registry.ModEntities.SIREN, "siren", WaveLayers::siren, WaveRig.bird(0.5F, 0.55F, 0.55F), 0.6F, 1.45F);
         addSea(MythEntities.ONESTILT, "onestilt", WaveLayers::onestilt, WaveRig.hopper(0.6F, 0F), 0.4F, 0.84F);
         addSea(MythEntities.HOOKWING, "hookwing", WaveLayers::hookwing, WaveRig.walker(0.6F, 0.4F, 0.6F), 0.9F, 1.3F);
         addSea(MythEntities.HOARDMAW, "hoardmaw", WaveLayers::hoardmaw, WaveRig.walker(1.0F, 0.3F, 0.4F), 0.5F, 0.75F);

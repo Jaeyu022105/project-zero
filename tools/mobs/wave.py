@@ -2796,6 +2796,9 @@ def main():
     import den_beasts_6   # what a skipped Daily Rite sends (§24c)
     if den_beasts_6.MOBS[0] not in MOBS:
         MOBS.extend(den_beasts_6.MOBS)
+    import sea_singers   # the sirens of the sea stacks (§36p)
+    if sea_singers.MOBS[0] not in MOBS:
+        MOBS.extend(sea_singers.MOBS)
     entries = []
     for i, (mid, build, (tw, th), rift, scale, cy) in enumerate(MOBS):
         root = build()

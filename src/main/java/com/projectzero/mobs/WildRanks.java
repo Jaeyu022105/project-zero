@@ -46,6 +46,7 @@ public final class WildRanks {
             m.put(ModEntities.VOWLESS_BANNERET.get(), GateRank.C);
             m.put(ModEntities.RIME_HUSK.get(), GateRank.C);
             m.put(ModEntities.SALT_WALKER.get(), GateRank.C);
+            m.put(ModEntities.SIREN.get(), GateRank.C);
             ranks = m;
         }
         return ranks;

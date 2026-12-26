@@ -37,6 +37,7 @@ public final class ModSpawnEggs {
     public static final RegistryObject<Item> GLASSWING_SPAWN_EGG = egg("glasswing", ModEntities.GLASSWING, 0x2E426C, 0x7FE6FF);
     public static final RegistryObject<Item> RAINMANE_SPAWN_EGG = egg("rainmane", ModEntities.RAINMANE, 0x227462, 0xCE2E1E);
     public static final RegistryObject<Item> JORMUNGAND_SPAWN_EGG = egg("jormungand", ModEntities.JORMUNGAND, 0x263A46, 0xB4E63C);
+    public static final RegistryObject<Item> SIREN_SPAWN_EGG = egg("siren", ModEntities.SIREN, 0xE2E8E6, 0x1C6870);
     public static final RegistryObject<Item> CHARYBDIS_SPAWN_EGG = egg("charybdis", ModEntities.CHARYBDIS, 0x6C324E, 0xFF764A);
     public static final RegistryObject<Item> TRAINING_DUMMY_SPAWN_EGG = egg("training_dummy", ModEntities.TRAINING_DUMMY, 0xB0925E, 0x7C5C3C);
     public static final RegistryObject<Item> YARD_MASTER_SPAWN_EGG = egg("yard_master", ModEntities.YARD_MASTER, 0x6A2A26, 0x8A9098);
@@ -154,6 +155,7 @@ public final class ModSpawnEggs {
             GLASSWING_SPAWN_EGG::get,
             RAINMANE_SPAWN_EGG::get,
             JORMUNGAND_SPAWN_EGG::get,
+            SIREN_SPAWN_EGG::get,
             CHARYBDIS_SPAWN_EGG::get,
             TRAINING_DUMMY_SPAWN_EGG::get,
             YARD_MASTER_SPAWN_EGG::get,

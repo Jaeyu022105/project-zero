@@ -947,6 +947,35 @@ def heart_of_the_maelstrom(n):
 
 
 @item
+def siren_plume(n):
+    """A siren's flight feather: white, then sea teal, then ink; a pearl and a gold ring are tied to the quill."""
+    k = _feather(n, 0xD6E0DE, 0x8AA4AC, 0xF6FAF8, 0xE8E4D8)
+    k.pal["t"] = (0x28888C, "fur"); k.slot["t"] = (0, 8)
+    k.pal["i"] = (0x20303E, "fur"); k.slot["i"] = (8, 8)
+    k.pal["g"] = (0xDEB042, "metal"); k.slot["g"] = (16, 8)
+    k.pal["p"] = (0xECE8F0, "bone"); k.slot["p"] = (24, 8)
+    for i in range(6):
+        f = .5 + i * .09
+        x, y, w = 4.6 + 7.6 * f, 4 + 9 * f, 3 - i * .32
+        for s in (-1, 1):
+            k.c(x + s * w * .5, y - s * w * .35, 8 + .2 * s, w, 1.1, .8, "t" if i < 3 else "i", ("z", -22.5 if s > 0 else -45))
+    k.c(4.2, 3.4, 8, 1.3, .7, 1.3, "g", ("z", -45)).ball(3.4, 5.4, 8.6, 1.0, 1.0, 1.0, "p")
+    return k
+
+
+@item
+def ear_wax(n):
+    """Two plugs of beeswax pressed into shape between finger and thumb; one still shows a cell of the comb."""
+    k = Kit(n, a=(0xE2A43A, "flesh"), d=(0xA86A1C, "flesh"), l=(0xFFE08A, "flesh"))
+    k.ball(5.2, 3.4, 8.4, 2.6, 3.0, 2.6, lambda f: "d" if f < .3 else "a").c(5.2, 7.0, 8.4, 2.0, 2.2, 2.0, "a").c(5.2, 8.3, 8.4, 1.4, .8, 1.4, "l")
+    k.ball(11.2, 2.8, 7.4, 2.5, 2.5, 2.4, lambda f: "d" if f < .3 else "a").c(11.4, 5.8, 7.4, 1.8, 2.0, 1.8, "a", ("z", 22.5)).c(11.8, 7.0, 7.4, 1.2, .7, 1.2, "l", ("z", 22.5))
+    for i in range(6):
+        a = i * math.pi / 3
+        k.c(5.2 + math.cos(a) * 1.2, 3.6 + math.sin(a) * 1.2, 10.9, .7, .7, .5, "d", ("z", 45 if i % 2 else 0))
+    return k
+
+
+@item
 def acid_gland(n):
     """A tight, bright gland with a second lobe and a corroded valve on top."""
     k = Kit(n, a=(0x8EC83A, "flesh"), d=(0x5E8E22, "flesh"), l=(0xD4FF6A, "glow"), t=(0x7A5A3A, "flesh"), r=(0x4A6A1E, "worn"))

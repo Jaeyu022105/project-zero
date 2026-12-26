@@ -296,6 +296,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.DUSKVEIL.get());
                         output.accept(ModItems.TIDEGLASS_HELM.get());
                         output.accept(ModItems.GILLROOT_DRAUGHT.get());
+                        output.accept(ModItems.EAR_WAX.get());
                         output.accept(ModItems.ELDER_HYDRA_EYE.get());
                         output.accept(ModItems.HYDRA_BRAZIER.get());
                         output.accept(ModItems.HYDRA_CAPSTONE.get());
