@@ -53,11 +53,18 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.EnumValue<FarDetail> FAR_VIEW_DETAIL;
     public static final ForgeConfigSpec.DoubleValue FAR_VIEW_HAZE;
 
-    /** How near the far land gets its next finer level, in tile widths (§43). */
+    /**
+     * How near each level of the far land has to be before the next finer one takes over, in its own tile widths (§43):
+     * for the fine levels close by, falling evenly to the seventh and all after it.
+     */
     public enum FarDetail {
-        LOW(1.1F), MEDIUM(1.5F), HIGH(2.2F), ULTRA(3.2F);
-        public final float reach;
-        FarDetail(float reach) { this.reach = reach; }
+        LOW(1.1F, 1.1F), MEDIUM(2.2F, 1.6F), HIGH(4F, 2.2F), ULTRA(6F, 3.2F);
+        private final float near, far;
+        FarDetail(float near, float far) {
+            this.near = near;
+            this.far = far;
+        }
+        public float reach(int level) { return near + (far - near) * Math.min(1F, level / 6F); }
     }
 
     /** How many particles, debris chunks and sky circles big spells draw. */

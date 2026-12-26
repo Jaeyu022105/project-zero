@@ -36,12 +36,12 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * What the explored part of a level looks like from afar (DESIGN-DOCUMENT §43): real trees, towns and whatever players
- * built, a column for every 2 x 2 blocks, kept in {@code <dimension>/projectzero_far/} in squares of 512 blocks.
- * Chunks write themselves in when they load and unload. Reads come from worker threads.
+ * built, a column for every block, kept in {@code <dimension>/projectzero_far/} in squares of 512 blocks.
+ * Chunks are written in when they load and unload. Reads come from worker threads.
  */
 final class FarStore {
     static final int BLOCKS = 512, SIDE = BLOCKS / FarColumns.STEP, CHUNKS = BLOCKS / 16;
-    private static final int KEEP = 24, FORMAT = 1;
+    private static final int KEEP = 16, FORMAT = 2;
 
     static final class Region {
         final int x, z;
@@ -101,16 +101,18 @@ final class FarStore {
 
     // ---------------------------------------------------------------- writing chunks in
 
-    /** Takes the chunk's look over. True if it differs from what was known. */
-    boolean take(LevelChunk chunk) {
-        return put(chunk.getPos(), FarColumns.read(new FarColumns.Loaded(chunk, biomes, new BlockPos.MutableBlockPos())));
+    /** The chunk's look, read on the server's own thread. */
+    FarCells look(LevelChunk chunk) {
+        return FarColumns.read(new FarColumns.Loaded(chunk, biomes, new BlockPos.MutableBlockPos()));
     }
 
-    private boolean put(ChunkPos p, FarCells from) {
+    /** Takes a chunk's look over, or only where nothing is known yet. True if it differs from what was known. */
+    boolean put(ChunkPos p, FarCells from, boolean onlyNew) {
         Region r = region(p.getRegionX(), p.getRegionZ());
         int cx = p.getRegionLocalX(), cz = p.getRegionLocalZ(), n = FarColumns.SIDE;
         synchronized (r) {
             boolean changed = !r.there.get(cz * CHUNKS + cx);
+            if (onlyNew && !changed) return false;
             for (int i = 0; i < n * n; i++) {
                 int to = (cz * n + i / n) * SIDE + cx * n + i % n;
                 if (!changed && r.cells.same(to, from, i)) continue;
@@ -147,7 +149,7 @@ final class FarStore {
                         for (int i = Math.max(0, Math.ceilDiv(bx - x0 - middle, step)); i < side; i++) {
                             int x = x0 + i * step + middle - bx;
                             if (x >= BLOCKS) break;
-                            if (r.there.get((z >> 4) * CHUNKS + (x >> 4))) out.copy(j * side + i, r.cells, (z >> 1) * SIDE + (x >> 1));
+                            if (r.there.get((z >> 4) * CHUNKS + (x >> 4))) out.copy(j * side + i, r.cells, z / FarColumns.STEP * SIDE + x / FarColumns.STEP);
                         }
                     }
                 }
@@ -186,11 +188,7 @@ final class FarStore {
                 CompoundTag tag = level.getChunkSource().chunkMap.read(p).get(20, TimeUnit.SECONDS).orElse(null);
                 FarColumns c = tag == null ? null : FarColumns.saved(tag, level.getMinBuildHeight(), level.getHeight(), blocks, biomes);
                 if (c != null) {
-                    FarCells read = FarColumns.read(c);
-                    synchronized (r) {
-                        good = r.there.get(i);
-                    }
-                    if (!good) put(p, read);
+                    put(p, FarColumns.read(c), true);
                     good = true;
                 }
             } catch (InterruptedException e) {

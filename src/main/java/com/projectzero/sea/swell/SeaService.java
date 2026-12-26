@@ -48,7 +48,7 @@ public final class SeaService {
 
         /** Whether this is the sea at all, not a river, a lake or land. */
         public boolean here(double x, double z) {
-            return cover.depth(x, z) > 0.5;
+            return cover.sea(x, z) > 0;
         }
     }
 

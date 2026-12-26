@@ -36,7 +36,7 @@ import java.util.Random;
 /**
  * Draws the moving sea (DESIGN-DOCUMENT §36l): one sheet of water round the camera, fine near it and coarse far away,
  * bent into waves on the graphics card ({@code shaders/core/swell}). It lies over the sea's blocks and fades into them
- * toward the shore, so no block changes and the edge doesn't show. Colours, light and foam are worked out per pixel of
+ * toward the shore and up the rivers, so no block changes and the edge doesn't show. Colours, light and foam are worked out per pixel of
  * an eighth of a block, to keep it Minecraft.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -89,14 +89,26 @@ public final class SeaSheet {
             readAt = (readAt + 1) % rows;
             int cz = mz + Math.floorMod(readAt - mz + rows / 2, rows) - rows / 2;
             for (int cx = mx - rows / 2; cx < mx + rows / 2; cx++) {
-                SeaCover.Tile t = Math.abs(cz - mz) > far || Math.abs(cx - mx) > far ? null : sea.cover.tile(cx, cz);
+                SeaCover.Tile t = beyond(cx - mx, cz - mz, far) ? null : sea.cover.tile(cx, cz);
                 for (int i = 0; i < 16; i++) {
                     int px = Math.floorMod(cx * 4 + (i & 3), COVER), pz = Math.floorMod(cz * 4 + (i >> 2), COVER);
                     // no sea drawn, but deep and open: else the sheet's edge, where the far sea goes on, gets a shore's foam
                     int rgba = 0xFF00FFFF;
                     if (t != null) {
-                        rgba = (t.wet[i] ? 0xFFFF0000 : 0xFF000000) | (int) (t.depth[i] * 255F / SeaCover.DEEPEST) << 8 | (int) (t.open[i] * 255F + 0.5F);
-                        seen |= t.wet[i];
+                        rgba = colour(t, i);
+                        seen |= t.wet[i] && t.sea[i] > 0;
+                    } else {
+                        // the first chunk beyond goes on as the last one ends, with water in its first cell: the coarse sheet
+                        // blends that far, and a dark rim would show along its edge
+                        for (int d = 0; d < 4; d++) {
+                            int dx = d == 0 ? -1 : d == 1 ? 1 : 0, dz = d == 2 ? -1 : d == 3 ? 1 : 0;
+                            SeaCover.Tile next = beyond(cx + dx - mx, cz + dz - mz, far) ? null : sea.cover.tile(cx + dx, cz + dz);
+                            if (next == null) continue;
+                            int x = i & 3, z = i >> 2, off = dx < 0 ? x : dx > 0 ? 3 - x : dz < 0 ? z : 3 - z;
+                            rgba = colour(next, dx != 0 ? z * 4 + (dx < 0 ? 3 : 0) : (dz < 0 ? 12 : 0) + x);
+                            if (off > 0) rgba &= 0xFF00FFFF;
+                            break;
+                        }
                     }
                     img.setPixelRGBA(px, pz, rgba);
                 }
@@ -104,6 +116,13 @@ public final class SeaSheet {
         }
         if (seen) any = true;
         cover.upload();
+    }
+
+    private static boolean beyond(int dx, int dz, int far) { return Math.abs(dx) > far || Math.abs(dz) > far; }
+
+    /** Red how freely it moves, green how deep it is, blue whether there is water at all, alpha how much of that is sea. */
+    private static int colour(SeaCover.Tile t, int i) {
+        return (int) (t.sea[i] * 255F) << 24 | (t.wet[i] ? 0xFF0000 : 0) | (int) (t.depth[i] * 255F / SeaCover.DEEPEST) << 8 | (int) (t.open[i] * 255F + 0.5F);
     }
 
     static void repeat(DynamicTexture t) {

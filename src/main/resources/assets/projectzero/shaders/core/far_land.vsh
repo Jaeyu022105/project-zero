@@ -22,7 +22,8 @@ void main() {
     float d = length(place.xz);
     float under = 1.0 - smoothstep(Fog.z * 0.9, Fog.z * 1.6 + 60.0, d);
     vec3 p = place;
-    p.y -= under * 1.6;
+    // the sea only a hair, or its edge shows as a step in the water
+    p.y -= under * (Color.a * 255.0 < 2.5 ? 0.25 : 1.6);
     gl_Position = ProjMat * ModelViewMat * vec4(p, 1.0);
     color = vec4(Color.rgb * texelFetch(LightMap, ivec2(0, 15), 0).rgb, Color.a);
     grain = Position + vec3(TileGrain.x, 0.0, TileGrain.y);

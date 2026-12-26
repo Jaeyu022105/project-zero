@@ -38,7 +38,7 @@ float calm(vec2 p) {
 
 out vec2 rest;
 out vec3 place;
-out vec3 cover;
+out vec4 cover;
 out float height;
 
 vec3 displace(vec2 p, float open, float far) {
@@ -70,7 +70,7 @@ void main() {
     else w = at(p);
     rest = p;
     height = w.y;
-    cover = texture(Cover, (p + Origin.xy) / Origin.z).rgb;
+    cover = texture(Cover, (p + Origin.xy) / Origin.z);
     // a hair over the still water, or the two flicker where the waves lie down
     w.y += 0.012;
     place = w - Eye;

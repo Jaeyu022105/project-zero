@@ -74,8 +74,9 @@ public final class ModNetwork {
     // 78: The moving sea (SeaStatePacket) and ships (ShipInputPacket, §36l).
     // 79: The far view (FarWantPacket, FarTilePacket, FarStalePacket, §43).
     // 80: What passes through the clouds (CloudStirPacket, §44).
-    // 81: Whirlpools (WhirlPacket, §36o).
-    private static final int PROTOCOL_VERSION = 81;
+    // 81: The far view starts at single blocks (every level one up, §43).
+    // 82: Whirlpools (WhirlPacket, §36o).
+    private static final int PROTOCOL_VERSION = 82;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
