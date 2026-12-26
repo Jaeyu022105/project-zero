@@ -1,0 +1,147 @@
+{
+  "tier": 3,
+  "modern": false,
+  "id": "jarl_city",
+  "name": "Jarl City",
+  "continent": 4,
+  "min_diameter": 400,
+  "max_diameter": 600,
+  "min_buildings": 170,
+  "max_buildings": 300,
+  "min_population": 100,
+  "max_population": 150,
+  "spacing_chunks": 240,
+  "road_style": "stone_setts",
+  "wall_style": "district_stone_walls",
+  "association_tier": "CITY_HALL",
+  "implemented": true,
+  "services": [
+    "association_city_hall",
+    "grand_inn",
+    "guild_halls",
+    "auction_house",
+    "magic_store",
+    "realtor",
+    "builder_office",
+    "river_port",
+    "cathedral",
+    "guard_barracks",
+    "arena",
+    "covered_market",
+    "infirmary",
+    "royal_scribes"
+  ],
+  "districts": [
+    "high_town",
+    "grand_market",
+    "guild_quarter",
+    "artisans_ward",
+    "residential_east",
+    "residential_west",
+    "river_port",
+    "harbour_quarter",
+    "suburbs"
+  ],
+  "building_mix": {
+    "association_office": {
+      "min": 1,
+      "max": 1
+    },
+    "civic_hall": {
+      "min": 1,
+      "max": 1
+    },
+    "tenement": {
+      "min": 6,
+      "max": 8
+    },
+    "inn_tavern": {
+      "min": 2,
+      "max": 3
+    },
+    "market_stall": {
+      "min": 6,
+      "max": 10
+    },
+    "townhouse": {
+      "min": 8,
+      "max": 12
+    },
+    "shop_house": {
+      "min": 6,
+      "max": 10
+    },
+    "smithy": {
+      "min": 2,
+      "max": 3
+    },
+    "bakery": {
+      "min": 2,
+      "max": 3
+    },
+    "carpenter": {
+      "min": 0,
+      "max": 0
+    },
+    "tannery": {
+      "min": 0,
+      "max": 0
+    },
+    "granary": {
+      "min": 0,
+      "max": 0
+    },
+    "stables": {
+      "min": 1,
+      "max": 2
+    },
+    "shrine": {
+      "min": 1,
+      "max": 2
+    },
+    "watchtower": {
+      "min": 0,
+      "max": 0
+    },
+    "cottage": {
+      "min": 0,
+      "max": 0
+    },
+    "two_storey_house": {
+      "min": 6,
+      "max": 10
+    },
+    "farmhouse_barn": {
+      "min": 0,
+      "max": 0
+    },
+    "watermill": {
+      "min": 0,
+      "max": 0
+    },
+    "department_store": {
+      "min": 1,
+      "max": 2
+    },
+    "clinic": {
+      "min": 1,
+      "max": 2
+    },
+    "city_hall": {
+      "min": 1,
+      "max": 1
+    },
+    "auction_house": {
+      "min": 1,
+      "max": 1
+    },
+    "arena": {
+      "min": 1,
+      "max": 1
+    },
+    "row_house": {
+      "min": 10,
+      "max": 16
+    }
+  }
+}

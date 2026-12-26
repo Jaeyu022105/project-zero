@@ -115,7 +115,7 @@ public record IsleLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part)
     // ---- where things stand; the ranges need these at neighbouring columns too
 
     private double continents(int x, int z) {
-        return 0.09 + 0.8 * at(x, z, 5600, 1) + 0.55 * at(x, z, 2100, 2) + 0.22 * at(x, z, 640, 3) + 0.06 * at(x, z, 190, 4);
+        return -0.11 + 0.66 * at(x, z, 4400, 1) + 0.60 * at(x, z, 2000, 2) + 0.24 * at(x, z, 640, 3) + 0.06 * at(x, z, 190, 4);
     }
 
     /** Distance to the middle of the nearest fjord, roughly in blocks; far away where the land has none. */
@@ -146,9 +146,9 @@ public record IsleLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part)
         // each world has its own: the noise says where this one's cells begin their numbers
         int seed = (int) (Math.round(noise.getValue(0.37, 0.0, 0.71) * 1.0E6) ^ Math.round(noise.getValue(91.13, 0.0, 17.9) * 1.0E6) << 7);
         int h = RangeShape.hash(ix * 31 + seed, iz * 17 - seed), g = RangeShape.hash(h, ix - iz);
-        if ((h >>> 28) < 5) return null;
+        if ((h >>> 28) < 7) return null;
         Volcano v = new Volcano();
-        v.reach = 1050 + 550 * (g & 255) / 255.0;
+        v.reach = 850 + 800 * (g & 255) / 255.0;
         double room = VOLCANO_CELL - 2 * v.reach;
         v.x = ix * VOLCANO_CELL + v.reach + room * (h & 255) / 255.0;
         v.z = iz * VOLCANO_CELL + v.reach + room * (h >> 8 & 255) / 255.0;

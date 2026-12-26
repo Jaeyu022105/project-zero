@@ -1,0 +1,10 @@
+{
+  "type": "projectzero:sky_continent",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "projectzero:continent_four",
+    "biome_source": {
+      "type": "projectzero:isle_continent"
+    }
+  }
+}

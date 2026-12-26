@@ -467,7 +467,7 @@ public final class SettlementPlanner {
         int sqZ = gridOriginZ + bestSqGz * step;
         int sqY = heights[bestSqGz * gridSize + bestSqGx];
         BlockPos squareCenter = new BlockPos(sqX, sqY, sqZ);
-        String paletteId = tier.continent() == 3 ? (bigCity ? "temple_court" : "temple_vale") : kingdom ? "kingdom" : sampler.paletteIdAt(sqX, sqZ);
+        String paletteId = tier.continent() == 4 ? (bigCity ? "nordic_hall" : "nordic_holm") : tier.continent() == 3 ? (bigCity ? "temple_court" : "temple_vale") : kingdom ? "kingdom" : sampler.paletteIdAt(sqX, sqZ);
 
         // Block-resolution tile map for roads, bridges, squares, walls, farms, palisades, hedges
         int mapHalf = effectiveRadius + (tierNum >= 4 ? 36 : 26);
@@ -2570,23 +2570,24 @@ public final class SettlementPlanner {
         String stLong = stId + com.projectzero.transport.StationTemplate.LONG_SUFFIX;
         // First choice, placed before everything else: on the town's line out, its track running on as the real line.
         SettlementPlan.BuildingLot stationLot = null;
+        boolean trains = continent.hasTrains();         // the islands of the fourth continent have none (§36k)
         for (SettlementPlan.BuildingLot l : lots) if (l.type() == BuildingType.TRAIN_STATION) stationLot = l;
-        if (stationLot == null) stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
+        if (trains && stationLot == null) stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
                 stPrefX, stPrefZ, com.projectzero.transport.StationTemplate.widthOf(stLong),
                 com.projectzero.transport.StationTemplate.depthOf(stLong), facingToward(stPrefX, stPrefZ, sqX, sqZ),
                 gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 34, false);
-        if (stationLot == null) {
+        if (trains && stationLot == null) {
             stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
                     stPrefX, stPrefZ, stW, stD, facingToward(stPrefX, stPrefZ, sqX, sqZ),
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 34, false);
         }
-        if (stationLot == null) {
+        if (trains && stationLot == null) {
             // The station is the town's rail line: look further out before giving up on it.
             stationLot = tryPlaceLotNear(lots, occupied, BuildingType.TRAIN_STATION, "gate_yard",
                     stPrefX, stPrefZ, stW, stD, facingToward(stPrefX, stPrefZ, sqX, sqZ),
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 90, false);
         }
-        if (stationLot == null) {
+        if (trains && stationLot == null) {
             // Every Tier 2-4 town must have its station, or no rail line can reach it. Last resort: walk
             // out to the town edge and beyond, densely sampled, accepting steeper ground (the template's
             // foundation and the tunnel hills absorb it), long lot first, then the compact one.
@@ -2596,12 +2597,12 @@ public final class SettlementPlanner {
                     facingToward(stPrefX, stPrefZ, sqX, sqZ),
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
         }
-        if (stationLot == null) {
+        if (trains && stationLot == null) {
             ProjectZero.LOGGER.warn("Tier {} train station dropped at ({}, {}): no free {}x{} spot anywhere", tierNum, sqX, sqZ, stW, stD);
         }
 
         // 2. Subway Entrance lots: Tier 3 gets 2-3 spread across districts; Tier 4 gets 1 hub + 2 district entrances
-        if (tierNum >= 3) {
+        if (trains && tierNum >= 3) {
             int[][] subTargets = {
                     {sqX + (int) Math.round(-mainDirX * 26 + perpDirX * 16), sqZ + (int) Math.round(-mainDirZ * 26 + perpDirZ * 16)},
                     {craftCenterX + 16, craftCenterZ - 10},

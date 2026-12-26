@@ -4,7 +4,11 @@
     "minecraft:beach",
     "minecraft:stony_shore",
     "projectzero:karst_bay",
-    "projectzero:basalt_shore"
+    "projectzero:basalt_shore",
+    "projectzero:black_strand",
+    "projectzero:cinderlands",
+    "projectzero:emberflow",
+    "projectzero:mosslava"
   ],
   "spawners": [
     {

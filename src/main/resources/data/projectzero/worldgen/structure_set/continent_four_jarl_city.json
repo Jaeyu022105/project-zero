@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:continent_four_jarl_city",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 480,
+    "separation": 320,
+    "salt": 118733951
+  }
+}

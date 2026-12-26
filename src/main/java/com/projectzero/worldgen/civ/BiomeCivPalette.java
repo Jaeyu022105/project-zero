@@ -413,6 +413,87 @@ public record BiomeCivPalette(
         );
     }
 
+    /** The fourth continent's palettes (§36k): tarred timber on dark stone. Made on first use, as the temples' are. */
+    private static final class Nordic {
+        /** Fishing villages and harbour towns: tarred boards, red and ochre paint, dark shingles. */
+        public static final BiomeCivPalette NORDIC_HOLM = new BiomeCivPalette(
+                "nordic_holm",
+                Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
+                Blocks.TUFF_BRICKS.defaultBlockState(),
+                Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
+                Blocks.DARK_OAK_LOG.defaultBlockState(),
+                Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                Blocks.RED_TERRACOTTA.defaultBlockState(),
+                Blocks.YELLOW_TERRACOTTA.defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                Blocks.DARK_OAK_STAIRS,
+                Blocks.DARK_OAK_SLAB,
+                Blocks.SPRUCE_STAIRS,
+                Blocks.SPRUCE_SLAB,
+                ModStreetscape.SLATE_ROOF.stairs().get(),
+                ModStreetscape.SLATE_ROOF.slab().get(),
+                Blocks.DARK_OAK_DOOR,
+                Blocks.SPRUCE_TRAPDOOR,
+                Blocks.SPRUCE_FENCE,
+                Blocks.SPRUCE_FENCE_GATE,
+                Blocks.COBBLED_DEEPSLATE_STAIRS,
+                Blocks.COBBLED_DEEPSLATE_SLAB,
+                Blocks.DIRT_PATH.defaultBlockState(),
+                Blocks.GRAVEL.defaultBlockState(),
+                Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                Blocks.SPRUCE_FENCE.defaultBlockState(),
+                Blocks.SPRUCE_LEAVES.defaultBlockState(),
+                Blocks.BIRCH_LOG.defaultBlockState(),
+                Blocks.BIRCH_LEAVES.defaultBlockState(),
+                Blocks.OXEYE_DAISY.defaultBlockState(),
+                Blocks.CORNFLOWER.defaultBlockState(),
+                Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
+                Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState()
+        );
+
+        /** Cities: stone below, carved timber above, slate roofs. */
+        public static final BiomeCivPalette NORDIC_HALL = new BiomeCivPalette(
+                "nordic_hall",
+                Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
+                Blocks.TUFF_BRICKS.defaultBlockState(),
+                Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
+                Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(),
+                Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(),
+                Blocks.DARK_OAK_PLANKS.defaultBlockState(),
+                Blocks.CALCITE.defaultBlockState(),
+                Blocks.TUFF_BRICKS.defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                ModStreetscape.SLATE_ROOF.stairs().get(),
+                ModStreetscape.SLATE_ROOF.slab().get(),
+                Blocks.DARK_OAK_STAIRS,
+                Blocks.DARK_OAK_SLAB,
+                ModStreetscape.SLATE_ROOF.stairs().get(),
+                ModStreetscape.SLATE_ROOF.slab().get(),
+                Blocks.DARK_OAK_DOOR,
+                Blocks.SPRUCE_TRAPDOOR,
+                Blocks.SPRUCE_FENCE,
+                Blocks.SPRUCE_FENCE_GATE,
+                Blocks.COBBLED_DEEPSLATE_STAIRS,
+                Blocks.COBBLED_DEEPSLATE_SLAB,
+                Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
+                Blocks.GRAVEL.defaultBlockState(),
+                Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                Blocks.SPRUCE_FENCE.defaultBlockState(),
+                Blocks.SPRUCE_LEAVES.defaultBlockState(),
+                Blocks.BIRCH_LOG.defaultBlockState(),
+                Blocks.BIRCH_LEAVES.defaultBlockState(),
+                Blocks.OXEYE_DAISY.defaultBlockState(),
+                Blocks.CORNFLOWER.defaultBlockState(),
+                Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
+                Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState()
+        );
+    }
+
     public BlockState foundation(RandomSource rng) {
         return rng.nextInt(3) == 0 ? foundationAlt : foundationMain;
     }
@@ -439,12 +520,17 @@ public record BiomeCivPalette(
 
     /** Old-world cities, the first continent's kingdom and the third continent's temples: stone and lanterns, no concrete. */
     public boolean isKingdom() {
-        return this == KINGDOM || isTemple();
+        return this == KINGDOM || isTemple() || isNordic();
     }
 
     /** Towns of the third continent: swept tile roofs, and their own civic buildings. */
     public boolean isTemple() {
         return id.startsWith("temple_");
+    }
+
+    /** Towns of the fourth continent. */
+    public boolean isNordic() {
+        return id.startsWith("nordic_");
     }
 
     public static BiomeCivPalette byId(String id) {
@@ -456,6 +542,8 @@ public record BiomeCivPalette(
         if ("modern_warm".equals(id)) return MODERN_WARM;
         if ("temple_vale".equals(id)) return Temple.TEMPLE_VALE;
         if ("temple_court".equals(id)) return Temple.TEMPLE_COURT;
+        if ("nordic_holm".equals(id)) return Nordic.NORDIC_HOLM;
+        if ("nordic_hall".equals(id)) return Nordic.NORDIC_HALL;
         return PLAINS_MEADOW;
     }
 
@@ -470,6 +558,7 @@ public record BiomeCivPalette(
         if (key.equals(ModBiomes.AMBERWOOD) || key.equals(ModBiomes.COPPER_STEPPE)) return "modern_warm";
         if (ModBiomes.isContinentTwo(key)) return "modern";
         if (ModBiomes.isContinentThree(key)) return "temple_vale";
+        if (ModBiomes.isContinentFour(key)) return "nordic_holm";
         if (path.contains("savanna") || path.contains("baobab")) return "savanna";
         if (path.contains("taiga") || path.contains("cloud_forest") || path.contains("spruce")) return "taiga";
         if (path.contains("forest") || path.contains("elderwood") || path.contains("birch") || path.contains("grove")) {
