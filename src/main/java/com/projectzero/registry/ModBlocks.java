@@ -92,6 +92,20 @@ public final class ModBlocks {
                     .forceSolidOn()
                     .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
 
+    /** The empty room in a whirlpool; never placed by hand. */
+    public static final RegistryObject<Block> HOLLOW_SEA = BLOCKS.register("hollow_sea",
+            () -> new com.projectzero.sea.swell.HollowSeaBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WATER)
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .noCollission()
+                    .forceSolidOff()
+                    .replaceable()
+                    .randomTicks()
+                    .isViewBlocking((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+
     /** Rank-colored Gate portal block (TODO(claude-art): swirling rift visuals). */
     public static final RegistryObject<Block> GATE_PORTAL = BLOCKS.register("gate_portal",
             () -> new GateBlock(BlockBehaviour.Properties.of()

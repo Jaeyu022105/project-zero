@@ -48,6 +48,7 @@ public final class ClientSwell {
             lastLevel = mc.level;
             clock = now;
             sea.rough = ClientSeaState.rough;
+            ClientSeaState.forgetWhirl();
             FoamMap.clear();
         }
         clockBefore = clock;
@@ -56,6 +57,7 @@ public final class ClientSwell {
         sea.roughBefore = sea.rough;
         sea.rough += (ClientSeaState.rough - sea.rough) * 0.08F;
         sea.swell.set(sea.rough, sea.share, clock);
+        ClientSeaState.steer(sea.swell.whirl);
     }
 
     @SubscribeEvent
@@ -101,10 +103,10 @@ public final class ClientSwell {
         SeaService.Sea sea = sea();
         if (sea == null || event.getCamera().getFluidInCamera() != FogType.NONE) return 0;
         Vec3 eye = event.getCamera().getPosition();
-        double still = sea.cover.still();
-        if (eye.y < still - 0.2 || eye.y > still + 16) return 0;
+        double still = sea.cover.still(), floor = sea.floor(eye.x, eye.z);
+        if (eye.y < floor - (floor < still ? 2.2 : 0.2) || eye.y > still + 16) return 0;
         double top = sea.surface(eye.x, eye.z);
-        return top - still < 0.05 ? 0 : Math.max(0, top - eye.y);
+        return top - still < 0.05 && floor >= still ? 0 : Math.max(0, top - eye.y);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)

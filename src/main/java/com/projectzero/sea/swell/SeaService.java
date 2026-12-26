@@ -41,6 +41,11 @@ public final class SeaService {
             return new Vec3(-dx / span, 1, -dz / span).normalize();
         }
 
+        /** The still water of the blocks at x, z: lower inside a whirlpool. */
+        public double floor(double x, double z) {
+            return cover.still() + Math.min(0, swell.whirl.dip(x, z));
+        }
+
         /** Whether this is the sea at all, not a river, a lake or land. */
         public boolean here(double x, double z) {
             return cover.depth(x, z) > 0.5;
