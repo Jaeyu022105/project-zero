@@ -259,6 +259,7 @@ public final class Footpaths {
 
     // ------------------------------------------------------------------ laying them
 
+
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent.Post event) {
         if (!(event.level instanceof ServerLevel level) || level.getGameTime() % 5 != 0 || !Continent.isContinent(level) || level.players().isEmpty()) return;
@@ -278,7 +279,10 @@ public final class Footpaths {
     }
 
     private static boolean ready(ServerLevel level, int cx, int cz) {
-        if (level.getChunkSource().getChunkNow(cx, cz) == null) return false;
+        var chunk = level.getChunkSource().getChunkNow(cx, cz);
+        if (chunk == null) return false;
+        // the game still turns blocks to their neighbours here, and would make the path's corner steps plain ones
+        for (var marks : chunk.getPostProcessing()) if (marks != null && !marks.isEmpty()) return false;
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             if (level.getChunkSource().getChunkNow(cx + dx, cz + dz) == null) return false;
         }
