@@ -332,6 +332,7 @@ public class JormungandEntity extends Monster implements EnemyAttackMob, BossHit
         updateTailGoal();
         Vec3 ahead = head;
         Vec3 rawAhead = head;
+        Vec3 run = nose.scale(-1);     // which way the body runs, from head to tail
         for (int i = 0; i < body.length; i++) {
             Vec3 raw = body[i];
             float along = i / (float) JormungandRules.LINKS;
@@ -343,14 +344,15 @@ public class JormungandEntity extends Monster implements EnemyAttackMob, BossHit
             double side = Math.sin(age * 0.05 - i * 0.22 + 1.3) * amp;
             Vec3 want = raw.add(-dir.z / h * side, up, dir.x / h * side);
             if (tailWeight > 0F && i > JormungandRules.LASH_ANCHOR) {
-                if (i == JormungandRules.LASH_ANCHOR + 1) bendLash(ahead);
+                if (i == JormungandRules.LASH_ANCHOR + 1) bendLash(ahead, run);
                 want = want.lerp(lashAt(linkDistance[i] - linkDistance[JormungandRules.LASH_ANCHOR]), tailWeight * tailWeight * (3 - 2 * tailWeight));
             }
             // keep every link its own distance from the one ahead, whatever pulled on it
             double gap = i == 0 ? linkDistance[0] : linkDistance[i] - linkDistance[i - 1];
             Vec3 d = want.subtract(ahead);
             double len = d.length();
-            Vec3 at = len < 1.0E-4 ? want : ahead.add(d.scale(gap / len));
+            run = len < 1.0E-4 ? run : bend(run, d.scale(1 / len), i < JormungandRules.NECK_LINKS ? JormungandRules.NECK_BEND : JormungandRules.LINK_BEND);
+            Vec3 at = ahead.add(run.scale(gap));
             body[i] = at;
             ahead = at;
             rawAhead = raw;
@@ -361,6 +363,15 @@ public class JormungandEntity extends Monster implements EnemyAttackMob, BossHit
             parts[i].place(c.x, c.y - parts[i].getBbHeight() * 0.5, c.z);
             if (fresh) parts[i].snapOld();
         }
+    }
+
+    /** {@code to}, but turned no further than {@code most} from {@code from}. Both are unit vectors. */
+    private static Vec3 bend(Vec3 from, Vec3 to, double most) {
+        double dot = Mth.clamp(from.dot(to), -1, 1);
+        if (dot >= Math.cos(most)) return to;
+        Vec3 side = to.subtract(from.scale(dot));
+        if (side.lengthSqr() < 1.0E-6) side = new Vec3(-from.z, 0.2, from.x);
+        return from.scale(Math.cos(most)).add(side.normalize().scale(Math.sin(most)));
     }
 
     /** The body as it lies asleep, from tail to head. */
@@ -382,12 +393,12 @@ public class JormungandEntity extends Monster implements EnemyAttackMob, BossHit
      * Bends the arch the body makes for the lash: up from the shoulders, over, and down to where the tip should be.
      * The arch rises just as high as it takes to use up all of the body behind the shoulders.
      */
-    private void bendLash(Vec3 from) {
+    private void bendLash(Vec3 from, Vec3 run) {
         double length = linkDistance[JormungandRules.LINKS] - linkDistance[JormungandRules.LASH_ANCHOR];
         double low = 0, high = 110;
         for (int n = 0; n < 9; n++) {
             double rise = (low + high) * 0.5;
-            Vec3 a = from.add(0, rise, 0), b = tailGoal.add(0, rise, 0);
+            Vec3 a = from.add(run.scale(Math.min(16, rise * 0.4))).add(0, rise, 0), b = tailGoal.add(0, rise, 0);
             Vec3 last = from;
             double sum = 0;
             lashLength[0] = 0;
@@ -560,7 +571,7 @@ public class JormungandEntity extends Monster implements EnemyAttackMob, BossHit
         if (to.lengthSqr() > 0.04) {
             Vec3 want = to.normalize();
             double dot = Mth.clamp(heading.dot(want), -1, 1);
-            double angle = Math.acos(dot), max = Math.toRadians(maxDeg);
+            double angle = Math.acos(dot), max = Math.min(Math.toRadians(maxDeg), Math.max(speed, 0.05) / JormungandRules.TURN_RADIUS);
             if (angle <= max) {
                 heading = want;
             } else {

@@ -33,6 +33,13 @@ public final class JormungandRules {
     /** From the head's centre to between the fangs. */
     public static final double MOUTH_FORWARD = 9.0;
 
+    // ---- how it bends. A body this thick can't turn on the spot: too tight and its links come apart.
+    /** The tightest circle the head swims, blocks. */
+    public static final double TURN_RADIUS = 9.0;
+    /** The most one link turns against the one ahead of it; the neck behind the head gives a little more. */
+    public static final double LINK_BEND = Math.toRadians(17), NECK_BEND = Math.toRadians(23);
+    public static final int NECK_LINKS = 4;
+
     // ---- asleep: a ring of islets
     public static final double RING_RADIUS = 26.0;
     public static final int RING_HUMPS = 5;

@@ -114,6 +114,17 @@ public class JormungandRenderer extends EntityRenderer<JormungandEntity> {
                 break;
             }
             float girth = JormungandRules.girth(i);
+            if (i > 0) {
+                // a second piece in the bend between two links, turned half way: no gap opens on the outside of a turn
+                Vec3 mid = dir.add(dirs[i - 1]);
+                mid = mid.lengthSqr() > 1.0E-4 ? mid.normalize() : dir;
+                spine.visible = false;
+                place(pose, at[i].add(at[i - 1]).scale(0.5).subtract(origin), mid, RainmaneRenderer.upright(mid, up, 0.22),
+                        0.5F * (JormungandRules.girth(i) + JormungandRules.girth(i - 1)) * 0.985F, JormungandRules.stretch(i));
+                bodyRoot.render(pose, skin, lit, overlay);
+                pose.popPose();
+                spine.visible = true;
+            }
             spine.resetPose();
             spine.zRot += 0.10F * Mth.sin(age * 0.06F - i * 0.4F);
             place(pose, at[i].subtract(origin), dir, up, girth, JormungandRules.stretch(i));
