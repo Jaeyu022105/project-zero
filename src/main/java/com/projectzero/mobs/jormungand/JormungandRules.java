@@ -40,6 +40,13 @@ public final class JormungandRules {
     public static final double LINK_BEND = Math.toRadians(17), NECK_BEND = Math.toRadians(23);
     public static final int NECK_LINKS = 4;
 
+    /** Coils closer than this at full girth push each other apart; links this near along the body don't count as another coil. */
+    public static final double COIL_GAP = 7.9;
+    public static final int COIL_APART = 7;
+    /** Rounds of pushing a tick, and the most a link is moved by them, blocks. */
+    public static final int COIL_PASSES = 4;
+    public static final double COIL_PUSH = 2.6;
+
     // ---- asleep: a ring of islets
     public static final double RING_RADIUS = 26.0;
     public static final int RING_HUMPS = 5;

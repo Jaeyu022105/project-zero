@@ -9110,6 +9110,7 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - Seen: asleep, waking, all five attacks on a longship, storm in the second half (sea roughness 0.92), swimming home and healing, death. Asleep and in its first half after a server restart. Fang dropped 12 of 12.
 - Minecraft caps health at 1,024, so that is its health.
 - After the owner's note that its turns were too sharp and the body looked disconnected: turning circle, joint limit and filled bends (§36n). Watched a whole fight again; its coil sank the longship.
+- After the note that it swims through itself: coils push each other aside (`JormungandEntity.partCoils`, §36n). Filmed and measured over a whole fight: of 281 samples three had coils nearer than 85% of touching distance, the nearest 76%. Not checked: two players.
 - Not checked: two players, a target on foot or swimming, a ferry whose course would cross its ring, shader packs, a real graphics card.
 
 **Remaining Recommendations**
