@@ -65,6 +65,11 @@ public final class SettlementPlanner {
         String paletteIdAt(int x, int z);
         boolean isAllowedBiome(int x, int z);
 
+        /** The land's height within a few blocks, where a quicker answer than {@link #oceanFloorY} will do. */
+        default double roughGround(int x, int z) {
+            return oceanFloorY(x, z);
+        }
+
         default boolean isWater(int x, int z) {
             int surf = surfaceY(x, z);
             if (surf > SEA_LEVEL) return false;
@@ -78,6 +83,15 @@ public final class SettlementPlanner {
             // computePlan samples on parallel ForkJoin threads, so per-sampler caches must be thread-safe.
             private final ConcurrentHashMap<Long, Integer> surfaceCache = new ConcurrentHashMap<>(512);
             private final ConcurrentHashMap<Long, Integer> floorCache = new ConcurrentHashMap<>(128);
+
+            private final com.projectzero.transport.SeaLanes.Ground rough =
+                    com.projectzero.worldgen.continent.Continent.of(gen) == com.projectzero.worldgen.continent.Continent.FOURTH
+                            ? com.projectzero.transport.SeaLanes.ground(rs) : null;
+
+            @Override
+            public double roughGround(int x, int z) {
+                return rough == null ? oceanFloorY(x, z) : rough.at(x, z);
+            }
 
             private long key(int x, int z) {
                 return (((long) x) << 32) ^ (z & 0xFFFFFFFFL);
@@ -375,7 +389,7 @@ public final class SettlementPlanner {
 
         // Tier 4 reserves room beyond the outer walls for the graded airport strip
         // and Tier 3 room for a station when the streets leave none inside.
-        int extraMargin = tierNum >= 4 ? 132 : tierNum == 3 ? tier.continent() == 3 ? 104 : 72 : 28; // §36f: airship docks
+        int extraMargin = tierNum >= 4 ? 132 : tier.continent() == 4 && tierNum > 1 ? 104 : tierNum == 3 ? tier.continent() == 3 ? 104 : 72 : 28; // §36f: airship docks
         int canvasHalf = effectiveRadius + extraMargin;
         int gridOriginX = anchorX - canvasHalf;
         int gridOriginZ = anchorZ - canvasHalf;
@@ -685,6 +699,12 @@ public final class SettlementPlanner {
         SettlementPlan.BuildingLot lineHalt = tierNum < tier.continentOf().railFrom() ? null : placeLineStation(lots, occupiedBoxes, railGround,
                 tierNum == 1 ? BuildingType.TRAIN_HALT : BuildingType.TRAIN_STATION, tierNum == 1 ? "outskirts" : "gate_yard",
                 tier.continentOf(), tierNum, tierNum > 1, sqX, sqZ, effectiveRadius, bridges, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+
+        // A harbour goes where low land meets deep water, before anything else takes that shore (§36m).
+        if (tier.continent() == 4 && tierNum > 1) {
+            placeHarbour(sampler, lots, occupiedBoxes, railGround, tierNum, sqX, sqZ, effectiveRadius,
+                    gridOriginX, gridOriginZ, gridSize, step, rng);
+        }
 
         // A commuter town's station is far bigger than a halt and its streets fill up, so it takes its ground first.
         if (tierNum == 1 && lineHalt == null && modern) {
@@ -1314,7 +1334,7 @@ public final class SettlementPlanner {
         Set<Integer> streetLots = new HashSet<>();
         for (int li = 0; li < lots.size(); li++) {
             BuildingType lt = lots.get(li).type();
-            if ((lt == BuildingType.TRAIN_STATION || lt == BuildingType.TRAIN_HALT || lt == BuildingType.AIRSHIP_DOCK
+            if ((lt == BuildingType.TRAIN_STATION || lt == BuildingType.TRAIN_HALT || lt == BuildingType.AIRSHIP_DOCK || lt == BuildingType.FERRY_DOCK
                     || lt == BuildingType.CABLE_STATION)
                     && layStationStreet(sampler, tiles, mapOriginX, mapOriginZ, mapSize, sqX, sqZ, lots, li, lotRects, railGround,
                     tierNum, gridOriginX, gridOriginZ, gridSize, step, heights, water, stationStreet)) streetLots.add(li);
@@ -2852,6 +2872,35 @@ public final class SettlementPlanner {
         }
     }
 
+    /** How far from the square a harbour may lie, past the town's edge. */
+    static final int HARBOUR_REACH = 46;
+
+    private static void placeHarbour(TerrainSampler sampler, List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, List<int[]> walls,
+                                     int tierNum, int sqX, int sqZ, int effectiveRadius,
+                                     int gridOriginX, int gridOriginZ, int gridSize, int step, RandomSource rng) {
+        int w = com.projectzero.transport.AirshipDock.WIDTH, d = com.projectzero.transport.AirshipDock.DEPTH;
+        int gridMaxX = gridOriginX + (gridSize - 3) * step, gridMaxZ = gridOriginZ + (gridSize - 3) * step;
+        int bank = SettlementPlan.BuildingLot.STATION_BANK + 1;
+        com.projectzero.transport.SeaLanes.Harbour at = com.projectzero.transport.SeaLanes.harbour(sampler::roughGround, sqX, sqZ,
+                50, effectiveRadius + HARBOUR_REACH, h -> {
+                    boolean alongZ = h.facing().getAxis() == Direction.Axis.Z;
+                    int hx = (alongZ ? w : d) / 2 + bank, hz = (alongZ ? d : w) / 2 + bank;
+                    return h.x() - hx > gridOriginX + step && h.x() + hx < gridMaxX && h.z() - hz > gridOriginZ + step && h.z() + hz < gridMaxZ
+                            && canReserveRect(occupied, h.x() - hx, h.z() - hz, h.x() + hx, h.z() + hz);
+                });
+        if (at == null) {
+            ProjectZero.LOGGER.info("Tier {} town at ({}, {}) has no harbour: no low shore by deep water", tierNum, sqX, sqZ);
+            return;
+        }
+        boolean alongZ = at.facing().getAxis() == Direction.Axis.Z;
+        int hx = (alongZ ? w : d) / 2, hz = (alongZ ? d : w) / 2;
+        lots.add(new SettlementPlan.BuildingLot(lots.size(), BuildingType.FERRY_DOCK, "harbour_quarter", at.x(),
+                com.projectzero.transport.SeaLanes.QUAY_Y, at.z(), w, d, at.facing(), rng.nextLong()));
+        int[] rect = {at.x() - hx, at.z() - hz, at.x() + hx, at.z() + hz};
+        occupied.add(rect);
+        walls.add(new int[]{rect[0] - bank, rect[1] - bank, rect[2] + bank, rect[3] + bank});
+    }
+
     private static @Nullable SettlementPlan.BuildingLot tryCommitAirportLot(
             List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, BuildingType type,
             int cx, int cz, int w, int d, Direction facing, int pass,
@@ -3546,7 +3595,7 @@ public final class SettlementPlanner {
                 lots.size(), type, district, cx, floorY, cz, w, d, facing, rng.nextLong());
 
         // Never commit a building whose front door would open straight into another building or stone wall!
-        if (!allowRoadOverlap && type != BuildingType.QUAY && type != BuildingType.AIRPORT && type != BuildingType.AIRSHIP_DOCK && type != BuildingType.CABLE_STATION && type != BuildingType.MARKET_STALL) {
+        if (!allowRoadOverlap && type != BuildingType.QUAY && type != BuildingType.AIRPORT && type != BuildingType.AIRSHIP_DOCK && type != BuildingType.FERRY_DOCK && type != BuildingType.CABLE_STATION && type != BuildingType.MARKET_STALL) {
             int[] dl = type.doorOutsideLocal(w, d);
             BlockPos doorOut = candidate.toWorld(dl[0], 0, dl[1]);
             int dox = doorOut.getX(), doz = doorOut.getZ();

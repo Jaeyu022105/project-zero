@@ -415,7 +415,7 @@ public record BiomeCivPalette(
 
     /** The fourth continent's palettes (§36k): tarred timber on dark stone. Made on first use, as the temples' are. */
     private static final class Nordic {
-        /** Fishing villages and harbour towns: tarred boards, red and ochre paint, dark shingles. */
+        /** Fishing villages and harbour towns: tarred boards, red and ochre paint, turf roofs with a shingled one here and there. */
         public static final BiomeCivPalette NORDIC_HOLM = new BiomeCivPalette(
                 "nordic_holm",
                 Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
@@ -428,12 +428,12 @@ public record BiomeCivPalette(
                 Blocks.YELLOW_TERRACOTTA.defaultBlockState(),
                 Blocks.SPRUCE_PLANKS.defaultBlockState(),
                 Blocks.SPRUCE_PLANKS.defaultBlockState(),
-                Blocks.DARK_OAK_STAIRS,
-                Blocks.DARK_OAK_SLAB,
+                ModStreetscape.TURF_ROOF.stairs().get(),
+                ModStreetscape.TURF_ROOF.slab().get(),
+                ModStreetscape.SHINGLE_ROOF.stairs().get(),
+                ModStreetscape.SHINGLE_ROOF.slab().get(),
                 Blocks.SPRUCE_STAIRS,
                 Blocks.SPRUCE_SLAB,
-                ModStreetscape.SLATE_ROOF.stairs().get(),
-                ModStreetscape.SLATE_ROOF.slab().get(),
                 Blocks.DARK_OAK_DOOR,
                 Blocks.SPRUCE_TRAPDOOR,
                 Blocks.SPRUCE_FENCE,
@@ -454,7 +454,7 @@ public record BiomeCivPalette(
                 Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState()
         );
 
-        /** Cities: stone below, carved timber above, slate roofs. */
+        /** Cities: stone below, painted timber above, tarred shingles and turf. */
         public static final BiomeCivPalette NORDIC_HALL = new BiomeCivPalette(
                 "nordic_hall",
                 Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
@@ -462,17 +462,17 @@ public record BiomeCivPalette(
                 Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
                 Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(),
                 Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(),
-                Blocks.DARK_OAK_PLANKS.defaultBlockState(),
-                Blocks.CALCITE.defaultBlockState(),
-                Blocks.TUFF_BRICKS.defaultBlockState(),
+                Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                Blocks.RED_TERRACOTTA.defaultBlockState(),
+                Blocks.YELLOW_TERRACOTTA.defaultBlockState(),
                 Blocks.SPRUCE_PLANKS.defaultBlockState(),
                 Blocks.SPRUCE_PLANKS.defaultBlockState(),
-                ModStreetscape.SLATE_ROOF.stairs().get(),
-                ModStreetscape.SLATE_ROOF.slab().get(),
-                Blocks.DARK_OAK_STAIRS,
-                Blocks.DARK_OAK_SLAB,
-                ModStreetscape.SLATE_ROOF.stairs().get(),
-                ModStreetscape.SLATE_ROOF.slab().get(),
+                ModStreetscape.SHINGLE_ROOF.stairs().get(),
+                ModStreetscape.SHINGLE_ROOF.slab().get(),
+                ModStreetscape.TURF_ROOF.stairs().get(),
+                ModStreetscape.TURF_ROOF.slab().get(),
+                Blocks.SPRUCE_STAIRS,
+                Blocks.SPRUCE_SLAB,
                 Blocks.DARK_OAK_DOOR,
                 Blocks.SPRUCE_TRAPDOOR,
                 Blocks.SPRUCE_FENCE,

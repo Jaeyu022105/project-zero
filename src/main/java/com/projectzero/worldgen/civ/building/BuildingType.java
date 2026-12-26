@@ -43,6 +43,8 @@ public enum BuildingType {
     AIRPORT("airport", "outskirts", Airport.WIDTH, Airport.DEPTH, 0, false, 'J'),
     /** The third continent's cities (§36f): the airship itself lies over the back of the lot. */
     AIRSHIP_DOCK("airship_dock", "outskirts", com.projectzero.transport.AirshipDock.WIDTH, com.projectzero.transport.AirshipDock.DEPTH, 0, false, 'z'),
+    /** The fourth continent's towns and cities (§36m): the back half of the lot is water, and the ferry lies there. */
+    FERRY_DOCK("ferry_dock", "harbour_quarter", com.projectzero.transport.AirshipDock.WIDTH, com.projectzero.transport.AirshipDock.DEPTH, 0, false, 'Y'),
     /** The third continent's temple towns and cities (§36f): the ropes leave by the back of the lot. */
     CABLE_STATION("cable_station", "outskirts", com.projectzero.transport.CableLine.WIDTH, com.projectzero.transport.CableLine.DEPTH, 0, false, 'y'),
     // Tier 3 mid-century city (§16j)
@@ -109,14 +111,14 @@ public enum BuildingType {
             case GRAND_HQ -> 196;
             case CATHEDRAL -> 72;
             case CLOCK_TOWER -> 50;
-            case KEEP, AIRSHIP_DOCK -> 56;
+            case KEEP, AIRSHIP_DOCK, FERRY_DOCK -> 56;
             case CABLE_STATION -> 32;
             default -> 42;
         };
     }
 
     public boolean isTransportLot() {
-        return this == TRAIN_HALT || this == TRAIN_STATION || this == SUBWAY_ENTRANCE || this == AIRPORT || this == AIRSHIP_DOCK
+        return this == TRAIN_HALT || this == TRAIN_STATION || this == SUBWAY_ENTRANCE || this == AIRPORT || this == AIRSHIP_DOCK || this == FERRY_DOCK
                 || this == CABLE_STATION;
     }
 

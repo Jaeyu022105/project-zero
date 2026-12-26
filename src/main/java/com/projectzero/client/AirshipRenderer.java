@@ -66,6 +66,21 @@ public class AirshipRenderer extends EntityRenderer<SkyCraftEntity> {
         DRAWN.clear();
     }
 
+    /** A ferry's bow wave and wake (§36m). */
+    @SubscribeEvent
+    public static void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        com.projectzero.sea.swell.SeaService.Sea sea = com.projectzero.client.sea.swell.ClientSwell.sea();
+        if (mc.level == null || sea == null || mc.isPaused()) return;
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (!(e instanceof com.projectzero.transport.FerryEntity ferry)) continue;
+            double speed = Math.hypot(e.getX() - e.xo, e.getZ() - e.zo), a = ferry.drawnAngle(1F);
+            Vec3 fore = new Vec3(-Math.cos(a), 0, Math.sin(a));
+            com.projectzero.client.sea.ship.ShipClient.wake(sea, e.position().add(fore.scale(18)), e.position().subtract(fore.scale(18)),
+                    (float) Math.toDegrees(Math.atan2(-fore.x, fore.z)), 4.5, speed, 1.0);
+        }
+    }
+
     @Override
     public ResourceLocation getTextureLocation(SkyCraftEntity e) {
         return TextureAtlas.LOCATION_BLOCKS;
@@ -89,6 +104,8 @@ public class AirshipRenderer extends EntityRenderer<SkyCraftEntity> {
         int lamp = LightTexture.pack(15, LightTexture.sky(light));
         pose.pushPose();
         pose.mulPose(new Quaternionf().rotateY((float) e.drawnAngle(partialTick)));
+        pose.translate(0, e.sway(0, partialTick), 0);
+        pose.mulPose(new Quaternionf().rotateZ(-e.sway(1, partialTick)).rotateX(-e.sway(2, partialTick)));
         pose.translate(-c.anchor[0] - 0.5, 0, -c.anchor[1] - 0.5);
         for (RenderType rt : types) {
             VertexConsumer vc = buffers.getBuffer(rt);

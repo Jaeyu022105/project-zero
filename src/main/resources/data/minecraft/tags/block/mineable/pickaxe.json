@@ -156,6 +156,12 @@
     "projectzero:track",
     "projectzero:track_bend",
     "projectzero:switch_stand",
-    "projectzero:track_signal"
+    "projectzero:track_signal",
+    "projectzero:turf_roof_tiles",
+    "projectzero:shingle_roof_tiles",
+    "projectzero:turf_roof_tile_stairs",
+    "projectzero:shingle_roof_tile_stairs",
+    "projectzero:turf_roof_tile_slab",
+    "projectzero:shingle_roof_tile_slab"
   ]
 }

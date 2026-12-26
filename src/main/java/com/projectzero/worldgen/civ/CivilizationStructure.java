@@ -176,6 +176,9 @@ public class CivilizationStructure extends Structure {
         // A bigger town's land is taken: this one settles elsewhere, or not at all.
         java.util.List<int[]> higher = TownPrecedence.higherTowns(tierNumber, sx, sz, shift, worldSeed, generator, heightAccessor, randomState);
         SiteCenter best = null;
+        // The islands' towns live by the sea (§36m): first only land with a harbour in reach, then any.
+        boolean isles = Continent.of(generator) == Continent.FOURTH;
+        for (int round = isles ? 0 : 1; best == null && round < 2; round++) {
         int fullScores = 0, roughLooks = 0;
         for (int[] o : offsets) {
             int x = sx + o[0], z = sz + o[1];
@@ -184,8 +187,10 @@ public class CivilizationStructure extends Structure {
             // Cheap first look: a town biome at lowland or hill height (no height sampling).
             if (!townBiomeNear(generator, randomState, allowedBiomes, x, z)) continue;
             // Second cheap look: nine heights across the core, dry and not too broken.
-            if (++roughLooks > MAX_ROUGH_LOOKS) break;
+            if (++roughLooks > (round == 0 ? 6 * MAX_ROUGH_LOOKS : MAX_ROUGH_LOOKS)) break;
             if (!roughlyBuildable(sampler, x, z, radius)) continue;
+            if (round == 0 && com.projectzero.transport.SeaLanes.harbour(sampler::roughGround, x, z, 60,
+                    tier.minDiameter() * 2 / 5 + SettlementPlanner.HARBOUR_REACH, h -> true) == null) continue;
             SettlementPlanner.SiteScore s = SettlementPlanner.scoreSite(sampler, x, z, radius);
             fullScores++;
             if (s.suitable()) {
@@ -201,6 +206,7 @@ public class CivilizationStructure extends Structure {
                 }
             }
             if (fullScores >= MAX_FULL_SCORES) break;
+        }
         }
         Optional<SiteCenter> out = Optional.ofNullable(best);
         if (CENTERS.size() >= MAX_CENTER_CACHE) CENTERS.clear();

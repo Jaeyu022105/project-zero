@@ -24,7 +24,7 @@ SMOKE = dict(sky_color=0x7E8088, fog_color=0x8D8683, water_color=0x3A6470, water
 # name: (base biome, [] (nothing is replaced: the biome source is our own), towns allowed, colours, extra plants)
 BIOMES = {
     'greenholm': ('plains', [], True, dict(NORTH, grass_color=0x7DBB52, foliage_color=0x68A548), ['snowcotton_patch']),
-    'ling_moor': ('meadow', [], True, dict(NORTH, grass_color=0x9A8F5E, foliage_color=0x87855A, fog_color=0xCFCFD8), []),
+    'ling_moor': ('meadow', [], True, dict(NORTH, grass_color=0x93A45C, foliage_color=0x7B9A54, fog_color=0xCFCFD8), []),
     'birkshade': ('birch_forest', [], True, dict(NORTH, grass_color=0x86B45A, foliage_color=0x9DB64C), []),
     'pinefell': ('taiga', [], True, dict(NORTH, grass_color=0x6E9A68, foliage_color=0x557F5C), []),
     'greyfell': ('windswept_hills', [], False, dict(NORTH, grass_color=0x84966C, foliage_color=0x6C8462), []),

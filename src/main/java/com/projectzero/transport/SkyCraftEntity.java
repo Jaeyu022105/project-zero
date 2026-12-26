@@ -107,7 +107,13 @@ public abstract class SkyCraftEntity extends Entity implements WalkableTrain {
         if (c == null || c.anchor == null) return null;
         double a = angle(level().isClientSide() ? headingNow : heading());
         double[] w = TrainRiders.toWorld(x - c.anchor[0] - 0.5, z - c.anchor[1] - 0.5, a);
-        return new double[]{getX() + w[0], getY() + y, getZ() + w[1], a};
+        double u = x - c.anchor[0] - 0.5, v = z - c.anchor[1] - 0.5;
+        return new double[]{getX() + w[0], getY() + y + sway(0, 1F) - u * sway(1, 1F) + v * sway(2, 1F), getZ() + w[1], a};
+    }
+
+    /** Client: what the craft is lifted by (0), how far its head is up (1) and its side toward +z (2), in radians: only ships at sea have any. */
+    public float sway(int i, float partialTick) {
+        return 0;
     }
 
     /** Client: the heading as it is drawn between two ticks, as the same angle {@link #world} gives. */

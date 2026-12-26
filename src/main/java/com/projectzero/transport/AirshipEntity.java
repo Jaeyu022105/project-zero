@@ -36,18 +36,20 @@ public class AirshipEntity extends SkyCraftEntity {
     private static final int CLEAR = 24, LOOK = 176, LOWEST = 236, HIGHEST = 565;
     private static final int CORD_BLACK = 26, CORD_FADE = 110, PATIENCE = 20 * 60;
 
-    private enum Leg { UP, OVER, DOWN, AWAY }
+    protected enum Leg { UP, OVER, DOWN, AWAY }
 
     static final List<AirshipEntity> ACTIVE = new CopyOnWriteArrayList<>();
 
     // ---- server
-    private Leg leg = Leg.UP;
+    protected Leg leg = Leg.UP;
     /** Where it is bound; null for an empty ship that only makes room. */
     AirshipSavedData.@Nullable Stop to;
-    private double speed, rise, need = LOWEST;
-    private long startedAt, cordAt = -1, darkAt = -1;
+    protected double speed;
+    private double rise, need = LOWEST;
+    protected long startedAt;
+    private long cordAt = -1, darkAt = -1;
     private boolean carries;
-    private int waited;
+    protected int waited;
 
     public AirshipEntity(EntityType<? extends AirshipEntity> type, Level level) {
         super(type, level);
@@ -56,12 +58,13 @@ public class AirshipEntity extends SkyCraftEntity {
     // ------------------------------------------------------------------ setting out
 
     private static AirshipEntity launch(ServerLevel level, String ship, Vec3 at, float yaw, AirshipSavedData.@Nullable Stop to, Leg leg) {
-        AirshipEntity e = new AirshipEntity(ModEntities.AIRSHIP.get(), level);
+        AirshipEntity e = (AirshipDock.Kind.of(level) == AirshipDock.Kind.SEA ? ModEntities.FERRY : ModEntities.AIRSHIP).get().create(level);
         e.setShip(ship);
         e.setHeading(yaw);
         e.setPos(at);
         e.to = to;
         e.leg = leg;
+        e.setOut(level);
         e.startedAt = level.getGameTime();
         e.holdGround(level);
         level.addFreshEntity(e);
@@ -70,19 +73,28 @@ public class AirshipEntity extends SkyCraftEntity {
     }
 
     /** The moored ship of {@code dock} casts off for {@code to}, or empty and out of the way when that is null. */
+    /** Before the first tick: what a kind of ship has to work out for itself. */
+    protected void setOut(ServerLevel level) {}
+
     static @Nullable AirshipEntity castOff(ServerLevel level, TrainStationLayout.LotGeom dock, AirshipSavedData.@Nullable Stop to) {
         TrainConsist ship = AirshipDock.moored(level, dock);
         if (ship == null) return null;
-        AirshipEntity e = launch(level, ship.id, AirshipDock.berth(dock), AirshipDock.yaw(dock), to, to == null ? Leg.AWAY : Leg.UP);
+        AirshipEntity e = launch(level, ship.id, AirshipDock.berth(level, dock), AirshipDock.yaw(dock), to, to == null ? Leg.AWAY : Leg.UP);
         AirshipDock.castOff(level, dock, ship);
         return e;
     }
 
     /** An empty ship comes in over the roofs to lie at a dock that has none. */
     static void comeHome(ServerLevel level, AirshipSavedData.Stop dock) {
-        Vec3 berth = AirshipDock.berth(dock.lot());
+        Vec3 berth = AirshipDock.berth(level, dock.lot());
+        String ship = AirshipDock.Kind.of(level).homeShip(dock.lot().centerX(), dock.lot().centerZ());
+        if (AirshipDock.Kind.of(level) == AirshipDock.Kind.SEA) {
+            Vec3 out = FerryEntity.roads(level, dock.lot());
+            launch(level, ship, out, AirshipDock.yaw(dock.lot()), dock, Leg.OVER);
+            return;
+        }
         Vec3 back = Vec3.directionFromRotation(0, AirshipDock.yaw(dock.lot())).scale(-150);
-        launch(level, AirshipDock.homeShip(dock.lot().centerX(), dock.lot().centerZ()),
+        launch(level, ship,
                 new Vec3(berth.x + back.x, Math.max(LOWEST, berth.y + 70), berth.z + back.z), AirshipDock.yaw(dock.lot()), dock, Leg.OVER);
     }
 
@@ -98,7 +110,7 @@ public class AirshipEntity extends SkyCraftEntity {
         places.seat(p, seat);
         carries = true;
         p.startRiding(this, true);
-        if (to != null) rememberTrip(p, AirshipDock.pier(to.lot()));
+        if (to != null) rememberTrip(p, AirshipDock.pier(level(), to.lot()));
         syncPlaces();
     }
 
@@ -136,19 +148,30 @@ public class AirshipEntity extends SkyCraftEntity {
             case UP -> up();
             case OVER -> over(level);
             case DOWN -> down(level, now);
-            case AWAY -> {
-                climb(getY() + 40);
-                go(Vec3.directionFromRotation(0, heading()), now - startedAt > 160 ? 0.7 : 0);
-                if (now - startedAt > 20 * 40) discard();
-            }
+            case AWAY -> away(level, now);
         }
-        if (now % 90 == 0) level.playSound(null, blockPosition(), SoundEvents.ELYTRA_FLYING, SoundSource.AMBIENT, 0.25F, 0.5F);
+        if (isRemoved()) return;
+        hum(level, now);
         if (now % 40 == 0 && leg != Leg.AWAY && to != null) {
-            Vec3 d = AirshipDock.berth(to.lot()).subtract(position());
             for (ServerPlayer p : aboard()) {
-                p.displayClientMessage(Component.translatable("notice.projectzero.airship.on_the_way", to.townName(), (int) d.horizontalDistance()), true);
+                p.displayClientMessage(Component.translatable("notice.projectzero." + AirshipDock.Kind.of(level).name + ".on_the_way", to.townName(), (int) left(level)), true);
             }
         }
+    }
+
+    protected void hum(ServerLevel level, long now) {
+        if (now % 90 == 0) level.playSound(null, blockPosition(), SoundEvents.ELYTRA_FLYING, SoundSource.AMBIENT, 0.25F, 0.5F);
+    }
+
+    /** Blocks still to go. */
+    protected double left(ServerLevel level) {
+        return AirshipDock.berth(level, to.lot()).subtract(position()).horizontalDistance();
+    }
+
+    protected void away(ServerLevel level, long now) {
+        climb(getY() + 40);
+        go(Vec3.directionFromRotation(0, heading()), now - startedAt > 160 ? 0.7 : 0);
+        if (now - startedAt > 20 * 40) discard();
     }
 
     private void climb(double want) {
@@ -168,17 +191,17 @@ public class AirshipEntity extends SkyCraftEntity {
     }
 
     /** Straight up until it is over everything between it and the open sky. */
-    private void up() {
+    protected void up() {
         climb(need + 6);
         if (getY() > need - 8) leg = Leg.OVER;
     }
 
-    private void over(ServerLevel level) {
+    protected void over(ServerLevel level) {
         if (to == null) {
             discard();
             return;
         }
-        Vec3 berth = AirshipDock.berth(to.lot());
+        Vec3 berth = AirshipDock.berth(level(), to.lot());
         double dx = berth.x - getX(), dz = berth.z - getZ(), far = Math.hypot(dx, dz);
         climb(need);
         boolean near = far < 90;
@@ -200,16 +223,11 @@ public class AirshipEntity extends SkyCraftEntity {
         go(way, most);
     }
 
-    private void down(ServerLevel level, long now) {
+    protected void down(ServerLevel level, long now) {
         if (to == null) return;
-        Vec3 berth = AirshipDock.berth(to.lot());
+        Vec3 berth = AirshipDock.berth(level(), to.lot());
         turn(AirshipDock.yaw(to.lot()));
-        boolean free = AirshipDock.loaded(level, to.lot());
-        if (free && AirshipDock.moored(level, to.lot()) != null) {
-            free = false;
-            // the ship lying there makes room, unless its own passengers are about to leave with it
-            if (!AirshipService.boarding(level, to.lot()) || waited > PATIENCE) castOff(level, to.lot(), null);
-        }
+        boolean free = berthFree(level);
         boolean clear = free && ACTIVE.stream().noneMatch(o -> o != this && o.level() == level && !o.isRemoved()
                 && Math.abs(o.getX() - berth.x) < 60 && Math.abs(o.getZ() - berth.z) < 60 && o.getY() < getY() && o.getY() > berth.y - 5);
         double left = getY() - berth.y;
@@ -225,13 +243,21 @@ public class AirshipEntity extends SkyCraftEntity {
         land(level);
     }
 
-    private void land(ServerLevel level) {
+    /** Whether the berth is empty; a ship lying there makes room, unless its own passengers are about to leave with it. */
+    protected boolean berthFree(ServerLevel level) {
+        if (!AirshipDock.loaded(level, to.lot())) return false;
+        if (AirshipDock.moored(level, to.lot()) == null) return true;
+        if (!AirshipService.boarding(level, to.lot()) || waited > PATIENCE) castOff(level, to.lot(), null);
+        return false;
+    }
+
+    protected void land(ServerLevel level) {
         AirshipSavedData.Stop stop = to;
         TrainConsist ship = consist();
         if (stop == null || ship == null) return;
         TrainStationLayout.LotGeom lot = stop.lot();
         setDown(level, () -> AirshipDock.moor(level, lot, ship), seat -> AirshipDock.world(lot, ship, seat.x(), seat.y(), seat.z()),
-                AirshipDock.yaw(lot), "airship:arrived", AirshipDock.pier(lot), Component.translatable("notice.projectzero.airship.arrived", stop.townName()));
+                AirshipDock.yaw(lot), AirshipDock.Kind.of(level).name + ":arrived", AirshipDock.pier(level(), lot), Component.translatable("notice.projectzero." + AirshipDock.Kind.of(level).name + ".arrived", stop.townName()));
         level.playSound(null, blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.6F, 0.8F);
         AirshipService.landed(level, stop);
         discard();
@@ -250,9 +276,9 @@ public class AirshipEntity extends SkyCraftEntity {
             return true;
         }
         if (now - darkAt < CORD_BLACK) return true;
-        Vec3 berth = AirshipDock.berth(to.lot());
+        Vec3 before = beforeBerth(level);
         speed = rise = 0;
-        setPos(berth.x, berth.y + 62, berth.z);
+        setPos(before);
         setHeading(AirshipDock.yaw(to.lot()));
         leg = Leg.DOWN;
         waited = 0;
@@ -260,12 +286,17 @@ public class AirshipEntity extends SkyCraftEntity {
         return false;
     }
 
+    /** Where it is again after the bell has skipped the way: the last stretch is always seen. */
+    protected Vec3 beforeBerth(ServerLevel level) {
+        return AirshipDock.berth(level, to.lot()).add(0, 62, 0);
+    }
+
     // ------------------------------------------------------------------ the land below
 
     /** How high it has to be for what stands ahead, from the land that is loaded there. */
-    private double clearance(ServerLevel level) {
+    protected double clearance(ServerLevel level) {
         if (to == null) return LOWEST;
-        Vec3 berth = AirshipDock.berth(to.lot());
+        Vec3 berth = AirshipDock.berth(level(), to.lot());
         double dx = berth.x - getX(), dz = berth.z - getZ(), far = Math.max(1, Math.hypot(dx, dz));
         dx /= far;
         dz /= far;
@@ -279,17 +310,23 @@ public class AirshipEntity extends SkyCraftEntity {
         return Math.min(HIGHEST, most);
     }
 
+    /** The chunks on its way. */
+    protected void ahead(Set<Long> want) {
+        Vec3 way = AirshipDock.berth(level(), to.lot()).subtract(position());
+        double far = way.horizontalDistance();
+        if (leg != Leg.OVER && leg != Leg.UP) return;
+        for (int d = 24; d <= Math.min(LOOK, far); d += 24) {
+            want.add(new ChunkPos(BlockPos.containing(getX() + way.x / far * d, 0, getZ() + way.z / far * d)).toLong());
+        }
+    }
+
     private void holdGround(ServerLevel level) {
         Set<Long> want = new HashSet<>();
         want.add(chunkPosition().toLong());
         if (to != null) {
-            Vec3 way = AirshipDock.berth(to.lot()).subtract(position());
+            ahead(want);
+            Vec3 way = AirshipDock.berth(level(), to.lot()).subtract(position());
             double far = way.horizontalDistance();
-            if (leg == Leg.OVER || leg == Leg.UP) {
-                for (int d = 24; d <= Math.min(LOOK, far); d += 24) {
-                    want.add(new ChunkPos(BlockPos.containing(getX() + way.x / far * d, 0, getZ() + way.z / far * d)).toLong());
-                }
-            }
             if (far < 500 || cordAt >= 0) {
                 for (int x = 0; x < AirshipDock.WIDTH; x += 16) {
                     for (int z = 0; z < AirshipDock.DEPTH; z += 16) want.add(new ChunkPos(to.lot().toWorld(x, 0, z)).toLong());

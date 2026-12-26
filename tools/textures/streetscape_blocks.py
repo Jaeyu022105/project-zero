@@ -113,6 +113,49 @@ def slate_roof():
     return draw(f)
 
 
+def turf_roof():
+    """Growing sods laid in courses: uneven tufts, a thin line of peat under each course, a few daisies and dry blades."""
+    base, peat = (98, 138, 58), (72, 56, 36)
+    rng = random.Random(41)
+    tuft = [[rng.choice((0.78, 0.9, 1.0, 1.0, 1.12, 1.24)) for _ in range(16)] for _ in range(16)]
+    hang = [rng.choice((0, 0, 1, 1, 2)) for _ in range(32)]     # how far each blade hangs over the joint
+    dry = {(3, 2), (11, 5), (6, 10), (14, 12), (1, 13)}
+    daisies = {(8, 3), (13, 9), (4, 11)}
+
+    def f(x, y):
+        v = y % 8
+        if (x, y) in daisies:
+            return (232, 230, 212)
+        if v == 7 and hang[x + 16 * (y // 8)] == 0:
+            return s(peat, 1.0 + 0.2 * (x % 3 == 0))
+        if v == 6 and hang[x + 16 * (y // 8)] == 0:
+            return s(base, 0.58, -8)
+        k = tuft[y][x] * (1.1 if v == 0 else 0.86 if v >= 6 else 1.0)
+        return s((160, 150, 78), k) if (x, y) in dry else s(base, k, 6 if k > 1.05 else -4)
+    return draw(f)
+
+
+def shingle_roof():
+    """Split pine shingles under old tar: narrow boards with rounded ends, each course half a board over."""
+    base = (74, 54, 42)
+    rng = random.Random(57)
+    tone = {(c, r): rng.choice((0.82, 0.94, 1.0, 1.1, 1.22)) for c in range(5) for r in range(3)}
+
+    def f(x, y):
+        row, v = min(y // 5, 2), y % 5 if y < 15 else 4
+        sx = (x + 2 * row) % 16
+        col, u = sx // 4, sx % 4
+        if v == 4 or v == 3 and u in (0, 3):
+            return s(base, 0.42, -6)
+        k = tone[(col, row)] * (1.16 if v == 0 else 1.0)
+        if u == 3:
+            k *= 0.62
+        elif u == 1 and v in (1, 2):
+            k *= 0.9
+        return s(base, k)
+    return draw(f)
+
+
 # ------------------------------------------------------------------ walls
 
 def stucco():
@@ -663,6 +706,11 @@ def recipes():
         shaped(full, ["TTT", "TDT"], {"T": mc + "terracotta", "D": f"{mc}{dye}_dye"}, 5)
         shaped(f"{roof}_roof_tile_stairs", ["T  ", "TT ", "TTT"], {"T": pz + full}, 4)
         shaped(f"{roof}_roof_tile_slab", ["TTT"], {"T": pz + full}, 6)
+    for roof, of, dye in (("turf", mc + "grass_block", mc + "stick"), ("shingle", "#minecraft:logs", mc + "charcoal")):   # the Nordic islands (§36m)
+        full = f"{roof}_roof_tiles"
+        shaped(full, ["TTT", "TDT"], {"T": of, "D": dye}, 8)
+        shaped(f"{roof}_roof_tile_stairs", ["T  ", "TT ", "TTT"], {"T": pz + full}, 4)
+        shaped(f"{roof}_roof_tile_slab", ["TTT"], {"T": pz + full}, 6)
     shaped("stucco", ["SCS", "CWC", "SCS"], {"S": mc + "sand", "C": mc + "clay_ball", "W": mc + "white_dye"}, 8)
     shaped("quay_concrete", ["CC", "CC"], {"C": pz + "cast_concrete"}, 4)
     shaped("quay_rib", ["Q", "Q"], {"Q": pz + "quay_concrete"}, 2)
@@ -683,15 +731,18 @@ def recipes():
     shaped("boardwalk_railing", ["PSP", "PSP"], {"P": pz + "boardwalk_planks", "S": mc + "stick"}, 6)
 
 
-ROOFS = ("vermilion_roof", "jade_roof", "slate_roof")
+ROOFS = ("vermilion_roof", "jade_roof", "slate_roof", "turf_roof", "shingle_roof")
 WOOD = ("boardwalk_planks", "boardwalk_slab", "boardwalk_railing", "flower_box")
 CLOTH = ("red_awning", "green_awning", "blue_awning", "green_parasol", "ochre_parasol")
 STAIRS = tuple(f"{r}_tile_stairs" for r in ROOFS)
 SLABS = tuple(f"{r}_tile_slab" for r in ROOFS) + ("boardwalk_slab",)
-METAL_STONE = tuple(f"{r}_tiles" for r in ROOFS) + STAIRS + SLABS[:3] + (
+METAL_STONE = tuple(f"{r}_tiles" for r in ROOFS) + STAIRS + SLABS[:len(ROOFS)] + (
     "stucco", "quay_concrete", "quay_rib", "promenade_railing", "stone_balustrade", "promenade_lamp_post",
     "promenade_lantern", "cafe_table", "cafe_chair", "air_conditioner")
-NAMES = {"quay_rib": "Ribbed Quay Wall", "cafe_table": "Café Table", "cafe_chair": "Café Chair",
+NAMES = {"turf_roof_tiles": "Turf Roof", "turf_roof_tile_stairs": "Turf Roof Stairs", "turf_roof_tile_slab": "Turf Roof Slab",
+         "shingle_roof_tiles": "Tarred Shingles", "shingle_roof_tile_stairs": "Tarred Shingle Stairs",
+         "shingle_roof_tile_slab": "Tarred Shingle Slab",
+         "quay_rib": "Ribbed Quay Wall", "cafe_table": "Café Table", "cafe_chair": "Café Chair",
          "red_awning": "Red Striped Awning", "green_awning": "Green Striped Awning", "blue_awning": "Blue Striped Awning",
          "flower_box": "Window Flower Box"}
 
@@ -721,6 +772,7 @@ def tags_and_names(everything):
 
 def main():
     art = {"vermilion_roof_tiles": vermilion_roof(), "jade_roof_tiles": jade_roof(), "slate_roof_tiles": slate_roof(),
+           "turf_roof_tiles": turf_roof(), "shingle_roof_tiles": shingle_roof(),
            "stucco": stucco(), "quay_concrete": quay_concrete(), "quay_rib": quay_rib(),
            "balustrade_stone": balustrade_stone(), "balustrade_lattice": balustrade_lattice(),
            "railing_iron": railing_iron(), "lamp_iron": lamp_iron(), "promenade_lantern_glass": lantern_glass(),
