@@ -238,7 +238,7 @@ public class CivilizationStructure extends Structure {
         };
     }
 
-    static long townSeedFor(long worldSeed, int tierNumber, ChunkPos startChunk) {
+    public static long townSeedFor(long worldSeed, int tierNumber, ChunkPos startChunk) {
         return worldSeed
                 ^ ((long) startChunk.x * 341873128712L)
                 ^ ((long) startChunk.z * 132897987541L)
