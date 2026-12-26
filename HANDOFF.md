@@ -8948,4 +8948,4 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 **Remaining Recommendations**
 - Tune by ear in `tools/sounds/hits.py` (mix) or `HitSounds` (loudness, spread).
-- Found on the way, older than this work: with a shield raised by right click, the game swallows the attack click, so the shield bash only works with the separate guard key, which is unbound by default.
+- Then fixed (older than this work): with a shield raised by right click the game swallowed the attack click, so the shield bash only worked with the guard key, unbound by default. `MeleeAttackClient.onClientTickStart` now picks the click up first. Seen in the real client with vanilla, buckler, kite and tower shields, sword, mace and bare hand; the cooldown holds.
