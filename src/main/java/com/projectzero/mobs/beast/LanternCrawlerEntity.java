@@ -3,11 +3,12 @@ package com.projectzero.mobs.beast;
 import com.projectzero.combat.enemy.EnemyApproachGoal;
 import com.projectzero.combat.enemy.EnemyAttack;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
+import com.projectzero.combat.sound.HitSounds;
+import com.projectzero.combat.sound.Surface;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -114,7 +115,7 @@ public class LanternCrawlerEntity extends AbstractBeastEntity {
                 boolean front = cos > Math.cos(Math.toRadians(BeastRules.CRAWLER_ARMOR_HALF_ANGLE_DEG));
                 if (this.level() instanceof ServerLevel sLevel) {
                     if (front) {
-                        sLevel.playSound(null, this.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 0.6F, 1.4F);
+                        HitSounds.guard(this, source, Surface.CHITIN);
                         sLevel.sendParticles(ParticleTypes.SMALL_FLAME, this.getX(), this.getY() + 0.4, this.getZ(),
                                 4, 0.3, 0.1, 0.3, 0.01);
                     } else {

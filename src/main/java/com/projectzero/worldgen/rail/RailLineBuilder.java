@@ -8,6 +8,7 @@ import com.projectzero.worldgen.continent.Continent;
 import com.projectzero.registry.ModTransit;
 import com.projectzero.worldgen.civ.CivilizationStructure;
 import com.projectzero.worldgen.civ.SettlementPlanner;
+import com.projectzero.worldgen.path.TreeFeller;
 import com.projectzero.worldgen.town.FrontierTownStructure;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -210,6 +211,11 @@ public final class RailLineBuilder {
         }
         placeTrack(townCut);
         poles(lo, hi);
+        for (RailHalt h : plan.halts) {
+            if (Math.max(Math.abs(line.cx[h.cell()] - x0 - 8), Math.abs(line.cz[h.cell()] - z0 - 8)) < h.half() + 20) {
+                h.build(level, server, plan.section(h.cell()).style, x0, z0, live);
+            }
+        }
         for (BlockPos p : joints) join(p, true);
     }
 
@@ -238,6 +244,9 @@ public final class RailLineBuilder {
     private void poles(int lo, int hi) {
         for (int j = lo; j <= hi; j++) {
             if (j % 32 != 16 || line.curved(j, 0)) continue;
+            boolean halt = false;
+            for (RailHalt h : plan.halts) halt |= Math.abs(h.cell() - j) < h.half() + 6;
+            if (halt) continue;
             RailPlan.Section s = plan.section(j);
             if (s.kind != RailPlan.FILL || j - s.start < 3 || s.end - j < 3 || plan.ground[j] - ys[j] > 4) continue;
             int px = line.cx[j] - line.dirZ[j] * 5, pz = line.cz[j] + line.dirX[j] * 5;
@@ -274,8 +283,15 @@ public final class RailLineBuilder {
     private void air(int from, int to) {
         for (int yy = from; yy <= to; yy++) {
             BlockState s = level.getBlockState(new BlockPos(x, yy, z));
+            if (s.is(BlockTags.LOGS)) wholeTree(level, new BlockPos(x, yy, z), x0, z0, live);
             if (!s.isAir() && !(TrackBlock.isTrack(s))) set(yy, Blocks.AIR.defaultBlockState());
         }
+    }
+
+    /** A tree in the way goes as a whole, or its crown would hang in the air; only as far as a chunk being made may reach. */
+    static void wholeTree(WorldGenLevel level, BlockPos log, int x0, int z0, boolean live) {
+        TreeFeller.fell(level, log, p -> live ? level.hasChunk(p.getX() >> 4, p.getZ() >> 4)
+                : p.getX() >= x0 - 16 && p.getX() < x0 + 32 && p.getZ() >= z0 - 16 && p.getZ() < z0 + 32);
     }
 
     /** Trunks cut through by the line don't hang in the air over it. */

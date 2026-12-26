@@ -90,6 +90,13 @@ public final class TrainCommands {
                     + w.x() + " " + w.y() + " " + w.z()).withStyle(s -> s.withClickEvent(new net.minecraft.network.chat.ClickEvent(
                     net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + at))), false);
         }
+        for (var h : line.halts(level)) {
+            count++;
+            BlockPos p = h.at(0, 5, h.y() + 2);
+            String at = p.getX() + " " + p.getY() + " " + p.getZ();
+            src.sendSuccess(() -> Component.literal("stopover " + h.name() + " at " + at).withStyle(s -> s.withClickEvent(
+                    new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + at))), false);
+        }
         return count;
     }
 

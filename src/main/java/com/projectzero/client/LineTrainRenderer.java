@@ -80,14 +80,14 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
     }
 
     /** The consist baked in its own frame (forward = local west, so cell offsets are the consist's x, y, z). */
-    static List<Cell> mesh(TrainConsist c) {
-        List<Cell> m = MESHES.get(c.id);
+    static List<Cell> mesh(TrainConsist c, int open) {
+        List<Cell> m = MESHES.get(c.id + open);
         if (m != null) return m;
         Direction f = Direction.WEST;
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
         Map<Long, BlockState> states = new HashMap<>();
         for (TrainConsist.Cell cell : c.cells()) {
-            states.put(BlockPos.asLong(cell.x(), cell.y(), cell.z()), TrainConsist.worldState(cell, f, false, false));
+            states.put(BlockPos.asLong(cell.x(), cell.y(), cell.z()), TrainConsist.worldState(cell, f, open == 1, open == 2));
         }
         m = new ArrayList<>();
         RandomSource rand = RandomSource.create();
@@ -115,7 +115,7 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
             if (!cm.quads.isEmpty()) m.add(cm);
         }
         groupWheels(m);
-        MESHES.put(c.id, m);
+        MESHES.put(c.id + open, m);
         return m;
     }
 
@@ -169,7 +169,7 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
         TrainConsist c = e.consist();
         LinePath p = e.path();
         if (c == null || p == null || e.level() == null) return;
-        List<Cell> mesh = mesh(c);
+        List<Cell> mesh = mesh(c, e.openDoors());
         double head = e.distAt(partialTick);
         double ex = Mth.lerp(partialTick, e.xo, e.getX());
         double ey = Mth.lerp(partialTick, e.yo, e.getY());

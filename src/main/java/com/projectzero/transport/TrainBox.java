@@ -35,11 +35,11 @@ public final class TrainBox {
         return s == null ? null : TrainConsist.worldState(new TrainConsist.Cell(x, y, z, s), Direction.WEST, false, false);
     }
 
-    private static synchronized Map<Long, VoxelShape> solids(TrainConsist c) {
-        return SOLID.computeIfAbsent(c.id, k -> {
+    private static synchronized Map<Long, VoxelShape> solids(TrainConsist c, int open) {
+        return SOLID.computeIfAbsent(c.id + open, k -> {
             Map<Long, VoxelShape> out = new HashMap<>();
             for (TrainConsist.Cell cell : c.cells()) {
-                BlockState s = TrainConsist.worldState(cell, Direction.WEST, false, false);
+                BlockState s = TrainConsist.worldState(cell, Direction.WEST, open == 1, open == 2);
                 VoxelShape v = s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
                 if (!v.isEmpty()) out.put(BlockPos.asLong(cell.x(), cell.y(), cell.z()), v.move(cell.x(), cell.y(), cell.z()));
             }
@@ -52,8 +52,19 @@ public final class TrainBox {
         return new AABB(x - WIDTH / 2, y, z - WIDTH / 2, x + WIDTH / 2, y + HEIGHT, z + WIDTH / 2);
     }
 
+    /** Whether a point stands in the doorway of an open side door ({@link WalkableTrain#openDoors}). */
+    public static boolean doorway(TrainConsist c, int open, double x, double z) {
+        if (open == 0 || (open == 1 ? z > 1.0 : z < 4.0)) return false;
+        BlockState s = c.stateAt(floor(x), 1, open == 1 ? 0 : 4);
+        return s != null && s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF);
+    }
+
     private static List<VoxelShape> near(TrainConsist c, AABB box) {
-        Map<Long, VoxelShape> solids = solids(c);
+        return near(c, box, 0);
+    }
+
+    private static List<VoxelShape> near(TrainConsist c, AABB box, int open) {
+        Map<Long, VoxelShape> solids = solids(c, open);
         List<VoxelShape> out = new ArrayList<>();
         // one lower than the box: fences and walls stand taller than their cell
         for (int y = floor(box.minY - 1.0); y <= floor(box.maxY); y++) {
@@ -73,8 +84,12 @@ public final class TrainBox {
 
     /** True when nothing of the train is in the box. */
     public static boolean free(TrainConsist c, AABB box) {
+        return free(c, box, 0);
+    }
+
+    public static boolean free(TrainConsist c, AABB box, int open) {
         AABB b = box.deflate(1.0E-4);
-        for (VoxelShape v : near(c, b)) {
+        for (VoxelShape v : near(c, b, open)) {
             for (AABB a : v.toAabbs()) if (a.intersects(b)) return false;
         }
         return true;
@@ -112,12 +127,12 @@ public final class TrainBox {
 
     /** How much of {@code move} a box can make, stepping up onto low things while {@code onGround}. */
     public static Vec3 collide(TrainConsist c, AABB box, Vec3 move, boolean onGround) {
-        return collide(c, box, move, onGround, List.of());
+        return collide(c, box, move, onGround, List.of(), 0);
     }
 
-    /** The same with more in the way ({@code others}, in the train's frame). */
-    public static Vec3 collide(TrainConsist c, AABB box, Vec3 move, boolean onGround, List<VoxelShape> others) {
-        List<VoxelShape> shapes = near(c, box.expandTowards(move.x, move.y, move.z).expandTowards(0, STEP, 0).inflate(1.0E-3));
+    /** The same with more in the way ({@code others}, in the train's frame) and side doors that may stand open. */
+    public static Vec3 collide(TrainConsist c, AABB box, Vec3 move, boolean onGround, List<VoxelShape> others, int open) {
+        List<VoxelShape> shapes = near(c, box.expandTowards(move.x, move.y, move.z).expandTowards(0, STEP, 0).inflate(1.0E-3), open);
         shapes.addAll(others);
         Vec3 got = slide(shapes, box, move);
         boolean blocked = got.x != move.x || got.z != move.z;

@@ -18,6 +18,9 @@ import com.projectzero.combat.hit.HitShape;
 import com.projectzero.combat.hit.HitShapes;
 import com.projectzero.combat.hit.HitstopService;
 import com.projectzero.combat.hit.SwingTracker;
+import com.projectzero.combat.sound.HitSounds;
+import com.projectzero.combat.sound.Strike;
+import com.projectzero.combat.sound.Surface;
 import com.projectzero.combat.stamina.StaminaService;
 import com.projectzero.fx.Fx;
 import com.projectzero.magic.CatalystItem;
@@ -376,7 +379,12 @@ public final class MoveRunner {
 
     private static void beginShieldBash(ServerPlayer player, ShieldKind kind, ItemStack held) {
         long now = player.serverLevel().getGameTime();
-        if (!ShieldRules.isBashReady(player, now)) return;
+        if (!ShieldRules.isBashReady(player, now)) {
+            reject(player);
+            return;
+        }
+        State running = STATES.get(player.getUUID());
+        if (running != null && running.bashShield != null) return;
         if (!StaminaService.trySpend(player, 14.0F)) {
             reject(player);
             return;
@@ -570,8 +578,8 @@ public final class MoveRunner {
         st.casterFeelSent = false;
         st.lastBlow = blow == move.hitTicks().size() - 1;
         if (blow > 0) {
-            player.serverLevel().playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
-                    SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.55F, st.lastBlow ? 0.75F : 1.1F + blow * 0.06F);
+            HitSounds.swing(player.serverLevel(), player.position().add(0, 1.0, 0), strikeClass(st.weaponClass, move), move,
+                    st.lastBlow ? 0.6F : 0.2F, st.lastBlow ? 0.92F : 1.0F + blow * 0.03F);
         }
         if (st.lastBlow && move.shockRingRadius() > 0.0) shockRing(player, st, move);
     }
@@ -584,9 +592,7 @@ public final class MoveRunner {
     private static void onActiveStart(ServerPlayer player, State st, WeaponClass wc, MoveDef move) {
         ServerLevel level = player.serverLevel();
         float weight = Math.min(1.0F, st.windupTicks / 10.0F);
-        level.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
-                SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS,
-                0.45F + weight * 0.25F, 1.30F - weight * 0.60F);
+        HitSounds.swing(level, player.position().add(0, 1.0, 0), wc, move, weight, 1.0F);
 
         // The swing meets the world (owner playtest 2026-12-14): mow the grass it passes through, ring off a
         // wall it strikes before any enemy.
@@ -747,8 +753,8 @@ public final class MoveRunner {
                     ParryService.openRiposteWindow(player, target, move.riposteWindow(), false);
                 }
                 if (st.moveBashShield != null) {
-                    player.serverLevel().playSound(null, target.getX(), target.getY() + 1.0, target.getZ(),
-                            SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8F, 0.85F);
+                    HitSounds.hit(player.serverLevel(), null, target.position().add(0, 1.0, 0), Strike.BLUNT,
+                            Surface.ofGuard(player), HitJuice.Weight.LIGHT, SoundSource.PLAYERS, 0.9F, 1.0F);
                 }
                 if (maxWeight == null || out.weight().ordinal() > maxWeight.ordinal()) {
                     maxWeight = out.weight();
@@ -771,8 +777,7 @@ public final class MoveRunner {
         ShieldRules.startBashCooldown(player, kind, now);
         List<LivingEntity> targets = HitShapes.findTargets(player, HitShape.arc(0.0, 2.7, 100.0, 1.4), 2.7, player.getYRot());
         if (targets.isEmpty()) {
-            player.serverLevel().playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
-                    SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.55F, 1.1F);
+            HitSounds.swing(player.serverLevel(), player.position().add(0, 1.0, 0), WeaponClass.MACE, null, 0.3F, 1.0F);
             return;
         }
         LivingEntity target = targets.get(0);
@@ -780,8 +785,8 @@ public final class MoveRunner {
         target.hurt(player.serverLevel().damageSources().playerAttack(player), bs.bashDamage());
         target.knockback(bs.bashKnockback(), player.getX() - target.getX(), player.getZ() - target.getZ());
         PoiseService.damagePoise(target, bs.bashPoiseDamage(), player);
-        player.serverLevel().playSound(null, target.getX(), target.getY() + 1.0, target.getZ(),
-                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.75F, 0.8F);
+        HitSounds.hit(player.serverLevel(), null, target.position().add(0, 1.0, 0), Strike.BLUNT, Surface.ofGuard(player),
+                HitJuice.Weight.HEAVY, SoundSource.PLAYERS, 0.9F, 1.0F);
         ModNetwork.sendToTrackingEntity(target, new SkillVisualPacket(target.getId(),
                 ClientSkillVisuals.Kind.HIT_FLASH.ordinal(), 0xFFFFFF, 3));
         ModNetwork.sendToPlayer(player, new SkillVisualPacket(player.getId(),

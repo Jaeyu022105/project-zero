@@ -33,7 +33,7 @@ final class RailRoute {
      */
     private static final double HASTE = 1.5;
     /** The way a line needs to get well over or under another one, and what a crossing nearer its end than that is worth. */
-    private static final int CLIMB = 220, CROWDED = 4000;
+    private static final int CLIMB = 220, CROWDED = 4000, CLIMB_OUT = 430;
     /** Station places whose ground is looked at before the driest of them is taken. */
     private static final int LOOKS = 8;
 
@@ -217,6 +217,12 @@ final class RailRoute {
         return true;
     }
 
+    /** Whether a line lies right in front of a station: its track starts at the platforms and takes a while to get over. */
+    private boolean crowdedOut(int x, int z, boolean alongX, int step, int len) {
+        int out = step * Math.min(len, CLIMB_OUT);
+        return !apart(x, z, alongX ? x + out : x, alongX ? z : z + out);
+    }
+
     /** The least it can still cost to come into the other line from here. */
     private double toGo(int x, int z) {
         double least = Double.MAX_VALUE;
@@ -310,6 +316,7 @@ final class RailRoute {
             double cost = at.cost + len + j * 0.5 + TURN;
             // no room left to climb over (or duck under) a line right before the points: only for want of anything else
             if (across > 0 && !apart(alongX ? ex - step * Math.min(len, CLIMB) : ex, alongX ? ez : ez - step * Math.min(len, CLIMB), ex, ez)) cost += CROWDED;
+            if (across > 0 && at.from == null && crowdedOut(x, z, alongX, step, len)) cost += CROWDED;
             if (found != null && found.cost <= cost) continue;
             if (!clear(spans, alongX ? x : z, alongX ? ex : ez) || !beside(x, z, ex, ez, i)) continue;
             List<int[]> corners = new ArrayList<>(List.of(new int[]{ex, ez}));
@@ -327,6 +334,7 @@ final class RailRoute {
             int len = Math.abs(nx - x) + Math.abs(nz - z);
             if (len < least) continue;
             double cost = at.cost + len + TURN;
+            if (across > 0 && at.from == null && crowdedOut(x, z, alongX, step, len)) cost += CROWDED;
             if (found != null && found.cost <= cost) break;
             if (!clear(spans, alongX ? x : z, alongX ? nx : nz) || !beside(x, z, nx, nz, -1)) break;
             int xi = alongX ? k : at.xi, zi = alongX ? at.zi : k, slot = zi * xs.length + xi;

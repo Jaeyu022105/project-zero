@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.mobs.trimaw.TrimawEntity;
@@ -89,31 +90,31 @@ public class TrimawModel extends HierarchicalModel<TrimawEntity> {
                         .texOffs(49, 102).mirror(false).addBox(-2.1F, -6F, -2.1F, 4.2F, 7F, 4.2F)
                         .texOffs(0, 138).mirror(false).addBox(-2.6F, -2.7F, -2.6F, 5.2F, 1.4F, 5.2F)
                         .texOffs(158, 163).mirror(false).addBox(-1.5F, -7.6F, -1.5F, 3F, 1.8F, 3F)
-                        .texOffs(99, 176).mirror(false).addBox(-1F, -7.75F, -1F, 2F, 0.4F, 2F),
+                        .texOffs(148, 176).mirror(false).addBox(-1F, -7.75F, -1F, 2F, 0.4F, 2F),
                 PartPose.offsetAndRotation(-3.6F, -9.8F, -8.5F, -0.18F, 0F, -0.22F));
         p_body.addOrReplaceChild("chimney1", CubeListBuilder.create()
                         .texOffs(118, 115).mirror(false).addBox(-1.9F, -5F, -1.9F, 3.8F, 6F, 3.8F)
                         .texOffs(236, 138).mirror(false).addBox(-2.4F, -2.25F, -2.4F, 4.8F, 1.4F, 4.8F)
                         .texOffs(171, 163).mirror(false).addBox(-1.3F, -6.6F, -1.3F, 2.6F, 1.8F, 2.6F)
-                        .texOffs(108, 176).mirror(false).addBox(-0.8F, -6.75F, -0.8F, 1.6F, 0.4F, 1.6F),
+                        .texOffs(157, 176).mirror(false).addBox(-0.8F, -6.75F, -0.8F, 1.6F, 0.4F, 1.6F),
                 PartPose.offsetAndRotation(3.8F, -9.8F, -7F, -0.18F, 0F, 0.26F));
         p_body.addOrReplaceChild("chimney2", CubeListBuilder.create()
                         .texOffs(0, 88).mirror(false).addBox(-2.2F, -7F, -2.2F, 4.4F, 8F, 4.4F)
                         .texOffs(25, 138).mirror(false).addBox(-2.7F, -3.15F, -2.7F, 5.4F, 1.4F, 5.4F)
                         .texOffs(197, 155).mirror(false).addBox(-1.6F, -8.6F, -1.6F, 3.2F, 1.8F, 3.2F)
-                        .texOffs(179, 170).mirror(false).addBox(-1.1F, -8.75F, -1.1F, 2.2F, 0.4F, 2.2F),
+                        .texOffs(233, 170).mirror(false).addBox(-1.1F, -8.75F, -1.1F, 2.2F, 0.4F, 2.2F),
                 PartPose.offsetAndRotation(0.4F, -9.6F, -4.4F, -0.18F, 0F, 0.04F));
         p_body.addOrReplaceChild("chimney3", CubeListBuilder.create()
                         .texOffs(135, 115).mirror(false).addBox(-1.7F, -4.2F, -1.7F, 3.4F, 5.2F, 3.4F)
                         .texOffs(0, 147).mirror(false).addBox(-2.2F, -1.89F, -2.2F, 4.4F, 1.4F, 4.4F)
                         .texOffs(184, 163).mirror(false).addBox(-1.1F, -5.8F, -1.1F, 2.2F, 1.8F, 2.2F)
-                        .texOffs(117, 176).mirror(false).addBox(-0.6F, -5.95F, -0.6F, 1.2F, 0.4F, 1.2F),
+                        .texOffs(166, 176).mirror(false).addBox(-0.6F, -5.95F, -0.6F, 1.2F, 0.4F, 1.2F),
                 PartPose.offsetAndRotation(-2.8F, -6.2F, 3F, -0.18F, 0F, -0.25F));
         p_body.addOrReplaceChild("chimney4", CubeListBuilder.create()
                         .texOffs(130, 127).mirror(false).addBox(-1.6F, -3.8F, -1.6F, 3.2F, 4.8F, 3.2F)
                         .texOffs(21, 147).mirror(false).addBox(-2.1F, -1.71F, -2.1F, 4.2F, 1.4F, 4.2F)
-                        .texOffs(192, 170).mirror(false).addBox(-1F, -5.4F, -1F, 2F, 1.8F, 2F)
-                        .texOffs(244, 176).mirror(false).addBox(-0.5F, -5.55F, -0.5F, 1F, 0.4F, 1F),
+                        .texOffs(246, 170).mirror(false).addBox(-1F, -5.4F, -1F, 2F, 1.8F, 2F)
+                        .texOffs(80, 181).mirror(false).addBox(-0.5F, -5.55F, -0.5F, 1F, 0.4F, 1F),
                 PartPose.offsetAndRotation(2.6F, -5.8F, 11.5F, -0.18F, 0F, 0.2F));
         p_body.addOrReplaceChild("spine0", CubeListBuilder.create()
                         .texOffs(50, 138).mirror(false).addBox(-1.2F, -3.3F, -1.2F, 2.4F, 4.3F, 2.4F)
@@ -150,29 +151,41 @@ public class TrimawModel extends HierarchicalModel<TrimawEntity> {
         PartDefinition p_flame_head = p_flame_neck.addOrReplaceChild("flame_head", CubeListBuilder.create()
                         .texOffs(133, 54).mirror(false).addBox(-4F, -3.8F, -7.5F, 8F, 7.6F, 7.5F)
                         .texOffs(21, 88).mirror(false).addBox(-2.7F, -2.2F, -14.5F, 5.4F, 4.4F, 7.5F)
-                        .texOffs(201, 170).mirror(false).addBox(-1.404F, -2.55F, -15F, 2.808F, 1.5F, 1.2F)
+                        .texOffs(0, 176).mirror(false).addBox(-1.404F, -2.55F, -15F, 2.808F, 1.5F, 1.2F)
                         .texOffs(0, 170).mirror(false).addBox(-2.5F, 2F, -14.1F, 1.1F, 2.4F, 1.1F)
                         .texOffs(94, 147).mirror(false).addBox(-2.65F, 2.1F, -12.6F, 0.6F, 2F, 4.9F)
                         .texOffs(9, 170).mirror(false).addBox(-4.15F, -1.52F, -6.8F, 0.3F, 1.3F, 2.4F)
-                        .texOffs(126, 176).mirror(false).addBox(-3.5F, -1.52F, -7.65F, 1.6F, 1.2F, 0.3F)
+                        .texOffs(175, 176).mirror(false).addBox(-3.5F, -1.52F, -7.65F, 1.6F, 1.2F, 0.3F)
                         .texOffs(18, 170).mirror().addBox(1.4F, 2F, -14.1F, 1.1F, 2.4F, 1.1F)
                         .texOffs(107, 147).mirror().addBox(2.05F, 2.1F, -12.6F, 0.6F, 2F, 4.9F)
                         .texOffs(27, 170).mirror().addBox(3.85F, -1.52F, -6.8F, 0.3F, 1.3F, 2.4F)
-                        .texOffs(133, 176).mirror().addBox(1.9F, -1.52F, -7.65F, 1.6F, 1.2F, 0.3F)
+                        .texOffs(182, 176).mirror().addBox(1.9F, -1.52F, -7.65F, 1.6F, 1.2F, 0.3F)
                         .texOffs(120, 147).mirror(false).addBox(-3.4F, -4.7F, -7.8F, 6.8F, 1.4F, 5F)
                         .texOffs(103, 138).mirror(false).addBox(-0.45F, -1.75F, -14.2F, 0.9F, 0.35F, 7F),
                 PartPose.offsetAndRotation(0F, -0.4F, -11F, -0.06F, 0.36F, 0F));
+        p_flame_head.addOrReplaceChild("blink0", CubeListBuilder.create()
+                        .texOffs(36, 170).mirror(false).addBox(-0.29F, 0F, -1.34F, 0.58F, 1.58F, 2.68F),
+                PartPose.offsetAndRotation(-4F, -1.66F, -5.6F, 0F, 0F, 0F));
+        p_flame_head.addOrReplaceChild("blink1", CubeListBuilder.create()
+                        .texOffs(189, 176).mirror(false).addBox(-0.94F, 0F, -0.29F, 1.88F, 1.48F, 0.58F),
+                PartPose.offsetAndRotation(-2.7F, -1.66F, -7.5F, 0F, 0F, 0F));
         p_flame_head.addOrReplaceChild("flame_right_brow", CubeListBuilder.create()
                         .texOffs(145, 147).mirror().addBox(-0.9F, -1F, -1.2F, 3.5F, 1.4F, 4.6F),
                 PartPose.offsetAndRotation(-3.6F, -2.02F, -7.3F, 0.35F, 0F, 0.35F));
+        p_flame_head.addOrReplaceChild("blink2", CubeListBuilder.create()
+                        .texOffs(45, 170).mirror(false).addBox(-0.29F, 0F, -1.34F, 0.58F, 1.58F, 2.68F),
+                PartPose.offsetAndRotation(4F, -1.66F, -5.6F, 0F, 0F, 0F));
+        p_flame_head.addOrReplaceChild("blink3", CubeListBuilder.create()
+                        .texOffs(196, 176).mirror(false).addBox(-0.94F, 0F, -0.29F, 1.88F, 1.48F, 0.58F),
+                PartPose.offsetAndRotation(2.7F, -1.66F, -7.5F, 0F, 0F, 0F));
         p_flame_head.addOrReplaceChild("flame_left_brow", CubeListBuilder.create()
                         .texOffs(164, 147).mirror(false).addBox(-2.6F, -1F, -1.2F, 3.5F, 1.4F, 4.6F),
                 PartPose.offsetAndRotation(3.6F, -2.02F, -7.3F, 0.35F, 0F, -0.35F));
         p_flame_head.addOrReplaceChild("flame_jaw", CubeListBuilder.create()
                         .texOffs(70, 102).mirror(false).addBox(-2.4F, 0F, -8.1F, 4.8F, 2.4F, 8.7F)
                         .texOffs(147, 127).mirror(false).addBox(-1.9F, -0.25F, -7.6F, 3.8F, 0.4F, 7.5F)
-                        .texOffs(140, 176).mirror(false).addBox(-1.85F, -1.7F, -7.9F, 0.9F, 1.8F, 0.9F)
-                        .texOffs(145, 176).mirror().addBox(0.95F, -1.7F, -7.9F, 0.9F, 1.8F, 0.9F)
+                        .texOffs(203, 176).mirror(false).addBox(-1.85F, -1.7F, -7.9F, 0.9F, 1.8F, 0.9F)
+                        .texOffs(208, 176).mirror().addBox(0.95F, -1.7F, -7.9F, 0.9F, 1.8F, 0.9F)
                         .texOffs(13, 163).mirror(false).addBox(-2.85F, 0.6F, -6.5F, 0.3F, 0.8F, 5F)
                         .texOffs(26, 163).mirror().addBox(2.55F, 0.6F, -6.5F, 0.3F, 0.8F, 5F),
                 PartPose.offsetAndRotation(0F, 2.5F, -5.9F, 0.06F, 0F, 0F));
@@ -181,23 +194,23 @@ public class TrimawModel extends HierarchicalModel<TrimawEntity> {
                 PartPose.offsetAndRotation(3.2F, -3.2F, -2.5F, 0F, 0.42F, 0.12F));
         p_flame_left_horn.addOrReplaceChild("flame_left_horn_tip", CubeListBuilder.create()
                         .texOffs(183, 147).mirror(false).addBox(-0.8F, -0.8F, 0F, 1.6F, 1.6F, 5F)
-                        .texOffs(150, 176).mirror(false).addBox(-0.45F, -0.45F, 4.6F, 0.9F, 0.9F, 1.8F),
+                        .texOffs(213, 176).mirror(false).addBox(-0.45F, -0.45F, 4.6F, 0.9F, 0.9F, 1.8F),
                 PartPose.offsetAndRotation(0F, 0F, 5.6F, 0.5F, 0F, 0F));
         PartDefinition p_flame_right_horn = p_flame_head.addOrReplaceChild("flame_right_horn", CubeListBuilder.create()
                         .texOffs(191, 127).mirror().addBox(-1.2F, -1.2F, 0F, 2.4F, 2.4F, 6F),
                 PartPose.offsetAndRotation(-3.2F, -3.2F, -2.5F, 0F, -0.42F, -0.12F));
         p_flame_right_horn.addOrReplaceChild("flame_right_horn_tip", CubeListBuilder.create()
                         .texOffs(198, 147).mirror().addBox(-0.8F, -0.8F, 0F, 1.6F, 1.6F, 5F)
-                        .texOffs(157, 176).mirror().addBox(-0.45F, -0.45F, 4.6F, 0.9F, 0.9F, 1.8F),
+                        .texOffs(220, 176).mirror().addBox(-0.45F, -0.45F, 4.6F, 0.9F, 0.9F, 1.8F),
                 PartPose.offsetAndRotation(0F, 0F, 5.6F, 0.5F, 0F, 0F));
         p_flame_head.addOrReplaceChild("flame_crest0", CubeListBuilder.create()
-                        .texOffs(36, 170).mirror(false).addBox(-0.7F, -2.6F, -0.7F, 1.4F, 2.6F, 1.4F),
+                        .texOffs(54, 170).mirror(false).addBox(-0.7F, -2.6F, -0.7F, 1.4F, 2.6F, 1.4F),
                 PartPose.offsetAndRotation(0F, -4.2F, -5.5F, -0.5F, 0F, 0F));
         p_flame_head.addOrReplaceChild("flame_crest1", CubeListBuilder.create()
                         .texOffs(39, 163).mirror(false).addBox(-0.7F, -3.6F, -0.7F, 1.4F, 3.6F, 1.4F),
                 PartPose.offsetAndRotation(0F, -4.2F, -2.6F, -0.65F, 0F, 0F));
         p_flame_head.addOrReplaceChild("flame_crest2", CubeListBuilder.create()
-                        .texOffs(45, 170).mirror(false).addBox(-0.7F, -3F, -0.7F, 1.4F, 3F, 1.4F),
+                        .texOffs(63, 170).mirror(false).addBox(-0.7F, -3F, -0.7F, 1.4F, 3F, 1.4F),
                 PartPose.offsetAndRotation(0F, -4.2F, 0.2F, -0.8F, 0F, 0F));
         p_flame_head.addOrReplaceChild("flame_left_ear", CubeListBuilder.create()
                         .texOffs(48, 163).mirror(false).addBox(-1.3F, -3.6F, -0.6F, 2.6F, 4F, 1.2F),
@@ -215,45 +228,57 @@ public class TrimawModel extends HierarchicalModel<TrimawEntity> {
         PartDefinition p_steam_head = p_steam_neck.addOrReplaceChild("steam_head", CubeListBuilder.create()
                         .texOffs(0, 54).mirror(false).addBox(-5.2F, -4.5F, -8F, 10.4F, 9F, 8F)
                         .texOffs(50, 88).mirror(false).addBox(-3.8F, -2.5F, -14F, 7.6F, 5.4F, 6.5F)
-                        .texOffs(212, 170).mirror(false).addBox(-1.976F, -2.85F, -14.5F, 3.952F, 1.5F, 1.2F)
-                        .texOffs(54, 170).mirror(false).addBox(-3.6F, 2.7F, -13.6F, 1.1F, 2.4F, 1.1F)
+                        .texOffs(11, 176).mirror(false).addBox(-1.976F, -2.85F, -14.5F, 3.952F, 1.5F, 1.2F)
+                        .texOffs(72, 170).mirror(false).addBox(-3.6F, 2.7F, -13.6F, 1.1F, 2.4F, 1.1F)
                         .texOffs(70, 163).mirror(false).addBox(-3.75F, 2.8F, -12.1F, 0.6F, 2F, 3.9F)
-                        .texOffs(63, 170).mirror(false).addBox(-5.35F, -1.8F, -7.3F, 0.3F, 1.3F, 2.4F)
-                        .texOffs(164, 176).mirror(false).addBox(-4.7F, -1.8F, -8.15F, 1.6F, 1.2F, 0.3F)
-                        .texOffs(72, 170).mirror().addBox(2.5F, 2.7F, -13.6F, 1.1F, 2.4F, 1.1F)
+                        .texOffs(81, 170).mirror(false).addBox(-5.35F, -1.8F, -7.3F, 0.3F, 1.3F, 2.4F)
+                        .texOffs(227, 176).mirror(false).addBox(-4.7F, -1.8F, -8.15F, 1.6F, 1.2F, 0.3F)
+                        .texOffs(90, 170).mirror().addBox(2.5F, 2.7F, -13.6F, 1.1F, 2.4F, 1.1F)
                         .texOffs(81, 163).mirror().addBox(3.15F, 2.8F, -12.1F, 0.6F, 2F, 3.9F)
-                        .texOffs(81, 170).mirror().addBox(5.05F, -1.8F, -7.3F, 0.3F, 1.3F, 2.4F)
-                        .texOffs(171, 176).mirror().addBox(3.1F, -1.8F, -8.15F, 1.6F, 1.2F, 0.3F)
+                        .texOffs(99, 170).mirror().addBox(5.05F, -1.8F, -7.3F, 0.3F, 1.3F, 2.4F)
+                        .texOffs(234, 176).mirror().addBox(3.1F, -1.8F, -8.15F, 1.6F, 1.2F, 0.3F)
                         .texOffs(178, 115).mirror(false).addBox(-5.6F, -5.6F, -8.6F, 11.2F, 2.6F, 7F)
                         .texOffs(120, 138).mirror(false).addBox(-3.2F, -3.3F, -13.5F, 6.4F, 1.2F, 6F)
                         .texOffs(217, 115).mirror(false).addBox(-5.9F, -1F, -5F, 1.2F, 5F, 4.5F)
                         .texOffs(232, 115).mirror().addBox(4.7F, -1F, -5F, 1.2F, 5F, 4.5F),
                 PartPose.offsetAndRotation(0F, -0.4F, -11F, 0.28F, 0F, 0F));
+        p_steam_head.addOrReplaceChild("blink4", CubeListBuilder.create()
+                        .texOffs(108, 170).mirror(false).addBox(-0.29F, 0F, -1.34F, 0.58F, 1.58F, 2.68F),
+                PartPose.offsetAndRotation(-5.2F, -1.94F, -6.1F, 0F, 0F, 0F));
+        p_steam_head.addOrReplaceChild("blink5", CubeListBuilder.create()
+                        .texOffs(241, 176).mirror(false).addBox(-0.94F, 0F, -0.29F, 1.88F, 1.48F, 0.58F),
+                PartPose.offsetAndRotation(-3.9F, -1.94F, -8F, 0F, 0F, 0F));
         p_steam_head.addOrReplaceChild("steam_right_brow", CubeListBuilder.create()
                         .texOffs(213, 147).mirror().addBox(-0.9F, -1F, -1.2F, 3.5F, 1.4F, 4.6F),
                 PartPose.offsetAndRotation(-4.8F, -2.3F, -7.8F, 0.35F, 0F, 0.35F));
+        p_steam_head.addOrReplaceChild("blink6", CubeListBuilder.create()
+                        .texOffs(117, 170).mirror(false).addBox(-0.29F, 0F, -1.34F, 0.58F, 1.58F, 2.68F),
+                PartPose.offsetAndRotation(5.2F, -1.94F, -6.1F, 0F, 0F, 0F));
+        p_steam_head.addOrReplaceChild("blink7", CubeListBuilder.create()
+                        .texOffs(248, 176).mirror(false).addBox(-0.94F, 0F, -0.29F, 1.88F, 1.48F, 0.58F),
+                PartPose.offsetAndRotation(3.9F, -1.94F, -8F, 0F, 0F, 0F));
         p_steam_head.addOrReplaceChild("steam_left_brow", CubeListBuilder.create()
                         .texOffs(232, 147).mirror(false).addBox(-2.6F, -1F, -1.2F, 3.5F, 1.4F, 4.6F),
                 PartPose.offsetAndRotation(4.8F, -2.3F, -7.8F, 0.35F, 0F, -0.35F));
         p_steam_head.addOrReplaceChild("steam_jaw", CubeListBuilder.create()
                         .texOffs(0, 115).mirror(false).addBox(-3.5F, 0F, -7.1F, 7F, 2.4F, 7.7F)
                         .texOffs(147, 138).mirror(false).addBox(-3F, -0.25F, -6.6F, 6F, 0.4F, 6.5F)
-                        .texOffs(178, 176).mirror(false).addBox(-2.95F, -1.7F, -6.9F, 0.9F, 1.8F, 0.9F)
-                        .texOffs(183, 176).mirror().addBox(2.05F, -1.7F, -6.9F, 0.9F, 1.8F, 0.9F)
+                        .texOffs(0, 181).mirror(false).addBox(-2.95F, -1.7F, -6.9F, 0.9F, 1.8F, 0.9F)
+                        .texOffs(5, 181).mirror().addBox(2.05F, -1.7F, -6.9F, 0.9F, 1.8F, 0.9F)
                         .texOffs(0, 127).mirror(false).addBox(-4.5F, -0.4F, -5F, 1.2F, 3.4F, 5.5F)
                         .texOffs(17, 127).mirror().addBox(3.3F, -0.4F, -5F, 1.2F, 3.4F, 5.5F),
                 PartPose.offsetAndRotation(0F, 3.2F, -6.4F, 0.06F, 0F, 0F));
         p_steam_head.addOrReplaceChild("steam_vent0", CubeListBuilder.create()
                         .texOffs(92, 163).mirror(false).addBox(-1.3F, -2.4F, -1.3F, 2.6F, 2.4F, 2.6F)
-                        .texOffs(188, 176).mirror(false).addBox(-0.75F, -2.55F, -0.75F, 1.5F, 0.4F, 1.5F),
+                        .texOffs(10, 181).mirror(false).addBox(-0.75F, -2.55F, -0.75F, 1.5F, 0.4F, 1.5F),
                 PartPose.offsetAndRotation(0F, -5.4F, -5.6F, -0.2F, 0F, 0F));
         p_steam_head.addOrReplaceChild("steam_vent1", CubeListBuilder.create()
-                        .texOffs(90, 170).mirror(false).addBox(-1.3F, -1.8F, -1.3F, 2.6F, 1.8F, 2.6F)
-                        .texOffs(197, 176).mirror(false).addBox(-0.75F, -1.95F, -0.75F, 1.5F, 0.4F, 1.5F),
+                        .texOffs(126, 170).mirror(false).addBox(-1.3F, -1.8F, -1.3F, 2.6F, 1.8F, 2.6F)
+                        .texOffs(19, 181).mirror(false).addBox(-0.75F, -1.95F, -0.75F, 1.5F, 0.4F, 1.5F),
                 PartPose.offsetAndRotation(-3F, -5.4F, -3.4F, -0.2F, 0F, -0.15F));
         p_steam_head.addOrReplaceChild("steam_vent2", CubeListBuilder.create()
-                        .texOffs(103, 170).mirror(false).addBox(-1.3F, -1.8F, -1.3F, 2.6F, 1.8F, 2.6F)
-                        .texOffs(206, 176).mirror(false).addBox(-0.75F, -1.95F, -0.75F, 1.5F, 0.4F, 1.5F),
+                        .texOffs(139, 170).mirror(false).addBox(-1.3F, -1.8F, -1.3F, 2.6F, 1.8F, 2.6F)
+                        .texOffs(28, 181).mirror(false).addBox(-0.75F, -1.95F, -0.75F, 1.5F, 0.4F, 1.5F),
                 PartPose.offsetAndRotation(3F, -5.4F, -3.4F, -0.2F, 0F, 0.15F));
         p_steam_head.addOrReplaceChild("steam_left_ear", CubeListBuilder.create()
                         .texOffs(105, 163).mirror(false).addBox(-1.3F, -3.6F, -0.6F, 2.6F, 4F, 1.2F),
@@ -271,37 +296,49 @@ public class TrimawModel extends HierarchicalModel<TrimawEntity> {
         PartDefinition p_sulfur_head = p_sulfur_neck.addOrReplaceChild("sulfur_head", CubeListBuilder.create()
                         .texOffs(100, 72).mirror(false).addBox(-3.5F, -3.4F, -7F, 7F, 6.8F, 7F)
                         .texOffs(81, 88).mirror(false).addBox(-2.1F, -1.8F, -15.5F, 4.2F, 3.6F, 9F)
-                        .texOffs(225, 170).mirror(false).addBox(-1.092F, -2.15F, -16F, 2.184F, 1.5F, 1.2F)
-                        .texOffs(116, 170).mirror(false).addBox(-1.9F, 1.6F, -15.1F, 1.1F, 2.4F, 1.1F)
+                        .texOffs(24, 176).mirror(false).addBox(-1.092F, -2.15F, -16F, 2.184F, 1.5F, 1.2F)
+                        .texOffs(152, 170).mirror(false).addBox(-1.9F, 1.6F, -15.1F, 1.1F, 2.4F, 1.1F)
                         .texOffs(210, 127).mirror(false).addBox(-2.05F, 1.7F, -13.6F, 0.6F, 2F, 6.4F)
-                        .texOffs(125, 170).mirror(false).addBox(-3.65F, -1.36F, -6.3F, 0.3F, 1.3F, 2.4F)
-                        .texOffs(215, 176).mirror(false).addBox(-3F, -1.36F, -7.15F, 1.6F, 1.2F, 0.3F)
-                        .texOffs(134, 170).mirror().addBox(0.8F, 1.6F, -15.1F, 1.1F, 2.4F, 1.1F)
+                        .texOffs(161, 170).mirror(false).addBox(-3.65F, -1.36F, -6.3F, 0.3F, 1.3F, 2.4F)
+                        .texOffs(37, 181).mirror(false).addBox(-3F, -1.36F, -7.15F, 1.6F, 1.2F, 0.3F)
+                        .texOffs(170, 170).mirror().addBox(0.8F, 1.6F, -15.1F, 1.1F, 2.4F, 1.1F)
                         .texOffs(227, 127).mirror().addBox(1.45F, 1.7F, -13.6F, 0.6F, 2F, 6.4F)
-                        .texOffs(143, 170).mirror().addBox(3.35F, -1.36F, -6.3F, 0.3F, 1.3F, 2.4F)
-                        .texOffs(222, 176).mirror().addBox(1.4F, -1.36F, -7.15F, 1.6F, 1.2F, 0.3F)
+                        .texOffs(179, 170).mirror().addBox(3.35F, -1.36F, -6.3F, 0.3F, 1.3F, 2.4F)
+                        .texOffs(44, 181).mirror().addBox(1.4F, -1.36F, -7.15F, 1.6F, 1.2F, 0.3F)
                         .texOffs(174, 138).mirror(false).addBox(-3.8F, -4F, -6.5F, 5F, 2F, 6F),
                 PartPose.offsetAndRotation(0F, -0.2F, -12F, -0.14F, -0.38F, 0F));
+        p_sulfur_head.addOrReplaceChild("blink8", CubeListBuilder.create()
+                        .texOffs(188, 170).mirror(false).addBox(-0.29F, 0F, -1.34F, 0.58F, 1.58F, 2.68F),
+                PartPose.offsetAndRotation(-3.5F, -1.5F, -5.1F, 0F, 0F, 0F));
+        p_sulfur_head.addOrReplaceChild("blink9", CubeListBuilder.create()
+                        .texOffs(51, 181).mirror(false).addBox(-0.94F, 0F, -0.29F, 1.88F, 1.48F, 0.58F),
+                PartPose.offsetAndRotation(-2.2F, -1.5F, -7F, 0F, 0F, 0F));
         p_sulfur_head.addOrReplaceChild("sulfur_right_brow", CubeListBuilder.create()
                         .texOffs(65, 155).mirror().addBox(-0.9F, -1F, -1.2F, 3.5F, 1.4F, 4.6F),
                 PartPose.offsetAndRotation(-3.1F, -1.86F, -6.8F, 0.35F, 0F, 0.35F));
+        p_sulfur_head.addOrReplaceChild("blink10", CubeListBuilder.create()
+                        .texOffs(197, 170).mirror(false).addBox(-0.29F, 0F, -1.34F, 0.58F, 1.58F, 2.68F),
+                PartPose.offsetAndRotation(3.5F, -1.5F, -5.1F, 0F, 0F, 0F));
+        p_sulfur_head.addOrReplaceChild("blink11", CubeListBuilder.create()
+                        .texOffs(58, 181).mirror(false).addBox(-0.94F, 0F, -0.29F, 1.88F, 1.48F, 0.58F),
+                PartPose.offsetAndRotation(2.2F, -1.5F, -7F, 0F, 0F, 0F));
         p_sulfur_head.addOrReplaceChild("sulfur_left_brow", CubeListBuilder.create()
                         .texOffs(84, 155).mirror(false).addBox(-2.6F, -1F, -1.2F, 3.5F, 1.4F, 4.6F),
                 PartPose.offsetAndRotation(3.1F, -1.86F, -6.8F, 0.35F, 0F, -0.35F));
         PartDefinition p_sulfur_jaw = p_sulfur_head.addOrReplaceChild("sulfur_jaw", CubeListBuilder.create()
                         .texOffs(129, 72).mirror(false).addBox(-1.8F, 0F, -9.6F, 3.6F, 2.4F, 10.2F)
                         .texOffs(34, 127).mirror(false).addBox(-1.3F, -0.25F, -9.1F, 2.6F, 0.4F, 9F)
-                        .texOffs(229, 176).mirror(false).addBox(-1.25F, -1.7F, -9.4F, 0.9F, 1.8F, 0.9F)
-                        .texOffs(234, 176).mirror().addBox(0.35F, -1.7F, -9.4F, 0.9F, 1.8F, 0.9F),
+                        .texOffs(65, 181).mirror(false).addBox(-1.25F, -1.7F, -9.4F, 0.9F, 1.8F, 0.9F)
+                        .texOffs(70, 181).mirror().addBox(0.35F, -1.7F, -9.4F, 0.9F, 1.8F, 0.9F),
                 PartPose.offsetAndRotation(0F, 2.1F, -5.4F, 0.06F, 0F, 0F));
         p_sulfur_jaw.addOrReplaceChild("sulfur_drool0", CubeListBuilder.create()
-                        .texOffs(152, 170).mirror(false).addBox(-0.3F, 0F, -0.3F, 0.6F, 3.4F, 0.6F),
+                        .texOffs(206, 170).mirror(false).addBox(-0.3F, 0F, -0.3F, 0.6F, 3.4F, 0.6F),
                 PartPose.offsetAndRotation(-1.7F, 1.9F, -8F, 0F, 0F, 0F));
         p_sulfur_jaw.addOrReplaceChild("sulfur_drool1", CubeListBuilder.create()
-                        .texOffs(236, 170).mirror(false).addBox(-0.3F, 0F, -0.3F, 0.6F, 2.4F, 0.6F),
+                        .texOffs(35, 176).mirror(false).addBox(-0.3F, 0F, -0.3F, 0.6F, 2.4F, 0.6F),
                 PartPose.offsetAndRotation(1.5F, 1.9F, -6.2F, 0F, 0F, 0F));
         p_sulfur_jaw.addOrReplaceChild("sulfur_drool2", CubeListBuilder.create()
-                        .texOffs(239, 176).mirror(false).addBox(-0.3F, 0F, -0.3F, 0.6F, 2F, 0.6F),
+                        .texOffs(75, 181).mirror(false).addBox(-0.3F, 0F, -0.3F, 0.6F, 2F, 0.6F),
                 PartPose.offsetAndRotation(0.3F, 1.9F, -8.6F, 0F, 0F, 0F));
         p_sulfur_head.addOrReplaceChild("sulfur_crystal0", CubeListBuilder.create()
                         .texOffs(197, 138).mirror(false).addBox(-0.95F, -5.5F, -0.95F, 1.9F, 5.5F, 1.9F),
@@ -331,9 +368,9 @@ public class TrimawModel extends HierarchicalModel<TrimawEntity> {
                 PartPose.offsetAndRotation(0F, 8.6F, 0.4F, 0F, 0F, 0F));
         p_left_forearm.addOrReplaceChild("left_paw", CubeListBuilder.create()
                         .texOffs(31, 115).mirror(false).addBox(-3.7F, 0F, -5F, 7.4F, 2.9F, 8F)
-                        .texOffs(241, 170).mirror(false).addBox(-3F, 1.1F, -6.6F, 1.4F, 1.8F, 2F)
-                        .texOffs(0, 176).mirror(false).addBox(-0.7F, 1.1F, -6.6F, 1.4F, 1.8F, 2F)
-                        .texOffs(9, 176).mirror(false).addBox(1.6F, 1.1F, -6.6F, 1.4F, 1.8F, 2F),
+                        .texOffs(40, 176).mirror(false).addBox(-3F, 1.1F, -6.6F, 1.4F, 1.8F, 2F)
+                        .texOffs(49, 176).mirror(false).addBox(-0.7F, 1.1F, -6.6F, 1.4F, 1.8F, 2F)
+                        .texOffs(58, 176).mirror(false).addBox(1.6F, 1.1F, -6.6F, 1.4F, 1.8F, 2F),
                 PartPose.offsetAndRotation(0F, 8F, 0F, 0F, 0F, 0F));
         PartDefinition p_left_leg = p_body.addOrReplaceChild("left_leg", CubeListBuilder.create()
                         .texOffs(169, 0).mirror(false).addBox(-3.2F, -3F, -4F, 6.4F, 12F, 8.4F)
@@ -344,9 +381,9 @@ public class TrimawModel extends HierarchicalModel<TrimawEntity> {
                 PartPose.offsetAndRotation(0F, 8.4F, 1.6F, -0.4F, 0F, 0F));
         p_left_shank.addOrReplaceChild("left_foot", CubeListBuilder.create()
                         .texOffs(72, 127).mirror(false).addBox(-3.2F, 0F, -4.4F, 6.4F, 2.8F, 7F)
-                        .texOffs(18, 176).mirror(false).addBox(-2.6F, 1.1F, -5.8F, 1.2F, 1.7F, 1.8F)
-                        .texOffs(27, 176).mirror(false).addBox(-0.6F, 1.1F, -5.8F, 1.2F, 1.7F, 1.8F)
-                        .texOffs(36, 176).mirror(false).addBox(1.4F, 1.1F, -5.8F, 1.2F, 1.7F, 1.8F),
+                        .texOffs(67, 176).mirror(false).addBox(-2.6F, 1.1F, -5.8F, 1.2F, 1.7F, 1.8F)
+                        .texOffs(76, 176).mirror(false).addBox(-0.6F, 1.1F, -5.8F, 1.2F, 1.7F, 1.8F)
+                        .texOffs(85, 176).mirror(false).addBox(1.4F, 1.1F, -5.8F, 1.2F, 1.7F, 1.8F),
                 PartPose.offsetAndRotation(0F, 8.6F, -0.2F, 0.25F, 0F, 0F));
         PartDefinition p_right_arm = p_body.addOrReplaceChild("right_arm", CubeListBuilder.create()
                         .texOffs(33, 33).mirror().addBox(-3.6F, -3F, -4F, 7.2F, 12F, 8F)
@@ -358,9 +395,9 @@ public class TrimawModel extends HierarchicalModel<TrimawEntity> {
                 PartPose.offsetAndRotation(0F, 8.6F, 0.4F, 0F, 0F, 0F));
         p_right_forearm.addOrReplaceChild("right_paw", CubeListBuilder.create()
                         .texOffs(64, 115).mirror().addBox(-3.7F, 0F, -5F, 7.4F, 2.9F, 8F)
-                        .texOffs(45, 176).mirror().addBox(-3F, 1.1F, -6.6F, 1.4F, 1.8F, 2F)
-                        .texOffs(54, 176).mirror().addBox(-0.7F, 1.1F, -6.6F, 1.4F, 1.8F, 2F)
-                        .texOffs(63, 176).mirror().addBox(1.6F, 1.1F, -6.6F, 1.4F, 1.8F, 2F),
+                        .texOffs(94, 176).mirror().addBox(-3F, 1.1F, -6.6F, 1.4F, 1.8F, 2F)
+                        .texOffs(103, 176).mirror().addBox(-0.7F, 1.1F, -6.6F, 1.4F, 1.8F, 2F)
+                        .texOffs(112, 176).mirror().addBox(1.6F, 1.1F, -6.6F, 1.4F, 1.8F, 2F),
                 PartPose.offsetAndRotation(0F, 8F, 0F, 0F, 0F, 0F));
         PartDefinition p_right_leg = p_body.addOrReplaceChild("right_leg", CubeListBuilder.create()
                         .texOffs(202, 0).mirror().addBox(-3.2F, -3F, -4F, 6.4F, 12F, 8.4F)
@@ -371,9 +408,9 @@ public class TrimawModel extends HierarchicalModel<TrimawEntity> {
                 PartPose.offsetAndRotation(0F, 8.4F, 1.6F, -0.4F, 0F, 0F));
         p_right_shank.addOrReplaceChild("right_foot", CubeListBuilder.create()
                         .texOffs(101, 127).mirror().addBox(-3.2F, 0F, -4.4F, 6.4F, 2.8F, 7F)
-                        .texOffs(72, 176).mirror().addBox(-2.6F, 1.1F, -5.8F, 1.2F, 1.7F, 1.8F)
-                        .texOffs(81, 176).mirror().addBox(-0.6F, 1.1F, -5.8F, 1.2F, 1.7F, 1.8F)
-                        .texOffs(90, 176).mirror().addBox(1.4F, 1.1F, -5.8F, 1.2F, 1.7F, 1.8F),
+                        .texOffs(121, 176).mirror().addBox(-2.6F, 1.1F, -5.8F, 1.2F, 1.7F, 1.8F)
+                        .texOffs(130, 176).mirror().addBox(-0.6F, 1.1F, -5.8F, 1.2F, 1.7F, 1.8F)
+                        .texOffs(139, 176).mirror().addBox(1.4F, 1.1F, -5.8F, 1.2F, 1.7F, 1.8F),
                 PartPose.offsetAndRotation(0F, 8.6F, -0.2F, 0.25F, 0F, 0F));
         PartDefinition p_tail1 = p_body.addOrReplaceChild("tail1", CubeListBuilder.create()
                         .texOffs(160, 72).mirror(false).addBox(-3F, -3F, 0F, 6F, 6F, 8F)
@@ -385,8 +422,8 @@ public class TrimawModel extends HierarchicalModel<TrimawEntity> {
         p_tail2.addOrReplaceChild("tail3", CubeListBuilder.create()
                         .texOffs(67, 72).mirror(false).addBox(-3.6F, -3.4F, 0F, 7.2F, 7F, 7.5F)
                         .texOffs(189, 72).mirror(false).addBox(-2.4F, -4.8F, 1.6F, 4.8F, 9.6F, 4F)
-                        .texOffs(157, 170).mirror(false).addBox(-3.75F, -0.6F, 1.5F, 0.3F, 1F, 4F)
-                        .texOffs(168, 170).mirror().addBox(3.45F, 0.2F, 1.5F, 0.3F, 1F, 4F),
+                        .texOffs(211, 170).mirror(false).addBox(-3.75F, -0.6F, 1.5F, 0.3F, 1F, 4F)
+                        .texOffs(222, 170).mirror().addBox(3.45F, 0.2F, 1.5F, 0.3F, 1F, 4F),
                 PartPose.offsetAndRotation(0F, 0F, 7.4F, 0.3F, 0F, 0F));
         return LayerDefinition.create(mesh, 256, 256);
         // GENERATED-END
@@ -629,7 +666,7 @@ public class TrimawModel extends HierarchicalModel<TrimawEntity> {
         rPaw.xRot -= (rArm.xRot + rFore.xRot) * 0.55F;
 
         // ---- idle: one chest breathing for three heads, each on its own clock
-        float breath = Mth.sin(age * 0.055F);
+        float breath = CreatureLife.breath(e, age);
         body.y += breath * 0.35F;
         body.xRot += breath * 0.008F;
         int rage = e.bossPhase() - 1;
@@ -723,6 +760,8 @@ public class TrimawModel extends HierarchicalModel<TrimawEntity> {
             for (int i = 0; i < 3; i++) neck[i].xRot -= Mth.clamp((t - i * 3F) / 10F, 0F, 1F) * s.dead[i] * (i == 1 ? 0.5F : 0.35F);
             tail1.xRot += d * 0.4F;
         }
+        CreatureLife.animate(root, e, age, yaw, pitch);
+        for (int i = 0; i < 3; i++) if (s.dead[i] > 0.3F) CreatureLife.shut(head[i], s.dead[i]);
     }
 
     /** One leg of the walk: swings through on the lift, folds, and plants straight. */

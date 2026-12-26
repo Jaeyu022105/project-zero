@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:skeleton",
+    "minecraft:wither_skeleton",
+    "minecraft:stray",
+    "minecraft:bogged",
+    "minecraft:wither",
+    "minecraft:skeleton_horse",
+    "projectzero:salt_walker",
+    "projectzero:thricemaw",
+    "projectzero:platehead",
+    "projectzero:hollowcry"
+  ]
+}

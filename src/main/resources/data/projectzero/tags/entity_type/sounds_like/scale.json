@@ -1,0 +1,27 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:ender_dragon",
+    "minecraft:guardian",
+    "minecraft:elder_guardian",
+    "projectzero:young_wyvern",
+    "projectzero:gloomhollow_wyvern",
+    "projectzero:reedmire_wyvern",
+    "projectzero:rimecrest_wyvern",
+    "projectzero:hailwing_drake",
+    "projectzero:cinderhorn_drake",
+    "projectzero:stormthread_serpent",
+    "projectzero:rainmane",
+    "projectzero:mire_hydra",
+    "projectzero:scalekin_warrior",
+    "projectzero:scalekin_spitter",
+    "projectzero:scalekin_brood_priest",
+    "projectzero:mire_adder",
+    "projectzero:vent_skink",
+    "projectzero:sythra",
+    "projectzero:delve_eel",
+    "projectzero:silt_snapper",
+    "projectzero:glimmerfin",
+    "projectzero:kelpwarden"
+  ]
+}

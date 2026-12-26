@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.rootwalker.RootwalkerEntity;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -360,5 +361,6 @@ public class RootwalkerModel extends TreantModel<RootwalkerEntity> {
         rightSprig.zRot += st.swing * 0.3F;
 
         if (awake > 0.01F) TreantPoses.apply(this, entity, ageInTicks, awake);
+        CreatureLife.animate(root, entity, ageInTicks, netHeadYaw, headPitch);
     }
 }

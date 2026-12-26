@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.client.mob.GlasswingModel;
 import com.projectzero.client.mob.RainmaneRig;
@@ -75,6 +76,7 @@ final class MenuScene {
 
         Rig(EntityModelSet models, ModelLayerLocation layer, String texture) {
             root = models.bakeLayer(layer);
+            CreatureLife.shut(root, 0F);
             skin = ProjectZero.id("textures/entity/" + texture + ".png");
             glow = ProjectZero.id("textures/entity/" + texture + "_glow.png");
             collect(root);
