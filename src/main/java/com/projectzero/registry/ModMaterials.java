@@ -46,6 +46,7 @@ public final class ModMaterials {
     public static final RegistryObject<Item> GLASSWING_FIN = material("glasswing_fin", "tooltip.projectzero.source.glasswing");
     public static final RegistryObject<Item> SKY_RIVER_PEARL = material("sky_river_pearl", "tooltip.projectzero.source.rainmane");
     public static final RegistryObject<Item> WORLD_SERPENT_FANG = material("world_serpent_fang", "tooltip.projectzero.source.jormungand");
+    public static final RegistryObject<Item> HEART_OF_THE_MAELSTROM = material("heart_of_the_maelstrom", "tooltip.projectzero.source.charybdis");
     public static final RegistryObject<Item> GOBLIN_EAR = material("goblin_ear", "tooltip.projectzero.source.goblin");
     public static final RegistryObject<Item> HEXERS_CHARM = material("hexers_charm", "tooltip.projectzero.source.goblin_hexer");
     public static final RegistryObject<Item> TOTEM_SHARD = material("totem_shard", "tooltip.projectzero.source.goblin_war_totem");

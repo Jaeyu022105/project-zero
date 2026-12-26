@@ -179,6 +179,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.GLASSWING.get(), com.projectzero.client.mob.GlasswingRenderer::new);
         event.registerEntityRenderer(ModEntities.RAINMANE.get(), com.projectzero.client.mob.RainmaneRenderer::new);
         event.registerEntityRenderer(ModEntities.JORMUNGAND.get(), com.projectzero.client.mob.JormungandRenderer::new);
+        event.registerEntityRenderer(ModEntities.CHARYBDIS.get(), com.projectzero.client.mob.CharybdisRenderer::new);
+        event.registerEntityRenderer(ModEntities.MAELSTROM_STONE.get(), com.projectzero.client.mob.MaelstromStoneRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), com.projectzero.client.mob.TrainingDummyRenderer::new);
         event.registerEntityRenderer(ModEntities.YARD_MASTER.get(), com.projectzero.client.YardMasterRenderer::new);
         event.registerEntityRenderer(ModEntities.SKYRIDGE_COLOSSUS.get(), com.projectzero.client.mob.SkyridgeColossusRenderer::new);
@@ -311,6 +313,15 @@ public final class ClientModEvents {
         event.registerLayerDefinition(com.projectzero.client.mob.JormungandRig.ISLE, com.projectzero.client.mob.JormungandRig::createIsle);
         event.registerLayerDefinition(com.projectzero.client.mob.JormungandRig.FIN, com.projectzero.client.mob.JormungandRig::createFin);
         event.registerLayerDefinition(com.projectzero.client.mob.JormungandRig.TAIL, com.projectzero.client.mob.JormungandRig::createTail);
+        event.registerLayerDefinition(com.projectzero.client.mob.CharybdisRig.LIP, com.projectzero.client.mob.CharybdisRig::createLip);
+        event.registerLayerDefinition(com.projectzero.client.mob.CharybdisRig.TEETH, com.projectzero.client.mob.CharybdisRig::createTeeth);
+        event.registerLayerDefinition(com.projectzero.client.mob.CharybdisRig.GULLET, com.projectzero.client.mob.CharybdisRig::createGullet);
+        event.registerLayerDefinition(com.projectzero.client.mob.CharybdisRig.MANTLE, com.projectzero.client.mob.CharybdisRig::createMantle);
+        event.registerLayerDefinition(com.projectzero.client.mob.CharybdisRig.WRECK, com.projectzero.client.mob.CharybdisRig::createWreck);
+        event.registerLayerDefinition(com.projectzero.client.mob.CharybdisRig.EYE, com.projectzero.client.mob.CharybdisRig::createEye);
+        event.registerLayerDefinition(com.projectzero.client.mob.CharybdisRig.ARM, com.projectzero.client.mob.CharybdisRig::createArm);
+        event.registerLayerDefinition(com.projectzero.client.mob.CharybdisRig.CLUB, com.projectzero.client.mob.CharybdisRig::createClub);
+        event.registerLayerDefinition(com.projectzero.client.mob.CharybdisRig.STONE, com.projectzero.client.mob.CharybdisRig::createStone);
         event.registerLayerDefinition(com.projectzero.client.mob.TrainingDummyModel.LAYER,
                 com.projectzero.client.mob.TrainingDummyModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.MonolithGiantModel.LAYER,

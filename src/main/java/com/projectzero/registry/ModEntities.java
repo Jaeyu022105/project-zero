@@ -239,6 +239,26 @@ public final class ModEntities {
                             .fireImmune()
                             .build("jormungand"));
 
+    public static final RegistryObject<EntityType<com.projectzero.mobs.charybdis.CharybdisEntity>> CHARYBDIS =
+            ENTITIES.register("charybdis",
+                    () -> EntityType.Builder.<com.projectzero.mobs.charybdis.CharybdisEntity>of(
+                                    com.projectzero.mobs.charybdis.CharybdisEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.charybdis.CharybdisRules.BODY_WIDTH, com.projectzero.mobs.charybdis.CharybdisRules.BODY_HEIGHT)
+                            .clientTrackingRange(20)
+                            .updateInterval(1)
+                            .fireImmune()
+                            .build("charybdis"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.charybdis.MaelstromStoneEntity>> MAELSTROM_STONE =
+            ENTITIES.register("maelstrom_stone",
+                    () -> EntityType.Builder.<com.projectzero.mobs.charybdis.MaelstromStoneEntity>of(
+                                    com.projectzero.mobs.charybdis.MaelstromStoneEntity::new, MobCategory.MISC)
+                            .sized(2.6F, 2.6F)
+                            .clientTrackingRange(16)
+                            .updateInterval(10)
+                            .noSave()
+                            .build("maelstrom_stone"));
+
     public static final RegistryObject<EntityType<com.projectzero.training.TrainingDummyEntity>> TRAINING_DUMMY =
             ENTITIES.register("training_dummy",
                     () -> EntityType.Builder.<com.projectzero.training.TrainingDummyEntity>of(
@@ -984,6 +1004,7 @@ public final class ModEntities {
         event.put(GLASSWING.get(), com.projectzero.mobs.glasswing.GlasswingEntity.createAttributes().build());
         event.put(RAINMANE.get(), com.projectzero.mobs.rainmane.RainmaneEntity.createAttributes().build());
         event.put(JORMUNGAND.get(), com.projectzero.mobs.jormungand.JormungandEntity.createAttributes().build());
+        event.put(CHARYBDIS.get(), com.projectzero.mobs.charybdis.CharybdisEntity.createAttributes().build());
         event.put(TRAINING_DUMMY.get(), com.projectzero.training.TrainingDummyEntity.createAttributes().build());
         event.put(YARD_MASTER.get(), com.projectzero.training.YardMasterEntity.createAttributes().build());
         event.put(RIFT_SCAVENGER.get(), RiftScavengerEntity.createAttributes().build());

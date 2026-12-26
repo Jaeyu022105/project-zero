@@ -100,9 +100,14 @@ public final class SeaCover {
     private static int depth(LevelChunk chunk, BlockPos.MutableBlockPos p, int x, int seaY, int z) {
         int d = 0;
         if (clear(chunk.getBlockState(p.set(x, seaY + 1, z)))) {
-            while (d < DEEPEST && chunk.getFluidState(p.set(x, seaY - d, z)).is(FluidTags.WATER)) d++;
+            while (d < DEEPEST && water(chunk.getBlockState(p.set(x, seaY - d, z)))) d++;
         }
         return d;
+    }
+
+    /** The hollow of a whirlpool is still the sea. */
+    private static boolean water(BlockState s) {
+        return s.getFluidState().is(FluidTags.WATER) || s.getBlock() instanceof HollowSeaBlock;
     }
 
     private static boolean clear(BlockState s) {

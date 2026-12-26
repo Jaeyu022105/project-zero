@@ -17,9 +17,13 @@ public final class SeaSwimming {
     /** How far under the swell the feet are where there is no water block; 0 outside it. */
     public static double under(SeaService.Sea sea, LivingEntity e) {
         double still = sea.cover.still();
-        if (e.getY() < still - DIVE || e.getY() > still + 16) return 0;
+        if (e.getY() < still - DIVE - sea.swell.whirl.depth || e.getY() > still + 16) return 0;
+        // the room kept clear for a whirlpool is water to whoever is in it, wherever its sheet stands just now
+        if (e.level().getBlockState(e.blockPosition()).is(com.projectzero.registry.ModBlocks.HOLLOW_SEA.get())) return Math.max(0, sea.surface(e.getX(), e.getZ()) - e.getY());
+        double floor = sea.floor(e.getX(), e.getZ());
+        if (e.getY() < floor - DIVE) return 0;
         double top = sea.surface(e.getX(), e.getZ());
-        return top - still < 0.05 ? 0 : Math.max(0, top - e.getY());
+        return top - floor < 0.05 && floor >= still ? 0 : Math.max(0, top - e.getY());
     }
 
     /** One tick in the swell, on the side that moves this body. */
@@ -34,7 +38,8 @@ public final class SeaSwimming {
             double want = (under - (up ? HANG - 0.45 : HANG)) * 0.22;
             y += (want - y) * 0.35 * held + 0.03 * held;
         }
-        e.setDeltaMovement(v.x * 0.94, Math.min(y, 0.6), v.z * 0.94);
+        Vec3 run = sea.swell.whirl.current(e.getX(), e.getZ());
+        e.setDeltaMovement(v.x * 0.94 + run.x * 0.16, Math.min(y, 0.6), v.z * 0.94 + run.z * 0.16);
         e.resetFallDistance();
     }
 

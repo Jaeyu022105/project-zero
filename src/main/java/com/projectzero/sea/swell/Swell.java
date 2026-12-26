@@ -5,7 +5,8 @@ import net.minecraft.util.Mth;
 /**
  * The shape of the sea at one moment (DESIGN-DOCUMENT §36l): a sum of long waves that lean into sharp crests (trochoid
  * or "Gerstner" waves). Pure maths, the same on both sides and, line for line, in {@code shaders/core/swell.vsh}: what a
- * hull feels is what the eye sees. The sheet always lies on or over the still water of the blocks, never under it.
+ * hull feels is what the eye sees. The sheet always lies on or over the still water of the blocks, never under it, save
+ * in a {@link Whirl}, where the blocks' water is taken out ({@link WhirlService}).
  *
  * <p>Points of the sheet are named by where they rest ("rest" x and z); the waves carry them round in circles.
  */
@@ -17,6 +18,8 @@ public final class Swell {
     /** How steep the sheet is on the whole, and how many times that a crest has to be to break. */
     public double steep, breaks;
     public double time;
+    /** The whirlpool in this sea; shut unless something opens it. */
+    public final Whirl whirl = new Whirl();
 
     /** @param rough 0 fair to 1 storm; {@code share} scales the lot; {@code time} in ticks */
     public Swell set(double rough, double share, double time) {
@@ -42,6 +45,7 @@ public final class Swell {
 
     /** Where the point that rests at x, z is now: into {@code out} its shift in x, its height over still water, its shift in z. */
     public void displace(double x, double z, double open, double[] out) {
+        open *= whirl.calm(x, z);
         double sx = 0, sy = 0, sz = 0;
         for (int i = 0; i < amp.length; i++) {
             double p = phase(i, x, z), c = Math.cos(p) * amp[i] * SwellRules.PINCH;
@@ -50,7 +54,7 @@ public final class Swell {
             sz += SwellRules.DZ[i] * c;
         }
         out[0] = sx * open;
-        out[1] = held(sy + lift) * open;
+        out[1] = held(sy + lift) * open + whirl.dip(x, z);
         out[2] = sz * open;
     }
 

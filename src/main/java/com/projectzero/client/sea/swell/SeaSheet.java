@@ -68,7 +68,7 @@ public final class SeaSheet {
     }
 
     static boolean wanted(SeaService.Sea sea, Vec3 cam) {
-        return shader != null && cam.y > sea.cover.still() - 24;
+        return shader != null && cam.y > sea.cover.still() - 24 - sea.swell.whirl.depth * sea.swell.whirl.open;
     }
 
     /** Copies the depth and openness of the loaded sea into a texture, a few rows of chunks a tick. */
@@ -187,6 +187,13 @@ public final class SeaSheet {
         shader.safeGetUniform("SkyCol").set((float) sky.x, (float) sky.y, (float) sky.z);
         shader.safeGetUniform("LightDir").set(moon ? -sx : sx, moon ? -sy : sy, 0.12F);
         shader.safeGetUniform("Light").set(day, shine, flash, (float) (ClientSwell.clock(partial) % 24000.0));
+
+        com.projectzero.sea.swell.Whirl w = sea.swell.whirl;
+        shader.safeGetUniform("Whirl").set((float) (w.x - ox), (float) (w.z - oz), (float) w.radius, Mth.lerp(partial, w.openBefore, w.open));
+        shader.safeGetUniform("Spin").set((float) w.depth, (float) (w.turned + (partial - 1) * (0.02 + 0.05 * w.open)), w.hole);
+
+        float ringAge = w.ringAge < 0 ? -1 : w.ringAge + partial - 1;
+        shader.safeGetUniform("Ring").set((float) (com.projectzero.sea.swell.Whirl.RING_START + com.projectzero.sea.swell.Whirl.RING_SPEED * ringAge), (float) w.ringCrest());
 
         hulls(level, cam, partial);
 

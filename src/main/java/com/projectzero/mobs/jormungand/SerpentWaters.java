@@ -3,6 +3,7 @@ package com.projectzero.mobs.jormungand;
 import com.projectzero.ProjectZero;
 import com.projectzero.registry.ModEntities;
 import com.projectzero.sea.SeaLeviathanTracker;
+import com.projectzero.sea.SeaSites;
 import com.projectzero.sea.swell.SeaService;
 import com.projectzero.transport.SeaLanes;
 import com.projectzero.worldgen.continent.Continent;
@@ -31,7 +32,6 @@ import java.util.concurrent.CompletableFuture;
 public final class SerpentWaters {
     private SerpentWaters() {}
 
-    private static final double NEAREST = 1600, FARTHEST = 9000;
     /** No land and no shoal this near the middle of the ring; no island this near. */
     private static final int CLEAR = 70, OFFING = 170;
     private static final double SPAWN_RANGE = 190;
@@ -43,40 +43,15 @@ public final class SerpentWaters {
         if (site == null) {
             SeaLanes.Ground ground = SeaLanes.ground(level.getChunkSource().randomState());
             long seed = level.getSeed();
-            site = CompletableFuture.supplyAsync(() -> find(ground, seed), Util.backgroundExecutor());
+            site = CompletableFuture.supplyAsync(() -> SeaSites.find(ground, seed, 0, r -> r < 1 ? 34 : r <= CLEAR ? 40 : 58, OFFING, BlockPos.ZERO, 0), Util.backgroundExecutor());
         }
         return site;
-    }
-
-    private static BlockPos find(SeaLanes.Ground ground, long seed) {
-        double turn = (Mth.murmurHash3Mixer((int) (seed ^ seed >>> 32)) & 0xFFFF) / 65536.0 * Math.PI * 2;
-        for (int i = 0; i < 900; i++) {
-            double r = Mth.lerp(i / 900.0, NEAREST, FARTHEST), a = turn + i * 2.399963;
-            int x = (int) (Math.cos(a) * r), z = (int) (Math.sin(a) * r);
-            if (open(ground, x, z)) return new BlockPos(x, 62, z);
-        }
-        return BlockPos.ZERO;
-    }
-
-    private static boolean open(SeaLanes.Ground ground, int x, int z) {
-        if (ground.at(x, z) > 34) return false;
-        for (int r = CLEAR / 2; r <= OFFING; r += r < CLEAR ? CLEAR / 2 : 50) {
-            for (int k = 0; k < 12; k++) {
-                double a = k * Math.PI / 6;
-                if (ground.at(x + (int) (Math.cos(a) * r), z + (int) (Math.sin(a) * r)) > (r <= CLEAR ? 40 : 58)) return false;
-            }
-        }
-        return true;
     }
 
     /** The sea as a skipper sees it: nobody lays a course over those islets. Waits for the site; not for the server thread. */
     public static SeaLanes.Ground avoided(ServerLevel level, SeaLanes.Ground ground) {
         CompletableFuture<BlockPos> where = site(level);
-        return (x, z) -> {
-            BlockPos p = where.join();
-            double h = ground.at(x, z);
-            return p != BlockPos.ZERO && Mth.square((double) x - p.getX()) + Mth.square((double) z - p.getZ()) < 110 * 110 ? Math.max(h, 70) : h;
-        };
+        return (x, z) -> SeaSites.shunned(ground.at(x, z), x, z, where.join(), 110);
     }
 
     @SubscribeEvent

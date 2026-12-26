@@ -83,6 +83,7 @@ public final class SeaSwellEvents {
         float step = (forced >= 0 ? 8F : stirred ? 6F : 1F) / SwellRules.STORM_TICKS;
         sea.rough = sea.rough < want ? Math.min(want, sea.rough + step) : Math.max(want, sea.rough - step);
         sea.swell.set(sea.rough, sea.share, level.getGameTime());
+        WhirlService.tick(level, sea);
         if (level.getGameTime() % 10 == 0 && !level.players().isEmpty()) {
             SeaStatePacket packet = new SeaStatePacket(sea.rough);
             for (ServerPlayer p : level.players()) ModNetwork.sendToPlayer(p, packet);
@@ -117,8 +118,21 @@ public final class SeaSwellEvents {
         event.getDispatcher().register(Commands.literal("pz").requires(src -> src.hasPermission(2))
                 .then(Commands.literal("sea").executes(ctx -> report(ctx.getSource()))
                         .then(Commands.literal("auto").executes(ctx -> force(ctx.getSource(), -1)))
+                        .then(Commands.literal("whirl").then(Commands.argument("open", FloatArgumentType.floatArg(0, 1))
+                                .executes(ctx -> whirl(ctx.getSource(), FloatArgumentType.getFloat(ctx, "open")))))
                         .then(Commands.literal("rough").then(Commands.argument("amount", FloatArgumentType.floatArg(0, 1))
                                 .executes(ctx -> force(ctx.getSource(), FloatArgumentType.getFloat(ctx, "amount")))))));
+    }
+
+    /** A whirlpool with nothing in it, for ten minutes. */
+    private static int whirl(CommandSourceStack src, float open) {
+        SeaService.Sea sea = SeaService.of(src.getLevel());
+        if (sea == null) return 0;
+        Whirl w = sea.swell.whirl;
+        Vec3 p = w.shut() ? src.getPosition() : new Vec3(w.x, 0, w.z);
+        WhirlService.hold(src.getLevel(), p.x, p.z, open, 0.008F, 1F, 0F, 20 * 600);
+        src.sendSuccess(() -> Component.literal("The whirlpool goes to " + open + "."), true);
+        return 1;
     }
 
     private static int force(CommandSourceStack src, float to) {
