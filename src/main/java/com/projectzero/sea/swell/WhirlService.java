@@ -82,7 +82,7 @@ public final class WhirlService {
     private static int lowest(SeaService.Sea sea, int x, int z) {
         Whirl w = sea.swell.whirl;
         double r = Math.sqrt(Mth.square(x + 0.5 - w.x) + Mth.square(z + 0.5 - w.z)), down = w.depth * w.open * w.fall(r);
-        if (down < 0.4) return sea.cover.seaY + 1;
+        if (down < 0.01) return sea.cover.seaY + 1;
         return Mth.floor(sea.cover.still() - down - Whirl.MARGIN - SwellRules.WATER_TOP) + 1;
     }
 
