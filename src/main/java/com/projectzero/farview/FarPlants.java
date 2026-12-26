@@ -52,15 +52,19 @@ public final class FarPlants {
      * @param many   how many stand in a chunk, on average
      * @param fromSea measured from the sea's surface, and standing in it too
      * @param green  overgrown on top
+     * @param bark   what a tree's trunk is made of
+     * @param layers rock in bands of several kinds
      */
     record Kind(double many, Shape shape, BlockState block, double low, double high, double thin, double wide,
-                boolean fromSea, boolean green, int lineFrom, int lineTo) {
+                boolean fromSea, boolean green, int lineFrom, int lineTo, BlockState bark, boolean layers) {
         double height() { return (low + high) / 2; }
         double radius() { return (thin + wide) / 2; }
         /** Share of the ground these cover. */
         double cover() { return Math.min(1.0, many * Math.PI * (radius() + 0.5) * (radius() + 0.5) / 256.0); }
-        Kind times(double k) { return new Kind(many * k, shape, block, low, high, thin, wide, fromSea, green, lineFrom, lineTo); }
-        Kind line(int from, int to) { return new Kind(many, shape, block, low, high, thin, wide, fromSea, green, from, to); }
+        Kind times(double k) { return new Kind(many * k, shape, block, low, high, thin, wide, fromSea, green, lineFrom, lineTo, bark, layers); }
+        Kind line(int from, int to) { return new Kind(many, shape, block, low, high, thin, wide, fromSea, green, from, to, bark, layers); }
+        Kind bark(BlockState b) { return new Kind(many, shape, block, low, high, thin, wide, fromSea, green, lineFrom, lineTo, b, layers); }
+        Kind layered() { return new Kind(many, shape, block, low, high, thin, wide, fromSea, green, lineFrom, lineTo, bark, true); }
     }
 
     private static final Map<Biome, List<Kind>> KINDS = new ConcurrentHashMap<>();
@@ -160,15 +164,23 @@ public final class FarPlants {
         if (p instanceof MegaPineFoliagePlacer) radius = Math.max(radius, 3.5);
         BlockState leaves = t.foliageProvider.getState(r, BlockPos.ZERO);
         if (leaves.isAir()) return null;
-        return kind(1, shape, leaves, low + 1, high + 2, Math.max(1.5, radius - 0.5), Math.max(1.5, radius + 0.5));
+        return kind(1, shape, leaves, low + 1, high + 2, Math.max(1.5, radius - 0.5), Math.max(1.5, radius + 0.5)).bark(t.trunkProvider.getState(r, BlockPos.ZERO));
     }
 
     private static Kind kind(double many, Shape s, BlockState b, double low, double high, double thin, double wide) {
-        return new Kind(many, s, b, low, high, thin, wide, false, false, 10000, 10001);
+        return new Kind(many, s, b, low, high, thin, wide, false, false, 10000, 10001, bark(b), false);
     }
 
     private static Kind rock(double many, Block b, double low, double high, double thin, double wide, boolean fromSea, boolean green) {
-        return new Kind(many, Shape.ROCK, b.defaultBlockState(), low, high, thin, wide, fromSea, green, 10000, 10001);
+        return new Kind(many, Shape.ROCK, b.defaultBlockState(), low, high, thin, wide, fromSea, green, 10000, 10001, b.defaultBlockState(), false);
+    }
+
+    /** The trunk that goes with leaves whose tree isn't made of the game's own parts. */
+    private static BlockState bark(BlockState leaves) {
+        Block b = leaves.getBlock();
+        if (b == ModNature.SPIRIT_BAMBOO_LEAVES.get()) return Blocks.BAMBOO_BLOCK.defaultBlockState();
+        if (b == Blocks.RED_MUSHROOM_BLOCK || b == Blocks.BROWN_MUSHROOM_BLOCK || b == ModNature.VIOLET_CAP.get()) return Blocks.MUSHROOM_STEM.defaultBlockState();
+        return (b == Blocks.JUNGLE_LEAVES ? Blocks.JUNGLE_LOG : b == Blocks.SPRUCE_LEAVES ? Blocks.SPRUCE_LOG : Blocks.OAK_LOG).defaultBlockState();
     }
 
     /** Our own features, whose sizes only stand in their code. Those too small to see from afar are left out. */
@@ -188,12 +200,15 @@ public final class FarPlants {
             case "kopje" -> out.add(rock(n, Blocks.STONE, 5, 10, 4, 6, false, false));
             case "karst_tower" -> out.add(rock(n, ModNature.LIMESTONE.get(), 18, 58, 4.5, 11, true, true));
             case "karst_islet" -> out.add(rock(n, ModNature.LIMESTONE.get(), 2, 9, 4, 8, true, true));
-            case "sea_stack" -> out.add(rock(n, Blocks.ANDESITE, 14, 36, 3.5, 6, true, true));
+            case "sea_stack" -> {
+                out.add(rock(n, Blocks.ANDESITE, 14, 36, 3.5, 6, true, true).layered());
+                out.add(rock(n * 1.5, Blocks.ANDESITE, 3, 15, 1.4, 3, true, true).layered());
+            }
             case "stone_spire" -> out.add(rock(n, Blocks.STONE, 40, 120, 2.5, 8, false, true));
             case "tsingy" -> out.add(rock(n * 14, ModNature.LIMESTONE.get(), 10, 34, 1, 2.5, false, false));
             case "ice_shard" -> out.add(rock(n, Blocks.PACKED_ICE, 6, 14, 2.5, 4, false, false));
             case "crystal_outcrop" -> out.add(rock(n, ModNature.MANA_CRYSTAL_BLOCK.get(), 6, 10, 2, 3, false, false));
-            case "floating_island" -> out.add(new Kind(n, Shape.FLOAT, Blocks.STONE.defaultBlockState(), 35, 110, 5, 13, false, true, 10000, 10001));
+            case "floating_island" -> out.add(new Kind(n, Shape.FLOAT, Blocks.STONE.defaultBlockState(), 35, 110, 5, 13, false, true, 10000, 10001, Blocks.STONE.defaultBlockState(), false));
             default -> { }
         }
     }

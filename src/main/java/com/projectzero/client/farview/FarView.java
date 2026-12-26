@@ -41,12 +41,12 @@ import java.util.concurrent.Executors;
 public final class FarView {
     private FarView() {}
 
-    private static final int KEEP = 700, ASK_EVERY = 8, MOST = 384;
+    private static final int KEEP = 1400, ASK_EVERY = 8, MOST = 384;
     /** The land this near must be there in full before the far view is shown; else its coarse stand-in lies all round. */
     private static final double MUST = 2300;
     /** Once shown it stays, unless land as near as this has nothing better than this many levels too coarse. */
     private static final double CLOSE = 400;
-    private static final int TOO_COARSE = 3;
+    private static final int TOO_COARSE = 4;
 
     static final class Tile {
         final long key;
@@ -207,7 +207,12 @@ public final class FarView {
     }
 
     private static boolean fineEnough(int lv, double distance) {
-        return lv == 0 || distance >= ClientConfig.FAR_VIEW_DETAIL.get().reach * FarTile.span(lv);
+        if (lv == 0) return true;
+        // a tile is fine enough from where the next finer level ends
+        ClientConfig.FarDetail detail = ClientConfig.FAR_VIEW_DETAIL.get();
+        double from = detail.reach(lv - 1) * FarTile.span(lv - 1);
+        if (lv == 1 && detail.single()) from = Math.max(from, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 + 80);
+        return distance >= from;
     }
 
     /** Lists what is missing: first the land close by, then the coarsest tiles for all the rest, then the right ones, nearest first. */
@@ -259,7 +264,7 @@ public final class FarView {
             out.add(Piece.whole(t));
             return false;
         }
-        if (lv == 0) return !FarMask.hides(x * 128.0, z * 128.0, 128);
+        if (lv == 0) return !FarMask.hides(x * (double) FarTile.span(0), z * (double) FarTile.span(0), FarTile.span(0));
         if (there) over = t;
         int span = FarTile.span(lv - 1), gaps = 0;
         for (int i = 0; i < 4; i++) {

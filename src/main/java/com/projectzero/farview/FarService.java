@@ -50,9 +50,9 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class FarService {
     private FarService() {}
 
-    private static final int KEEP_TILES = 3000, MOST_WANTED = 512, STALE_EVERY = 100;
+    private static final int KEEP_TILES = 5000, MOST_WANTED = 512, STALE_EVERY = 100;
     /** Levels fine enough to show real chunks and towns. */
-    private static final int REAL_LEVELS = 5;
+    private static final int REAL_LEVELS = 6;
 
     private static final class Land {
         final ServerLevel level;
