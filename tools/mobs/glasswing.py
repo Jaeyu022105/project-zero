@@ -24,6 +24,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 import beasts  # noqa: E402  (reuses the beast painter)
+import anatomy as A  # noqa: E402
 from mobmodel import Part, pack, java_layer, render, face_regions, world_transforms  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -146,6 +147,8 @@ def build() -> Part:
         head.box("gw_claw", s * 2.2 - 0.55, 1.4, -14.4, 1.1, 2.6, 1.1, m)
         head.box("gw_eye", s * 4.35 - 0.2, -1.8, -6.4, 0.4, 1.3, 2.6, m)
         head.box("gw_eye", s * 3.35 - 0.8, -1.7, -7.65, 1.6, 1.0, 0.3, m)
+        A.eyelid(head, head.boxes[0].mat, (s * 4.35 - 0.2, -1.8, -6.4, 0.4, 1.3, 2.6))
+        A.eyelid(head, head.boxes[0].mat, (s * 3.35 - 0.8, -1.7, -7.65, 1.6, 1.0, 0.3))
         b = head.add(Part(f"{'left' if s > 0 else 'right'}_brow", (s * 3.9, -2.6, -6.9), (0.25, s * 0.14, s * -0.30)))
         b.box("gw_plate", -1.1, -1.2, -1.2, 2.2, 1.5, 6.2, m)
         # the crest: three blades a side, swept back from behind the eye like a hand of cards

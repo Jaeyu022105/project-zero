@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.beast.SilkfangBroodEntity;
 import net.minecraft.client.model.HierarchicalModel;
@@ -441,5 +442,6 @@ public class SilkfangBroodModel extends HierarchicalModel<SilkfangBroodEntity> {
         body.xRot -= f * 0.3F;
         float d = BeastAnim.death(e, age);
         for (int i = 0; i < 4; i++) { left[i].zRot -= d * 1.1F; right[i].zRot += d * 1.1F; }
+        CreatureLife.animate(root, e, age, yaw, pitch);
     }
 }

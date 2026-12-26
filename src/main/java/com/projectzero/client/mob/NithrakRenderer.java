@@ -2,6 +2,7 @@ package com.projectzero.client.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.mobs.nithrak.NithrakEntity;
@@ -148,6 +149,7 @@ public class NithrakRenderer extends EntityRenderer<NithrakEntity> {
     // ---------------------------------------------------------------- posing
 
     private void poseHead(NithrakEntity e, float age, float partial) {
+        CreatureLife.eyes(headRoot, e, age, 0);
         jaw.resetPose();
         jaw.xRot += e.jawOpen(partial) * 0.72F + 0.03F * Mth.sin(age * 0.06F);
         for (int b = 0; b < beard.length; b++) {

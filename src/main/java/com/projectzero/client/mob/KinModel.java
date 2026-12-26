@@ -1,6 +1,7 @@
 package com.projectzero.client.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.client.wave.WaveJoints;
 import com.projectzero.combat.enemy.EnemyAttackMob;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
@@ -59,7 +60,7 @@ public class KinModel<T extends Mob> extends HumanoidModel<T> {
     /** Weapons held square to the forearm, which a stab has to bring level. */
     private static final String[] GRIPS = {"spear", "greatblade", "sword", "knife", "staff"};
 
-    private final ModelPart grip;
+    private final ModelPart root, grip;
     private float level;
     private final ModelPart[] bones;
     private final PartPose[] rest;
@@ -79,6 +80,7 @@ public class KinModel<T extends Mob> extends HumanoidModel<T> {
      */
     public KinModel(ModelPart root, float handReach, String[] parts, String[] bends, Poser<T> poser) {
         super(root);
+        this.root = root;
         this.bones = new ModelPart[]{head, body, rightArm, leftArm, rightLeg, leftLeg};
         this.rest = new PartPose[bones.length];
         for (int i = 0; i < bones.length; i++) rest[i] = bones[i].getInitialPose();
@@ -122,6 +124,8 @@ public class KinModel<T extends Mob> extends HumanoidModel<T> {
             bones[i].x = HUMAN[i][0];
             bones[i].y = HUMAN[i][1];
             bones[i].z = HUMAN[i][2];
+            bones[i].zRot = 0F;
+            bones[i].xScale = bones[i].yScale = bones[i].zScale = 1F;
         }
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         float vanillaTwist = body.yRot;
@@ -152,6 +156,7 @@ public class KinModel<T extends Mob> extends HumanoidModel<T> {
         }
         bend(entity, limbSwing * 0.6662F, Math.min(1F, limbSwingAmount), ageInTicks);
         animateExtras(entity, limbSwing, limbSwingAmount, ageInTicks);
+        CreatureLife.animate(root, entity, ageInTicks, netHeadYaw, headPitch);
     }
 
     /** Knees fold as a leg comes forward and soles stay flat; an elbow closes when its arm is drawn up for a blow. */

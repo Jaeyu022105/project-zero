@@ -25,6 +25,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import anatomy as A  # noqa: E402
 from mobmodel import Part, pack, face_regions, java_layer, render, world_transforms, point  # noqa: E402
 
 TEX_W, TEX_H = 256, 128
@@ -101,6 +102,8 @@ def build() -> Part:
     head.box("skin_dark", -1.5, -3.6, -8.25, 3.0, 1.0, 0.4)          # nostrils
     head.box("eye", -2.9, -5.6, -5.3, 1.9, 1.1, 0.2)
     head.box("eye", 1.0, -5.6, -5.3, 1.9, 1.1, 0.2, True)
+    A.eyelid(head, "skin", (-2.9, -5.6, -5.3, 1.9, 1.1, 0.2))
+    A.eyelid(head, "skin", (1.0, -5.6, -5.3, 1.9, 1.1, 0.2))
     head.box("fur_light", -4.8, -9.0, -2.0, 9.6, 2.0, 6.5)            # crest
     for side, s in (("left", 1), ("right", -1)):
         m = side == "right"
