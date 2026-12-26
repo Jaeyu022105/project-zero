@@ -25,6 +25,8 @@ public record IsleLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part)
     public static final int SEA_LEVEL = 63;
     /** {@link Part#FORM}: over this the ground is running lava, over the next bare ash, over the third old lava under moss. */
     public static final double MOLTEN = 1.5, ASH = 0.62, OLD_LAVA = 0.2;
+    /** {@link Part#FORM}: over this (and under {@link #MOLTEN}) stands the water of a crater lake. */
+    public static final double LAKE = 1.1;
     /** {@link Part#FORM}: under this lies the ice cap. */
     public static final double ICE = -0.5;
 
@@ -160,6 +162,10 @@ public record IsleLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part)
         v.deep = 42 + 30 * (g >> 20 & 15) / 15.0;
         v.turn = (h >> 16 & 255) / 255.0 * 2 * Math.PI;
         v.flows = (g >>> 28) < 5 ? 0 : 1 + (g >> 24 & 3) % 3;
+        if (v.flows == 0) {             // long asleep: its top fell in, and a lake with an islet lies there now
+            v.crater = 0.17 * v.reach + 40 * (g >> 16 & 15) / 15.0;
+            v.high = 100 + 0.18 * v.high;
+        }
         return v;
     }
 
@@ -213,7 +219,24 @@ public record IsleLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part)
             double ribs = v.high * 0.09 * side * (0.5 + 0.5 * Math.sin(angle * (9 + (int) (v.reach) % 5) + 3.6 * at(x, z, 640, 32))) * (0.6 + 0.6 * at(x, z, 900, 38));
             double rim = cone(v, v.crater), lake = rim - v.deep;
             double yv = cone(v, d) - ribs + rough * Math.min(1, side * 2);
-            if (d < v.crater) yv = lake + (yv - lake) * smooth(v.crater * 0.55, v.crater * 0.98, d);
+            boolean tarn = false;
+            if (v.flows == 0) {
+                // the wall comes down to the water in uneven steps, and nothing about the shore is round
+                double in = d + 0.13 * v.crater * at(x, z, 150, 39) + 0.05 * v.crater * at(x, z, 55, 40);
+                if (in < v.crater) {
+                    double down = Math.min(1, (in / v.crater - 0.60) / 0.40), steps = 6;
+                    double t = down * steps + 0.35 * at(x, z, 90, 41), whole = Math.floor(t);
+                    double step = Math.max(0, Math.min(1, (whole + smooth(0.55, 1.0, t - whole)) / steps));
+                    yv = lake + (yv - lake) * Math.min(1, step);
+                    double ix = v.x + 0.2 * v.crater * Math.cos(v.turn), iz = v.z + 0.2 * v.crater * Math.sin(v.turn);
+                    double islet = Math.hypot(x - ix, z - iz) / (0.21 * v.crater) + 0.25 * at(x, z, 45, 42);
+                    if (islet < 1) yv = lake + 3 + 20 * smooth(1.0, 0.1, islet) + 3 * at(x, z, 30, 43);
+                    else if (down <= 0) {
+                        yv = lake;
+                        tarn = true;
+                    } else yv = Math.max(yv, lake + 2);
+                }
+            } else if (d < v.crater) yv = lake + (yv - lake) * smooth(v.crater * 0.55, v.crater * 0.98, d);
             double lava = v.flows > 0 && d < v.crater * 0.55 ? 1 : 0;
             for (int i = 0; i < v.flows; i++) {
                 double way = v.turn + i * 2 * Math.PI / v.flows + 0.5 * i + 0.30 * at(d, i * 500 + v.x, 620, 33) + 0.05 * at(d, i * 500 + v.z, 130, 34);
@@ -228,11 +251,12 @@ public record IsleLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part)
             }
             double k = 26, over = Math.max(0, k - Math.abs(y - yv)) / k;
             boolean own = yv > y - 8;
-            y = Math.max(y, yv) + (lava > 0 ? 0 : over * over * k * 0.25);
+            y = Math.max(y, yv) + (lava > 0 || tarn ? 0 : over * over * k * 0.25);
+            tarn &= y <= yv;
             if (own) {
                 double ash = v.flows > 0 ? smooth(0.98, 0.42, from) : 0.55 * smooth(0.8, 0.4, from);
-                form = lava > 0 ? 2.0 : Math.max(0.0, Math.min(1.0, ash + 0.10 * at(x, z, 240, 35)));
-                firm = lava > 0 ? 24 : 12;
+                form = lava > 0 ? 2.0 : tarn ? 1.3 : Math.max(0.0, Math.min(1.0, ash + 0.10 * at(x, z, 240, 35)));
+                firm = lava > 0 || tarn ? 24 : 12;
             }
         }
         if (y > 430) y = 430 + 90 * (1.0 - Math.exp((430 - y) / 90));     // the tallest crests stay under the sky's lid

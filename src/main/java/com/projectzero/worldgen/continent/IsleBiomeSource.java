@@ -31,7 +31,7 @@ public final class IsleBiomeSource extends BiomeSource {
     private static final ResourceKey<Biome>[] ALL = new ResourceKey[]{
             ModBiomes.GREENHOLM, ModBiomes.LING_MOOR, ModBiomes.BIRKSHADE, ModBiomes.PINEFELL, ModBiomes.GREYFELL,
             ModBiomes.WHITEFELL, ModBiomes.HOARCAP, ModBiomes.BLACK_STRAND, ModBiomes.FJORD, ModBiomes.CINDERLANDS,
-            ModBiomes.EMBERFLOW, ModBiomes.MOSSLAVA,
+            ModBiomes.EMBERFLOW, ModBiomes.MOSSLAVA, ModBiomes.CRATER_LAKE,
             Biomes.COLD_OCEAN, Biomes.DEEP_COLD_OCEAN, Biomes.LUSH_CAVES, Biomes.DRIPSTONE_CAVES, Biomes.DEEP_DARK};
 
     private final Map<ResourceKey<Biome>, Holder<Biome>> biomes = new HashMap<>();
@@ -66,6 +66,7 @@ public final class IsleBiomeSource extends BiomeSource {
             if (wet < -0.45) return Biomes.DRIPSTONE_CAVES;
         }
         if (form > IsleLandFunction.MOLTEN && ground > 64) return ModBiomes.EMBERFLOW;
+        if (form > IsleLandFunction.LAKE && form < IsleLandFunction.MOLTEN) return ModBiomes.CRATER_LAKE;
         if (ground < 62) return land > 0.01 ? ModBiomes.FJORD : ground < 28 ? Biomes.DEEP_COLD_OCEAN : Biomes.COLD_OCEAN;
         if (form > IsleLandFunction.ASH) return ModBiomes.CINDERLANDS;
         if (ground < 67 && land < 0.12) return ModBiomes.BLACK_STRAND;

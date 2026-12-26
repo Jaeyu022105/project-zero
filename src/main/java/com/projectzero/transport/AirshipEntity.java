@@ -72,10 +72,10 @@ public class AirshipEntity extends SkyCraftEntity {
         return e;
     }
 
-    /** The moored ship of {@code dock} casts off for {@code to}, or empty and out of the way when that is null. */
     /** Before the first tick: what a kind of ship has to work out for itself. */
     protected void setOut(ServerLevel level) {}
 
+    /** The moored ship of {@code dock} casts off for {@code to}, or empty and out of the way when that is null. */
     static @Nullable AirshipEntity castOff(ServerLevel level, TrainStationLayout.LotGeom dock, AirshipSavedData.@Nullable Stop to) {
         TrainConsist ship = AirshipDock.moored(level, dock);
         if (ship == null) return null;

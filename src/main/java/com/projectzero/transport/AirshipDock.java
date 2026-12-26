@@ -91,17 +91,37 @@ public final class AirshipDock {
 
     /** The ship that lies here now, seen by its bell cord; null when the berth is empty (or not loaded). */
     static @Nullable TrainConsist moored(Level level, TrainStationLayout.LotGeom lot) {
+        TrainConsist best = null;
+        int most = -1;
         for (String id : Kind.of(level).ships) {
             TrainConsist c = TrainConsist.get(id);
             if (c == null) continue;
             for (TrainConsist.Cell cell : c.cells()) {
                 if (!cell.state().is(ModBlocks.TRAIN_CORD.get())) continue;
                 BlockPos p = world(lot, c, cell.x(), cell.y(), cell.z());
-                if (level.isLoaded(p) && level.getBlockState(p).is(ModBlocks.TRAIN_CORD.get())) return c;
+                if (level.isLoaded(p) && level.getBlockState(p).is(ModBlocks.TRAIN_CORD.get())) {
+                    int like = colours(level, lot, c);
+                    if (like > most) {
+                        best = c;
+                        most = like;
+                    }
+                }
                 break;
             }
         }
-        return null;
+        return best;
+    }
+
+    /** How much of the ship's cloth hangs here: ferries are built alike and differ in their sails only. */
+    private static int colours(Level level, TrainStationLayout.LotGeom lot, TrainConsist c) {
+        int same = 0, seen = 0;
+        for (TrainConsist.Cell cell : c.cells()) {
+            if (!cell.state().is(net.minecraft.tags.BlockTags.WOOL)) continue;
+            BlockPos p = world(lot, c, cell.x(), cell.y(), cell.z());
+            if (level.isLoaded(p) && level.getBlockState(p).is(cell.state().getBlock())) same++;
+            if (++seen >= 24) break;
+        }
+        return same;
     }
 
     static void moor(LevelAccessor level, TrainStationLayout.LotGeom lot, TrainConsist ship) {

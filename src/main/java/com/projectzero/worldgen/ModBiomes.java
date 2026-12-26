@@ -135,12 +135,13 @@ public final class ModBiomes {
     public static final ResourceKey<Biome> CINDERLANDS = key("cinderlands");
     /** Running lava, and the lake it comes from. */
     public static final ResourceKey<Biome> EMBERFLOW = key("emberflow");
+    public static final ResourceKey<Biome> CRATER_LAKE = key("crater_lake");
     /** Old lava under moss, with hot springs. */
     public static final ResourceKey<Biome> MOSSLAVA = key("mosslava");
 
     private static final java.util.Set<ResourceKey<Biome>> CONTINENT_FOUR = java.util.Set.of(
             GREENHOLM, LING_MOOR, BIRKSHADE, PINEFELL, GREYFELL, WHITEFELL, HOARCAP,
-            BLACK_STRAND, FJORD, CINDERLANDS, EMBERFLOW, MOSSLAVA);
+            BLACK_STRAND, FJORD, CINDERLANDS, EMBERFLOW, MOSSLAVA, CRATER_LAKE);
 
     public static boolean isContinentFour(ResourceKey<Biome> biome) {
         return CONTINENT_FOUR.contains(biome);

@@ -163,34 +163,24 @@ public class CivilizationStructure extends Structure {
         int radius = Math.min(tier.maxDiameter() / 2, CORE_SITE_RADIUS);
         int sx = startChunk.getMiddleBlockX(), sz = startChunk.getMiddleBlockZ();
         int shift = maxShift(tierNumber);
-        int n = shift / SHIFT_GRID;
-        // Grid points within reach, nearest first (ties keep a fixed order, so the result is a pure function).
-        java.util.List<int[]> offsets = new java.util.ArrayList<>();
-        for (int i = -n; i <= n; i++) {
-            for (int j = -n; j <= n; j++) {
-                int dx = i * SHIFT_GRID, dz = j * SHIFT_GRID;
-                if (dx * dx + dz * dz <= shift * shift) offsets.add(new int[]{dx, dz, dx * dx + dz * dz});
-            }
-        }
-        offsets.sort(java.util.Comparator.comparingInt(o -> o[2]));
         // A bigger town's land is taken: this one settles elsewhere, or not at all.
         java.util.List<int[]> higher = TownPrecedence.higherTowns(tierNumber, sx, sz, shift, worldSeed, generator, heightAccessor, randomState);
         SiteCenter best = null;
         // The islands' towns live by the sea (§36m): first only land with a harbour in reach, then any.
         boolean isles = Continent.of(generator) == Continent.FOURTH;
         for (int round = isles ? 0 : 1; best == null && round < 2; round++) {
+        boolean harbour = round == 0;
         int fullScores = 0, roughLooks = 0;
-        for (int[] o : offsets) {
+        for (int[] o : offsets(shift, harbour ? SHIFT_GRID / 2 : SHIFT_GRID)) {
             int x = sx + o[0], z = sz + o[1];
             if (Math.hypot(x, z) < minOriginDist(tierNumber)) continue;
             if (!TownPrecedence.clear(higher, x, z)) continue;
+            if (harbour && !byTheSea(sampler, x, z, tier.minDiameter() * 2 / 5 + SettlementPlanner.HARBOUR_REACH)) continue;
             // Cheap first look: a town biome at lowland or hill height (no height sampling).
             if (!townBiomeNear(generator, randomState, allowedBiomes, x, z)) continue;
             // Second cheap look: nine heights across the core, dry and not too broken.
-            if (++roughLooks > (round == 0 ? 6 * MAX_ROUGH_LOOKS : MAX_ROUGH_LOOKS)) break;
+            if (++roughLooks > (harbour ? 2 * MAX_ROUGH_LOOKS : MAX_ROUGH_LOOKS)) break;
             if (!roughlyBuildable(sampler, x, z, radius)) continue;
-            if (round == 0 && com.projectzero.transport.SeaLanes.harbour(sampler::roughGround, x, z, 60,
-                    tier.minDiameter() * 2 / 5 + SettlementPlanner.HARBOUR_REACH, h -> true) == null) continue;
             SettlementPlanner.SiteScore s = SettlementPlanner.scoreSite(sampler, x, z, radius);
             fullScores++;
             if (s.suitable()) {
@@ -205,13 +195,39 @@ public class CivilizationStructure extends Structure {
                     break;
                 }
             }
-            if (fullScores >= MAX_FULL_SCORES) break;
+            if (fullScores >= (harbour ? 2 * MAX_FULL_SCORES : MAX_FULL_SCORES)) break;
         }
         }
         Optional<SiteCenter> out = Optional.ofNullable(best);
         if (CENTERS.size() >= MAX_CENTER_CACHE) CENTERS.clear();
         CENTERS.putIfAbsent(key, out);
         return out;
+    }
+
+    /** Grid points within reach, nearest first (ties keep a fixed order, so the result is a pure function). */
+    private static java.util.List<int[]> offsets(int shift, int grid) {
+        int n = shift / grid;
+        java.util.List<int[]> offsets = new java.util.ArrayList<>();
+        for (int i = -n; i <= n; i++) {
+            for (int j = -n; j <= n; j++) {
+                int dx = i * grid, dz = j * grid;
+                if (dx * dx + dz * dz <= shift * shift) offsets.add(new int[]{dx, dz, dx * dx + dz * dz});
+            }
+        }
+        offsets.sort(java.util.Comparator.comparingInt(o -> o[2]));
+        return offsets;
+    }
+
+    /** Low ground with a shore in reach where a harbour fits (§36m). */
+    private static boolean byTheSea(SettlementPlanner.TerrainSampler sampler, int x, int z, int reach) {
+        double here = sampler.roughGround(x, z);
+        if (here < TownRules.MIN_SURFACE_Y || here > 112) return false;
+        boolean sea = false;
+        for (int i = 0; i < 16 && !sea; i++) {
+            double a = i * Math.PI / 8;
+            sea = sampler.roughGround(x + (int) (Math.cos(a) * reach), z + (int) (Math.sin(a) * reach)) < 56;
+        }
+        return sea && com.projectzero.transport.SeaLanes.harbour(sampler::roughGround, x, z, 60, reach, h -> true) != null;
     }
 
     public static double minOriginDist(int tierNumber) {

@@ -34,10 +34,11 @@ BIOMES = {
     'fjord': ('cold_ocean', [], False, dict(NORTH, water_color=0x2A7C80, water_fog_color=0x0D3438), []),
     'cinderlands': ('stony_shore', [], False, SMOKE, []),
     'emberflow': ('stony_shore', [], False, dict(SMOKE, sky_color=0x8A6E68, fog_color=0x8E6A5C), []),
+    'crater_lake': ('stony_shore', [], False, dict(NORTH, water_color=0x1F8FA0, water_fog_color=0x0C3A42), []),
     'mosslava': ('stony_shore', [], False, dict(NORTH, grass_color=0x8FAE4A, foliage_color=0x7D9A48),
                  ['fern_carpet', 'lone_geyser', 'sulfur_spikes_patch']),
 }
-CLIMATE = {'black_strand': (0.3, 0.6), 'cinderlands': (0.9, 0.3), 'emberflow': (1.2, 0.0), 'mosslava': (0.4, 0.8),
+CLIMATE = {'black_strand': (0.3, 0.6), 'cinderlands': (0.9, 0.3), 'emberflow': (1.2, 0.0), 'crater_lake': (0.9, 0.5), 'mosslava': (0.4, 0.8),
            'greenholm': (0.4, 0.7), 'ling_moor': (0.35, 0.7), 'birkshade': (0.4, 0.7)}
 TOWN_TAG = 'has_structure/continent_four_town'
 TOWNS = {

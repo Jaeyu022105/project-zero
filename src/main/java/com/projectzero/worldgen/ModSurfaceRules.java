@@ -132,6 +132,10 @@ public final class ModSurfaceRules {
                 SurfaceRules.ifTrue(top, SurfaceRules.ifTrue(SurfaceRules.yBlockCheck(VerticalAnchor.absolute(65), 0), state(Blocks.LAVA))),
                 SurfaceRules.ifTrue(under, SurfaceRules.sequence(
                         SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.0D), state(Blocks.MAGMA_BLOCK)), basalt))));
+        // The lake fills the top of the ground its crater was levelled to (IsleLandFunction), over a black bed.
+        SurfaceRules.RuleSource tarn = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.CRATER_LAKE), SurfaceRules.sequence(
+                SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(8, false, CaveSurface.FLOOR), state(Blocks.WATER)),
+                SurfaceRules.ifTrue(SurfaceRules.stoneDepthCheck(11, false, CaveSurface.FLOOR), blackSand)));
         SurfaceRules.RuleSource ash = SurfaceRules.ifTrue(SurfaceRules.isBiome(ModBiomes.CINDERLANDS), SurfaceRules.sequence(
                 SteepGround.rule(SurfaceRules.ifTrue(under, SurfaceRules.sequence(
                         SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.15D), black), basalt))),
@@ -167,7 +171,7 @@ public final class ModSurfaceRules {
                         SurfaceRules.ifTrue(SurfaceRules.not(SurfaceRules.verticalGradient("projectzero:isle_scree",
                                 VerticalAnchor.absolute(164), VerticalAnchor.absolute(200))),
                                 SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, -0.05D), bands))))));
-        return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(), SurfaceRules.sequence(lava, ash, moss, shore, ice, rock, caps));
+        return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(), SurfaceRules.sequence(lava, tarn, ash, moss, shore, ice, rock, caps));
     }
 
     private static SurfaceRules.RuleSource skySurface(SurfaceRules.RuleSource rule) {
