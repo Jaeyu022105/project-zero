@@ -81,6 +81,7 @@ public final class MaterialRules {
     private static final List<PartDrop> GLASSWING_DROPS = List.of(new PartDrop(ModMaterials.GLASSWING_FIN, 1.0F));
     private static final List<PartDrop> RAINMANE_DROPS = List.of(new PartDrop(ModMaterials.SKY_RIVER_PEARL, 1.0F));
     private static final List<PartDrop> JORMUNGAND_DROPS = List.of(new PartDrop(ModMaterials.WORLD_SERPENT_FANG, 1.0F));
+    private static final List<PartDrop> SIREN_DROPS = List.of(new PartDrop(ModMaterials.SIREN_PLUME, 0.7F));
     private static final List<PartDrop> CHARYBDIS_DROPS = List.of(new PartDrop(ModMaterials.HEART_OF_THE_MAELSTROM, 1.0F));
     private static final List<PartDrop> GOBLIN_COMMON_DROPS =
             List.of(new PartDrop(ModMaterials.GOBLIN_EAR, GOBLIN_EAR_CHANCE));
@@ -217,6 +218,7 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.SKY_RIVER_PEARL.get(), 420),
                 Map.entry(ModMaterials.WORLD_SERPENT_FANG.get(), 900),
                 Map.entry(ModMaterials.HEART_OF_THE_MAELSTROM.get(), 900),
+                Map.entry(ModMaterials.SIREN_PLUME.get(), 45),
                 Map.entry(ModMaterials.GOBLIN_EAR.get(), 3),
                 Map.entry(ModMaterials.HEXERS_CHARM.get(), 12),
                 Map.entry(ModMaterials.TOTEM_SHARD.get(), 10),
@@ -343,6 +345,7 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.GLASSWING.get()) return GLASSWING_DROPS;
         if (type == com.projectzero.registry.ModEntities.RAINMANE.get()) return RAINMANE_DROPS;
         if (type == com.projectzero.registry.ModEntities.JORMUNGAND.get()) return JORMUNGAND_DROPS;
+        if (type == com.projectzero.registry.ModEntities.SIREN.get()) return SIREN_DROPS;
         if (type == com.projectzero.registry.ModEntities.CHARYBDIS.get()) return CHARYBDIS_DROPS;
         if (type == com.projectzero.registry.ModEntities.GOBLIN_HEXER.get()) return GOBLIN_HEXER_DROPS;
         if (type == com.projectzero.registry.ModEntities.GOBLIN_CUTTER.get()

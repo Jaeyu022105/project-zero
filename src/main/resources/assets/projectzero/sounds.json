@@ -551,6 +551,64 @@
       }
     ]
   },
+  "siren.song_high": {
+    "subtitle": "subtitles.projectzero.siren.song",
+    "sounds": [
+      {
+        "name": "projectzero:siren/song_high",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "siren.song_mid": {
+    "subtitle": "subtitles.projectzero.siren.song",
+    "sounds": [
+      {
+        "name": "projectzero:siren/song_mid",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "siren.song_low": {
+    "subtitle": "subtitles.projectzero.siren.song",
+    "sounds": [
+      {
+        "name": "projectzero:siren/song_low",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "siren.scream": {
+    "subtitle": "subtitles.projectzero.siren.scream",
+    "sounds": [
+      {
+        "name": "projectzero:siren/scream",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "siren.hurt": {
+    "subtitle": "subtitles.projectzero.siren.hurt",
+    "sounds": [
+      {
+        "name": "projectzero:siren/hurt_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "projectzero:siren/hurt_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "siren.death": {
+    "subtitle": "subtitles.projectzero.siren.death",
+    "sounds": [
+      {
+        "name": "projectzero:siren/death",
+        "attenuation_distance": 32
+      }
+    ]
+  },
   "train.horn": {
     "subtitle": "subtitles.projectzero.train.horn",
     "sounds": [

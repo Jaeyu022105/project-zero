@@ -259,6 +259,16 @@ public final class ModEntities {
                             .noSave()
                             .build("maelstrom_stone"));
 
+    public static final RegistryObject<EntityType<com.projectzero.mobs.siren.SirenEntity>> SIREN =
+            ENTITIES.register("siren",
+                    () -> EntityType.Builder.<com.projectzero.mobs.siren.SirenEntity>of(
+                                    com.projectzero.mobs.siren.SirenEntity::new, MobCategory.MONSTER)
+                            .sized(1.1F, 2.7F)
+                            .eyeHeight(2.3F)
+                            .clientTrackingRange(12)
+                            .updateInterval(2)
+                            .build("siren"));
+
     public static final RegistryObject<EntityType<com.projectzero.training.TrainingDummyEntity>> TRAINING_DUMMY =
             ENTITIES.register("training_dummy",
                     () -> EntityType.Builder.<com.projectzero.training.TrainingDummyEntity>of(
@@ -1004,6 +1014,7 @@ public final class ModEntities {
         event.put(GLASSWING.get(), com.projectzero.mobs.glasswing.GlasswingEntity.createAttributes().build());
         event.put(RAINMANE.get(), com.projectzero.mobs.rainmane.RainmaneEntity.createAttributes().build());
         event.put(JORMUNGAND.get(), com.projectzero.mobs.jormungand.JormungandEntity.createAttributes().build());
+        event.put(SIREN.get(), com.projectzero.mobs.siren.SirenEntity.createAttributes().build());
         event.put(CHARYBDIS.get(), com.projectzero.mobs.charybdis.CharybdisEntity.createAttributes().build());
         event.put(TRAINING_DUMMY.get(), com.projectzero.training.TrainingDummyEntity.createAttributes().build());
         event.put(YARD_MASTER.get(), com.projectzero.training.YardMasterEntity.createAttributes().build());

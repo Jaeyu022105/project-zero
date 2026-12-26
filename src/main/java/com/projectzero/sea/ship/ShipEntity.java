@@ -288,14 +288,22 @@ public class ShipEntity extends Entity {
     /** Sail, rudder and oars. The sail stays as it is set; the rudder comes back by itself. */
     private void handle(boolean helm) {
         float rate = kind == ShipKind.FAERING ? 0.035F : 0.02F;
-        if (keyThrottle > 0) sail = Math.min(1F, sail + rate);
-        else if (keyThrottle < 0 || !helm) sail = Math.max(0F, sail - rate);
-        rudder += Mth.clamp(keySteer - rudder, -0.08F, 0.08F);
+        // a siren's song has its own idea of where to go, and wants every inch of sail for it
+        float turnKey = keySteer;
+        int sailKey = keyThrottle;
+        if (helm && getControllingPassenger() instanceof Player at) {
+            float hold = com.projectzero.mobs.siren.SirenSong.hold(at);
+            if (hold > 0) turnKey = com.projectzero.mobs.siren.SirenSong.wheel(at, position(), getYRot(), keySteer);
+            if (hold > com.projectzero.mobs.siren.SirenRules.SAIL_HOLD) sailKey = 1;
+        }
+        if (sailKey > 0) sail = Math.min(1F, sail + rate);
+        else if (sailKey < 0 || !helm) sail = Math.max(0F, sail - rate);
+        rudder += Mth.clamp(turnKey - rudder, -0.08F, 0.08F);
 
         double wind = 0.72 + 0.28 * following();
         double want = kind.speed * sail * wind;
         // with the sail down and the key held the oars back her off
-        if (keyThrottle < 0 && sail <= 0F) want = -kind.speed * 0.22;
+        if (sailKey < 0 && sail <= 0F) want = -kind.speed * 0.22;
         speed += (want - speed) * kind.gather * (want < speed && sail <= 0F ? 1.6 : 1.0);
         // downhill she runs, uphill she labours
         speed -= Math.sin(pitch) * GRAVITY * 0.32;

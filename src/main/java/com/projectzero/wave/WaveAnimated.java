@@ -62,6 +62,16 @@ public interface WaveAnimated {
         return 1.0F;
     }
 
+    /** How far feathered wings are folded down round the body, 0 to 1 (only for wings modelled lying out sideways). */
+    default float waveWingFold(float partialTick) {
+        return 0F;
+    }
+
+    /** How far into its song a singer is, 0 to 1: head up, arms held out, wings half open and swaying. */
+    default float waveSong(float partialTick) {
+        return 0F;
+    }
+
     /** Raised by the Umbral Monarch: black and violet instead of its living colours. */
     default boolean waveShade() {
         return false;

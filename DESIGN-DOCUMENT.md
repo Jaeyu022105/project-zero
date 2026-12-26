@@ -2850,7 +2850,7 @@ Owner: *"we can mix and match btw also we can have cable carts too"*, *"oh airsh
 - **Footpaths** (`worldgen/path/`): a winding way planned from the terrain formula on `RailNetwork.planner()`, then laid chunk by chunk as the land loads and saved with the world. Steps where it is steep, planks on posts over water and drops, a lamp every 30 blocks, an arch near a temple. It goes round towns and other buildings. `/pz paths`, `/pz paths tp <number> <percent>`, `/pz paths walk`.
 - **Towns give way to bigger towns [all continents]:** `civ/TownPrecedence`. A smaller town settles clear of a bigger one's land, or not at all. Before, a market town could stand on a capital's runway.
 
-### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; World Serpent built, §36n; Charybdis built, §36o; other bosses and gods planned]
+### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; World Serpent built, §36n; Charybdis built, §36o; sirens built, §36p; gods planned]
 Owner 2026-12-26: *"should another continent be nordic islands and volcanoes"*, *"a lot of greek and nordic bossess here for the fourth continent like charybdis and the world serpent, and the gods, giants, titans and many more from like odyssey and the such sirens too"*, *"you can choose either to defy the gods or be a power sort of like constellations in other manhwas but im sure theres a tradeoff when they give you power"*. The rest of this section is Claude's proposal and not confirmed.
 - **Land and sea:** steep green and black islands, volcanoes, sea stacks. The dragons of §26d and §31 live here. The sea is part of the fight: long rolling swells, foam where a crest folds, ships that climb and drop with the water, storms, wrecks. Build order for the sea: waves, then boats that ride them, then foam and wakes, then clear shallows, then storms, then ships that break apart, then the monsters.
 - **Getting around [boats and no trains: owner 2026-12-26, details proposed]:** no trains here. Every town has a harbour, and boats join the islands. The physics come from the owner's sea clip (571e): the hull reads the water's height at bow, stern and both sides, climbs a swell, tips over the crest and slams down with spray; the sail fills with the wind and a long V of foam stays behind. A ferry sails between harbours for a ticket, so nobody has to steer; an own boat goes anywhere and small ones suffer more in a storm. Harbours stand in sheltered bays, and a ferry waits out a storm.
@@ -2969,6 +2969,17 @@ Second of the great beasts of §36k. Details below are Claude's proposals, not c
 - Look and model: `tools/mobs/charybdis.py`. Commands: `/pz charybdis`, `/pz charybdis tp`, `/pz charybdis here`.
 
 ---
+
+### 36p. The sirens of the sea stacks [Built 2026-12-26, seen in the game client in the cloud]
+
+Third part of the great beasts of §36k. The owner named sirens and the Odyssey. Details below are Claude's proposals, not confirmed by the owner.
+
+- **Look.** Women to the waist, gulls below it: pale mask-like faces with a red mouth, green-black hair, gull wings, talons, and gold taken from drowned crews. Rank C, always three.
+- **Where.** On a sea stack, at most one nest in 512 x 512 blocks and in 70% of those squares, never by a town or near the World Serpent or Charybdis. A nest is made the first time someone sails within 80 to 150 blocks of a stack: the trees on it are felled, two lower crags rise beside it, and there is a ring of driftwood with bones and a chest, and a wrecked longship at the foot. Killed sisters come back after three game days.
+- **The song.** Three voices in harmony, heard 88 blocks away. It takes hold over about 20 seconds. Your hands turn the wheel to it, the sail goes up by itself, and on foot or in the water you walk or swim to it. About a fifth of the rudder always stays yours. Sense weakens it (half at 45 points), a blow wakes you for 4 seconds, and **beeswax in the ears** (honeycomb and string make two) stops it for 5 minutes.
+- **The attack.** Whoever comes within 31 blocks of one of their seats has them all to deal with. Two fly out while the lowest voice stays and sings. They circle, hang still for a breath, then dive with the talons (a step aside is enough); near the ship they draw breath and scream in a ring of 11 blocks. Both hurt and push the ship.
+- **Drop.** Siren's Plume (70%).
+- **Commands.** `/pz sirens` (nearest nest), `/pz sirens tp`, `/pz sirens here` (make one on the nearest stack).
 
 ## 39. Opening screens and System windows that float (owner idea 2026-12-23) **[Built 2026-12-23, checked in the game client in the cloud, waiting for the owner's playtest]**
 
