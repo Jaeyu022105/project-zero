@@ -111,6 +111,9 @@ public class JormungandEntity extends Monster implements EnemyAttackMob, BossHit
     private final BodyTrail trail = new BodyTrail(linkDistance[JormungandRules.LINKS] + 8.0);
     private final Vec3[] body = new Vec3[JormungandRules.LINKS + 1];
     private final Vec3[] bodyOld = new Vec3[JormungandRules.LINKS + 1];
+    /** How far each link is pushed off the swum path by the coils it would run through. */
+    private final Vec3[] aside = new Vec3[JormungandRules.LINKS + 1];
+    private final Vec3[] asideBefore = new Vec3[JormungandRules.LINKS + 1], path = new Vec3[JormungandRules.LINKS + 1];
     private float tailWeight = 0F;
     private Vec3 tailGoal = Vec3.ZERO;
     private final Vec3[] lash = new Vec3[25];
@@ -323,18 +326,36 @@ public class JormungandEntity extends Monster implements EnemyAttackMob, BossHit
         Vec3 nose = Vec3.directionFromRotation(this.getXRot(), this.getYRot());
         Vec3 back = heading.lengthSqr() > 0.01 ? heading.scale(-1) : new Vec3(-nose.x, 0.3, -nose.z);
         boolean fresh = trail.isEmpty();
+        if (fresh) java.util.Arrays.fill(aside, Vec3.ZERO);
         if (fresh && isAsleep()) layRing();
         trail.push(head, back);
         System.arraycopy(body, 0, bodyOld, 0, body.length);
         trail.sample(linkDistance, body);
 
-        double age = this.level().getGameTime();
         updateTailGoal();
+        System.arraycopy(body, 0, path, 0, body.length);
+        System.arraycopy(aside, 0, asideBefore, 0, aside.length);
+        for (int pass = 0; ; pass++) {
+            layLinks(head, nose);
+            if (pass == JormungandRules.COIL_PASSES) break;
+            partCoils(head, pass == 0);
+        }
+        if (fresh) System.arraycopy(body, 0, bodyOld, 0, body.length);
+        for (int i = 0; i < parts.length; i++) {
+            Vec3 c = i == SNOUT ? head.add(nose.scale(JormungandRules.MOUTH_FORWARD)) : body[i * 2];
+            parts[i].place(c.x, c.y - parts[i].getBbHeight() * 0.5, c.z);
+            if (fresh) parts[i].snapOld();
+        }
+    }
+
+    /** Lays the links along the swum path: every one its own distance behind the last, and no joint bent too far. */
+    private void layLinks(Vec3 head, Vec3 nose) {
+        double age = this.level().getGameTime();
         Vec3 ahead = head;
         Vec3 rawAhead = head;
         Vec3 run = nose.scale(-1);     // which way the body runs, from head to tail
         for (int i = 0; i < body.length; i++) {
-            Vec3 raw = body[i];
+            Vec3 raw = path[i];
             float along = i / (float) JormungandRules.LINKS;
             Vec3 dir = rawAhead.subtract(raw);
             double h = Math.max(1.0E-4, Math.sqrt(dir.x * dir.x + dir.z * dir.z));
@@ -347,6 +368,7 @@ public class JormungandEntity extends Monster implements EnemyAttackMob, BossHit
                 if (i == JormungandRules.LASH_ANCHOR + 1) bendLash(ahead, run);
                 want = want.lerp(lashAt(linkDistance[i] - linkDistance[JormungandRules.LASH_ANCHOR]), tailWeight * tailWeight * (3 - 2 * tailWeight));
             }
+            want = want.add(aside[i]);
             // keep every link its own distance from the one ahead, whatever pulled on it
             double gap = i == 0 ? linkDistance[0] : linkDistance[i] - linkDistance[i - 1];
             Vec3 d = want.subtract(ahead);
@@ -357,12 +379,6 @@ public class JormungandEntity extends Monster implements EnemyAttackMob, BossHit
             ahead = at;
             rawAhead = raw;
         }
-        if (fresh) System.arraycopy(body, 0, bodyOld, 0, body.length);
-        for (int i = 0; i < parts.length; i++) {
-            Vec3 c = i == SNOUT ? head.add(nose.scale(JormungandRules.MOUTH_FORWARD)) : body[i * 2];
-            parts[i].place(c.x, c.y - parts[i].getBbHeight() * 0.5, c.z);
-            if (fresh) parts[i].snapOld();
-        }
     }
 
     /** {@code to}, but turned no further than {@code most} from {@code from}. Both are unit vectors. */
@@ -372,6 +388,47 @@ public class JormungandEntity extends Monster implements EnemyAttackMob, BossHit
         Vec3 side = to.subtract(from.scale(dot));
         if (side.lengthSqr() < 1.0E-6) side = new Vec3(-from.z, 0.2, from.x);
         return from.scale(Math.cos(most)).add(side.normalize().scale(Math.sin(most)));
+    }
+
+    /**
+     * Where the swum path crosses itself the body would go through itself. Links that come too near an earlier coil are
+     * moved off it, over it rather than under, and slide back once they are past.
+     */
+    private void partCoils(Vec3 head, boolean first) {
+        double slide = !first ? 0 : Math.min(1, headCentre().distanceTo(new Vec3(xo, yo + JormungandRules.HEAD_HEIGHT * 0.5, zo)) / JormungandRules.LINK_SPACING);
+        Vec3[] next = new Vec3[aside.length];
+        double bias = isAsleep() ? -0.6 : 0.6;
+        for (int i = 0; i < body.length; i++) {
+            // the crossing stays where it is in the sea while the body slides through it
+            Vec3 a = (i == 0 ? aside[i] : aside[i].lerp(aside[i - 1], slide)).scale(first ? 0.95 : 1);
+            for (int j = -1; j < i - JormungandRules.COIL_APART; j++) {
+                Vec3 from = j < 0 ? head : body[j];
+                double need = JormungandRules.COIL_GAP * (JormungandRules.girth(Math.min(i, JormungandRules.LINKS - 1)) + (j < 0 ? 1F : JormungandRules.girth(j))) * 0.5;
+                Vec3 d = body[i].subtract(from);
+                double gap2 = d.lengthSqr();
+                if (gap2 >= need * need) continue;
+                double gap = Math.sqrt(gap2);
+                // straight apart, but over the top where they lie right in each other
+                Vec3 way = d.scale(1 / Math.max(gap, 1.0E-3)).add(aside[i].scale(0.12)).add(0, bias * (1 - gap / need), 0);
+                a = a.add(way.normalize().scale((need - gap) * (0.45 + 0.4 * (1 - gap / need))));
+            }
+            double far = a.length();
+            if (far > 16) a = a.scale(16 / far);
+            // pushed quickly, but never thrown
+            Vec3 moved = a.subtract(asideBefore[i]);
+            double by = moved.length();
+            next[i] = by > JormungandRules.COIL_PUSH ? asideBefore[i].add(moved.scale(JormungandRules.COIL_PUSH / by)) : a;
+        }
+        // the links beside a crossing give way with it, so the body rises over it in a curve
+        for (int pass = 0; pass < 2; pass++) {
+            Vec3 before = next[0];
+            for (int i = 0; i < next.length; i++) {
+                Vec3 here = next[i], after = next[Math.min(next.length - 1, i + 1)];
+                aside[i] = here.scale(0.6).add(before.add(after).scale(0.2));
+                before = here;
+            }
+            System.arraycopy(aside, 0, next, 0, next.length);
+        }
     }
 
     /** The body as it lies asleep, from tail to head. */
