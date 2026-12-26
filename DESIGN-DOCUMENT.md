@@ -2850,7 +2850,7 @@ Owner: *"we can mix and match btw also we can have cable carts too"*, *"oh airsh
 - **Footpaths** (`worldgen/path/`): a winding way planned from the terrain formula on `RailNetwork.planner()`, then laid chunk by chunk as the land loads and saved with the world. Steps where it is steep, planks on posts over water and drops, a lamp every 30 blocks, an arch near a temple. It goes round towns and other buildings. `/pz paths`, `/pz paths tp <number> <percent>`, `/pz paths walk`.
 - **Towns give way to bigger towns [all continents]:** `civ/TownPrecedence`. A smaller town settles clear of a bigger one's land, or not at all. Before, a market town could stand on a capital's runway.
 
-### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; bosses and gods planned]
+### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; World Serpent built, §36n; other bosses and gods planned]
 Owner 2026-12-26: *"should another continent be nordic islands and volcanoes"*, *"a lot of greek and nordic bossess here for the fourth continent like charybdis and the world serpent, and the gods, giants, titans and many more from like odyssey and the such sirens too"*, *"you can choose either to defy the gods or be a power sort of like constellations in other manhwas but im sure theres a tradeoff when they give you power"*. The rest of this section is Claude's proposal and not confirmed.
 - **Land and sea:** steep green and black islands, volcanoes, sea stacks. The dragons of §26d and §31 live here. The sea is part of the fight: long rolling swells, foam where a crest folds, ships that climb and drop with the water, storms, wrecks. Build order for the sea: waves, then boats that ride them, then foam and wakes, then clear shallows, then storms, then ships that break apart, then the monsters.
 - **Getting around [boats and no trains: owner 2026-12-26, details proposed]:** no trains here. Every town has a harbour, and boats join the islands. The physics come from the owner's sea clip (571e): the hull reads the water's height at bow, stern and both sides, climbs a swell, tips over the crest and slams down with spray; the sail fills with the wind and a long V of foam stays behind. A ferry sails between harbours for a ticket, so nobody has to steer; an own boat goes anywhere and small ones suffer more in a storm. Harbours stand in sheltered bays, and a ferry waits out a storm.
@@ -2936,6 +2936,20 @@ Owner: *"continue"* after §36l, and *"all of them should have huge scaling"*, *
 - **Harbours:** Tier 2 and up where a shore allows it (`SeaLanes.harbour`): a stone quay, a ferry house, drying racks, a crane, a pier, and a 47-block longship at its end. A town without such a shore has no ferry. The capital also has the airport.
 - **Ferries** (`FerryEntity`, the airship's service with a sea of its own): sit down, use the seat again to pick another harbour, 15 seconds later it sails. The course round the islands is worked out from the height formula (`SeaLanes.course`); the ship steers round sea stacks, rides the swell and leaves a wake. The bell skips the way for all aboard. It waits out thunderstorms.
 - Op commands: `/pz continent 4`, `/pz ferry tp`, `/pz ferry sail` (now, free, also in a storm).
+
+### 36n. Jormungand, the World Serpent [Built 2026-12-26, seen in the game client in the cloud]
+
+First of the great beasts of §36k. Details below are Claude's proposals, not confirmed by the owner.
+
+- **Where**: one place per world, deep open sea on the fourth continent, 1,600 to 9,000 blocks from the middle, no island within 170 blocks (`SerpentWaters`, from the land's own formula, so the same for a seed). Ferries and airships plan their course round it.
+- **Asleep**: 54 links, about 177 blocks, in a ring of radius 26. Three stretches of its back carry moss and shrubs, so the ring looks like a row of islets. Sail among them, or hit it, and it wakes.
+- **Awake**: it circles the ship, keeps its body off the planks and lies with its head on the water after each attack, which is the time to hit it. The head takes more damage than the body, more still when it is staggered.
+- **Attacks** (`enemy_attacks/jormungand`): serpent strike; tail fall, an arch that comes down across the deck; venom breath, which leaves pools on the water; breach, over the ship and into the sea; world coil, the ring closing round you.
+- **Ships**: its blows shove a ship, heel it over and wear it down (`ShipEntity.shove`).
+- **Second half**: below half health its runes brighten and the sea rises to a storm until it is dead or asleep again (`SeaService.stirredUntil`).
+- **Reset**: with nobody left to fight it swims back to its ring, heals, and sleeps. After a world is loaded again it is asleep.
+- **Reward**: the World Serpent's Fang, sell value 900. No recipe uses it yet.
+- Look and model: `tools/mobs/jormungand.py`. Commands: `/pz serpent`, `/pz serpent tp`, `/pz serpent here`.
 
 ---
 
