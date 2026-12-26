@@ -207,7 +207,7 @@ public class RainmaneRenderer extends EntityRenderer<RainmaneEntity> {
     // ---------------------------------------------------------------- placing
 
     /** {@code up} made square to {@code dir}, eased toward the sky by {@code ease} (less when flying straight up or down). */
-    private static Vec3 upright(Vec3 dir, Vec3 up, double ease) {
+    static Vec3 upright(Vec3 dir, Vec3 up, double ease) {
         Vec3 u = up.subtract(dir.scale(up.dot(dir)));
         Vec3 sky = new Vec3(-dir.x * dir.y, 1 - dir.y * dir.y, -dir.z * dir.y);   // world up, square to dir
         double level = sky.length();

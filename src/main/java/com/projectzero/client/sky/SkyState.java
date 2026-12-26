@@ -200,6 +200,7 @@ public final class SkyState {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         windX = windZ = windXO = windZO = 0;
         inCloud = inCloudO = sea = seaO = 0;
+        CloudMarks.clear();
     }
 
     static float smooth(float a, float b, float x) {

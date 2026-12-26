@@ -61,6 +61,7 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.mobs.nithrak.NithrakEntity) return Blood.STONE;
         if (e instanceof com.projectzero.mobs.glasswing.GlasswingEntity) return Blood.SNOW;
         if (e instanceof com.projectzero.mobs.rainmane.RainmaneEntity) return Blood.ICHOR;
+        if (e instanceof com.projectzero.mobs.jormungand.JormungandEntity) return Blood.ICHOR;
         if (e instanceof com.projectzero.training.TrainingDummyEntity) return Blood.STRAW;
         if (e instanceof com.projectzero.mobs.giant.MonolithGiantEntity
                 || e instanceof com.projectzero.mobs.giant.SkyridgeColossusEntity) return Blood.STONE;

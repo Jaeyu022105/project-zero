@@ -657,6 +657,7 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
 - **Volumetric pass (Russell's playtest, 2026-12-19: the sprite clouds and the square sun "feel like 2D images following me"):** the clouds are now ray-marched through real 3D space by a shader (`shaders/core/sky_volume`, `client/sky/SkyVolume`) at the cloud stage, at half resolution with a soft blit. Each cloud is lit through its depth by the sun or moon (silver edges toward the light, grey bellies), terrain goes into and in front of clouds (depth buffer), far clouds melt into the fog. The sun is a round soft disc (our `minecraft:textures/environment/sun.png`), its glow lives in the sky and hides behind clouds, the flat spoke rays are gone, and light shafts come from the cloud shadow along the air. Sunlit ground takes a warm tint at golden hour and a cool one at night (lightmap, torches unchanged). Client `ambience.volumetricClouds` (default on) falls back to the sprite clouds. This is a world-render shader for the sky, not a screen effect; the magic-only screen shader rule (§19) is about screen FX.
 - **The moon [Built 2026-12-24]** (owner: "we also remodeled the sun but not the moon"; then, of a smooth first version, "wasnt the sun still blocky?"): a pixel disc with the sun's size, pixel grain and stepped edge, a few flat tones for seas and craters, lit from the side in all eight phases, with faint earthshine on the dark part (`minecraft:textures/environment/moon_phases.png`, made by `tools/textures/moon.py`). A cool glow round it lives in the sky pass like the sun's: clouds hide it, and it follows the phase, from none at new moon to full. Red gate worlds show the same moon.
 - **The third continent [Built 2026-12-26]:** the cloud sea is always there, top at y 214, and all higher layers are lifted to clear its peaks.
+- **Clouds react [Built 2026-12-26]** to fire, blasts, frost, flyers and lightning: §44.
 - **Later:** a stronger cloud sea for the Cloud Sea Peaks (§28), light shafts in dark forest gorges, and seasons (winter fog and snow, spring rain).
 
 ## 16. Progression and the main path
@@ -2849,7 +2850,7 @@ Owner: *"we can mix and match btw also we can have cable carts too"*, *"oh airsh
 - **Footpaths** (`worldgen/path/`): a winding way planned from the terrain formula on `RailNetwork.planner()`, then laid chunk by chunk as the land loads and saved with the world. Steps where it is steep, planks on posts over water and drops, a lamp every 30 blocks, an arch near a temple. It goes round towns and other buildings. `/pz paths`, `/pz paths tp <number> <percent>`, `/pz paths walk`.
 - **Towns give way to bigger towns [all continents]:** `civ/TownPrecedence`. A smaller town settles clear of a bigger one's land, or not at all. Before, a market town could stand on a capital's runway.
 
-### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; bosses and gods planned]
+### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; World Serpent built, §36n; other bosses and gods planned]
 Owner 2026-12-26: *"should another continent be nordic islands and volcanoes"*, *"a lot of greek and nordic bossess here for the fourth continent like charybdis and the world serpent, and the gods, giants, titans and many more from like odyssey and the such sirens too"*, *"you can choose either to defy the gods or be a power sort of like constellations in other manhwas but im sure theres a tradeoff when they give you power"*. The rest of this section is Claude's proposal and not confirmed.
 - **Land and sea:** steep green and black islands, volcanoes, sea stacks. The dragons of §26d and §31 live here. The sea is part of the fight: long rolling swells, foam where a crest folds, ships that climb and drop with the water, storms, wrecks. Build order for the sea: waves, then boats that ride them, then foam and wakes, then clear shallows, then storms, then ships that break apart, then the monsters.
 - **Getting around [boats and no trains: owner 2026-12-26, details proposed]:** no trains here. Every town has a harbour, and boats join the islands. The physics come from the owner's sea clip (571e): the hull reads the water's height at bow, stern and both sides, climbs a swell, tips over the crest and slams down with spray; the sail fills with the wind and a long V of foam stays behind. A ferry sails between harbours for a ticket, so nobody has to steer; an own boat goes anywhere and small ones suffer more in a storm. Harbours stand in sheltered bays, and a ferry waits out a storm.
@@ -2935,6 +2936,20 @@ Owner: *"continue"* after §36l, and *"all of them should have huge scaling"*, *
 - **Harbours:** Tier 2 and up where a shore allows it (`SeaLanes.harbour`): a stone quay, a ferry house, drying racks, a crane, a pier, and a 47-block longship at its end. A town without such a shore has no ferry. The capital also has the airport.
 - **Ferries** (`FerryEntity`, the airship's service with a sea of its own): sit down, use the seat again to pick another harbour, 15 seconds later it sails. The course round the islands is worked out from the height formula (`SeaLanes.course`); the ship steers round sea stacks, rides the swell and leaves a wake. The bell skips the way for all aboard. It waits out thunderstorms.
 - Op commands: `/pz continent 4`, `/pz ferry tp`, `/pz ferry sail` (now, free, also in a storm).
+
+### 36n. Jormungand, the World Serpent [Built 2026-12-26, seen in the game client in the cloud]
+
+First of the great beasts of §36k. Details below are Claude's proposals, not confirmed by the owner.
+
+- **Where**: one place per world, deep open sea on the fourth continent, 1,600 to 9,000 blocks from the middle, no island within 170 blocks (`SerpentWaters`, from the land's own formula, so the same for a seed). Ferries and airships plan their course round it.
+- **Asleep**: 54 links, about 177 blocks, in a ring of radius 26. Three stretches of its back carry moss and shrubs, so the ring looks like a row of islets. Sail among them, or hit it, and it wakes.
+- **Awake**: it circles the ship, keeps its body off the planks and lies with its head on the water after each attack, which is the time to hit it. The head takes more damage than the body, more still when it is staggered.
+- **Attacks** (`enemy_attacks/jormungand`): serpent strike; tail fall, an arch that comes down across the deck; venom breath, which leaves pools on the water; breach, over the ship and into the sea; world coil, the ring closing round you.
+- **Ships**: its blows shove a ship, heel it over and wear it down (`ShipEntity.shove`).
+- **Second half**: below half health its runes brighten and the sea rises to a storm until it is dead or asleep again (`SeaService.stirredUntil`).
+- **Reset**: with nobody left to fight it swims back to its ring, heals, and sleeps. After a world is loaded again it is asleep.
+- **Reward**: the World Serpent's Fang, sell value 900. No recipe uses it yet.
+- Look and model: `tools/mobs/jormungand.py`. Commands: `/pz serpent`, `/pz serpent tp`, `/pz serpent here`.
 
 ---
 
@@ -3057,3 +3072,27 @@ The owner asked for what the SeedGen, Distant Horizons and Voxy mods do: "seeing
 - **Off** with Iris or Oculus, in gates and other dimensions, and under water.
 - **Commands.** `/pz farview` (state and speed), `/pz farview check` (how close its heights are to the real ones: 97 to 99% exact, over 99% within 2 blocks), `/pz farview time` (plans the nearest town, then what a tile of each level costs here).
 - **Rule for new terrain.** Land that is changed by a feature after the noise (like the Shattered Plateau) needs its height in `FarBuilder.ground`; our own large plants and rocks need a line in `FarPlants.ours`. A new continent works by itself once it is in `Continent`.
+
+---
+
+## 44. Clouds that react (owner, 2026-12-26) **[Built 2026-12-26, not yet seen by the owner]**
+
+The owner: "if you shoot fire through a cloud it leaves a hole or if you shoot lightning inside we can see it from outside or like a light flashing and shadow casting of objects in it like real life clouds", then "add more to cloud physics based on what you can think of". On all four continents, in existing worlds too. The first two rows are the owner's, the rest is Claude's choice.
+
+| What happens | What the cloud does |
+| --- | --- |
+| Fire: fireballs, burning arrows, fire spells, dragon breath | A ragged hole along the path, its edge glowing like embers and cooling. It drifts with the wind and closes from the edges |
+| Lightning, storm spells | The cloud lights up from inside, seen from outside. Creatures, flyers and the ground throw shadows through the lit cloud |
+| Thunderstorms | Clouds flicker inside by themselves, with a rumble that arrives later the farther away it was |
+| Explosions, meteors | A crater with a shock ring running outward |
+| Flyers: players, dragons, airships, planes | A trail pushed open behind them, its sides curling. A fall or dive leaves a round hole |
+| Frost breath and spells | The cloud whitens and thickens, and snow falls under it |
+| A hole under a high sun | A sunbeam comes down through it |
+| Your view inside a cloud | Water drops at the edges of the screen, first person only |
+
+- **How it works.** The server (`nature/cloud/CloudStir`) only knows heights. It sends short strokes (`CloudStirPacket`) to players within 1,800 blocks. The client (`client/sky/CloudMarks`) knows where cloud is, drops strokes that met none, and keeps the rest in the cloud's own moving space, so holes drift with it. `CloudTextures` hands them to `sky_volume.fsh`, at most six per ray. Each client works out its own clouds, so two players see the same hole in the same cloud.
+- **Fog and white-out follow the holes**, because `SkyVolume.densityAt` asks the marks too. The simple cloud sprites react as well.
+- **Magic.** The friend's spells are untouched. Spell projectiles are watched as entities, beams and meteors in one line of `ModNetwork.sendToTrackingAndSelf`.
+- **Settings.** Client `ambience.cloudReactions`. Flashes get softer with the spell flashes setting and with the game's own Hide Lightning Flashes.
+- **Commands** (op): `/pz clouds fire|frost|force|wake [radius]` along your look, `/pz clouds blast|lightning` 120 blocks ahead.
+- **Not built:** muffled sound inside clouds, clouds parting round mountain peaks.

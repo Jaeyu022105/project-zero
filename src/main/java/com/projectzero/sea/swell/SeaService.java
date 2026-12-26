@@ -21,6 +21,8 @@ public final class SeaService {
         /** 0 fair, 1 the worst storm; as of now and a tick ago. */
         public float rough, roughBefore;
         public final double share;
+        /** Until this game time something in the water keeps the sea in a storm of its own (server). */
+        public long stirredUntil;
 
         Sea(Level level) {
             cover = new SeaCover(level);

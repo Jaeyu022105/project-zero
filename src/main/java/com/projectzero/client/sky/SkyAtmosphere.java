@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -68,6 +69,15 @@ public final class SkyAtmosphere {
             r = Mth.lerp(in, r, cr);
             g = Mth.lerp(in, g, cg);
             b = Mth.lerp(in, b, cb);
+            // Lightning or fire in the same cloud lights the white round you (§44).
+            if (CloudMarks.lit()) {
+                Vec3 eye = event.getCamera().getPosition();
+                float[] glow = new float[3];
+                CloudMarks.lightAt(eye.x, eye.y, eye.z, mc.level.getGameTime() + event.getPartialTick(), glow);
+                r = Math.min(1F, r + glow[0] * in * 0.5F);
+                g = Math.min(1F, g + glow[1] * in * 0.5F);
+                b = Math.min(1F, b + glow[2] * in * 0.5F);
+            }
         }
         event.setRed(r);
         event.setGreen(g);
