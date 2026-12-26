@@ -61,6 +61,10 @@
       "id": "projectzero:tarnmare",
       "required": false
     },
-    "projectzero:tallyback"
+    "projectzero:tallyback",
+    "projectzero:poseidon",
+    "projectzero:thor",
+    "projectzero:ares",
+    "projectzero:hel"
   ]
 }

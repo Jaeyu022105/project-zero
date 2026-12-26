@@ -83,6 +83,14 @@ public final class MaterialRules {
     private static final List<PartDrop> JORMUNGAND_DROPS = List.of(new PartDrop(ModMaterials.WORLD_SERPENT_FANG, 1.0F));
     private static final List<PartDrop> SIREN_DROPS = List.of(new PartDrop(ModMaterials.SIREN_PLUME, 0.7F));
     private static final List<PartDrop> CHARYBDIS_DROPS = List.of(new PartDrop(ModMaterials.HEART_OF_THE_MAELSTROM, 1.0F));
+    private static java.util.Map<EntityType<?>, List<PartDrop>> godDrops() {
+        return java.util.Map.of(
+                com.projectzero.gods.GodContent.POSEIDON.get(), List.of(new PartDrop(com.projectzero.gods.GodContent.SEA_KINGS_TINE, 1.0F)),
+                com.projectzero.gods.GodContent.THOR.get(), List.of(new PartDrop(com.projectzero.gods.GodContent.THUNDER_HAMMERHEAD, 1.0F)),
+                com.projectzero.gods.GodContent.ARES.get(), List.of(new PartDrop(com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD, 1.0F)),
+                com.projectzero.gods.GodContent.HEL.get(), List.of(new PartDrop(com.projectzero.gods.GodContent.HELS_HALF_MASK, 1.0F)));
+    }
+
     private static final List<PartDrop> GOBLIN_COMMON_DROPS =
             List.of(new PartDrop(ModMaterials.GOBLIN_EAR, GOBLIN_EAR_CHANCE));
     private static final List<PartDrop> GOBLIN_HEXER_DROPS = List.of(
@@ -219,6 +227,10 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.WORLD_SERPENT_FANG.get(), 900),
                 Map.entry(ModMaterials.HEART_OF_THE_MAELSTROM.get(), 900),
                 Map.entry(ModMaterials.SIREN_PLUME.get(), 45),
+                Map.entry(com.projectzero.gods.GodContent.SEA_KINGS_TINE.get(), 1000),
+                Map.entry(com.projectzero.gods.GodContent.THUNDER_HAMMERHEAD.get(), 1000),
+                Map.entry(com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD.get(), 1000),
+                Map.entry(com.projectzero.gods.GodContent.HELS_HALF_MASK.get(), 1000),
                 Map.entry(ModMaterials.GOBLIN_EAR.get(), 3),
                 Map.entry(ModMaterials.HEXERS_CHARM.get(), 12),
                 Map.entry(ModMaterials.TOTEM_SHARD.get(), 10),
@@ -346,6 +358,7 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.RAINMANE.get()) return RAINMANE_DROPS;
         if (type == com.projectzero.registry.ModEntities.JORMUNGAND.get()) return JORMUNGAND_DROPS;
         if (type == com.projectzero.registry.ModEntities.SIREN.get()) return SIREN_DROPS;
+        if (com.projectzero.gods.God.byKey(EntityType.getKey(type).getPath()) != null && EntityType.getKey(type).getNamespace().equals(com.projectzero.ProjectZero.MOD_ID)) return godDrops().getOrDefault(type, List.of());
         if (type == com.projectzero.registry.ModEntities.CHARYBDIS.get()) return CHARYBDIS_DROPS;
         if (type == com.projectzero.registry.ModEntities.GOBLIN_HEXER.get()) return GOBLIN_HEXER_DROPS;
         if (type == com.projectzero.registry.ModEntities.GOBLIN_CUTTER.get()

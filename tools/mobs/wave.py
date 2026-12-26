@@ -2799,6 +2799,9 @@ def main():
     import sea_singers   # the sirens of the sea stacks (§36p)
     if sea_singers.MOBS[0] not in MOBS:
         MOBS.extend(sea_singers.MOBS)
+    import gods   # the gods of the Nordic islands and their idols (§36q)
+    if gods.MOBS[0] not in MOBS:
+        MOBS.extend(gods.MOBS)
     entries = []
     for i, (mid, build, (tw, th), rift, scale, cy) in enumerate(MOBS):
         root = build()
@@ -2815,7 +2818,10 @@ def main():
         tex, glow = paint(root, tw, th, 900 + i)
         tex.save(TEX / f"{mid}.png")
         glow.save(TEX / f"{mid}_glow.png")
-        if rift:
+        if mid in gods.IDOLS:   # asleep it is a statue: the same painting in rock, and no light in it
+            gods.stone(tex, seed=900 + i).save(TEX / f"{mid}_rift.png")
+            Image.new("RGBA", tex.size).save(TEX / f"{mid}_rift_glow.png")
+        elif rift:
             rt, rg = paint(root, tw, th, 900 + i, rift=True)
             rt.save(TEX / f"{mid}_rift.png")
             rg.save(TEX / f"{mid}_rift_glow.png")

@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:hall_of_hel",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 40,
+    "separation": 16,
+    "salt": 112618372
+  }
+}

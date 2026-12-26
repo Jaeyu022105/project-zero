@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "projectzero:greyfell",
+      "required": false
+    },
+    {
+      "id": "projectzero:ling_moor",
+      "required": false
+    },
+    {
+      "id": "projectzero:whitefell",
+      "required": false
+    },
+    {
+      "id": "projectzero:pinefell",
+      "required": false
+    }
+  ]
+}

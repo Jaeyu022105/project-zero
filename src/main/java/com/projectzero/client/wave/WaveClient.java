@@ -48,6 +48,12 @@ public final class WaveClient {
         ENTRIES.add(new Entry(type, id, layer, rig, shadow, scale, false));
     }
 
+    /** A god: its other look is the weathered idol it is while it sleeps (§36q). */
+    private static void addGod(RegistryObject<? extends EntityType<?>> type, String id, Supplier<LayerDefinition> layer,
+                               WaveRig rig, float shadow, float scale) {
+        ENTRIES.add(new Entry(type, id, layer, rig, shadow, scale, true));
+    }
+
     static {
         add(WaveEntities.INKLING, "inkling", WaveLayers::inkling, WaveRig.hopper(0.5F, 0.3F), 0.3F);
         add(WaveEntities.SPIRIT_HOUND, "spirit_hound", WaveLayers::spirit_hound, WaveRig.walker(0.9F, 0.4F, 0.5F), 0.4F);
@@ -98,6 +104,11 @@ public final class WaveClient {
         addSea(MythEntities.SHRIKEFLOCK, "shrikeflock", WaveLayers::shrikeflock, WaveRig.bird(0.9F, 1.2F, 0.9F), 0.3F, 0.65F);
         addSea(MythEntities.SNATCHWING, "snatchwing", WaveLayers::snatchwing, WaveRig.bird(0.6F, 1.0F, 1.0F), 0.35F, 0.83F);
         // §36p, the sirens of the sea stacks (model: tools/mobs/sea_singers.py).
+        WaveRig striding = new WaveRig(0.42F, 0.55F, 0.4F, 0.1F, 0.9F, 0.9F, 0F, false, 0.05F, 0F, false);
+        addGod(com.projectzero.gods.GodContent.POSEIDON, "poseidon", WaveLayers::poseidon, striding, 1.3F, 2.5F);
+        addGod(com.projectzero.gods.GodContent.THOR, "thor", WaveLayers::thor, striding, 1.4F, 2.5F);
+        addGod(com.projectzero.gods.GodContent.ARES, "ares", WaveLayers::ares, striding, 1.3F, 2.5F);
+        addGod(com.projectzero.gods.GodContent.HEL, "hel", WaveLayers::hel, striding, 1.2F, 2.5F);
         addSea(com.projectzero.registry.ModEntities.SIREN, "siren", WaveLayers::siren, WaveRig.bird(0.5F, 0.55F, 0.55F), 0.6F, 1.45F);
         addSea(MythEntities.ONESTILT, "onestilt", WaveLayers::onestilt, WaveRig.hopper(0.6F, 0F), 0.4F, 0.84F);
         addSea(MythEntities.HOOKWING, "hookwing", WaveLayers::hookwing, WaveRig.walker(0.6F, 0.4F, 0.6F), 0.9F, 1.3F);

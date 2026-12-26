@@ -194,6 +194,11 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
             return;
         }
         if (home == null) home = position();
+        if (resting()) {
+            if (!bossBar.getPlayers().isEmpty()) bossBar.removeAllPlayers();
+            restTick(sl);
+            return;
+        }
         updateBar(sl);
         tickArena(sl);
         tickMarks(sl);
@@ -202,6 +207,14 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
         if (bossPhase() == 1 && getHealth() <= getMaxHealth() * DenRules.PHASE_TWO_RATIO && isAlive()) beginPhaseTwo(sl);
         fightTick(sl);
     }
+
+    /** True while this boss is not to be fought at all: no bar, no second phase, only {@link #restTick}. */
+    protected boolean resting() { return false; }
+
+    protected void restTick(ServerLevel level) {}
+
+    /** Whether it leaves a body that an Umbral Monarch can raise. */
+    protected boolean leavesBody() { return true; }
 
     /** The boss's own per-tick behaviour, server side. */
     protected void fightTick(ServerLevel level) {}
@@ -381,6 +394,16 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
         return mob;
     }
 
+    /** Those it called go up in smoke with it. */
+    protected void dismissHelpers(ServerLevel level) {
+        for (Mob m : helpers) {
+            if (!m.isAlive()) continue;
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, m.getX(), m.getY() + m.getBbHeight() * 0.5, m.getZ(), 14, 0.3, 0.5, 0.3, 0.03);
+            m.discard();
+        }
+        helpers.clear();
+    }
+
     // ---------------------------------------------------------------- arena and boss bar
 
     private @Nullable DungeonSavedData.DungeonRecord dungeon(ServerLevel level) {
@@ -455,7 +478,7 @@ public abstract class DenBossEntity extends WaveHostile implements BossHitPart.O
     /** Leaves a body behind for the Umbral Monarch, if there is one near. */
     @Override
     protected void tickDeath() {
-        if (deathTime == 17 && !isShade() && level() instanceof ServerLevel sl) FallenBossEntity.leave(this, sl);
+        if (deathTime == 17 && !isShade() && leavesBody() && level() instanceof ServerLevel sl) FallenBossEntity.leave(this, sl);
         super.tickDeath();
     }
 

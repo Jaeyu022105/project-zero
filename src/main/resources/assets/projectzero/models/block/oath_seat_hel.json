@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "projectzero:block/oath_seat_side",
+    "up": "projectzero:block/oath_seat_hel",
+    "down": "projectzero:block/oath_seat_side",
+    "north": "projectzero:block/oath_seat_hel",
+    "south": "projectzero:block/oath_seat_side",
+    "east": "projectzero:block/oath_seat_side",
+    "west": "projectzero:block/oath_seat_side"
+  }
+}

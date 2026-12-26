@@ -78,6 +78,7 @@ public final class SkillBehaviors {
         // Advanced job form signature skills (§5)
         AdvancedSkillBehaviors.registerAll();
         com.projectzero.jobs.legendary.LegendarySkillBehaviors.registerAll();
+        com.projectzero.gods.GodSkills.registerAll();
     }
 
     public static void register(ResourceLocation id, SkillBehavior behavior) {
@@ -393,7 +394,7 @@ public final class SkillBehaviors {
         return true;
     }
 
-    private static void spawnVisualBolt(ServerLevel level, Vec3 pos) {
+    public static void spawnVisualBolt(ServerLevel level, Vec3 pos) {
         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
         if (bolt != null) {
             bolt.moveTo(pos.x, pos.y, pos.z);
@@ -606,7 +607,7 @@ public final class SkillBehaviors {
         return true;
     }
 
-    private static List<LivingEntity> hostilesNear(ServerPlayer caster, Vec3 center, double radius) {
+    public static List<LivingEntity> hostilesNear(ServerPlayer caster, Vec3 center, double radius) {
         return caster.serverLevel().getEntitiesOfClass(LivingEntity.class,
                 AABB.ofSize(center, radius * 2, radius * 2, radius * 2),
                 e -> isValidTarget(caster, e) && e.position().distanceToSqr(center) <= radius * radius);

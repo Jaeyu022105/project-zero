@@ -2850,7 +2850,7 @@ Owner: *"we can mix and match btw also we can have cable carts too"*, *"oh airsh
 - **Footpaths** (`worldgen/path/`): a winding way planned from the terrain formula on `RailNetwork.planner()`, then laid chunk by chunk as the land loads and saved with the world. Steps where it is steep, planks on posts over water and drops, a lamp every 30 blocks, an arch near a temple. It goes round towns and other buildings. `/pz paths`, `/pz paths tp <number> <percent>`, `/pz paths walk`.
 - **Towns give way to bigger towns [all continents]:** `civ/TownPrecedence`. A smaller town settles clear of a bigger one's land, or not at all. Before, a market town could stand on a capital's runway.
 
-### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; World Serpent built, §36n; Charybdis built, §36o; sirens built, §36p; gods planned]
+### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; World Serpent built, §36n; Charybdis built, §36o; sirens built, §36p; gods built, §36q; giants, titans and ships that break planned]
 Owner 2026-12-26: *"should another continent be nordic islands and volcanoes"*, *"a lot of greek and nordic bossess here for the fourth continent like charybdis and the world serpent, and the gods, giants, titans and many more from like odyssey and the such sirens too"*, *"you can choose either to defy the gods or be a power sort of like constellations in other manhwas but im sure theres a tradeoff when they give you power"*. The rest of this section is Claude's proposal and not confirmed.
 - **Land and sea:** steep green and black islands, volcanoes, sea stacks. The dragons of §26d and §31 live here. The sea is part of the fight: long rolling swells, foam where a crest folds, ships that climb and drop with the water, storms, wrecks. Build order for the sea: waves, then boats that ride them, then foam and wakes, then clear shallows, then storms, then ships that break apart, then the monsters.
 - **Getting around [boats and no trains: owner 2026-12-26, details proposed]:** no trains here. Every town has a harbour, and boats join the islands. The physics come from the owner's sea clip (571e): the hull reads the water's height at bow, stern and both sides, climbs a swell, tips over the crest and slams down with spray; the sail fills with the wind and a long V of foam stays behind. A ferry sails between harbours for a ticket, so nobody has to steer; an own boat goes anywhere and small ones suffer more in a storm. Harbours stand in sheltered bays, and a ferry waits out a storm.
@@ -2980,6 +2980,29 @@ Third part of the great beasts of §36k. The owner named sirens and the Odyssey.
 - **The attack.** Whoever comes within 31 blocks of one of their seats has them all to deal with. Two fly out while the lowest voice stays and sings. They circle, hang still for a breath, then dive with the talons (a step aside is enough); near the ship they draw breath and scream in a ring of 11 blocks. Both hurt and push the ship.
 - **Drop.** Siren's Plume (70%).
 - **Commands.** `/pz sirens` (nearest nest), `/pz sirens tp`, `/pz sirens here` (make one on the nearest stack).
+
+### 36q. The gods: serve one, or defy them [Built 2026-12-26, seen in the game client in the cloud]
+
+Fourth part of the great beasts of §36k. The owner's idea: the player chooses to defy the gods or to take the power of one, like the constellations in other manhwa, and the power has a price. Who they are, the powers, the prices, the numbers and the halls are Claude's proposals, not confirmed by the owner.
+
+- **Four gods, two pairs of rivals.** Poseidon and Thor; Ares and Hel. Each sleeps as a weathered stone idol, 7 blocks tall, on an oath seat in its own hall. An idol cannot be hurt and talks to whoever stands before it.
+- **Halls** (landmarks, data from `tools/worldgen/god_halls.py`). Poseidon: a pillared temple in the sea, half its roof gone, reached by a causeway, with a scallop shell over the idol. Thor: a long hall of dark timber on the high fells, a smoke hole over the floor, a hammer as big as the wall. Ares: a round court of black stone in the ash, with a ring of fire under a grating and a shield as large as a house. Hel: a hall under the ice, down a stair between a whale's ribs. The game says where a hall lies when you ask an idol about its rival.
+- **Serving.** One god at a time. The oath starts at rank 1 of 5 (Heard, Marked, Sworn Hand, Chosen, Champion; at 0, 100, 300, 600 and 1000 favour). Favour comes from kills (double for the kind the god likes) and from offerings, at most 120 a day. At rank 2 the god lends its own skill.
+
+| God | Power, grows with rank | Skill | Price |
+|---|---|---|---|
+| Poseidon | +6% damage a rank in water or rain, breath and speed under water | Tidecall: a wave that carries enemies off | Fire hurts 35% more |
+| Thor | Every 5th to 7th hit calls lightning that jumps to more enemies | Stormfall: a bolt where you look | In the rain, lightning hunts you; a ring on the ground warns first |
+| Ares | +3% damage a rank, and fury: up to 7 kills in a row make you stronger | Warcry: strength for friends, enemies weaken and come for you | Run 30 blocks from a fight and lose 15 favour and your strength for 30 seconds |
+| Hel | Kills heal, and death is refused once every 26 to 10 minutes | Gravecall: hands from the ground hold and hurt | A fifth less health |
+
+- **Rivals.** From rank 2 the rival god sends beasts every 25 to 45 minutes, outdoors and away from towns: brine lancers, wargs, vowless sworn or rime husks.
+- **Breaking an oath.** The idol wakes on the spot. For two days your blows are 15% weaker and wounds 15% deeper, unless you beat the god.
+- **Defying.** "I kneel to no god." No god will take you, every idol wakes when you come near, and beasts come from all four, twice as often. Kneeling takes it back, as long as no god has been beaten.
+- **Fighting a god.** Rank S, 900 health, two halves; the second half has its own attacks and helpers. It goes back to its seat and heals when nobody is left within 48 blocks for 10 seconds. A beaten god leaves its trophy (Sea King's Tine, Thunder Hammerhead, War God's Spearhead, Hel's Half Mask) and a **stolen spark**: its power at rank 2 and its skill, with no price, on top of any oath. The seat is empty for three game days.
+- **The great ones of the sea.** Killing the World Serpent pleases Thor; killing Charybdis pleases Ares and angers Poseidon.
+- **Monarchs** (§24) cannot swear: a crown kneels to nobody.
+- **Commands.** `/pz gods`, with `swear`, `favour`, `break`, `defy`, `forget`, `spark`, `beasts`, `wake`, `sleep`, `return`, `hall <god> tp`.
 
 ## 39. Opening screens and System windows that float (owner idea 2026-12-23) **[Built 2026-12-23, checked in the game client in the cloud, waiting for the owner's playtest]**
 

@@ -1,0 +1,43 @@
+{
+  "style": "bones",
+  "core": "E8F0FF",
+  "edge": "6A7CD0",
+  "attacks": {
+    "grave_hands": [
+      {
+        "at": "feet",
+        "radius": 4.0
+      },
+      {
+        "at": "back",
+        "radius": 3.0
+      }
+    ],
+    "cold_breath": [
+      {
+        "at": "front",
+        "radius": 2.6,
+        "count": 2,
+        "dist": 1.2
+      }
+    ],
+    "call_dead": [
+      {
+        "at": "feet",
+        "radius": 4.6
+      },
+      {
+        "at": "overhead",
+        "radius": 2.8,
+        "height": 1.6
+      }
+    ],
+    "shadow_step": [
+      {
+        "at": "feet",
+        "radius": 4.4,
+        "wall": true
+      }
+    ]
+  }
+}

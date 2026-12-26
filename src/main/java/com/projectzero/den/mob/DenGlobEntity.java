@@ -31,7 +31,7 @@ import net.minecraft.world.phys.EntityHitResult;
  * hits monsters too. It can be parried when the attack that threw it can.
  */
 public class DenGlobEntity extends ThrowableItemProjectile implements ParryableProjectile {
-    public enum Kind { ACID, VENOM, EMBER, DART, RELIC, BLADE, STAR, FROST }
+    public enum Kind { ACID, VENOM, EMBER, DART, RELIC, BLADE, STAR, FROST, HAMMER, SPEAR }
 
     private static final int MAX_AGE = 100;
 
@@ -81,6 +81,8 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
             case BLADE -> DenBlocks.SPOILED_BLADE.get();
             case STAR -> DenBlocks.STAR_THREAD.get();
             case FROST -> DenBlocks.RIME_ARROWHEAD.get();
+            case HAMMER -> com.projectzero.gods.GodContent.THUNDER_HAMMERHEAD.get();
+            case SPEAR -> com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD.get();
         });
     }
 
@@ -90,7 +92,8 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
     private ParticleOptions trail() {
         ItemStack s = getItem();
         return s.is(Items.FIRE_CHARGE) ? ParticleTypes.FLAME : s.is(Items.ARROW) ? ParticleTypes.CRIT
-                : s.is(DenBlocks.SPOILED_BLADE.get()) ? ParticleTypes.CRIT : s.is(DenBlocks.STAR_THREAD.get()) ? ParticleTypes.END_ROD
+                : s.is(DenBlocks.SPOILED_BLADE.get()) || s.is(com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD.get()) ? ParticleTypes.CRIT
+                : s.is(com.projectzero.gods.GodContent.THUNDER_HAMMERHEAD.get()) ? ParticleTypes.ELECTRIC_SPARK : s.is(DenBlocks.STAR_THREAD.get()) ? ParticleTypes.END_ROD
                 : s.is(DenBlocks.RIME_ARROWHEAD.get()) ? ParticleTypes.SNOWFLAKE
                 : s.is(DenBlocks.GILT_SHARD.get()) ? ParticleTypes.WAX_ON
                 : s.is(DenBlocks.ADDER_FANG.get()) ? ParticleTypes.WITCH : ParticleTypes.SNEEZE;
@@ -125,7 +128,8 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
                 case VENOM -> e.addEffect(new MobEffectInstance(MobEffects.POISON, DenRules.VENOM_TICKS, 0));
                 case EMBER -> e.igniteForSeconds(3);
                 case FROST -> HoarCold.chill(e, DenRules.FROST_ARROW_COLD);
-                case DART, RELIC, BLADE, STAR -> { }
+                case HAMMER -> e.knockback(1.4, getX() - e.getX(), getZ() - e.getZ());
+                case DART, RELIC, BLADE, STAR, SPEAR -> { }
             }
         }
         burst();

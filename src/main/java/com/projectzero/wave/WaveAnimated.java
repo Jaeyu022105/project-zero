@@ -77,6 +77,11 @@ public interface WaveAnimated {
         return false;
     }
 
+    /** Turned to stone: it does not move at all, not even to breathe. */
+    default boolean waveStone() {
+        return false;
+    }
+
     /** Alternate look (Rift-touched texture). */
     default boolean waveVariant() {
         return false;

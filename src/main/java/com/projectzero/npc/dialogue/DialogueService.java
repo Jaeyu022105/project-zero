@@ -57,7 +57,7 @@ public final class DialogueService {
     private static boolean open(Entity entity, DialogueSpeaker speaker, ServerPlayer player, boolean override) {
         if (entity == null || !entity.isAlive() || !player.isAlive()) return false;
         if (entity.level() != player.level()) return false;
-        if (entity.distanceToSqr(player) > DialogueRules.MAX_DISTANCE_SQR) return false;
+        if (tooFar(entity, player)) return false;
 
         DialogueView view = speaker.open(player);
         if (view == null) {
@@ -110,7 +110,7 @@ public final class DialogueService {
             return;
         }
         Entity entity = player.serverLevel().getEntity(entityId);
-        if (entity == null || !entity.isAlive() || entity.distanceToSqr(player) > DialogueRules.MAX_DISTANCE_SQR) {
+        if (entity == null || !entity.isAlive() || tooFar(entity, player)) {
             close(player, true);
             return;
         }
@@ -182,7 +182,7 @@ public final class DialogueService {
             return;
         }
         Entity entity = level.getEntity(session.entityId);
-        if (entity == null || !entity.isAlive() || entity.distanceToSqr(player) > DialogueRules.MAX_DISTANCE_SQR) {
+        if (entity == null || !entity.isAlive() || tooFar(entity, player)) {
             close(player, true);
             return;
         }
@@ -201,8 +201,13 @@ public final class DialogueService {
         return ids;
     }
 
+    private static boolean tooFar(Entity entity, ServerPlayer player) {
+        double reach = entity instanceof DialogueSpeaker s ? s.talkReach() : DialogueRules.MAX_DISTANCE;
+        return entity.distanceToSqr(player) > reach * reach;
+    }
+
     private static void facePlayer(Entity entity, ServerPlayer player) {
-        if (!(entity instanceof Mob mob)) return;
+        if (!(entity instanceof Mob mob) || entity instanceof DialogueSpeaker s && !s.turnsToSpeaker()) return;
         mob.getNavigation().stop();
         mob.getLookControl().setLookAt(player, 30.0F, 30.0F);
         double dx = player.getX() - mob.getX();

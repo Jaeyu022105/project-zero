@@ -1,0 +1,14 @@
+{
+  "id": "projectzero:gravecall",
+  "type": "active",
+  "source": "patron",
+  "mana_cost": 45,
+  "cooldown_ticks": 360,
+  "unlock_level": 1,
+  "behavior": "projectzero:gravecall",
+  "params": {
+    "damage": 9.0,
+    "radius": 9.0,
+    "hold_ticks": 60
+  }
+}
