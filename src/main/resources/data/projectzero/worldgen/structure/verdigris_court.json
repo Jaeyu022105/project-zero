@@ -1,0 +1,21 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "verdigris_court"
+  ],
+  "avoid": [
+    "projectzero:world_tree",
+    "projectzero:dead_world_tree",
+    "minecraft:villages",
+    "projectzero:tiered_hollow",
+    "projectzero:thornkeep",
+    "projectzero:glass_hollow"
+  ],
+  "base": "max",
+  "max_relief": 14,
+  "blend": 0,
+  "biomes": "#projectzero:has_structure/verdigris_court",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

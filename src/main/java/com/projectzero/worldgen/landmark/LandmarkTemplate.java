@@ -40,6 +40,8 @@ public final class LandmarkTemplate {
     public record Ladder(int x, int z, net.minecraft.core.Direction facing) {}
     /** Steps from an edge of the build out and down (toward local north) until they meet the land; y is the first tread. */
     public record Steps(int x0, int x1, int y, int z, String material) {}
+    /** An animal that lives in the build, such as a fish in its canal; it never despawns. */
+    public record Mob(int x, int y, int z, String type) {}
     /** The home of a lair lord: its heart (template-local), who lives there, the rank and the arena radius. */
     public record Lair(int x, int y, int z, String lord, String rank, double radius) {}
 
@@ -54,6 +56,7 @@ public final class LandmarkTemplate {
     public final List<Seal> seals = new ArrayList<>();
     public final List<Ladder> ladders = new ArrayList<>();
     public final List<Steps> steps = new ArrayList<>();
+    public final List<Mob> mobs = new ArrayList<>();
     public @Nullable Lair lair;
     /** False when the template says its bottom layer is deep enough already (markers.piers = false). */
     private boolean piers = true;
@@ -197,6 +200,12 @@ public final class LandmarkTemplate {
             for (JsonElement e : m.getAsJsonArray("seals")) {
                 JsonArray a = e.getAsJsonArray();
                 t.seals.add(new Seal(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()));
+            }
+        }
+        if (m.has("mobs")) {
+            for (JsonElement e : m.getAsJsonArray("mobs")) {
+                JsonArray a = e.getAsJsonArray();
+                t.mobs.add(new Mob(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsString()));
             }
         }
         if (m.has("ladders")) {

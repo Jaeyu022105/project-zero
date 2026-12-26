@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:redleaf_locks",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 30,
+    "separation": 12,
+    "salt": 372405767
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "redleaf_locks"
+  ],
+  "avoid": [
+    "projectzero:world_tree",
+    "projectzero:dead_world_tree",
+    "minecraft:villages",
+    "projectzero:tiered_hollow",
+    "projectzero:thornkeep",
+    "projectzero:glass_hollow",
+    "projectzero:verdigris_court",
+    "projectzero:emberbrick_keep",
+    "projectzero:candle_causeway",
+    "projectzero:echo_ring",
+    "projectzero:hoarglass_palace",
+    "projectzero:lantern_eyrie",
+    "projectzero:shattered_rose",
+    "projectzero:gullwatch_isle"
+  ],
+  "base": "median",
+  "max_relief": 16,
+  "blend": 12,
+  "biomes": "#projectzero:has_structure/redleaf_locks",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

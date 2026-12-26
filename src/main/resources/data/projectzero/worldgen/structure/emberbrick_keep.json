@@ -1,0 +1,22 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "emberbrick_keep"
+  ],
+  "avoid": [
+    "projectzero:world_tree",
+    "projectzero:dead_world_tree",
+    "minecraft:villages",
+    "projectzero:tiered_hollow",
+    "projectzero:thornkeep",
+    "projectzero:glass_hollow",
+    "projectzero:verdigris_court"
+  ],
+  "base": "median",
+  "max_relief": 18,
+  "blend": 10,
+  "biomes": "#projectzero:has_structure/emberbrick_keep",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

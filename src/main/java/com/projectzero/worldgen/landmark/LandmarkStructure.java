@@ -44,7 +44,9 @@ import java.util.Optional;
  *   rim. Default 0: no water at all.</li>
  *   <li>{@code site}: {@code ground} (default) as above; {@code cliff} looks around the chunk for a steep face and hangs
  *   the build on it, its local south in the rock; {@code summit} looks for the highest ground nearby and builds on top,
- *   its local north toward the gentlest slope. {@code min_y} is the lowest ground either will take.</li>
+ *   its local north toward the gentlest slope. {@code min_y} is the lowest ground either will take. {@code water} stands
+ *   the build in a lake or the sea, y = 0 on the surface, turned so its local north end is the one nearest land.</li>
+ *   <li>{@code hang}: how far over the highest ground in front of a cliff the build hangs (default 6).</li>
  * </ul>
  */
 public class LandmarkStructure extends Structure {
@@ -57,7 +59,8 @@ public class LandmarkStructure extends Structure {
             Codec.STRING.listOf().optionalFieldOf("avoid", List.of()).forGetter(s -> s.avoid),
             Codec.INT.optionalFieldOf("water_share", 0).forGetter(s -> s.waterShare),
             Codec.STRING.optionalFieldOf("site", "ground").forGetter(s -> s.site),
-            Codec.INT.optionalFieldOf("min_y", 0).forGetter(s -> s.minY)
+            Codec.INT.optionalFieldOf("min_y", 0).forGetter(s -> s.minY),
+            Codec.INT.optionalFieldOf("hang", 6).forGetter(s -> s.hang)
     ).apply(i, LandmarkStructure::new));
 
     private final List<String> templates;
@@ -68,18 +71,20 @@ public class LandmarkStructure extends Structure {
     private final int waterShare;
     private final String site;
     private final int minY;
+    private final int hang;
 
     public LandmarkStructure(StructureSettings settings, List<String> templates, String baseMode, int maxRelief, int blend,
-                             List<String> avoid, int waterShare, String site, int minY) {
+                             List<String> avoid, int waterShare, String site, int minY, int hang) {
         super(settings);
         this.templates = templates;
         this.baseMode = baseMode;
         this.maxRelief = maxRelief;
         this.blend = Math.max(0, Math.min(LandmarkTemplate.BLEND_MAX, blend));
         this.avoid = avoid;
-        this.waterShare = Math.max(0, Math.min(50, waterShare));
+        this.waterShare = Math.max(0, Math.min(site.equals("water") ? 80 : 50, waterShare));
         this.site = site;
         this.minY = minY;
+        this.hang = hang;
     }
 
     @Override
@@ -105,6 +110,7 @@ public class LandmarkStructure extends Structure {
         if (nearAvoided(ctx, (reach + 64) / 16)) return Optional.empty();
         if (site.equals("cliff")) return onCliff(ctx, id, t, cx, cz);
         if (site.equals("summit")) return onSummit(ctx, id, t, cx, cz);
+        if (site.equals("water")) return inWater(ctx, id, t, cx, cz);
 
         // Sample the ground under the footprint (every 8 blocks).
         List<Integer> heights = new ArrayList<>();
@@ -141,8 +147,78 @@ public class LandmarkStructure extends Structure {
         if (hs[hs.length - 1] - baseY > t.yMin + t.height + 24) return Optional.empty();
         for (int w : wet) if (w >= baseY - 1) return Optional.empty();   // would spill in
         if (baseY + t.yMin + t.height + 24 >= ctx.heightAccessor().getMaxBuildHeight()) return Optional.empty();
+        if (!roomForTowns(ctx, t, cx, cz)) return Optional.empty();
         BlockPos origin = new BlockPos(o[0], baseY, o[1]);
         return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new LandmarkPiece(id, origin, rot, blend, false))));
+    }
+
+    /** Half the length of its biggest template, for whoever has to go round it. */
+    public int room() {
+        int half = 0;
+        for (String id : templates) {
+            LandmarkTemplate t = LandmarkTemplate.get(id);
+            if (t != null) half = Math.max(half, Math.max(t.width, t.depth) / 2 + 8);
+        }
+        return half;
+    }
+
+    /** Footprint width from which a build also asks where towns will settle, not only where one is planned already. */
+    private static final int BIG = 60;
+
+    /** Big builds keep clear of every town that will ever settle here. Asked last: finding a town's place is slow the first time. */
+    private boolean roomForTowns(GenerationContext ctx, LandmarkTemplate t, int cx, int cz) {
+        int half = Math.max(t.width, t.depth) / 2;
+        return half * 2 < BIG || com.projectzero.worldgen.civ.TownPrecedence.roomForBuild(cx, cz, half + blend, ctx.seed(),
+                ctx.chunkGenerator(), ctx.heightAccessor(), ctx.randomState());
+    }
+
+    /**
+     * Open water: nearly all of the footprint is water that is neither a puddle nor deeper than the build's piers reach,
+     * and of the turns that fit, the one whose local north end lies nearest the shore is used, so a bridge or a causeway
+     * leads somewhere. A shore must be in reach of that end.
+     */
+    private Optional<GenerationStub> inWater(GenerationContext ctx, String id, LandmarkTemplate t, int cx, int cz) {
+        int sea = ctx.chunkGenerator().getSeaLevel();
+        Rotation best = null;
+        int bestScore = Integer.MAX_VALUE;
+        for (Rotation rot : TURNS) {
+            int[] o = LandmarkPiece.originFor(cx, cz, t, rot);
+            int land = 0, all = 0;
+            for (int lz = t.depth - 1; lz >= 0 && land >= 0; lz -= 10) for (int lx = 4; lx < t.width; lx += 10) {
+                if (!t.inFootprint(lx, lz)) continue;
+                int[] w = LandmarkPiece.toWorld(o, rot, lx, lz);
+                int floor = floorAt(ctx, w[0], w[1]);
+                all++;
+                if (floor < sea - maxRelief || floor > sea + 12) {      // too deep for its piers, or a hill in the way
+                    land = -1;
+                    break;
+                }
+                if (floor >= sea) land++;
+            }
+            if (land < 0 || land * 100 > waterShare * all) continue;
+            int shore = -1;
+            for (int out = 0; out <= SHORE && shore < 0; out += 8) {
+                int[] w = LandmarkPiece.toWorld(o, rot, t.width / 2, -out);
+                if (floorAt(ctx, w[0], w[1]) >= sea) shore = out;
+            }
+            if (shore >= 0 && shore < bestScore) {
+                bestScore = shore;
+                best = rot;
+            }
+        }
+        if (best == null || !roomForTowns(ctx, t, cx, cz)) return Optional.empty();
+        int[] o = LandmarkPiece.originFor(cx, cz, t, best);
+        BlockPos origin = new BlockPos(o[0], sea, o[1]);
+        Rotation rot = best;
+        return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new LandmarkPiece(id, origin, rot, 0, false))));
+    }
+
+    /** Farthest a build in the water may end from the shore; its steps go down to the bottom over about this length. */
+    private static final int SHORE = 24;
+
+    private static int floorAt(GenerationContext ctx, int x, int z) {
+        return com.projectzero.worldgen.GroundHeights.top(ctx.chunkGenerator(), x, z, Heightmap.Types.OCEAN_FLOOR_WG,
+                ctx.heightAccessor(), ctx.randomState());
     }
 
     /** Heights around the chunk's middle, every {@link #GRID} blocks, for the two mountain sites. */
@@ -188,11 +264,11 @@ public class LandmarkStructure extends Structure {
                     highFront = Math.max(highFront, h[fi][fj]);
                     lowFront = Math.min(lowFront, h[fi][fj]);
                 }
-                if (!fits || lowBack - highFront < 14 || highFront - lowFront > 34 || lowFront < minY) continue;
+                if (!fits || lowBack - highFront < hang + 8 || highFront - lowFront > 34 || lowFront < minY) continue;
                 int score = lowBack - highFront - (highFront - lowFront) / 2;
                 if (score > best) {
                     best = score;
-                    bestY = highFront + 6;
+                    bestY = highFront + hang;
                     bi = i;
                     bj = j;
                     turn = rot;

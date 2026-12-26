@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:savanna",
+    "minecraft:plains",
+    "minecraft:desert",
+    "minecraft:sparse_jungle",
+    {
+      "id": "projectzero:baobab_savanna",
+      "required": false
+    },
+    {
+      "id": "projectzero:bloodmoon_steppe",
+      "required": false
+    },
+    {
+      "id": "projectzero:copper_steppe",
+      "required": false
+    }
+  ]
+}

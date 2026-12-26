@@ -1,0 +1,26 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "lantern_eyrie"
+  ],
+  "avoid": [
+    "projectzero:world_tree",
+    "projectzero:dead_world_tree",
+    "minecraft:villages",
+    "projectzero:tiered_hollow",
+    "projectzero:thornkeep",
+    "projectzero:glass_hollow",
+    "projectzero:verdigris_court",
+    "projectzero:emberbrick_keep",
+    "projectzero:candle_causeway",
+    "projectzero:echo_ring",
+    "projectzero:hoarglass_palace"
+  ],
+  "site": "cliff",
+  "hang": 16,
+  "min_y": 90,
+  "biomes": "#projectzero:has_structure/lantern_eyrie",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

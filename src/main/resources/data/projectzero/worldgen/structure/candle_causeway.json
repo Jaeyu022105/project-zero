@@ -1,0 +1,23 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "candle_causeway"
+  ],
+  "avoid": [
+    "projectzero:world_tree",
+    "projectzero:dead_world_tree",
+    "minecraft:villages",
+    "projectzero:tiered_hollow",
+    "projectzero:thornkeep",
+    "projectzero:glass_hollow",
+    "projectzero:verdigris_court",
+    "projectzero:emberbrick_keep"
+  ],
+  "site": "water",
+  "max_relief": 20,
+  "water_share": 75,
+  "biomes": "#projectzero:has_structure/candle_causeway",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}
