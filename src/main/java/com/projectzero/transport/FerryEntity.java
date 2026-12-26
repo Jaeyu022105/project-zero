@@ -61,7 +61,7 @@ public class FerryEntity extends AirshipEntity {
     protected void up() {
         double off = level().getGameTime() - startedAt;
         drift(starboardOut(), PUSH);
-        if (off > 190) leg = Leg.OVER;
+        if (off > 130) leg = Leg.OVER;
     }
 
     private Direction starboardOut() {
@@ -149,11 +149,11 @@ public class FerryEntity extends AirshipEntity {
         }
     }
 
-    /** Making room: hauled off, then away along the coast until nobody sees it. */
+    /** Making room: hauled just clear of the quay, inside of whoever waits in the roads, then ahead and away. */
     @Override
     protected void away(ServerLevel level, long now) {
         long out = now - startedAt;
-        if (out < 260) {
+        if (out < 95) {
             drift(starboardOut(), PUSH);
             return;
         }

@@ -50,8 +50,11 @@ public final class BuildingAudit {
                           int lx, int ly, int lz, String detail) {}
 
     public static List<Finding> run(ServerLevel level, BlockPos origin, int seedsPerSize) {
-        BiomeCivPalette[] palettes = com.projectzero.worldgen.continent.Continent.orFirst(level).number() == 3
-                ? new BiomeCivPalette[]{BiomeCivPalette.byId("temple_vale"), BiomeCivPalette.byId("temple_court")} : PALETTES;
+        BiomeCivPalette[] palettes = switch (com.projectzero.worldgen.continent.Continent.orFirst(level).number()) {
+            case 3 -> new BiomeCivPalette[]{BiomeCivPalette.byId("temple_vale"), BiomeCivPalette.byId("temple_court")};
+            case 4 -> new BiomeCivPalette[]{BiomeCivPalette.byId("nordic_holm"), BiomeCivPalette.byId("nordic_hall")};
+            default -> PALETTES;
+        };
         List<Finding> out = new ArrayList<>();
         int floorY = Math.min(level.getMaxBuildHeight() - 56, 262);
         int cx = (origin.getX() >> 4 << 4) + 8;
