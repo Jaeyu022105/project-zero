@@ -9012,6 +9012,7 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - `LandmarkStructure`: `site: water`, `hang` for cliffs, big builds keep clear of future towns (`TownPrecedence.roomForBuild`), `room()` for the railway planner.
 - `LandmarkTemplate` / `LandmarkPiece`: `mobs` markers (the canal's fish).
 - `projectzero:light_shaft` (`nature/LightShaftBlock`, texture from `tools/textures/light_shaft.py`).
+- Mountain spruces and red maples no longer take roofs and spires for ground (`placed_feature/mountain_spruce|maple_trees*`).
 
 **Verification Executed** (cloud, dedicated server and real client, fresh worlds on several seeds)
 - All nine generate by themselves and were seen in the game. Nearest of each lay about 250 to 11,000 blocks from the centre of its continent; the causeway is the rarest.
