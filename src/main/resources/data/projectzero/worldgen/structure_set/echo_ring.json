@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:echo_ring",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 52,
+    "separation": 24,
+    "salt": 938875927
+  }
+}

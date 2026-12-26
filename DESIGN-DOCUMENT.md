@@ -634,6 +634,8 @@ Our biomes are placed with **TerraBlender** (`worldgen/ProjectZeroRegion`, weigh
 
 ### 15b. Landmarks, coasts and the land itself (owner reference set 2026-12-18)
 
+*Nine more, from the 2026-12-26 references, are in §42.*
+
 The owner sent six clips and a photo for terraforming and building: an alpine valley with autumn meadows and a ruined pass wall, a tower-house on a snowy rock in a frozen lake, a rainy old-town street, a giant terraced round pit with columned walls, Terraforged/Tectonic-style terrain (rolling forests, rivers, lakes, towering peaks, tall rock islands at sea) and a Mediterranean hillside port city with domes. Inspiration only (§21): each build below changes palette, shape and its signature details.
 
 - **[Built, not compiled] Landmark system** (`worldgen/landmark/`: `LandmarkStructure`, `LandmarkPiece`, `LandmarkTemplate`; templates from `tools/worldgen/landmarks.py` into `data/projectzero/landmarks/`). One structure type for hand-designed one-off builds. The structure JSON picks the template, the base (`median`, or `max` so piers reach down into dips), the most height difference it accepts under the footprint, and how far the ground is eased toward the build. The piece clears what grew above the footprint, places solid blocks then attached ones, carries pier columns down to the real ground and eases the ground around it, so a build sits in the land. Keeps out of the spawn town and 10 chunks from Frontier Towns; random rotation; chests take vanilla loot tables.
@@ -3004,3 +3006,26 @@ Everything else (spells, rolls, monster roars) goes through a net: the same soun
 
 ### 41c. Where
 `combat/sound/` (`Strike`, `Surface`, `HitSounds`, `HitSoundEvents`). Recordings: `tools/sounds/hits.py`, mixed from Kenney's CC0 packs (`tools/sounds/kenney/`) and our own synthesis. To listen: `/pz sounds play slash shield`, `/pz sounds tour slash`, `/pz sounds log`.
+
+## 42. Great builds from the owner's references (owner idea 2026-12-26) **[Built 2026-12-26, not yet seen by the owner]**
+
+Owner, with six clips and two pictures: *"the rest are just building inspiration especially the last video dont mind its text just the building"*. Nine builds came out of them. All are landmarks (§15b): new worlds only, found with `/locate structure projectzero:<id>`, each with one or two chests a player can walk to.
+
+| Build | id | Where | From, and what is ours |
+|---|---|---|---|
+| Verdigris Court | `verdigris_court` | overworld plains, meadow, birch, cherry | last clip, white domed palace. Copper-green domes, winding stair in the great tower, bell tower, twin pools |
+| Emberbrick Keep | `emberbrick_keep` | overworld dark forest, taiga, forest, capwood | last clip, dark red castle. Timber cone roofs, ramped gate, courtyard and hall |
+| Candle Causeway | `candle_causeway` | overworld swamps, on the water | last clip, gate with red spires, marsh road and watchtower. One road joins all three; candles on the parapet |
+| Echo Ring | `echo_ring` | overworld savanna, plains, desert, steppes | last clip, ring of arcades. An arena with seats, a fallen side, a cage under the sand |
+| Hoarglass Palace | `hoarglass_palace` | snowy land, all three continents | last clip, white palace in snow. Bulb towers on open iron frames, frost star over the door, market sheds |
+| Gullwatch Isle | `gullwatch_isle` | overworld shores and rivers | third clip, isle with ruined towers. The viaduct from the shore, its fallen arches patched with planks |
+| Redleaf Locks | `redleaf_locks` | red maple woods, amberwood | fifth clip, autumn canals. Vaulted tile roofs, terraces and a humped bridge over its own water, with fish |
+| Shattered Rose | `shattered_rose` | overworld dark forest, old taiga, forest; gloamwood | first picture. A ruined hall with a broken rose window, beams of light, a timber walk up to it |
+| Lantern Eyrie | `lantern_eyrie` | cliffs on the mountain continent and overworld peaks | second picture. Hall and pavilion hung on the rock, a stair between them, a ladder up from the slope |
+
+- **Water sites.** `site: water` in a landmark's structure file: most of the footprint must be water its piers can reach the bottom of (`max_relief` is the greatest depth, `water_share` the share of land allowed), and the end with the road must lie at a shore.
+- **Cliff builds** may hang lower or higher: `hang` is how far the floor stands over the highest ground in front.
+- **Towns come first.** A build 60 blocks or longer asks where towns will settle and stays clear. Railways go round them (`RailNetwork.room`).
+- **Light Shaft** (`projectzero:light_shaft`): a slanting beam of light with dust in it, no collision, also in the creative tab.
+- Not built from the last clip: its market street and its cave boardwalk. The caldera isle of the fourth clip went to the island continent.
+- Generator: `tools/worldgen/grand_builds.py` writes templates, structure files, biome tags and loot. Change it there, never in the JSON.

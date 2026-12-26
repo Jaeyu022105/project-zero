@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:snowy_plains",
+    "minecraft:snowy_taiga",
+    {
+      "id": "projectzero:crystal_tundra",
+      "required": false
+    },
+    {
+      "id": "projectzero:white_reach",
+      "required": false
+    },
+    {
+      "id": "projectzero:stillsnow_plateau",
+      "required": false
+    }
+  ]
+}

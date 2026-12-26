@@ -726,6 +726,7 @@ public final class RailNetwork {
         if (name.equals("glass_hollow") || name.equals("scalding_gate")) return deep ? 80 : 0;
         if (s.step() != net.minecraft.world.level.levelgen.GenerationStep.Decoration.SURFACE_STRUCTURES) return 0;
         if (name.startsWith("fernfall_gorge") || name.equals("chainpit") || name.equals("broken_span") || name.equals("thornkeep")) return deep ? 66 : 0;
+        if (s instanceof com.projectzero.worldgen.landmark.LandmarkStructure big && big.room() > 46) return deep ? big.room() : 0;
         return deep ? 46 : 0;
     }
 

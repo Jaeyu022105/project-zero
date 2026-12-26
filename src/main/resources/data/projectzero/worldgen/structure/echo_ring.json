@@ -1,0 +1,30 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "echo_ring"
+  ],
+  "avoid": [
+    "minecraft:villages",
+    "projectzero:world_tree",
+    "projectzero:dead_world_tree",
+    "projectzero:tiered_hollow",
+    "projectzero:thornkeep",
+    "projectzero:glass_hollow",
+    "projectzero:fernfall_gorge",
+    "projectzero:broken_span",
+    "projectzero:lantern_pagoda",
+    "projectzero:cloudcrown_temple",
+    "projectzero:hanging_cloister",
+    "projectzero:sky_river_court",
+    "projectzero:verdigris_court",
+    "projectzero:emberbrick_keep",
+    "projectzero:candle_causeway"
+  ],
+  "base": "median",
+  "max_relief": 14,
+  "blend": 12,
+  "biomes": "#projectzero:has_structure/echo_ring",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

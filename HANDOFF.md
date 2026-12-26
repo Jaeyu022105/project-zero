@@ -8998,3 +8998,28 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 **Remaining Recommendations**
 - Needs a new world.
+
+---
+
+
+### Session Log — 2026-12-26 (Claude: nine great builds from the owner's references)
+
+**Context & Direction Check**
+- Owner sent six clips and two pictures; two clips were for other work (far view, creature behaviour), the rest "just building inspiration especially the last video". Studied from stills only. The owner did not say where the buildings go; the places are Claude's choice.
+
+**Changes Made** (DESIGN §42)
+- `tools/worldgen/grand_builds.py`: nine templates plus their structure files, placement grids, biome tags and three loot tables (`chests/grand_ruin|keep|court`).
+- `LandmarkStructure`: `site: water`, `hang` for cliffs, big builds keep clear of future towns (`TownPrecedence.roomForBuild`), `room()` for the railway planner.
+- `LandmarkTemplate` / `LandmarkPiece`: `mobs` markers (the canal's fish).
+- `projectzero:light_shaft` (`nature/LightShaftBlock`, texture from `tools/textures/light_shaft.py`).
+- Mountain spruces and red maples no longer take roofs and spires for ground (`placed_feature/mountain_spruce|maple_trees*`).
+
+**Verification Executed** (cloud, dedicated server and real client, fresh worlds on several seeds)
+- All nine generate by themselves and were seen in the game. Nearest of each lay about 250 to 11,000 blocks from the centre of its continent; the causeway is the rarest.
+- An offline walk through each template (steps, ladders, jumps of one block) reaches every chest. It found four blocked ways, now open.
+- The eyrie's ladder reaches the slope. No errors in the server log.
+- Not checked: Jaime's PC, two players, shader packs, a railway passing close to one, fights or monsters in them (there are none yet).
+
+**Remaining Recommendations**
+- Give some of them inhabitants: a lord for the keep, beasts in the Echo Ring's cage.
+- Not built from the last clip: its market street and cave boardwalk.

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "projectzero:amberwood",
+      "required": false
+    },
+    {
+      "id": "projectzero:redmaple_woods",
+      "required": false
+    }
+  ]
+}

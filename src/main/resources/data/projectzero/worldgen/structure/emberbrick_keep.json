@@ -1,0 +1,28 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "emberbrick_keep"
+  ],
+  "avoid": [
+    "minecraft:villages",
+    "projectzero:world_tree",
+    "projectzero:dead_world_tree",
+    "projectzero:tiered_hollow",
+    "projectzero:thornkeep",
+    "projectzero:glass_hollow",
+    "projectzero:fernfall_gorge",
+    "projectzero:broken_span",
+    "projectzero:lantern_pagoda",
+    "projectzero:cloudcrown_temple",
+    "projectzero:hanging_cloister",
+    "projectzero:sky_river_court",
+    "projectzero:verdigris_court"
+  ],
+  "base": "median",
+  "max_relief": 18,
+  "blend": 10,
+  "biomes": "#projectzero:has_structure/emberbrick_keep",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

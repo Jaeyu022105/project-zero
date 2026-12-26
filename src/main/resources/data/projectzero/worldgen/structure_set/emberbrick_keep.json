@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:emberbrick_keep",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 50,
+    "separation": 22,
+    "salt": 323852343
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=east": { "model": "projectzero:block/light_shaft" },
+    "facing=south": { "model": "projectzero:block/light_shaft", "y": 90 },
+    "facing=west": { "model": "projectzero:block/light_shaft", "y": 180 },
+    "facing=north": { "model": "projectzero:block/light_shaft", "y": 270 }
+  }
+}
