@@ -3,6 +3,8 @@ package com.projectzero.combat;
 import com.projectzero.combat.forged.ForgedWeaponTraits;
 import com.projectzero.combat.hit.HitstopService;
 import com.projectzero.combat.moves.MoveDef;
+import com.projectzero.combat.sound.HitSounds;
+import com.projectzero.combat.sound.Strike;
 import com.projectzero.skills.HitJuice;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -104,9 +106,11 @@ public final class MeleeDamage {
         target.invulnerableTime = 0;
         float healthBefore = target.getHealth();
         boolean hurt;
+        HitSounds.begin(ShieldRules.isBashHitThisTick(target) ? Strike.BLUNT : Strike.of(wc, weapon, move));
         try {
             hurt = struck.hurt(source, damage);
         } finally {
+            HitSounds.end();
             target.invulnerableTime = savedInvuln;
             CUSTOM_MELEE_TICK.remove(target.getUUID(), now);
         }

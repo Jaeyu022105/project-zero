@@ -3,7 +3,8 @@ package com.projectzero.mobs.vowless;
 import com.projectzero.affinity.AffinityService;
 import com.projectzero.affinity.DamageTag;
 import com.projectzero.combat.enemy.EnemyApproachGoal;
-import net.minecraft.sounds.SoundEvents;
+import com.projectzero.combat.sound.HitSounds;
+import com.projectzero.combat.sound.Surface;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -53,7 +54,7 @@ public class VowlessSwornEntity extends AbstractVowlessKnightEntity {
         Vec3 to = src.position().subtract(this.position());
         double yaw = Math.toDegrees(Math.atan2(-to.x, to.z));
         if (Math.abs(Mth.wrapDegrees(yaw - this.yBodyRot)) > 65) return amount;
-        this.playSound(SoundEvents.SHIELD_BLOCK, 1.0F, 0.7F);
+        HitSounds.guard(this, source, Surface.IRON_SHIELD);
         return amount * VowlessRules.SWORN_SHIELD_MULT;
     }
 

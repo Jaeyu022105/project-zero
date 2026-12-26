@@ -7,11 +7,12 @@ import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.sea.SeaRules;
 import com.projectzero.sea.SeaZone;
 import com.projectzero.wave.base.WaveSwimmer;
+import com.projectzero.combat.sound.HitSounds;
+import com.projectzero.combat.sound.Surface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -99,7 +100,7 @@ public class PlateheadEntity extends WaveSwimmer {
     public boolean hurt(DamageSource source, float amount) {
         if (!this.level().isClientSide && fromFront(source)
                 && !AffinityService.incomingTags(source, this).contains(DamageTag.BLUNT)) {
-            this.playSound(SoundEvents.SHIELD_BLOCK, 1.0F, 0.7F);
+            HitSounds.guard(this, source, Surface.BONE);
             return super.hurt(source, amount * SeaRules.PLATEHEAD_FRONT_MULT);
         }
         return super.hurt(source, amount);
