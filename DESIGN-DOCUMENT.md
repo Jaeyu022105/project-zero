@@ -657,6 +657,7 @@ The owner sent six clips and a photo for terraforming and building: an alpine va
 - **Volumetric pass (Russell's playtest, 2026-12-19: the sprite clouds and the square sun "feel like 2D images following me"):** the clouds are now ray-marched through real 3D space by a shader (`shaders/core/sky_volume`, `client/sky/SkyVolume`) at the cloud stage, at half resolution with a soft blit. Each cloud is lit through its depth by the sun or moon (silver edges toward the light, grey bellies), terrain goes into and in front of clouds (depth buffer), far clouds melt into the fog. The sun is a round soft disc (our `minecraft:textures/environment/sun.png`), its glow lives in the sky and hides behind clouds, the flat spoke rays are gone, and light shafts come from the cloud shadow along the air. Sunlit ground takes a warm tint at golden hour and a cool one at night (lightmap, torches unchanged). Client `ambience.volumetricClouds` (default on) falls back to the sprite clouds. This is a world-render shader for the sky, not a screen effect; the magic-only screen shader rule (§19) is about screen FX.
 - **The moon [Built 2026-12-24]** (owner: "we also remodeled the sun but not the moon"; then, of a smooth first version, "wasnt the sun still blocky?"): a pixel disc with the sun's size, pixel grain and stepped edge, a few flat tones for seas and craters, lit from the side in all eight phases, with faint earthshine on the dark part (`minecraft:textures/environment/moon_phases.png`, made by `tools/textures/moon.py`). A cool glow round it lives in the sky pass like the sun's: clouds hide it, and it follows the phase, from none at new moon to full. Red gate worlds show the same moon.
 - **The third continent [Built 2026-12-26]:** the cloud sea is always there, top at y 214, and all higher layers are lifted to clear its peaks.
+- **Clouds react [Built 2026-12-26]** to fire, blasts, frost, flyers and lightning: §44.
 - **Later:** a stronger cloud sea for the Cloud Sea Peaks (§28), light shafts in dark forest gorges, and seasons (winter fog and snow, spring rain).
 
 ## 16. Progression and the main path
@@ -3040,3 +3041,43 @@ Owner, with six clips and two pictures: *"the rest are just building inspiration
 - **Light Shaft** (`projectzero:light_shaft`): a slanting beam of light with dust in it, no collision, also in the creative tab.
 - Not built from the last clip: its market street and its cave boardwalk. The caldera isle of the fourth clip went to the island continent.
 - Generator: `tools/worldgen/grand_builds.py` writes templates, structure files, biome tags and loot. Change it there, never in the JSON.
+
+---
+
+## 43. The far view: land to the horizon without exploring it (owner, 2026-12-26) **[Built 2026-12-26, not yet seen by the owner]**
+
+The owner asked for what the SeedGen, Distant Horizons and Voxy mods do: "seeing thousands of chunks ahead without having to explore it", in our own game. It is our own code. Voxy and both SeedGen mods are All Rights Reserved and Distant Horizons is LGPL, so none of their code was looked at or used.
+
+- **What you see.** Past the normal view distance the land goes on to 2,048 chunks (32 km): hills, seas, sea stacks, sky islands, woods with their own tree shapes, snow, and towns nobody has visited yet. Land you have explored shows as it really is, buildings included. On all four continents, in existing worlds too. No blocks change.
+- **Where it comes from.** The server works it out from the seed (`farview/`): ground heights from `GroundHeights.corner`, the block from the game's own surface rules, plants from each biome's own features (`FarPlants`), towns from their plans (`FarTowns`), explored chunks from what was loaded or saved (`FarStore`). The seed never leaves the server.
+- **Tiles.** 64 x 64 columns, 2, 4, 8 ... 512 blocks apart. A finer level is used within 2.2 tile widths (setting). The fine three levels are blocks, the coarser ones slopes. A missing tile is filled by that part of the coarser one.
+- **Drawing** (`client/farview/`). After the sky, into its own picture with its own depth, laid under the real chunks. Chunks the game has drawn are cut out of it, with one ring of overlap. Clouds and the cloud sea stop at its depth (`FarRenderer.depth()`), far sea has the moving sea's colour.
+- **Haze.** With it on, the game's fog moves out to the end of the land and an evenly growing blue haze takes over; rain and storms close it in, biome mist and white-outs still win. After a jump to a new place the old fog stays until the land within 2,300 blocks is there.
+- **Settings.** Client: on/off, distance, detail (LOW to ULTRA), haze. Server: on/off, largest distance, threads (0 = half, at most 6), towns.
+- **Off** with Iris or Oculus, in gates and other dimensions, and under water.
+- **Commands.** `/pz farview` (state and speed), `/pz farview check` (how close its heights are to the real ones: 97 to 99% exact, over 99% within 2 blocks).
+- **Rule for new terrain.** Land that is changed by a feature after the noise (like the Shattered Plateau) needs its height in `FarBuilder.ground`; our own large plants and rocks need a line in `FarPlants.ours`. A new continent works by itself once it is in `Continent`.
+
+---
+
+## 44. Clouds that react (owner, 2026-12-26) **[Built 2026-12-26, not yet seen by the owner]**
+
+The owner: "if you shoot fire through a cloud it leaves a hole or if you shoot lightning inside we can see it from outside or like a light flashing and shadow casting of objects in it like real life clouds", then "add more to cloud physics based on what you can think of". On all four continents, in existing worlds too. The first two rows are the owner's, the rest is Claude's choice.
+
+| What happens | What the cloud does |
+| --- | --- |
+| Fire: fireballs, burning arrows, fire spells, dragon breath | A ragged hole along the path, its edge glowing like embers and cooling. It drifts with the wind and closes from the edges |
+| Lightning, storm spells | The cloud lights up from inside, seen from outside. Creatures, flyers and the ground throw shadows through the lit cloud |
+| Thunderstorms | Clouds flicker inside by themselves, with a rumble that arrives later the farther away it was |
+| Explosions, meteors | A crater with a shock ring running outward |
+| Flyers: players, dragons, airships, planes | A trail pushed open behind them, its sides curling. A fall or dive leaves a round hole |
+| Frost breath and spells | The cloud whitens and thickens, and snow falls under it |
+| A hole under a high sun | A sunbeam comes down through it |
+| Your view inside a cloud | Water drops at the edges of the screen, first person only |
+
+- **How it works.** The server (`nature/cloud/CloudStir`) only knows heights. It sends short strokes (`CloudStirPacket`) to players within 1,800 blocks. The client (`client/sky/CloudMarks`) knows where cloud is, drops strokes that met none, and keeps the rest in the cloud's own moving space, so holes drift with it. `CloudTextures` hands them to `sky_volume.fsh`, at most six per ray. Each client works out its own clouds, so two players see the same hole in the same cloud.
+- **Fog and white-out follow the holes**, because `SkyVolume.densityAt` asks the marks too. The simple cloud sprites react as well.
+- **Magic.** The friend's spells are untouched. Spell projectiles are watched as entities, beams and meteors in one line of `ModNetwork.sendToTrackingAndSelf`.
+- **Settings.** Client `ambience.cloudReactions`. Flashes get softer with the spell flashes setting and with the game's own Hide Lightning Flashes.
+- **Commands** (op): `/pz clouds fire|frost|force|wake [radius]` along your look, `/pz clouds blast|lightning` 120 blocks ahead.
+- **Not built:** muffled sound inside clouds, clouds parting round mountain peaks.

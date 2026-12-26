@@ -1,0 +1,10 @@
+{
+    "vertex": "projectzero:sky_volume",
+    "fragment": "projectzero:far_lay",
+    "samplers": [
+        { "name": "Land" }
+    ],
+    "uniforms": [
+        { "name": "Strength", "type": "float", "count": 1, "values": [1.0] }
+    ]
+}

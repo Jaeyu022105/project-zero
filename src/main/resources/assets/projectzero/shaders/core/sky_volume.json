@@ -3,7 +3,10 @@
     "fragment": "projectzero:sky_volume",
     "samplers": [
         { "name": "DepthSampler" },
-        { "name": "NoiseSampler" }
+        { "name": "NoiseSampler" },
+        { "name": "StirSampler" },
+        { "name": "GroundSampler" },
+        { "name": "FarSampler" }
     ],
     "uniforms": [
         { "name": "InvProj", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
@@ -19,6 +22,9 @@
         { "name": "Layers", "type": "float", "count": 4, "values": [ 0.0, 168.0, 0.0, 0.0 ] },
         { "name": "MoonGlow", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Sea", "type": "float", "count": 4, "values": [ 30.0, 0.42, 0.0, 0.0 ] },
-    { "name": "Look", "type": "float", "count": 4, "values": [ 256.0, 0.0, 1.0, 1.0 ] }
+        { "name": "Stir", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Ground", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.001 ] },
+        { "name": "Far", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] },
+        { "name": "Look", "type": "float", "count": 4, "values": [ 256.0, 0.0, 1.0, 1.0 ] }
     ]
 }

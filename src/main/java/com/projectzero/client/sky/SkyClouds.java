@@ -52,6 +52,7 @@ public final class SkyClouds {
     private static byte[] kind = new byte[4096], tex = new byte[4096];
     private static long[] order = new long[4096];
 
+    private static final float[] GLOW = new float[3];
     private static final Vector3f AU = new Vector3f(), AV = new Vector3f(), TMP = new Vector3f();
 
     // ---- the cloud fields (shared with the in-cloud fog test) ----
@@ -114,7 +115,7 @@ public final class SkyClouds {
         if (s > 0.05F && y < SkyState.seaY + 2 && y > SkyState.seaY - 26) {
             best = Math.max(best, s * Mth.clamp((float) (SkyState.seaY + 2 - y) / 6F, 0F, 1F));
         }
-        return Mth.clamp(best * 1.3F, 0F, 1F);
+        return Mth.clamp(best * 1.3F, 0F, 1F) * (1F - CloudMarks.openAt(x, y, z));
     }
 
     // ---- drawing ----
@@ -167,6 +168,7 @@ public final class SkyClouds {
             float lim = kind[i] == STREAK ? range * 1.6F : kind[i] == FLAT && py[i] > ALTO_Y - 20 ? range * 1.2F : range;
             a *= 1F - SkyTextures.smooth(lim * 0.72F, lim, horiz);
             a *= SkyTextures.smooth(s * 0.25F, s * 1.4F, dist);
+            a *= 1F - CloudMarks.openAt(px[i], py[i], pz[i]);
             if (a < 0.01F) continue;
             float haze = SkyTextures.smooth(lim * 0.2F, lim * 1.05F, horiz) * 0.88F;
             // Beyond the far clip plane: pull in along the view ray and shrink to match, like a sky dome.
@@ -177,6 +179,11 @@ public final class SkyClouds {
             float vx = rx / Math.max(dist, 1F), vy = ry / Math.max(dist, 1F), vz = rz / Math.max(dist, 1F);
             float toward = Math.max(0F, vx * SkyState.LIGHT_DIR.x + vy * SkyState.LIGHT_DIR.y + vz * SkyState.LIGHT_DIR.z);
             float glowEdge = (float) Math.pow(toward, 6) * (0.4F + 0.6F * SkyState.day + 0.3F * SkyState.dusk);
+            if (CloudMarks.lit()) {
+                GLOW[0] = GLOW[1] = GLOW[2] = 0F;
+                CloudMarks.lightAt(px[i], py[i], pz[i], level.getGameTime() + partial, GLOW);
+                glowEdge += Math.max(GLOW[0], GLOW[2]) * 1.5F / Math.max(0.2F, SkyState.LIGHT.z);
+            }
             switch (kind[i]) {
                 case BILLBOARD -> {
                     float c = Mth.cos(rot[i]), sn = Mth.sin(rot[i]);

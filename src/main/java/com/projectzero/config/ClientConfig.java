@@ -40,12 +40,25 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue DIALOGUE_TYPE_SOUND;
     public static final ForgeConfigSpec.BooleanValue SHOULDER_CAMERA;
     public static final ForgeConfigSpec.BooleanValue OTHER_CASTERS_CIRCLES;
+    public static final ForgeConfigSpec.BooleanValue CLOUD_REACTIONS;
     public static final ForgeConfigSpec.BooleanValue SPELL_FLASHES;
     public static final ForgeConfigSpec.EnumValue<CinematicLength> ULTIMATE_CINEMATIC;
     public static final ForgeConfigSpec.BooleanValue IMPACT_FRAMES;
     public static final ForgeConfigSpec.BooleanValue GODWAND_ART;
     public static final ForgeConfigSpec.BooleanValue SCREEN_SHADERS;
     public static final ForgeConfigSpec.EnumValue<ParticleQuality> SPELL_PARTICLES;
+
+    public static final ForgeConfigSpec.BooleanValue FAR_VIEW;
+    public static final ForgeConfigSpec.IntValue FAR_VIEW_CHUNKS;
+    public static final ForgeConfigSpec.EnumValue<FarDetail> FAR_VIEW_DETAIL;
+    public static final ForgeConfigSpec.DoubleValue FAR_VIEW_HAZE;
+
+    /** How near the far land gets its next finer level, in tile widths (§43). */
+    public enum FarDetail {
+        LOW(1.1F), MEDIUM(1.5F), HIGH(2.2F), ULTRA(3.2F);
+        public final float reach;
+        FarDetail(float reach) { this.reach = reach; }
+    }
 
     /** How many particles, debris chunks and sky circles big spells draw. */
     public enum ParticleQuality { LOW, MEDIUM, HIGH }
@@ -122,10 +135,23 @@ public final class ClientConfig {
         VOLUMETRIC_CLOUDS = b.comment("Draw the clouds as real 3D volumes with a ray-marching shader (light through their depth, hidden by terrain,",
                         "sun glow and light shafts). Off falls back to soft sprite clouds, cheaper on weak GPUs.")
                 .define("volumetricClouds", true);
+        CLOUD_REACTIONS = b.comment("Clouds answer what happens in them: holes from fire and blasts, trails behind flyers, lightning lighting them from inside.")
+                .define("cloudReactions", true);
         MOVING_SEA = b.comment("Draw rolling waves, foam and wakes over the sea. Off: the sea lies flat.")
                 .define("movingSea", true);
         ATMOSPHERE = b.comment("Aerial haze, golden-hour tint, sun halo and light shafts, and a white-out inside clouds.")
                 .define("atmosphere", true);
+        b.pop();
+        b.push("farView");
+        FAR_VIEW = b.comment("Show the land far beyond the render distance, worked out from the world seed, without exploring it.",
+                        "Always off while a shader-pack mod (Iris, Oculus) is loaded.")
+                .define("farView", true);
+        FAR_VIEW_CHUNKS = b.comment("How far that goes, in chunks.")
+                .defineInRange("farViewChunks", 2048, 32, 4096);
+        FAR_VIEW_DETAIL = b.comment("How fine the far land is drawn: LOW, MEDIUM, HIGH or ULTRA. Lower is easier on the graphics card and the server.")
+                .defineEnum("farViewDetail", FarDetail.HIGH);
+        FAR_VIEW_HAZE = b.comment("How thick the air over the far land is. 0 is perfectly clear, 1 is normal, 3 is very hazy.")
+                .defineInRange("farViewHaze", 1.0, 0.0, 3.0);
         b.pop();
         b.push("fx");
         SHADOW_AFTERIMAGE = b.comment("Leave a fading shadow copy behind when casting Shadow Step.")

@@ -9,12 +9,14 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.projectzero.ProjectZero;
+import com.projectzero.client.farview.FarRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -67,6 +69,15 @@ public final class SkyAtmosphere {
             r = Mth.lerp(in, r, cr);
             g = Mth.lerp(in, g, cg);
             b = Mth.lerp(in, b, cb);
+            // Lightning or fire in the same cloud lights the white round you (§44).
+            if (CloudMarks.lit()) {
+                Vec3 eye = event.getCamera().getPosition();
+                float[] glow = new float[3];
+                CloudMarks.lightAt(eye.x, eye.y, eye.z, mc.level.getGameTime() + event.getPartialTick(), glow);
+                r = Math.min(1F, r + glow[0] * in * 0.5F);
+                g = Math.min(1F, g + glow[1] * in * 0.5F);
+                b = Math.min(1F, b + glow[2] * in * 0.5F);
+            }
         }
         event.setRed(r);
         event.setGreen(g);
@@ -91,8 +102,8 @@ public final class SkyAtmosphere {
             near = Math.min(near, far * start);
         }
         if (in > 0.01F) {
-            near = Mth.lerp(in, near, 0F);
-            far = Math.min(far, Mth.lerp(in, far, 22F));
+            near = FarRenderer.between(Math.min(1F, in * 2F), near, 12F) * (1F - in);
+            far = Math.min(far, FarRenderer.between(in, far, 22F));
         }
         if (near == event.getNearPlaneDistance() && far == event.getFarPlaneDistance()) return;
         event.setNearPlaneDistance(near);
