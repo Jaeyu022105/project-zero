@@ -9,6 +9,7 @@ uniform vec3 MaskAt;
 uniform vec3 LightDir;
 uniform vec4 Only;      // the part of the tile to draw
 uniform vec4 SeaLight;  // the light on the sea, and how much a storm greys it
+uniform float Night;    // 0 by day to 1
 uniform vec2 Sun;       // how strong the light has a direction, dusk
 
 in vec4 color;
@@ -43,6 +44,19 @@ void main() {
         // further out the sun shapes the hills, which up close is left to the blocks as in the rest of the game
         float side = dot(n, LightDir) - max(LightDir.y, 0.0);
         c *= 1.0 + clamp(side * 0.75, -0.38, 0.32) * Sun.x * smoothstep(Fog.z * 1.5, Fog.z * 1.5 + 900.0, d);
+        if (color.a < 0.94 && abs(n.y) < 0.5) {
+            // a house: windows two blocks wide and high in every four, dark by day, many of them lit at night
+            vec2 w = vec2(abs(n.x) > 0.5 ? grain.z : grain.x, grain.y) / 4.0;
+            vec2 f = fract(w);
+            float pane = step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.8);
+            float lit = step(0.5, hash(vec3(floor(w), abs(n.x) > 0.5 ? 3.0 : 7.0)));
+            // too far to tell them apart, they are one glow
+            float apart = clamp(1.6 - wide * 0.6, 0.0, 1.0);
+            pane = mix(0.25, pane, apart);
+            lit = mix(0.5, lit, apart);
+            c *= 1.0 - 0.45 * pane;
+            c += vec3(1.0, 0.70, 0.36) * 0.85 * pane * lit * smoothstep(0.35, 0.85, Night);
+        }
     } else {
         vec3 v = normalize(place);
         float graze = pow(1.0 - clamp(-v.y, 0.0, 1.0), 5.0);

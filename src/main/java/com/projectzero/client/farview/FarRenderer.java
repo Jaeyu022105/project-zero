@@ -218,6 +218,7 @@ public final class FarRenderer {
         sh.safeGetUniform("MaskAt").set((float) (FarMask.x0 * 16.0 - cam.x), (float) (FarMask.z0 * 16.0 - cam.z), FarMask.SIZE * 16F);
         sh.safeGetUniform("LightDir").set(SkyState.LIGHT_DIR.x, SkyState.LIGHT_DIR.y, SkyState.LIGHT_DIR.z);
         sh.safeGetUniform("Sun").set((1F - 0.8F * SkyState.rain) * (0.35F + 0.65F * SkyState.day), SkyState.dusk);
+        sh.safeGetUniform("Night").set(1F - SkyState.day);
         // lit like the moving sea near by
         float turn = level.getSunAngle(partial), sx = -Mth.sin(turn), sy = Mth.cos(turn);
         var swell = ClientSwell.sea();

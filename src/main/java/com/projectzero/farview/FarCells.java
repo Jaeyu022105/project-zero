@@ -11,8 +11,9 @@ import java.util.Arrays;
 public final class FarCells {
     /** No upper part. */
     public static final short NONE = Short.MIN_VALUE;
-    /** Snow lies on top; the top is overgrown although its sides are bare rock; read from a real chunk; woods seen as one roof. */
-    public static final byte SNOW = 1, GREEN = 2, REAL = 4, WOODS = 8;
+    /** Snow lies on top; the top is overgrown although its sides are bare rock; read from a real chunk; woods seen as one roof;
+     *  walls of a house nobody has been to, which get windows. */
+    public static final byte SNOW = 1, GREEN = 2, REAL = 4, WOODS = 8, HOUSE = 16;
 
     public final int size;
     /** Floor: y of the top block, or of the water's surface. */

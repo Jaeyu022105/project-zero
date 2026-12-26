@@ -41,12 +41,12 @@ import java.util.concurrent.Executors;
 public final class FarView {
     private FarView() {}
 
-    private static final int KEEP = 700, ASK_EVERY = 8, MOST = 384;
+    private static final int ASK_EVERY = 8, MOST = 384;
     /** The land this near must be there in full before the far view is shown; else its coarse stand-in lies all round. */
     private static final double MUST = 2300;
     /** Once shown it stays, unless land as near as this has nothing better than this many levels too coarse. */
     private static final double CLOSE = 400;
-    private static final int TOO_COARSE = 3;
+    private static final int TOO_COARSE = 4;
 
     static final class Tile {
         final long key;
@@ -93,6 +93,12 @@ public final class FarView {
 
     /** How far the land is shown, in blocks. */
     static double reach() { return ClientConfig.FAR_VIEW_CHUNKS.get() * 16.0; }
+
+    /** Tiles kept: about what a full view takes at this detail, and some to turn round with. */
+    private static int keep() {
+        float r = ClientConfig.FAR_VIEW_DETAIL.get().reach;
+        return (int) (r * r * 130) + 300;
+    }
 
     private static boolean on(@Nullable ClientLevel l) {
         return l != null && ClientConfig.FAR_VIEW.get() && Continent.isContinent(l) && SkyState.active(l);
@@ -185,7 +191,7 @@ public final class FarView {
         asked = keys;
         askedAt = ticks;
         ModNetwork.sendToServer(new FarWantPacket(keys));
-        if (TILES.size() > KEEP) forgetOld();
+        if (TILES.size() > keep()) forgetOld();
     }
 
     interface Node { void at(int level, int x, int z); }
@@ -224,7 +230,7 @@ public final class FarView {
         double span = FarTile.span(lv), half = span / 2;
         if (FarMask.hides(x * span, z * span, (int) span)) return;
         boolean behind = ((x * 2 + 1) * half - cam.x) * look.x + ((z * 2 + 1) * half - cam.z) * look.z < -half;
-        boolean must = !there && d < MUST && covered > lv + 1 && !finer(lv, x, z);
+        boolean must = !there && d < MUST && covered > lv + 2 && !finer(lv, x, z);
         missing |= must && (strength == 0 || d < CLOSE && covered > lv + TOO_COARSE);
         WANTS.add(new Want(FarTile.key(lv, x, z), d * (behind ? 1.7 : 1) + (there ? 1500 : must ? -1e7 : 0)));
     }
@@ -259,7 +265,7 @@ public final class FarView {
             out.add(Piece.whole(t));
             return false;
         }
-        if (lv == 0) return !FarMask.hides(x * 128.0, z * 128.0, 128);
+        if (lv == 0) return !FarMask.hides((double) x * FarTile.span(0), (double) z * FarTile.span(0), FarTile.span(0));
         if (there) over = t;
         int span = FarTile.span(lv - 1), gaps = 0;
         for (int i = 0; i < 4; i++) {
@@ -314,7 +320,7 @@ public final class FarView {
         List<Tile> old = new ArrayList<>(TILES.values());
         old.sort(Comparator.comparingLong(t -> t.used));
         for (Tile t : old) {
-            if (TILES.size() <= KEEP * 3 / 4 || ticks - t.used < 200) return;
+            if (TILES.size() <= keep() * 3 / 4 || ticks - t.used < 200) return;
             if (t.mesh != null) t.mesh.close();
             TILES.remove(t.key);
         }

@@ -7,6 +7,8 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.projectzero.farview.FarCells;
 import com.projectzero.farview.FarTile;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LeavesBlock;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -15,11 +17,13 @@ import org.jetbrains.annotations.Nullable;
  * as the many small steps they stand for would look from afar.
  */
 final class FarMesher {
-    static final int SLOPES = 3;
+    static final int SLOPES = 4;
     private static final int N = FarTile.N, W = FarTile.W;
-    /** Vertex alpha: land, lakes and rivers, or the open sea. The latter two are also marks above a colour. */
-    private static final int LAND = 255, WATER = 128, SEA = 64;
-    private static final int STILL = 1 << 24, WAVES = 2 << 24;
+    /** Vertex alpha: land, walls with windows, lakes and rivers, or the open sea. The latter three are also marks above a colour. */
+    private static final int LAND = 255, WINDOWS = 224, WATER = 128, SEA = 64;
+    private static final int STILL = 1 << 24, WAVES = 2 << 24, HOUSE = 3 << 24;
+    /** Bark, for the trunk under a crown. */
+    private static final int BARK = 0x59452F;
     private static final float WATER_LINE = 0.89F;
 
     /** A finished tile, waiting to go to the graphics card. */
@@ -103,6 +107,10 @@ final class FarMesher {
         int col = colors.side(c.side[k] != 0 ? c.side[k] : c.topBlock[k], c.biome[k]);
         return has(FarCells.SNOW, k) ? FarColors.mix(col, FarColors.SNOW, 0.35) : col;
     }
+
+    private int windows(int k) { return has(FarCells.HOUSE, k) ? HOUSE : 0; }
+
+    private boolean leaves(int k) { return Block.stateById(c.topBlock[k]).getBlock() instanceof LeavesBlock; }
 
     private static int shade(int col, double s) {
         int r = (int) Math.min(255, (col >> 16 & 255) * s), g = (int) Math.min(255, (col >> 8 & 255) * s), b = (int) Math.min(255, (col & 255) * s);
@@ -194,7 +202,14 @@ final class FarMesher {
         }
     }
 
-    private static int alpha(int col) { return (col & WAVES) != 0 ? SEA : (col & STILL) != 0 ? WATER : LAND; }
+    private static int alpha(int col) {
+        return switch (col & 3 << 24) {
+            case STILL -> WATER;
+            case WAVES -> SEA;
+            case HOUSE -> WINDOWS;
+            default -> LAND;
+        };
+    }
 
     // directions: 0 to -z, 1 to +z, 2 to -x, 3 to +x
     private static final double[] LIGHT = {0.8, 0.8, 0.6, 0.6};
@@ -224,12 +239,16 @@ final class FarMesher {
                 }
                 int from = stands(k) ? own : c.base[k], to = c.top[k] + 1;
                 int nt = upper(n) ? c.top[n] + 1 : beside, nb = upper(n) && !stands(n) ? c.base[n] : Integer.MIN_VALUE;
-                int col = shade(upperSide(k), LIGHT[d]);
+                int col = shade(upperSide(k), LIGHT[d]) | windows(k);
                 int f1 = Math.max(from, nb > from && nb < to ? nt : Math.max(nt, from));
                 if (f1 < to) up.add(row, i, f1, to, col);
                 else up.end();
                 int t2 = Math.min(nb, to), f2 = Math.max(from, beside);
-                if (nb != Integer.MIN_VALUE && f2 < t2) more.add(row, i, f2, t2, shade(col, 0.85));
+                if (nb != Integer.MIN_VALUE && f2 < t2) {
+                    // what shows under the neighbour's crown is the trunk
+                    boolean trunk = step <= 2 && stands(k) && leaves(k);
+                    more.add(row, i, f2, t2, trunk ? shade(BARK, LIGHT[d]) : shade(col, 0.85) | windows(k));
+                }
                 else more.end();
             }
             ground.end();
@@ -268,8 +287,8 @@ final class FarMesher {
     /** An upright face; the lower edge is a little darker. The heights at its two ends may differ. */
     private void wall(int d, int row, int start, int length, float a0, float a1, float b0, float b1, int col) {
         float p = (d == 0 || d == 2 ? row : row + 1) * step, s = start * step, e = (start + length) * step;
-        int a = alpha(col), foot = a == LAND ? shade(col, a1 - a0 > 2 ? 0.86 : 0.95) : col;
-        if (a != LAND && a1 == (int) a1) {
+        int a = alpha(col), foot = a >= WINDOWS ? shade(col, a1 - a0 > 2 ? 0.86 : 0.95) : col;
+        if (a < WINDOWS && a1 == (int) a1) {
             a1 += WATER_LINE;
             b1 += WATER_LINE;
         }
@@ -381,7 +400,7 @@ final class FarMesher {
             int next = d == 0 ? -W : d == 1 ? W : d == 2 ? -1 : 1;
             float from = y0;
             if (upper(k + next) && !cover(k + next) && c.base[k + next] <= c.base[k]) from = Math.max(from, c.top[k + next] + 1);
-            if (from < y1) wall(d, d < 2 ? j : i, d < 2 ? i : j, 1, from, y1, from, y1, shade(upperSide(k), LIGHT[d]));
+            if (from < y1) wall(d, d < 2 ? j : i, d < 2 ? i : j, 1, from, y1, from, y1, shade(upperSide(k), LIGHT[d]) | windows(k));
         }
     }
 

@@ -73,7 +73,7 @@ public final class ModNetwork {
     // 76: The ground rolls away from heavy blows (GroundRipplePacket) and Sense shows creatures (SensedMobsPacket, §40).
     // 78: The moving sea (SeaStatePacket) and ships (ShipInputPacket, §36l).
     // 79: The far view (FarWantPacket, FarTilePacket, FarStalePacket, §43).
-    private static final int PROTOCOL_VERSION = 79;
+    private static final int PROTOCOL_VERSION = 80;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

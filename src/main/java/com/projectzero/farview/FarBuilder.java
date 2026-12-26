@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 final class FarBuilder {
     private static final int W = FarTile.W;
     /** The finest levels show single trees; coarser ones only how thick the woods are. */
-    private static final int SINGLE_TREES = 2;
+    private static final int SINGLE_TREES = 3;
 
     private final ServerLevel level;
     private final FarGround land;
@@ -38,19 +38,19 @@ final class FarBuilder {
         ground(c, biome, h, x0 + middle, z0 + middle, step, lv);
         if (lv <= SINGLE_TREES) trees(c, biome, x0, z0, step);
         else woods(c, biome, x0, z0, step);
-        if (lv <= 4) towns.stamp(c, x0, z0, W, step, middle);
-        if (lv <= 4) store.fill(c, x0, z0, W, step, middle);
+        if (lv < FarService.REAL_LEVELS) towns.stamp(c, x0, z0, W, step, middle);
+        if (lv < FarService.REAL_LEVELS) store.fill(c, x0, z0, W, step, middle);
         return c;
     }
 
-    /** One above the ground at each cell; the finest level lies between the noise's own corners, 4 blocks apart. */
+    /** One above the ground at each cell; the finest levels lie between the noise's own corners, 4 blocks apart. */
     private float[] heights(int x0, int z0, int step) {
         float[] h = new float[W * W];
         if (step >= 4) {
             for (int j = 0; j < W; j++) for (int i = 0; i < W; i++) h[j * W + i] = land.height(x0 + i * step, z0 + j * step);
             return h;
         }
-        int gx = Math.floorDiv(x0, 4), gz = Math.floorDiv(z0, 4), n = W * step / 4 + 2;
+        int gx = Math.floorDiv(x0, 4), gz = Math.floorDiv(z0, 4), n = W * step / 4 + 3;
         float[] g = new float[n * n];
         for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) g[j * n + i] = land.height((gx + i) * 4, (gz + j) * 4);
         for (int j = 0; j < W; j++) {
@@ -66,17 +66,17 @@ final class FarBuilder {
     private void ground(FarCells c, Holder<Biome>[] biome, float[] h, int x0, int z0, int step, int lv) {
         int water = Block.getId(Blocks.WATER.defaultBlockState()), ice = Block.getId(Blocks.ICE.defaultBlockState());
         // a wide step flattens the slopes between its points; the rock on them would go missing
-        double steeper = (1 + 0.22 * Math.max(0, lv - 1)) / step;
+        double steeper = (1 + 0.22 * Math.max(0, lv - 2)) / step;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        // the game keeps biomes for every 4 blocks: on the finest level two columns by two share one
+        // the game keeps biomes for every 4 blocks: on the finest levels several columns share one
         int[] biomeY = new int[W * W];
         java.util.Arrays.fill(biomeY, Integer.MIN_VALUE);
         for (int j = 0, k = 0; j < W; j++) {
             for (int i = 0; i < W; i++, k++) {
                 int x = x0 + i * step, z = z0 + j * step, y = Mth.floor(h[k]) - 1;
                 boolean wet = y < land.sea - 1;
-                int by = Math.max(y, land.sea - 1) >> 2, twin = k - (step < 4 && i > 0 ? x >> 1 & 1 : 0);
-                if (step < 4 && j > 0) twin -= (z >> 1 & 1) * W;
+                int by = Math.max(y, land.sea - 1) >> 2, twin = k;
+                if (step < 4) twin -= Math.min(i, (x & 3) / step) + Math.min(j, (z & 3) / step) * W;
                 Holder<Biome> b = biome[k] = biomeY[twin] == by ? biome[twin] : land.biome(x, by << 2, z);
                 biomeY[k] = by;
                 if (!wet && b.is(ModBiomes.SHATTERED_PLATEAU)) y = ShatteredPlateauFeature.farTop(level.getSeed(), x, z);

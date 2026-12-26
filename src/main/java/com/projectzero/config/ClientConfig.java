@@ -54,7 +54,7 @@ public final class ClientConfig {
 
     /** How near the far land gets its next finer level, in tile widths (§43). */
     public enum FarDetail {
-        LOW(1.1F), MEDIUM(1.5F), HIGH(2.2F), ULTRA(3.2F);
+        LOW(1.5F), MEDIUM(2.2F), HIGH(3.2F), ULTRA(4.5F);
         public final float reach;
         FarDetail(float reach) { this.reach = reach; }
     }

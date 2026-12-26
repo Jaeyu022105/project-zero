@@ -12,12 +12,11 @@ import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
 /**
- * A square of far land: {@link #N} x {@link #N} columns, 2, 4, 8 ... blocks apart by its level, with one more row on
+ * A square of far land: {@link #N} x {@link #N} columns, 1, 2, 4 ... blocks apart by its level, with one more row on
  * every side so that a tile knows how high its neighbours stand at its edge.
  */
 public final class FarTile {
-    public static final int N = 64, W = N + 2, LEVELS = 10;
-    private static final int LIMIT = 1 << 20;
+    public static final int N = 64, W = N + 2, LEVELS = 11;
 
     public final int level, x, z;
     public final FarCells cells;
@@ -30,7 +29,7 @@ public final class FarTile {
     }
 
     /** Blocks between two columns. */
-    public static int cell(int level) { return 2 << level; }
+    public static int cell(int level) { return 1 << level; }
 
     /** Blocks along a side of a tile. */
     public static int span(int level) { return N * cell(level); }
@@ -79,6 +78,7 @@ public final class FarTile {
 
     /** Null if the bytes are no tile. */
     public static @Nullable FarCells unpack(byte[] packed, int size) {
+        int limit = size * 32 + (1 << 16);
         Inflater inf = new Inflater();
         try {
             inf.setInput(packed);
@@ -86,7 +86,7 @@ public final class FarTile {
             byte[] part = new byte[8192];
             while (!inf.finished()) {
                 int n = inf.inflate(part);
-                if (n == 0 && (inf.needsInput() || inf.needsDictionary()) || raw.size() > LIMIT) return null;
+                if (n == 0 && (inf.needsInput() || inf.needsDictionary()) || raw.size() > limit) return null;
                 raw.write(part, 0, n);
             }
             FriendlyByteBuf b = new FriendlyByteBuf(Unpooled.wrappedBuffer(raw.toByteArray()));
