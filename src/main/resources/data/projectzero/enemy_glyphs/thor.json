@@ -1,0 +1,47 @@
+{
+  "style": "storm",
+  "core": "FFFFFF",
+  "edge": "7AB4FF",
+  "attacks": {
+    "hammer_throw": [
+      {
+        "at": "weapon",
+        "radius": 1.2,
+        "part": "hand_r",
+        "along": 1.0
+      }
+    ],
+    "sky_bolts": [
+      {
+        "at": "overhead",
+        "radius": 3.4,
+        "height": 2.2
+      },
+      {
+        "at": "feet",
+        "radius": 3.6
+      }
+    ],
+    "thunder_leap": [
+      {
+        "at": "feet",
+        "radius": 3.8
+      }
+    ],
+    "storm_wheel": [
+      {
+        "at": "feet",
+        "radius": 5.6,
+        "wall": true
+      },
+      {
+        "at": "overhead",
+        "radius": 3.4,
+        "height": 2.2,
+        "count": 2,
+        "dist": 0.9,
+        "hold": 40
+      }
+    ]
+  }
+}

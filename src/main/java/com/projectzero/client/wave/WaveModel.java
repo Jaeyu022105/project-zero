@@ -132,6 +132,8 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
         for (ModelPart p : f3) p.visible = form >= 3;
         for (ModelPart p : f2Hide) p.visible = form < 3;
 
+        if (e.waveStone()) return;
+
         int act = e.waveAction();
         float at = e.waveActionTime(partial);
         boolean air = !e.onGround() && !e.isInWater();

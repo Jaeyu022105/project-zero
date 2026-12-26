@@ -1,0 +1,31 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "hall_of_hel"
+  ],
+  "avoid": [
+    "minecraft:villages",
+    "projectzero:world_tree",
+    "projectzero:dead_world_tree",
+    "projectzero:tiered_hollow",
+    "projectzero:thornkeep",
+    "projectzero:glass_hollow",
+    "projectzero:fernfall_gorge",
+    "projectzero:broken_span",
+    "projectzero:lantern_pagoda",
+    "projectzero:cloudcrown_temple",
+    "projectzero:hanging_cloister",
+    "projectzero:sky_river_court",
+    "projectzero:hall_of_poseidon",
+    "projectzero:hall_of_thor",
+    "projectzero:hall_of_ares"
+  ],
+  "base": "low",
+  "max_relief": 22,
+  "blend": 10,
+  "water_share": 8,
+  "biomes": "#projectzero:has_structure/hall_of_hel",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

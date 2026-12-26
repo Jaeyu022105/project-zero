@@ -1,0 +1,13 @@
+{
+  "id": "projectzero:warcry",
+  "type": "active",
+  "source": "patron",
+  "mana_cost": 40,
+  "cooldown_ticks": 700,
+  "unlock_level": 1,
+  "behavior": "projectzero:warcry",
+  "params": {
+    "radius": 14.0,
+    "duration_ticks": 200
+  }
+}

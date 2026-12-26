@@ -976,6 +976,66 @@ def ear_wax(n):
 
 
 @item
+def sea_kings_tine(n):
+    """One broken prong of the sea king's trident: gilt bronze going green, coral grown over the break."""
+    k = Kit(n, a=(0xD8B050, "metal"), t=(0xFFF0B8, "metal"), d=(0x9A7432, "metal"), v=(0x3E9884, "worn"), c=(0xDC6258, "flesh"), l=(0xF89C88, "flesh"), w=(0x6AF0F4, "glow"))
+    k.tube([(5, 2.4, 8), (6.4, 6.4, 8), (8.6, 10, 8), (11, 14.6, 8)], [1.5, 1.35, 1.1, .3], lambda f: "d" if f < .25 else "a" if f < .8 else "t")
+    k.c(10.4, 10.4, 8, 3.2, .9, .9, "a", ("z", -22.5)).c(11.8, 9.6, 8, .8, 1.6, .8, "t")
+    k.c(5.6, 5.4, 9.5, 1.1, 3.2, .4, "v", ("z", -22.5)).c(7.6, 8.6, 9.2, .8, 2.4, .5, "v", ("z", -22.5)).c(8.4, 9.6, 6.8, .6, 3, .4, "w", ("z", -22.5), glow=True)
+    k.ball(4.8, 2.6, 8, 2.6, 1.7, 2.4, "c")
+    for x, y, z, h in ((3, 3.6, 9.4, 2.6), (6.4, 3.4, 10, 2), (3.4, 3.4, 6.2, 2.2), (6.8, 2.8, 6.4, 1.6)):
+        k.c(x, y + h / 2, z, .9, h, .9, "c", ("z", 22.5 if x < 5 else -22.5)).c(x - (.5 if x < 5 else -.5), y + h, z, 1.3, .8, 1.3, "l")
+    return k
+
+
+@item
+def thunder_hammerhead(n):
+    """The head of the thunderer's hammer, bound in bronze and cracked, with lightning still in the crack."""
+    k = Kit(n, a=(0x7E8AA0, "metal"), d=(0x586274, "worn"), l=(0xB4C0D4, "metal"), b=(0xB48646, "metal"), w=(0x6A4A30, "wood"), g=(0xAEDCFF, "glow"))
+    k.box(1.4, 6, 4.4, 14.6, 13, 11.6, "a").box(1, 6.8, 5.2, 1.4, 12.2, 10.8, "l").box(14.6, 6.8, 5.2, 15, 12.2, 10.8, "l")
+    for x in (3, 11.4):
+        k.box(x, 5.6, 4, x + 1.6, 13.4, 12, "b").box(x + .4, 5.2, 6.6, x + 1.2, 13.8, 9.4, "b")
+    k.box(5.4, 13, 5.4, 10.6, 13.6, 10.6, "d").box(6.6, 1.6, 6.8, 9.4, 6, 9.2, "w").box(6.3, 4.6, 6.4, 9.7, 5.6, 9.6, "b").box(6.9, .8, 7, 8.4, 1.6, 8.6, "w")
+    for x, y, w_, h, r in ((6, 11.6, .7, 2.6, 22.5), (7.2, 9.8, .7, 2.2, -45), (8.2, 8.2, .7, 2.6, 22.5), (9.4, 9.4, .5, 1.8, -45)):
+        k.c(x, y, 11.7, w_, h, .5, "g", ("z", r), glow=True)
+    k.c(8, 13.7, 8, .7, .5, 4, "g", ("y", 22.5), glow=True)
+    return k
+
+
+@item
+def war_gods_spearhead(n):
+    """A broad leaf of red bronze, notched on one edge, on a stub of its own shaft with a red rag round it."""
+    k = Kit(n, a=(0xA8482E, "metal"), e=(0xF0C078, "metal"), d=(0x74281E, "worn"), w=(0x5E4030, "wood"), r=(0xB02A28, "wrap"), g=(0xFF7A3A, "glow"))
+    for y, hw in ((6.2, 1.3), (7.4, 2.3), (8.6, 2.8), (9.8, 2.6), (11, 2.1), (12.2, 1.5), (13.4, .9), (14.5, .4)):
+        k.c(8, y, 8, hw * 2, 1.25, .8, "a").c(8, y, 8, .9, 1.25, 1.6, "d")
+        for s in (-1, 1):
+            if (y, s) != (9.8, 1):
+                k.c(8 + s * hw, y, 8, .7, 1.3, .5, "e")
+    k.c(8, 10, 9, .4, 5, .3, "g", glow=True).c(8, 10, 7, .4, 5, .3, "g", glow=True)
+    k.c(8, 5.2, 8, 2, 1.4, 2, "e").c(8, 2.8, 8, 1.4, 4, 1.4, "w").c(8, 4, 8, 2, 1, 2, "r")
+    k.c(9.2, 2.6, 8.8, .9, 3, .4, "r", ("z", 22.5)).c(6.9, 2.9, 7.4, .8, 2.4, .4, "r", ("z", -22.5))
+    return k
+
+
+@item
+def hels_half_mask(n):
+    """The dead half of Hel's face: pale bone, a cold light in the socket, broken off down the middle."""
+    k = Kit(n, a=(0xD2D6DC, "bone"), d=(0x8E929E, "bone"), t=(0xF2F4F8, "bone"), k=(0x1C1E2E, "chitin"), g=(0x9CB8FF, "glow"))
+    rows = [(4.2, 8.4), (3.2, 9.4), (2.6, 8.8), (2.4, 9.6), (2.4, 9), (2.8, 9.6), (3.4, 8.8), (4, 9.4), (5, 8.6)]
+    for i, (x0, x1) in enumerate(rows):
+        y = 14 - i * 1.3
+        z = 9 + min(i, 8 - i) * .28
+        k.box(x0, y - 1.3, z - 1, x1, y, z, "a" if i % 3 else "t").box(x0 - .2, y - 1.3, z - 2.4, x0 + .8, y, z - .6, "d")
+    k.box(4, 8.4, 9.7, 7.4, 10.8, 10.3, "k").box(5.2, 9.1, 10.2, 6.4, 10.1, 10.6, "g", glow=True)
+    k.box(3.6, 10.8, 9.8, 7.8, 11.6, 10.8, "t").box(3.4, 7.2, 9.6, 6.8, 8.2, 10.6, "t").box(8, 7, 9.8, 9.2, 8.6, 10.4, "k")
+    k.box(4.6, 4.6, 9.4, 8.8, 5.4, 10, "k")
+    for i in range(4):
+        k.box(4.8 + i, 5, 9.6, 5.4 + i, 6 if i % 2 else 5.8, 10.3, "t").box(4.8 + i, 4, 9.5, 5.4 + i, 4.9, 10.2, "d")
+    k.c(8.2, 12.4, 10, .3, 2.4, .5, "d", ("z", 22.5)).c(3.6, 13.6, 8.2, 1.2, 1.4, 1.2, "d", ("z", 45))
+    return k
+
+
+@item
 def acid_gland(n):
     """A tight, bright gland with a second lobe and a corroded valve on top."""
     k = Kit(n, a=(0x8EC83A, "flesh"), d=(0x5E8E22, "flesh"), l=(0xD4FF6A, "glow"), t=(0x7A5A3A, "flesh"), r=(0x4A6A1E, "worn"))

@@ -1,0 +1,13 @@
+{
+  "id": "projectzero:stormfall",
+  "type": "active",
+  "source": "patron",
+  "mana_cost": 45,
+  "cooldown_ticks": 300,
+  "unlock_level": 1,
+  "behavior": "projectzero:stormfall",
+  "params": {
+    "damage": 20.0,
+    "radius": 4.5
+  }
+}

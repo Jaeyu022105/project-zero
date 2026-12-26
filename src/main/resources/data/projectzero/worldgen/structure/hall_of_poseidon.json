@@ -1,0 +1,27 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "hall_of_poseidon"
+  ],
+  "avoid": [
+    "minecraft:villages",
+    "projectzero:world_tree",
+    "projectzero:dead_world_tree",
+    "projectzero:tiered_hollow",
+    "projectzero:thornkeep",
+    "projectzero:glass_hollow",
+    "projectzero:fernfall_gorge",
+    "projectzero:broken_span",
+    "projectzero:lantern_pagoda",
+    "projectzero:cloudcrown_temple",
+    "projectzero:hanging_cloister",
+    "projectzero:sky_river_court"
+  ],
+  "site": "water",
+  "max_relief": 36,
+  "water_share": 12,
+  "biomes": "#projectzero:has_structure/hall_of_poseidon",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

@@ -297,6 +297,11 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TIDEGLASS_HELM.get());
                         output.accept(ModItems.GILLROOT_DRAUGHT.get());
                         output.accept(ModItems.EAR_WAX.get());
+                        output.accept(com.projectzero.gods.GodContent.SEA_KINGS_TINE.get());
+                        output.accept(com.projectzero.gods.GodContent.THUNDER_HAMMERHEAD.get());
+                        output.accept(com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD.get());
+                        output.accept(com.projectzero.gods.GodContent.HELS_HALF_MASK.get());
+                        output.accept(com.projectzero.gods.GodContent.OATH_SEAT_ITEM.get());
                         output.accept(ModItems.ELDER_HYDRA_EYE.get());
                         output.accept(ModItems.HYDRA_BRAZIER.get());
                         output.accept(ModItems.HYDRA_CAPSTONE.get());
@@ -385,6 +390,7 @@ public final class ModCreativeTabs {
                         for (java.util.function.Supplier<net.minecraft.world.item.Item> egg : ModSpawnEggs.ALL) {
                             output.accept(egg.get());
                         }
+                        com.projectzero.gods.GodContent.eggs().forEach(output::accept);
                     })
                     .build());
 }

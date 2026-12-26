@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cold_ocean",
+    {
+      "id": "projectzero:fjord",
+      "required": false
+    },
+    {
+      "id": "projectzero:black_strand",
+      "required": false
+    }
+  ]
+}

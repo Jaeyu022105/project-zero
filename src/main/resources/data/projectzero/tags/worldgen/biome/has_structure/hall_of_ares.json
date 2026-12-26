@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "projectzero:cinderlands",
+      "required": false
+    },
+    {
+      "id": "projectzero:mosslava",
+      "required": false
+    },
+    {
+      "id": "projectzero:emberflow",
+      "required": false
+    },
+    {
+      "id": "projectzero:black_strand",
+      "required": false
+    }
+  ]
+}

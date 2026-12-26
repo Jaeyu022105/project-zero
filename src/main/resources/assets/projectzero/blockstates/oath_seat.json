@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,god=poseidon": {
+      "model": "projectzero:block/oath_seat_poseidon"
+    },
+    "facing=east,god=poseidon": {
+      "model": "projectzero:block/oath_seat_poseidon",
+      "y": 90
+    },
+    "facing=south,god=poseidon": {
+      "model": "projectzero:block/oath_seat_poseidon",
+      "y": 180
+    },
+    "facing=west,god=poseidon": {
+      "model": "projectzero:block/oath_seat_poseidon",
+      "y": 270
+    },
+    "facing=north,god=thor": {
+      "model": "projectzero:block/oath_seat_thor"
+    },
+    "facing=east,god=thor": {
+      "model": "projectzero:block/oath_seat_thor",
+      "y": 90
+    },
+    "facing=south,god=thor": {
+      "model": "projectzero:block/oath_seat_thor",
+      "y": 180
+    },
+    "facing=west,god=thor": {
+      "model": "projectzero:block/oath_seat_thor",
+      "y": 270
+    },
+    "facing=north,god=ares": {
+      "model": "projectzero:block/oath_seat_ares"
+    },
+    "facing=east,god=ares": {
+      "model": "projectzero:block/oath_seat_ares",
+      "y": 90
+    },
+    "facing=south,god=ares": {
+      "model": "projectzero:block/oath_seat_ares",
+      "y": 180
+    },
+    "facing=west,god=ares": {
+      "model": "projectzero:block/oath_seat_ares",
+      "y": 270
+    },
+    "facing=north,god=hel": {
+      "model": "projectzero:block/oath_seat_hel"
+    },
+    "facing=east,god=hel": {
+      "model": "projectzero:block/oath_seat_hel",
+      "y": 90
+    },
+    "facing=south,god=hel": {
+      "model": "projectzero:block/oath_seat_hel",
+      "y": 180
+    },
+    "facing=west,god=hel": {
+      "model": "projectzero:block/oath_seat_hel",
+      "y": 270
+    }
+  }
+}

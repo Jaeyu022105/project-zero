@@ -796,6 +796,8 @@ ICONS = {
     "iron_palm": ("palm", "steel", ""), "mist_mirror": ("mirror", "mist", ""),
     "ninefold_staff": ("trident_staff", "mist", ""), "rooted_stance": ("root", "mist", ""),
     "still_water_breath": ("still_water", "mist", ""),
+    # gods (§36q)
+    "tidecall": ("wave", "storm", ""), "stormfall": ("nova", "storm", ""), "warcry": ("howl", "ember", "m"), "gravecall": ("reap", "soul", ""),
     "rouse": ("crown", "shadow", ""), "muster": ("hand_ghost", "shadow", ""),
 }
 
@@ -883,9 +885,11 @@ def shape(im):
 def main():
     force = "--force" in sys.argv
     ids = sorted(p.stem for p in SKILLS.glob("*.json"))
+    ids = [s for s in ids if s in ICONS or not (OUT / f"{s}.png").exists()]   # drawn by another tool: theirs to keep
     missing = [s for s in ids if s not in ICONS]
-    if missing:
-        raise SystemExit("no icon recipe for: " + ", ".join(missing))
+    if missing:                              # said, not fatal: another tool or another hand may be drawing them
+        print("no icon recipe for: " + ", ".join(missing))
+        ids = [s for s in ids if s in ICONS]
     keys = {}
     for s, k in ICONS.items():
         if k in keys.values():

@@ -149,7 +149,7 @@ public final class ModMaterials {
     public static final RegistryObject<Item> MONSTER_CRYSTAL_A = crystal("monster_crystal_a", Rarity.EPIC, true);
     public static final RegistryObject<Item> MONSTER_CRYSTAL_S = crystal("monster_crystal_s", Rarity.EPIC, true);
 
-    private static RegistryObject<Item> material(String id, String sourceKey) {
+    public static RegistryObject<Item> material(String id, String sourceKey) {
         return ModItems.ITEMS.register(id,
                 () -> new MaterialItem(new Item.Properties(), sourceKey));
     }
