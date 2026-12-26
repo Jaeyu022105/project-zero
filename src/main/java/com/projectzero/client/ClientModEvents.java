@@ -183,6 +183,10 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.BRIARHOLD.get(), com.projectzero.client.mob.BriarholdRenderer::new);
         event.registerEntityRenderer(ModEntities.PROVING_SHADE.get(), com.projectzero.client.mob.ProvingShadeRenderer::new);
         event.registerEntityRenderer(ModEntities.BICYCLE.get(), com.projectzero.client.city.BicycleRenderer::new);
+        event.registerEntityRenderer(ModEntities.FAERING.get(), com.projectzero.client.sea.ship.ShipRenderer::new);
+        event.registerEntityRenderer(ModEntities.LONGSHIP.get(), com.projectzero.client.sea.ship.ShipRenderer::new);
+        event.registerEntityRenderer(net.minecraft.world.entity.EntityType.BOAT, c -> new com.projectzero.client.sea.swell.SwellBoatRenderer(c, false));
+        event.registerEntityRenderer(net.minecraft.world.entity.EntityType.CHEST_BOAT, c -> new com.projectzero.client.sea.swell.SwellBoatRenderer(c, true));
         // Sea wave and Mire Hydra renderers: client/wave/WaveClient (small sea life) and client/sea/SeaGiantClient.
         event.registerBlockEntityRenderer(ModBlockEntities.GATE_PORTAL.get(), GateRiftRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);

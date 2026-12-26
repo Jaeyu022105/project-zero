@@ -71,7 +71,8 @@ public final class ModNetwork {
     // 73: Walking about in a moving train and its bell cord (TrainWalkPacket, TrainUsePacket, LineTrainPathPacket keep, §16f).
     // 74: Where a passenger hit what they use aboard: the controls in the cab (TrainUsePacket hit, §16f).
     // 76: The ground rolls away from heavy blows (GroundRipplePacket) and Sense shows creatures (SensedMobsPacket, §40).
-    private static final int PROTOCOL_VERSION = 77;
+    // 78: The moving sea (SeaStatePacket) and ships (ShipInputPacket, §36l).
+    private static final int PROTOCOL_VERSION = 78;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -79,6 +80,8 @@ public final class ModNetwork {
             .simpleChannel();
 
     public static void register() {
+        CHANNEL.messageBuilder(SeaStatePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SeaStatePacket::encode).decoder(SeaStatePacket::decode).consumerMainThread(SeaStatePacket::handle).add();
+        CHANNEL.messageBuilder(ShipInputPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(ShipInputPacket::encode).decoder(ShipInputPacket::decode).consumerMainThread(ShipInputPacket::handle).add();
         CHANNEL.messageBuilder(ShadeLookPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(ShadeLookPacket::encode).decoder(ShadeLookPacket::decode).consumerMainThread(ShadeLookPacket::handle).add();
         CHANNEL.messageBuilder(SyncRitePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncRitePacket::encode).decoder(SyncRitePacket::decode).consumerMainThread(SyncRitePacket::handle).add();
         CHANNEL.messageBuilder(SyncHostPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncHostPacket::encode).decoder(SyncHostPacket::decode).consumerMainThread(SyncHostPacket::handle).add();

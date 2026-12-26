@@ -62,6 +62,11 @@ public final class WaterFoam {
 
     /** Lays one patch, if there is open water at that spot. {@code y} is the water's surface. */
     public static void add(Level level, double x, double y, double z, double vx, double vz, float size, float strength) {
+        com.projectzero.sea.swell.SeaService.Sea sea = com.projectzero.client.sea.swell.ClientSwell.sea();
+        if (sea != null && sea.cover.open(x, z) > 0.05) {
+            com.projectzero.client.sea.swell.FoamMap.stamp(sea, x, z, size * 0.6, strength);
+            return;
+        }
         if (PATCHES.size() >= MOST) return;
         BlockPos at = BlockPos.containing(x, y - 0.3, z);
         if (!level.getFluidState(at).is(FluidTags.WATER) || !level.getBlockState(at.above()).isAir()) return;
