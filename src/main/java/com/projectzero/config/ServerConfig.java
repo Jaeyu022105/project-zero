@@ -10,6 +10,8 @@ public final class ServerConfig {
     private ServerConfig() {}
 
     public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.BooleanValue FAR_VIEW, FAR_VIEW_TOWNS;
+    public static final ForgeConfigSpec.IntValue FAR_VIEW_CHUNKS, FAR_VIEW_THREADS;
     public static final ForgeConfigSpec.IntValue MAX_CRATER_RADIUS;
     public static final ForgeConfigSpec.IntValue MAX_RANGE;
     public static final ForgeConfigSpec.IntValue BLOCKS_PER_TICK;
@@ -67,6 +69,16 @@ public final class ServerConfig {
         b.push("combat");
         PVP_MODE = b.comment("Player-vs-player combat mode: OFF (default for single player), DUELS (/pz duel only), or OPEN (free PvP).")
                 .defineEnum("pvpMode", PvpMode.OFF);
+        b.pop();
+        b.push("farView");
+        FAR_VIEW = b.comment("Work out the land beyond the chunks from the world seed and send it to players, so they see it from afar (section 41).")
+                .define("farView", true);
+        FAR_VIEW_CHUNKS = b.comment("How far players may see that way, in chunks.")
+                .defineInRange("farViewChunks", 4096, 32, 4096);
+        FAR_VIEW_THREADS = b.comment("Processor threads that work it out. 0 picks by the processor: a third of its threads, at most 6.")
+                .defineInRange("farViewThreads", 0, 0, 32);
+        FAR_VIEW_TOWNS = b.comment("Also show towns nobody has been to yet.")
+                .define("farViewTowns", true);
         b.pop();
         SPEC = b.build();
     }

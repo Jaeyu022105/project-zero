@@ -1,0 +1,21 @@
+{
+    "vertex": "projectzero:far_land",
+    "fragment": "projectzero:far_land",
+    "samplers": [
+        { "name": "LightMap" },
+        { "name": "Mask" }
+    ],
+    "uniforms": [
+        { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0] },
+        { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0] },
+        { "name": "TileAt", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
+        { "name": "TileGrain", "type": "float", "count": 2, "values": [0.0, 0.0] },
+        { "name": "FogCol", "type": "float", "count": 3, "values": [0.7, 0.8, 1.0] },
+        { "name": "SkyCol", "type": "float", "count": 3, "values": [0.5, 0.7, 1.0] },
+        { "name": "Fog", "type": "float", "count": 4, "values": [20000.0, 30000.0, 200.0, 9000.0] },
+        { "name": "Edge", "type": "float", "count": 2, "values": [25000.0, 30000.0] },
+        { "name": "MaskAt", "type": "float", "count": 3, "values": [0.0, 0.0, 2048.0] },
+        { "name": "LightDir", "type": "float", "count": 3, "values": [0.0, 1.0, 0.0] },
+        { "name": "Sun", "type": "float", "count": 2, "values": [1.0, 0.0] }
+    ]
+}

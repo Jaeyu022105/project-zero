@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.projectzero.ProjectZero;
+import com.projectzero.client.farview.FarRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
@@ -91,8 +92,8 @@ public final class SkyAtmosphere {
             near = Math.min(near, far * start);
         }
         if (in > 0.01F) {
-            near = Mth.lerp(in, near, 0F);
-            far = Math.min(far, Mth.lerp(in, far, 22F));
+            near = FarRenderer.between(Math.min(1F, in * 2F), near, 12F) * (1F - in);
+            far = Math.min(far, FarRenderer.between(in, far, 22F));
         }
         if (near == event.getNearPlaneDistance() && far == event.getFarPlaneDistance()) return;
         event.setNearPlaneDistance(near);

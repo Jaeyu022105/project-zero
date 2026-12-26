@@ -57,6 +57,13 @@ public class ShatteredPlateauFeature extends Feature<NoneFeatureConfiguration> {
         noiseSeed = seed;
     }
 
+    /** The top of the plateau at a column for the far view, which has no chunk to shape: table or chasm floor. */
+    public static int farTop(long seed, int x, int z) {
+        init(seed);
+        double t = chasmAt(x, z);
+        return tableAt(x, z) - (t > 0 ? chasmDepth(x, z, t) : 0);
+    }
+
     /** Table height at a column: flat, with a few broad terraces a block or four apart. */
     static int tableAt(int x, int z) {
         double t = terrace.getValue(x / 220.0, z / 220.0);

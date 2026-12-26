@@ -72,7 +72,8 @@ public final class ModNetwork {
     // 74: Where a passenger hit what they use aboard: the controls in the cab (TrainUsePacket hit, §16f).
     // 76: The ground rolls away from heavy blows (GroundRipplePacket) and Sense shows creatures (SensedMobsPacket, §40).
     // 78: The moving sea (SeaStatePacket) and ships (ShipInputPacket, §36l).
-    private static final int PROTOCOL_VERSION = 78;
+    // 79: The far view (FarWantPacket, FarTilePacket, FarStalePacket, §41).
+    private static final int PROTOCOL_VERSION = 79;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -80,6 +81,9 @@ public final class ModNetwork {
             .simpleChannel();
 
     public static void register() {
+        CHANNEL.messageBuilder(FarWantPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(FarWantPacket::encode).decoder(FarWantPacket::decode).consumerMainThread(FarWantPacket::handle).add();
+        CHANNEL.messageBuilder(FarTilePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(FarTilePacket::encode).decoder(FarTilePacket::decode).consumerMainThread(FarTilePacket::handle).add();
+        CHANNEL.messageBuilder(FarStalePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(FarStalePacket::encode).decoder(FarStalePacket::decode).consumerMainThread(FarStalePacket::handle).add();
         CHANNEL.messageBuilder(SeaStatePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SeaStatePacket::encode).decoder(SeaStatePacket::decode).consumerMainThread(SeaStatePacket::handle).add();
         CHANNEL.messageBuilder(ShipInputPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(ShipInputPacket::encode).decoder(ShipInputPacket::decode).consumerMainThread(ShipInputPacket::handle).add();
         CHANNEL.messageBuilder(ShadeLookPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(ShadeLookPacket::encode).decoder(ShadeLookPacket::decode).consumerMainThread(ShadeLookPacket::handle).add();
