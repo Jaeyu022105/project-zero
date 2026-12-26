@@ -1,7 +1,12 @@
 package com.projectzero.combat.hit;
 
 import com.projectzero.combat.WeaponClass;
+import com.projectzero.combat.moves.MoveRunner;
+import com.projectzero.combat.sound.HitSounds;
+import com.projectzero.combat.sound.Strike;
+import com.projectzero.combat.sound.Surface;
 import com.projectzero.fx.Fx;
+import com.projectzero.skills.HitJuice;
 import com.projectzero.skills.SkillFx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -130,10 +135,11 @@ public final class SlashEnvironment {
             if (edged) {
                 level.sendParticles(Fx.spark(0xFFD890, 1.1F), at.x, at.y, at.z, 9, 0.05, 0.05, 0.05, 0.35);
                 level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 6, 0.05, 0.05, 0.05, 0.4);
-                level.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.28F, 1.75F);
             }
-            level.playSound(null, at.x, at.y, at.z, state.getSoundType(level, hit.getBlockPos(), player).getHitSound(),
-                    SoundSource.PLAYERS, 0.9F, 0.8F);
+            var material = state.getSoundType(level, hit.getBlockPos(), player);
+            HitSounds.hit(level, null, at, Strike.of(wc, MoveRunner.strikeWeapon(player), shape.kind() == HitShape.Kind.LINE),
+                    Surface.ofBlock(state, material), HitJuice.Weight.LIGHT, SoundSource.PLAYERS, 0.9F, 1.0F);
+            level.playSound(null, at.x, at.y, at.z, material.getHitSound(), SoundSource.PLAYERS, 0.5F, 0.8F);
             return true;
         }
         return false;

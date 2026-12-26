@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:slime",
+    "minecraft:magma_cube",
+    "minecraft:squid",
+    "minecraft:glow_squid",
+    "projectzero:mana_slime",
+    "projectzero:brine_slime",
+    "projectzero:sulfur_slime",
+    "projectzero:bog_slime",
+    "projectzero:rime_slime",
+    "projectzero:palecell",
+    "projectzero:puffbell",
+    "projectzero:inkling",
+    "projectzero:riftleech",
+    "projectzero:lanternray"
+  ]
+}

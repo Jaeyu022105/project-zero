@@ -5,6 +5,9 @@ import com.projectzero.combat.WeaponClass;
 import com.projectzero.combat.hit.HitFeelLayers;
 import com.projectzero.combat.hit.HitShape;
 import com.projectzero.combat.moves.MoveDef;
+import com.projectzero.combat.moves.MoveRunner;
+import com.projectzero.combat.sound.HitSounds;
+import com.projectzero.combat.sound.Strike;
 import com.projectzero.fx.Fx;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.SkillVisualPacket;
@@ -46,9 +49,20 @@ public final class HitJuice {
      */
     public enum Rim { NONE, HOT, DUST }
 
-    /** Directional sparks away from the caster, victim flash + shake + flinch, impact sound on the hit tick. */
+    /** Directional sparks away from the caster, victim flash + shake + flinch, impact sound on the hit tick. For spells and the like. */
     public static void impact(ServerPlayer caster, LivingEntity target, int rgb, Weight w) {
         impact(caster, target, rgb, w, Rim.NONE);
+        float pitch = switch (w) { case LIGHT -> 1.3F; case HEAVY -> 0.95F; case FINISHER -> 0.7F; };
+        caster.serverLevel().playSound(null, target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
+                w == Weight.FINISHER ? SoundEvents.PLAYER_ATTACK_CRIT : SoundEvents.PLAYER_ATTACK_STRONG,
+                SoundSource.PLAYERS, 0.6F + w.ordinal() * 0.2F, pitch);
+    }
+
+    /** {@link #impact} for a skill that strikes with the held weapon: it sounds like that weapon on that body. */
+    public static void weaponImpact(ServerPlayer caster, LivingEntity target, int rgb, Weight w) {
+        impact(caster, target, rgb, w, Rim.NONE);
+        HitSounds.body(caster.serverLevel(), caster, target,
+                Strike.of(MoveRunner.strikeClass(caster), MoveRunner.strikeWeapon(caster), null), w, SoundSource.PLAYERS, 1.0F);
     }
 
     private static void impact(ServerPlayer caster, LivingEntity target, int rgb, Weight w, Rim rim) {
@@ -74,10 +88,6 @@ public final class HitJuice {
             ModNetwork.sendToTrackingEntity(target, new SkillVisualPacket(target.getId(),
                     ClientSkillVisuals.Kind.HIT_FLASH.ordinal(), rgb, w.stop));
         }
-        float pitch = switch (w) { case LIGHT -> 1.3F; case HEAVY -> 0.95F; case FINISHER -> 0.7F; };
-        level.playSound(null, at.x, at.y, at.z,
-                w == Weight.FINISHER ? SoundEvents.PLAYER_ATTACK_CRIT : SoundEvents.PLAYER_ATTACK_STRONG,
-                SoundSource.PLAYERS, 0.6F + w.ordinal() * 0.2F, pitch);
     }
 
     /** Ticks the flinch takes to settle back after the hitstop hold. */
@@ -151,6 +161,7 @@ public final class HitJuice {
     public static void meleeImpact(ServerPlayer attacker, LivingEntity target, Weight w, boolean guarded,
                                    ItemStack weapon, WeaponClass wc, MoveDef move) {
         ServerLevel level = attacker.serverLevel();
+        Strike strike = com.projectzero.combat.ShieldRules.isBashHitThisTick(target) ? Strike.BLUNT : Strike.of(wc, weapon, move);
         Vec3 at = target.position().add(0, target.getBbHeight() * 0.55, 0);
         if (guarded) {
             RandomSource rnd = level.random;
@@ -163,8 +174,7 @@ public final class HitJuice {
                             0.3 + rnd.nextDouble() * 0.2);
                 }
             }
-            level.playSound(null, at.x, at.y, at.z,
-                    SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.7F, 1.05F);
+            HitSounds.guarded(level, attacker, target, strike, w, SoundSource.PLAYERS, 1.0F);
             return;
         }
         int sparkColor = switch (w) {
@@ -174,6 +184,7 @@ public final class HitJuice {
         };
         Rim rim = w == Weight.LIGHT || wc == null ? Rim.NONE : (cuts(wc) ? Rim.HOT : Rim.DUST);
         impact(attacker, target, sparkColor, w, rim);
+        HitSounds.body(level, attacker, target, strike, w, SoundSource.PLAYERS, 1.0F);
         if (HitFeelLayers.on(attacker, HitFeelLayers.SPARKS)) {
             Vec3 dir = at.subtract(attacker.getEyePosition());
             dir = dir.lengthSqr() < 1.0E-4 ? attacker.getLookAngle() : dir.normalize();

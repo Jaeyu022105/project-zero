@@ -4,6 +4,8 @@ import com.projectzero.combat.PoiseService;
 import com.projectzero.combat.enemy.EnemyAttack;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.den.DenRules;
+import com.projectzero.combat.sound.HitSounds;
+import com.projectzero.combat.sound.Surface;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -11,7 +13,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -127,8 +128,7 @@ public class CaldrithEntity extends DenBossEntity {
             if (hit) PoiseService.forceStagger(this, source.getEntity() instanceof ServerPlayer p ? p : null, DenRules.BELL_STAGGER_TICKS);
             return hit;
         }
-        level().playSound(null, blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1.4F, 0.6F);
-        level().playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.5F, 1.7F);
+        HitSounds.guard(this, source, Surface.WEAPON);
         if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.CRIT, getX() + facing().x * 1.2, getY() + 2.4, getZ() + facing().z * 1.2, 16, 0.3, 0.4, 0.3, 0.3);
         if (source.getEntity() instanceof LivingEntity e && e.distanceTo(this) < 12 && !sameSide(this, e)) {
             if (getTarget() != e && !(e instanceof ServerPlayer p && p.isCreative())) setTarget(e);

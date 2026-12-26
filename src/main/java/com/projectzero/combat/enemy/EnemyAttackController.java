@@ -4,6 +4,7 @@ import com.projectzero.ProjectZero;
 import com.projectzero.combat.ParryableAttack;
 import com.projectzero.combat.PoiseService;
 import com.projectzero.combat.enemy.glyph.EnemyGlyphs;
+import com.projectzero.combat.sound.HitSounds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -591,7 +592,12 @@ public final class EnemyAttackController {
             hitThisStrike.add(target.getUUID());
             boolean landed;
             if (finalDmg > 0.0F) {
-                landed = target.hurt(mob.damageSources().mobAttack(mob), finalDmg);
+                HitSounds.begin(mob, atk);
+                try {
+                    landed = target.hurt(mob.damageSources().mobAttack(mob), finalDmg);
+                } finally {
+                    HitSounds.end();
+                }
             } else {
                 // Zero-damage utility/debuff attacks (e.g. Hexer curse) still resolve hit callback.
                 landed = true;
@@ -601,8 +607,11 @@ public final class EnemyAttackController {
                 if (finalDmg > 0.0F && atk.knockback() > 0.0) {
                     target.knockback(atk.knockback(), mob.getX() - target.getX(), mob.getZ() - target.getZ());
                 }
-                playSoundAt(level, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
-                        atk.sounds().impact(), 1.0F, 1.0F);
+                // Plain blows were heard inside hurt(), as this weapon on that armour. Only special impacts play here.
+                if (finalDmg <= 0.0F || HitSounds.hasOwnImpact(atk)) {
+                    playSoundAt(level, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                            atk.sounds().impact(), 1.0F, 1.0F);
+                }
                 owner.onAttackHit(atk, target);
             }
         }

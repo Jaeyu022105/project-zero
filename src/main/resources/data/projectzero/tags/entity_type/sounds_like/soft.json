@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:snow_golem",
+    "minecraft:creeper",
+    "projectzero:training_dummy",
+    "projectzero:strapling",
+    "projectzero:spitbloom",
+    "projectzero:snapjaw",
+    "projectzero:spore_mother",
+    "projectzero:merrakhen"
+  ]
+}
