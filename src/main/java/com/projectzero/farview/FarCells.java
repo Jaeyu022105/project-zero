@@ -3,7 +3,7 @@ package com.projectzero.farview;
 import java.util.Arrays;
 
 /**
- * Columns of land as seen from far away (DESIGN-DOCUMENT §41). Each has a floor (the ground, or the sea's surface with
+ * Columns of land as seen from far away (DESIGN-DOCUMENT §43). Each has a floor (the ground, or the sea's surface with
  * its depth) and may have something standing on or floating over it: a tree's crown, a house, a sky island. Heights are
  * the y of the top block. Blocks are the game's state ids and biomes ids of the level's registry; both only hold
  * within one run of the server.

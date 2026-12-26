@@ -1,6 +1,6 @@
 #version 150
 
-// Land beyond the view distance (client/farview/FarRenderer, DESIGN-DOCUMENT §41).
+// Land beyond the view distance (client/farview/FarRenderer, DESIGN-DOCUMENT §43).
 
 in vec3 Position;
 in vec4 Color;

@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/** Which chunks round the player the game itself is drawing: far land is left out there (§41). */
+/** Which chunks round the player the game itself is drawing: far land is left out there (§43). */
 final class FarMask {
     private FarMask() {}
 

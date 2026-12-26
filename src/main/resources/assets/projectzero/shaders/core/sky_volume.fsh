@@ -21,7 +21,7 @@ uniform vec4 Cloud;         // coverage, base y, thickness, wet
 uniform vec4 Layers;        // sea strength, sea top y, thunder, evolve
 uniform vec4 Sea;           // thickness, noise value where holes open, billow height, lift of the high clouds
 uniform float MoonGlow;     // 0 new moon or day, 1 clear full moon night
-uniform sampler2D FarSampler; // depth of the far land (§41)
+uniform sampler2D FarSampler; // depth of the far land (§43)
 uniform vec2 Far;           // turns it into blocks; 0 when there is none
 uniform vec4 Look;          // haze distance, dusk, day, quality (1 fancy, 0.5 fast)
 

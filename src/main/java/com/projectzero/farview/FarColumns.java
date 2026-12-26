@@ -23,7 +23,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Turns a real chunk into the far view's columns (DESIGN-DOCUMENT §41), 8 x 8 to a chunk: from the chunk in memory, or
+ * Turns a real chunk into the far view's columns (DESIGN-DOCUMENT §43), 8 x 8 to a chunk: from the chunk in memory, or
  * from its saved form where a world was explored before the far view existed.
  */
 interface FarColumns {

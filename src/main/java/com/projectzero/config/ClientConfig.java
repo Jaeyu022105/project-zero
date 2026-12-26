@@ -52,7 +52,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.EnumValue<FarDetail> FAR_VIEW_DETAIL;
     public static final ForgeConfigSpec.DoubleValue FAR_VIEW_HAZE;
 
-    /** How near the far land gets its next finer level, in tile widths (§41). */
+    /** How near the far land gets its next finer level, in tile widths (§43). */
     public enum FarDetail {
         LOW(1.1F), MEDIUM(1.5F), HIGH(2.2F), ULTRA(3.2F);
         public final float reach;

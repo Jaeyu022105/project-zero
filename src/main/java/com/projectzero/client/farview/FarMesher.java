@@ -10,7 +10,7 @@ import com.projectzero.farview.FarTile;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Turns a tile of far land into quads, on a worker thread (§41). The fine levels stay blocks: flat tops, upright sides,
+ * Turns a tile of far land into quads, on a worker thread (§43). The fine levels stay blocks: flat tops, upright sides,
  * trees as solid crowns. From {@link #SLOPES} on a column is as wide as a hill, so the land is drawn as slopes, coloured
  * as the many small steps they stand for would look from afar.
  */

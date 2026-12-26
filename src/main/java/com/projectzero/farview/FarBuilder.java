@@ -12,7 +12,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
-/** Works out one tile of far land (DESIGN-DOCUMENT §41): the seed's land, what grows on it, towns, and real chunks over all. */
+/** Works out one tile of far land (DESIGN-DOCUMENT §43): the seed's land, what grows on it, towns, and real chunks over all. */
 final class FarBuilder {
     private static final int W = FarTile.W;
     /** The finest levels show single trees; coarser ones only how thick the woods are. */
@@ -122,7 +122,7 @@ final class FarBuilder {
                         double tall = Mth.lerp(r.nextDouble(), kind.low(), kind.high()), wide = Mth.lerp(r.nextDouble(), kind.thin(), kind.wide());
                         float keep = r.nextFloat();
                         int at = cell(x - x0, step) + cell(z - z0, step) * W;
-                        if (biome[at] != b || c.depth[at] > 0 && !kind.fromSea() || tooHigh(kind, c.ground[at], keep)) continue;
+                        if (biome[at] != b || c.depth[at] > (kind.fromSea() ? 24 : 0) || tooHigh(kind, c.ground[at], keep)) continue;
                         plant(c, kind, x - x0, z - z0, step, kind.fromSea() ? land.sea - 1 : c.ground[at], tall, wide, c.biome[at]);
                     }
                 }
@@ -191,7 +191,7 @@ final class FarBuilder {
                 float dice = (seed & 0xFFFF) / 65536F, vary = (seed >> 16 & 0xFFFF) / 65536F, keep = (seed >> 32 & 0xFFFF) / 65536F;
                 double sum = 0;
                 for (FarPlants.Kind kind : FarPlants.of(biome[k])) {
-                    if (kind.shape() == FarPlants.Shape.FLOAT || c.depth[k] > 0 && !kind.fromSea()) continue;
+                    if (kind.shape() == FarPlants.Shape.FLOAT || c.depth[k] > (kind.fromSea() ? 24 : 0)) continue;
                     double cover = kind.cover();
                     // thick woods close to one roof, a lone tree is lost in a wide cell
                     double share = cover > 0.3 ? Math.min(1, cover * 1.7) : cover;

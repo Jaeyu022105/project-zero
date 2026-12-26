@@ -21,7 +21,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Towns nobody has been to, for the far view (DESIGN-DOCUMENT §41). Where a town will stand and what is in it is
+ * Towns nobody has been to, for the far view (DESIGN-DOCUMENT §43). Where a town will stand and what is in it is
  * settled by the seed ({@link SettlementPlan}), so its houses can be shown as plain bodies with roofs long before it is
  * built. Planning one takes a while: it is done in the background, and the tiles it stands on are made again after.
  */
@@ -110,10 +110,12 @@ final class FarTowns {
         int minX = lot.centerX() - w / 2, minZ = lot.centerZ() - d / 2, floor = lot.floorY();
         BuildingType t = lot.type();
         if (t == BuildingType.SUBWAY_ENTRANCE || t == BuildingType.LOTUS_PARK) return;
-        int walls = walls(t, lot.variantSeed()), roof = t.isModern() || p.modern ? 0 : Math.min(w, d) / 2;
-        boolean tower = t == BuildingType.SKYSCRAPER || t == BuildingType.GRAND_HQ || t == BuildingType.CLOCK_TOWER || t == BuildingType.WATCHTOWER;
+        // outside the modern cities the capital's seat is a great hall, not a tower
+        boolean hall = t == BuildingType.GRAND_HQ && !p.modern;
+        int walls = hall ? 20 : walls(t, lot.variantSeed()), roof = !hall && t.isModern() || p.modern ? 0 : Math.min(w, d) / 2;
+        boolean tower = t == BuildingType.SKYSCRAPER || t == BuildingType.GRAND_HQ && !hall || t == BuildingType.CLOCK_TOWER || t == BuildingType.WATCHTOWER;
         BiomeCivPalette pal = p.palette();
-        BlockState wall = switch (t) {
+        BlockState wall = hall ? pal.wallPrimary() : switch (t) {
             case SKYSCRAPER, GRAND_HQ, OFFICE_BLOCK -> Blocks.LIGHT_BLUE_TERRACOTTA.defaultBlockState();
             case KEEP, GATE_TOWER, CATHEDRAL, CLOCK_TOWER, ARENA -> Blocks.STONE_BRICKS.defaultBlockState();
             default -> t.isModern() ? Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState() : (lot.variantSeed() & 1) == 0 ? pal.wallPlaster() : pal.wallPrimary();

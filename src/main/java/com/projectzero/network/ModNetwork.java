@@ -72,7 +72,7 @@ public final class ModNetwork {
     // 74: Where a passenger hit what they use aboard: the controls in the cab (TrainUsePacket hit, §16f).
     // 76: The ground rolls away from heavy blows (GroundRipplePacket) and Sense shows creatures (SensedMobsPacket, §40).
     // 78: The moving sea (SeaStatePacket) and ships (ShipInputPacket, §36l).
-    // 79: The far view (FarWantPacket, FarTilePacket, FarStalePacket, §41).
+    // 79: The far view (FarWantPacket, FarTilePacket, FarStalePacket, §43).
     private static final int PROTOCOL_VERSION = 79;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder

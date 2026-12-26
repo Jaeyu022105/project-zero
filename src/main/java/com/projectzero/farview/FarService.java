@@ -42,7 +42,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * The server's side of the far view (DESIGN-DOCUMENT §41). Players ask for the tiles they want to see, nearest first;
+ * The server's side of the far view (DESIGN-DOCUMENT §43). Players ask for the tiles they want to see, nearest first;
  * worker threads work them out from the seed and from what was explored, and the server sends them. The seed itself never
  * leaves the server. When explored land changes, the tiles it lies in are thrown away and their owners told.
  */

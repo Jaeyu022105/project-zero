@@ -33,7 +33,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * What stands on the land of each biome, for the far view (DESIGN-DOCUMENT §41): trees, giant mushrooms and the rock
+ * What stands on the land of each biome, for the far view (DESIGN-DOCUMENT §43): trees, giant mushrooms and the rock
  * towers our features build. It is read from the biome's own feature lists, so a changed biome changes here by itself:
  * how many there are to a chunk, how tall and wide, and the colour of their leaves. Where each stands is made up, and
  * the real ones take their place when the chunk is there.

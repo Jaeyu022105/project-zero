@@ -38,7 +38,7 @@ import java.util.Arrays;
 import java.util.function.Function;
 
 /**
- * Reads the land from the world seed, column by column, without making a chunk (DESIGN-DOCUMENT §41): how high the
+ * Reads the land from the world seed, column by column, without making a chunk (DESIGN-DOCUMENT §43): how high the
  * ground is, its biome, and which block the game's own surface rules would lay on it. One per thread and level.
  * Extends {@link SurfaceRules} only to reach its protected classes.
  */

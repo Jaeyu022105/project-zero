@@ -43,7 +43,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Draws the far land (DESIGN-DOCUMENT §41), right after the sky and before the game's own terrain. It has a picture and
+ * Draws the far land (DESIGN-DOCUMENT §43), right after the sky and before the game's own terrain. It has a picture and
  * a depth of its own, because the game's depth ends at four times the view distance; the picture is then laid over the
  * sky, and the real chunks are drawn over that. The clouds ask {@link #depth()} for how far the land behind them is.
  * With it on, the game's fog moves out to where the land ends, and the haze grows evenly over both.
@@ -147,7 +147,7 @@ public final class FarRenderer {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         FarView.upload();
-        float partial = event.getPartialTick(), s = FarView.strength(partial);
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false), s = FarView.strength(partial);
         Camera camera = event.getCamera();
         if (level == null || s <= 0 || land == null || lay == null || FarMask.texture() == 0 || camera.getFluidInCamera() != FogType.NONE) return;
         // the terrain's fog comes only after this stage; the far land must fade by the same one

@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** What a block looks like from so far off that its texture is one colour: the average of its own pixels, tinted by the biome (§41). */
+/** What a block looks like from so far off that its texture is one colour: the average of its own pixels, tinted by the biome (§43). */
 final class FarColors {
     static final int SNOW = 0xF4F9FB;
 

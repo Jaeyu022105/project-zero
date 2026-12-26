@@ -6,7 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.network.CustomPayloadEvent;
 import net.minecraftforge.fml.DistExecutor;
 
-/** Server to client: one tile of far land, packed by {@code FarTile} (§41). */
+/** Server to client: one tile of far land, packed by {@code FarTile} (§43). */
 public record FarTilePacket(ResourceLocation dimension, long key, byte[] tile) {
     public static void encode(FarTilePacket msg, FriendlyByteBuf buf) {
         buf.writeResourceLocation(msg.dimension);

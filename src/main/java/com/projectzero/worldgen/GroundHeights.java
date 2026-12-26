@@ -71,7 +71,7 @@ public final class GroundHeights {
     /**
      * One above the highest solid block at a corner of the noise grid (x and z multiples of 4), or
      * {@link Integer#MIN_VALUE} where the quick way is off. Reads the corner's own values only and skips caves near the
-     * surface and hill lakes, so it is several times cheaper still: for land seen from far away (DESIGN-DOCUMENT §41).
+     * surface and hill lakes, so it is several times cheaper still: for land seen from far away (DESIGN-DOCUMENT §43).
      */
     public static int corner(ChunkGenerator gen, int x, int z, LevelHeightAccessor h, RandomState rs) {
         Column c = column(gen, h, rs);

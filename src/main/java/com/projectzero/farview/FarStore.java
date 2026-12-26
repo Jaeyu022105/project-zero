@@ -35,7 +35,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * What the explored part of a level looks like from afar (DESIGN-DOCUMENT §41): real trees, towns and whatever players
+ * What the explored part of a level looks like from afar (DESIGN-DOCUMENT §43): real trees, towns and whatever players
  * built, a column for every 2 x 2 blocks, kept in {@code <dimension>/projectzero_far/} in squares of 512 blocks.
  * Chunks write themselves in when they load and unload. Reads come from worker threads.
  */

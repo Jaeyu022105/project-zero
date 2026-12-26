@@ -33,7 +33,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The far view on the client (DESIGN-DOCUMENT §41): which tiles of far land to show, fine near by and coarser further
+ * The far view on the client (DESIGN-DOCUMENT §43): which tiles of far land to show, fine near by and coarser further
  * out, asking the server for those still missing, and turning what comes back into meshes in the background. A coarse
  * tile stays up until all four finer ones under it are there, so the land never has holes. {@link FarRenderer} draws it.
  */

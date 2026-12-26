@@ -6,7 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.network.CustomPayloadEvent;
 import net.minecraftforge.fml.DistExecutor;
 
-/** Server to client: these tiles of far land have changed since they were sent (§41). */
+/** Server to client: these tiles of far land have changed since they were sent (§43). */
 public record FarStalePacket(ResourceLocation dimension, long[] keys) {
     public static void encode(FarStalePacket msg, FriendlyByteBuf buf) {
         buf.writeResourceLocation(msg.dimension);

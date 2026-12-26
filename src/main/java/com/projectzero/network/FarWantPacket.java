@@ -5,7 +5,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.network.CustomPayloadEvent;
 
-/** Client to server: the far land tiles the player still wants, best first (§41). */
+/** Client to server: the far land tiles the player still wants, best first (§43). */
 public record FarWantPacket(long[] keys) {
     private static final int MOST = 512;
 
