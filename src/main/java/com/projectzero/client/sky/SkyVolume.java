@@ -104,6 +104,11 @@ public final class SkyVolume {
 
         shader.setSampler("DepthSampler", main.getDepthTextureId());
         shader.setSampler("NoiseSampler", noise.getId());
+        int marks = CloudTextures.marks(level, cam, partial), ground = CloudTextures.ground(level, cam);
+        shader.setSampler("StirSampler", marks);
+        shader.setSampler("GroundSampler", ground);
+        shader.safeGetUniform("Stir").set((float) CloudMarks.marks, (float) CloudMarks.lights, (float) CloudMarks.bodies, (float) CloudMarks.beams);
+        shader.safeGetUniform("Ground").set(CloudTextures.groundX(cam), CloudTextures.groundZ(cam), CloudTextures.groundScale());
         shader.safeGetUniform("InvProj").set(invProj);
         shader.safeGetUniform("InvView").set(invView);
         shader.safeGetUniform("NoiseOrigin").set(ox, (float) cam.y, oz);
@@ -199,10 +204,16 @@ public final class SkyVolume {
 
     /**
      * How deep in cloud a world point is (0..1), from the same fields the shader marches (without the fine
-     * detail), for the white-out fog when you fly into one.
+     * detail), for the white-out fog when you fly into one. Holes blown in the cloud count (§43).
      */
     static float densityAt(double wx, double wy, double wz) {
-        if (planes == null) return 0F;
+        float whole = wholeDensityAt(wx, wy, wz);
+        return whole <= 0F ? 0F : whole * (1F - CloudMarks.openAt(wx, wy, wz));
+    }
+
+    /** The same as if nothing had ever touched the clouds. */
+    static float wholeDensityAt(double wx, double wy, double wz) {
+        ensureNoise();
         float x = (float) wrap(wx - SkyState.windOffX), z = (float) wrap(wz - SkyState.windOffZ), y = (float) wy;
         float e = SkyState.evolve, dx = e * 0.011F, dz = -e * 0.007F;
         float cover = 0.5F + (0.5F - SkyState.coverage) * 0.42F;
