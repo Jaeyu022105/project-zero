@@ -30,4 +30,10 @@ public interface WalkableTrain {
 
     /** False while the train sets passengers down itself (then nobody is kept aboard). */
     boolean holdsRiders();
+
+    /** Which side doors stand open at a stopover: 0 none, 1 those of consist row 0, 2 those of row 4. */
+    default int openDoors() { return 0; }
+
+    /** A passenger walks out through an open door. True when they are off the train. */
+    default boolean stepOff(ServerPlayer player) { return false; }
 }

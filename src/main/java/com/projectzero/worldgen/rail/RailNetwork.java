@@ -340,6 +340,48 @@ public final class RailNetwork {
         return t.tier() != 2 || !t.key().startsWith("t") || served(level, grids, t);
     }
 
+    /** A line this near a town's edge passes by it: a stopover there bears the town's name. */
+    static final int PASSES = 700;
+
+    /** The towns a line along {@code corners} goes by without calling at their own stations. */
+    private static List<Town> passes(ServerLevel level, List<Grid> grids, List<int[]> corners, Town child, Town parent) {
+        Net rail = net(level);
+        List<Town> out = new ArrayList<>(rail.extra);
+        if (rail.planned != null) out.add(rail.planned);
+        for (Grid g : grids) {
+            int reach = CivilizationTierRegistry.tier(rail.continent, g.tier()).maxDiameter() / 2 + PASSES
+                    + (g.tier() > 1 ? CivilizationStructure.MAX_SHIFT_BLOCKS : 0), spacing = g.placement().spacing();
+            for (ChunkPos c : candidates(level, g.placement(), corners, reach)) {
+                site(level, g, Math.floorDiv(c.x, spacing), Math.floorDiv(c.z, spacing)).ifPresent(out::add);
+            }
+        }
+        out.removeIf(t -> at(t, child) || at(t, parent)
+                || !meets(corners, new RailRoute.Obstacle(t.x(), t.z(), t.radius() + PASSES, true)));
+        return out;
+    }
+
+    /** The name a town has or will have, from its place alone. */
+    static String nameOf(ServerLevel level, Town t) {
+        String[] k = t.key().split(":");
+        if (k.length != 3) {
+            StringBuilder b = new StringBuilder();
+            for (String w : k[k.length - 1].split("[_ ]")) {
+                if (!w.isEmpty()) b.append(b.isEmpty() ? "" : " ").append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+            }
+            return b.toString();
+        }
+        Grid g = grid(grids(level), t.tier());
+        if (g == null) return "the next town";
+        long seed = level.getChunkSource().getGeneratorState().getLevelSeed();
+        int spacing = g.placement().spacing();
+        ChunkPos cp = g.placement().getPotentialStructureChunk(seed, Integer.parseInt(k[1]) * spacing, Integer.parseInt(k[2]) * spacing);
+        Continent land = net(level).continent;
+        long town = t.tier() > 1 ? CivilizationStructure.townSeedFor(land.townSeed(seed), t.tier(), cp)
+                : land.townSeed(seed) ^ ((long) cp.x * 341873128712L) ^ ((long) cp.z * 132897987541L);
+        List<String> names = com.projectzero.worldgen.town.TownRules.names(land);
+        return names.get(Math.floorMod((int) (town ^ (town >>> 19)), names.size()));
+    }
+
     /** The full plan of a Tier 2+ town on the grid, the same one the structure builds. */
     private static Optional<CivilizationStructure.EvaluatedSite> plan(ServerLevel level, List<Grid> grids, Town t) {
         String[] k = t.key().split(":");
@@ -453,6 +495,7 @@ public final class RailNetwork {
             if (line != null) {
                 line.tried.addAll(tried);
                 line.kept.addAll(others);
+                line.passes.addAll(passes(level, grids, line.corners, child, parent));
                 line.passUnder(passed(level, List.of(), line.corners, child, parent, true, false));
                 return line;
             }
@@ -467,15 +510,20 @@ public final class RailNetwork {
      */
     private static List<RailLine> relatives(ServerLevel level, List<Grid> grids, List<int[]> corners, Town child, Town parent) {
         List<Town> towns = new ArrayList<>();
-        double own = Math.hypot(child.x() - parent.x(), child.z() - parent.z());
+        double own = upward(level, grids, child);
         for (Town t : hangingOn(level, grids, corners, parent)) {
-            double d = Math.hypot(t.x() - parent.x(), t.z() - parent.z());
+            double d = upward(level, grids, t);
             boolean first = !child.key().startsWith("t") || d < own || d == own && t.key().compareTo(child.key()) < 0;
             if (first && !at(t, child)) towns.add(t);
         }
         RailLine first = parentLine(level, grids, parent).orElse(null);
         for (RailLine up = first; up != null && !up.terminus(); up = up.joins) {
             for (Town t : hangingOn(level, grids, corners, up.to)) if (!at(t, up.from)) towns.add(t);
+        }
+        // a city's line to its capital may come by here even if this town's own city goes to another one (2026-12-26:
+        // one ran past the front of a market town's station)
+        if (child.tier() < 3) for (Town t : citiesBy(level, grids, corners)) {
+            if (!at(t, parent) && towns.stream().noneMatch(o -> at(o, t))) towns.add(t);
         }
         // and the lines into those, of towns that come before this one
         for (int i = 0; i < towns.size(); i++) {
@@ -489,6 +537,12 @@ public final class RailNetwork {
             if (l.isPresent() && comesAbout(level, grids, t)) out.add(l.get());
         }
         return out;
+    }
+
+    /** How far a town is from the nearest bigger one: towns of a size take their turn by it, wherever their lines end. */
+    private static double upward(ServerLevel level, List<Grid> grids, Town t) {
+        Town p = nearestServed(level, grids, t.tier() + 1, t.x(), t.z(), 0, maxLink(t.tier()));
+        return p == null ? Double.MAX_VALUE : Math.hypot(t.x() - p.x(), t.z() - p.z());
     }
 
     /** Whether a line along {@code corners} comes into the country between two towns, where their own line will run. */
@@ -507,6 +561,8 @@ public final class RailNetwork {
 
     /** How far outside the box round its two towns a line may wander. */
     private static final int LINE_ROOM = 600;
+    /** The same for one that has to go a long way round a sea or other lines. */
+    private static final int WANDER = 4 * LINE_ROOM;
 
     /** The towns whose nearest bigger town is {@code parent} and whose line to it may come near one along {@code corners}. */
     private static List<Town> hangingOn(ServerLevel level, List<Grid> grids, List<int[]> corners, Town parent) {
@@ -515,7 +571,7 @@ public final class RailNetwork {
         if (g == null) return List.of();
         long seed = level.getChunkSource().getGeneratorState().getLevelSeed();
         int spacing = g.placement().spacing(), cell = spacing * 16;
-        int room = LINE_ROOM + (tier > 1 ? CivilizationStructure.MAX_SHIFT_BLOCKS : 0);
+        int room = WANDER + (tier > 1 ? CivilizationStructure.MAX_SHIFT_BLOCKS : 0);
         List<int[]> cells = new ArrayList<>();
         for (int cz = Math.floorDiv(parent.z() - reach, cell); cz <= Math.floorDiv(parent.z() + reach, cell); cz++) {
             for (int cx = Math.floorDiv(parent.x() - reach, cell); cx <= Math.floorDiv(parent.x() + reach, cell); cx++) {
@@ -526,9 +582,42 @@ public final class RailNetwork {
         }
         List<Town> out = new ArrayList<>();
         for (Optional<Town> t : cells.parallelStream().map(c -> site(level, g, c[0], c[1])).toList()) {
-            if (t.isEmpty() || !between(corners, t.get().x(), t.get().z(), parent, LINE_ROOM)) continue;
+            if (t.isEmpty() || !between(corners, t.get().x(), t.get().z(), parent, WANDER)) continue;
             Town p = nearestServed(level, grids, parent.tier(), t.get().x(), t.get().z(), 0, reach);
+            if (p != null && !at(p, parent)) {              // it may have had to go to its next choice
+                p = nearestServed(level, grids, parent.tier(), t.get().x(), t.get().z(),
+                        Math.hypot(p.x() - t.get().x(), p.z() - t.get().z()) + 1, reach);
+            }
             if (p != null && at(p, parent)) out.add(t.get());
+        }
+        out.sort(java.util.Comparator.comparing(Town::key));
+        return out;
+    }
+
+    /** How far from a line the cities are looked for whose own lines may cross it. */
+    private static final int CITY_REACH = 12000;
+
+    /** The cities whose way to their capital, whichever that is, may come near a line along {@code corners}. */
+    private static List<Town> citiesBy(ServerLevel level, List<Grid> grids, List<int[]> corners) {
+        Grid g = grid(grids, 3);
+        if (g == null) return List.of();
+        int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (int[] c : corners) {
+            x0 = Math.min(x0, c[0]);
+            z0 = Math.min(z0, c[1]);
+            x1 = Math.max(x1, c[0]);
+            z1 = Math.max(z1, c[1]);
+        }
+        int cell = g.placement().spacing() * 16;
+        List<int[]> cells = new ArrayList<>();
+        for (int cz = Math.floorDiv(z0 - CITY_REACH, cell); cz <= Math.floorDiv(z1 + CITY_REACH, cell); cz++) {
+            for (int cx = Math.floorDiv(x0 - CITY_REACH, cell); cx <= Math.floorDiv(x1 + CITY_REACH, cell); cx++) cells.add(new int[]{cx, cz});
+        }
+        List<Town> out = new ArrayList<>();
+        for (Optional<Town> t : cells.parallelStream().map(c -> site(level, g, c[0], c[1])).toList()) {
+            if (t.isEmpty()) continue;
+            Town up = nearestServed(level, grids, 4, t.get().x(), t.get().z(), 0, maxLink(3));
+            if (up != null && between(corners, t.get().x(), t.get().z(), up, LINE_ROOM)) out.add(t.get());
         }
         out.sort(java.util.Comparator.comparing(Town::key));
         return out;
@@ -957,7 +1046,7 @@ public final class RailNetwork {
             Town c = children.get(i);
             if (c.tier() == 4) return true;
             Town up = nearestServed(level, grids, c.tier() + 1, c.x(), c.z(), 0, maxLink(c.tier()));
-            int room = 4 * LINE_ROOM;
+            int room = WANDER;
             return up == null || apart(c.x(), up.x(), bx0, bx1) < room && apart(c.z(), up.z(), bz0, bz1) < room;
         });
         for (int i = children.size() - 1; i >= 0; i--) if (!comes.get(i)) children.remove(i);
@@ -988,7 +1077,7 @@ public final class RailNetwork {
         }
         List<String> out = new ArrayList<>();
         List<RailLine> all = List.copyOf(lines);
-        int unbuilt = 0, noStation = 0, portals = 0, crossings = 0, inTowns = 0, inStructures = 0, blocks = 0, hidden = 0, water = 0;
+        int unbuilt = 0, stops = 0, noStation = 0, portals = 0, crossings = 0, inTowns = 0, inStructures = 0, blocks = 0, hidden = 0, water = 0;
         for (int i = 0; i < all.size(); i++) {
             RailLine l = all.get(i);
             StringBuilder b = new StringBuilder(l.from.key() + " (" + l.from.x() + ", " + l.from.z() + ") to "
@@ -1022,9 +1111,13 @@ public final class RailNetwork {
                 if (s.kind == RailPlan.TUNNEL) hidden += s.length();
             }
             water += l.plan(level).overWater();
+            for (RailHalt h : l.halts(level)) {
+                stops++;
+                b.append(", halt ").append(h.name()).append(" at ").append(h.at(0, 5, h.y() + 2).toShortString());
+            }
             out.add(b.toString());
         }
-        out.add(all.size() + " lines, " + blocks + " blocks (" + hidden + " underground, " + water + " over water); from towns never built " + unbuilt
+        out.add(all.size() + " lines, " + blocks + " blocks (" + hidden + " underground, " + water + " over water), " + stops + " halts; from towns never built " + unbuilt
                 + ", without a station " + noStation + ", ending at a portal " + portals + ", through towns " + inTowns + ", through structures " + inStructures
                 + ", meeting each other " + crossings);
         return out;

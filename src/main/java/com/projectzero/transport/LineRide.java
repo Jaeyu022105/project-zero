@@ -334,6 +334,38 @@ final class LineRide {
         }
     }
 
+    /** The way of a train that was rung for at a halt, on to the town at that end of the line. */
+    record Called(List<Leg> legs, TrainSavedData.TrainLink link) {}
+
+    static @Nullable Called toHalt(ServerLevel level, com.projectzero.worldgen.rail.RailHalt halt, boolean onward,
+                                   TrainSavedData.TrainLink link, int trainLength) {
+        Leg l = leg(level, new RailNetwork.Match(halt.line(), !onward), trainLength);
+        for (HaltService.Stop s : HaltService.along(level, l, trainLength)) {
+            if (!s.halt().key().equals(halt.key())) continue;
+            if (l.end - s.head() < END_RUN * 2.5) return new Called(List.of(l), link);
+            Leg back = new Leg(l);
+            back.start = back.end - END_RUN;
+            back.cutStart = true;
+            l.end = s.head() + END_RUN;
+            l.cutEnd = true;
+            return new Called(List.of(l, back), link);
+        }
+        return null;
+    }
+
+    /** Sends an empty train to a halt, from {@code out} blocks down the line. */
+    static boolean send(ServerLevel level, TrainConsist c, Called run, com.projectzero.worldgen.rail.RailHalt halt, double out) {
+        Leg l = run.legs().get(0);
+        for (HaltService.Stop s : HaltService.along(level, l, c.length)) {
+            if (!s.halt().key().equals(halt.key())) continue;
+            l.start = Math.max(l.start, s.head() - out);
+            LineTrainEntity e = train(level, c, run.legs(), run.link(), level.getRandom().nextLong(), l.start);
+            e.callAt(halt.key());
+            return launch(level, e);
+        }
+        return false;
+    }
+
     private static LineTrainEntity train(ServerLevel level, TrainConsist c, List<Leg> legs, TrainSavedData.TrainLink link,
                                          long crew, double head) {
         LineTrainEntity e = new LineTrainEntity(ModEntities.LINE_TRAIN.get(), level);

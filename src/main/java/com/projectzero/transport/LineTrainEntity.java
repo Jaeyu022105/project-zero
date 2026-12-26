@@ -59,6 +59,9 @@ public class LineTrainEntity extends Entity implements WalkableTrain {
     private static final EntityDataAccessor<Long> ROUND = SynchedEntityData.defineId(LineTrainEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<String> SEATS = SynchedEntityData.defineId(LineTrainEntity.class, EntityDataSerializers.STRING);
 
+    /** The side doors that stand open at a stopover: 0 none, 1 those of consist row 0, 2 those of row 4. */
+    private static final EntityDataAccessor<Integer> DOORS = SynchedEntityData.defineId(LineTrainEntity.class, EntityDataSerializers.INT);
+
     /** Held while the train needs a chunk (added and taken away by the train itself; re-adding does not refresh a timed ticket). */
     private static final TicketType<ChunkPos> AHEAD_TICKET =
             TicketType.create("pz_line_train", Comparator.comparingLong(ChunkPos::toLong));
@@ -146,6 +149,7 @@ public class LineTrainEntity extends Entity implements WalkableTrain {
         builder.define(CREW, 0L);
         builder.define(TICKETS, "");
         builder.define(ROUND, Long.MAX_VALUE);
+        builder.define(DOORS, 0);
     }
 
     public @Nullable TrainConsist consist() {
@@ -436,7 +440,7 @@ public class LineTrainEntity extends Entity implements WalkableTrain {
             return;
         }
         tickRiders(level);
-        if (hadRiders && riders.isEmpty()) {
+        if ((hadRiders || !calledTo.isEmpty() && pastHalts.containsAll(calledTo)) && riders.isEmpty() && haltAt < 0 && (cordAt >= 0 || darkAt >= 0 || !seen(level))) {
             discard();       // everyone logged out or was carried off: nobody is left to take anywhere
             return;
         }
@@ -455,6 +459,8 @@ public class LineTrainEntity extends Entity implements WalkableTrain {
         } else if (cordAt >= 0) {
             tryCord(level, now);
         }
+        if (haltAt >= 0) atHalt(level, now);
+        else shove(level);
         if (drive(level, look)) return;
 
         Vec3 h = path().at(head);
@@ -652,8 +658,18 @@ public class LineTrainEntity extends Entity implements WalkableTrain {
         } else if (left < 120 && !leg.cutEnd) {
             target = Math.min(target, Math.max(0.3, CRUISE * left / 120));     // ease into the far tunnel
         }
+        HaltService.Stop stop = cordAt < 0 && darkAt < 0 ? nextStop(level) : null;
+        if (haltAt >= 0) target = 0;
+        else if (stop != null) {
+            double out = stop.head() - head;
+            target = Math.min(target, Math.max(0.02, Math.sqrt(2 * EASE * Math.max(0, out))));
+            if (out < 0.03) {
+                target = speed = 0;
+                pullUp(level, stop);
+            }
+        }
         speed = speed < target ? Math.min(target, speed + ACCEL) : Math.max(target, speed - BRAKE);
-        stalledTicks = speed < 0.01 && waited == 0 ? stalledTicks + 1 : 0;
+        stalledTicks = speed < 0.01 && waited == 0 && haltAt < 0 ? stalledTicks + 1 : 0;
         setHead(Math.min(leg.end, head + speed));
         left = leg.end - head;
         if (toPlatform && berth != null) {
@@ -670,6 +686,199 @@ public class LineTrainEntity extends Entity implements WalkableTrain {
             // into the tunnel at the edge of the town (or stuck a minute on ground that never came)
             goDark(level, Dark.SET_DOWN, "Arriving", TrainRules.FADE_TICKS);
         }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ stopovers
+
+    /** Ticks a train stands at a halt, and before it leaves: the whistle, and the doors. */
+    private static final int STAND = 440, WHISTLE = 110, SHUT = 36;
+    /** The halts on the way, worked out for this path. */
+    private List<HaltService.Stop> stops = List.of();
+    private @Nullable LinePath stopsOf;
+    /** Halts this train has been at or passes by, and the ones it was rung for. */
+    private final Set<String> pastHalts = new HashSet<>(), calledTo = new HashSet<>();
+    private HaltService.@Nullable Stop halt;
+    private long haltAt = -1;
+    /** Who got off here with a ticket for the whole way, and when: they may get back on. */
+    private final Map<UUID, Long> steppedOff = new java.util.HashMap<>();
+
+    void callAt(String halt) {
+        calledTo.add(halt);
+    }
+
+    /**
+     * The next halt this train calls at. A country train calls at all of them, a faster one only where it was rung for
+     * and halfway through a long run without a stop: elsewhere it runs through with a whistle.
+     */
+    private HaltService.@Nullable Stop nextStop(ServerLevel level) {
+        LineRide.Leg leg = leg();
+        if (stopsOf != leg.path) {
+            stopsOf = leg.path;
+            stops = HaltService.along(level, leg, trainLength());
+        }
+        String kind = entityData.get(CONSIST);
+        for (HaltService.Stop s : stops) {
+            String key = s.halt().key();
+            if (s.head() < head - 0.5 || pastHalts.contains(key)) continue;
+            double room = speed * speed / (2 * EASE);        // it brakes a tick behind, so the last blocks never come out even
+            if (s.head() < leg.start + 60 && !calledTo.contains(key) || s.head() - head < room * 0.9 - 3 || s.head() > leg.end - SIGNAL) {
+                pastHalts.add(key);
+                continue;
+            }
+            if (calledTo.contains(key) || kind.equals("steam_country")) return s;
+            if (calledTo.isEmpty() && !restedOnce && s.head() - leg.start > (leg.end - leg.start) * 0.3) return s;
+            if (s.head() - head < 90) {
+                pastHalts.add(key);
+                whistle(level, s.middle());
+            }
+        }
+        return null;
+    }
+
+    /** A fast train makes one stop on the way. */
+    private boolean restedOnce;
+
+    private void whistle(ServerLevel level, BlockPos at) {
+        level.playSound(null, at, com.projectzero.registry.ModSounds.TRAIN_WHISTLE.get(), SoundSource.NEUTRAL, 2.0F, 1.0F);
+    }
+
+    private void pullUp(ServerLevel level, HaltService.Stop stop) {
+        halt = stop;
+        haltAt = level.getGameTime();
+        restedOnce = true;
+        setHead(stop.head());
+        double[] t = path().tangent(head - trainLength() / 2.0);
+        net.minecraft.core.Direction out = stop.halt().out();
+        // consist row 4 lies to the left of the way the train runs
+        entityData.set(DOORS, t[1] * out.getStepX() - t[0] * out.getStepZ() > 0 ? 2 : 1);
+        level.playSound(null, stop.middle(), SoundEvents.WOODEN_DOOR_OPEN, SoundSource.BLOCKS, 1.0F, 0.9F);
+        for (ServerPlayer sp : riderPlayers(level)) HaltService.tell(sp, "arrived", stop.halt().name(), STAND / 20);
+    }
+
+    private void atHalt(ServerLevel level, long now) {
+        long left = haltAt + STAND - now;
+        if (left == WHISTLE) {
+            whistle(level, halt.middle());
+            for (ServerPlayer sp : level.players()) {
+                if (steppedOff.containsKey(sp.getUUID()) && sp.distanceToSqr(this) < 200 * 200) HaltService.tell(sp, "leaving", WHISTLE / 20);
+            }
+        }
+        if (left > SHUT) letIn(level, now);
+        else if (openDoors() != 0) {
+            entityData.set(DOORS, 0);
+            level.playSound(null, halt.middle(), SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.9F);
+        }
+        if (left > 0 && cordAt < 0) return;
+        entityData.set(DOORS, 0);
+        pastHalts.add(halt.halt().key());
+        steppedOff.clear();
+        halt = null;
+        haltAt = -1;
+    }
+
+    @Override
+    public int openDoors() { return entityData.get(DOORS); }
+
+    @Override
+    public boolean stepOff(ServerPlayer sp) {
+        TrainRiders.Place p = places.get(sp);
+        if (p == null || openDoors() == 0 || !(level() instanceof ServerLevel level) || halt == null) return false;
+        double[] w = world(p.x, 1.0, openDoors() == 1 ? -0.9 : 5.9);
+        if (w == null || HaltService.footing(level, w[0], w[1], w[2]) == null) return false;
+        steppedOff.put(sp.getUUID(), level.getGameTime());
+        drop(sp);
+        TrainService.rideOver(sp);
+        sp.teleportTo(level, w[0], w[1] + 0.01, w[2], sp.getYRot(), sp.getXRot());
+        HaltService.tell(sp, "stepped_off", halt.halt().name());
+        return true;
+    }
+
+    /** Whoever stands in the way of the moving train, or walks into its side, is pushed out beside it. */
+    private void shove(ServerLevel level) {
+        TrainConsist c = consist();
+        if (c == null) return;
+        TrainCars.OnLine cars = null;
+        for (ServerPlayer sp : level.players()) {
+            if (sp.isSpectator() || sp.isPassenger() || !sp.isAlive() || sp.distanceToSqr(this) > (c.length + 12.0) * (c.length + 12)) continue;
+            if (cars == null && (cars = cars(head)) == null) return;
+            for (int at = 0; at < c.length; at += 2) {
+                double[] o = cars.at(at, 1, 0), e = cars.at(at + 1, 1, 0), i = cars.at(at, 1, 1);
+                double px = sp.getX() - o[0], pz = sp.getZ() - o[2];
+                double x = px * (e[0] - o[0]) + pz * (e[2] - o[2]), in = px * (i[0] - o[0]) + pz * (i[2] - o[2]);
+                if (x < 0 || x > 2 || in < 0 || in > 5 || sp.getY() - o[1] > 2.5 || sp.getY() - o[1] < -2) continue;
+                double[] near = cars.at(at + x, 1, in < 2.5 ? -0.6 : 5.6), far = cars.at(at + x, 1, in < 2.5 ? 5.6 : -0.6);
+                double[] to = level.noCollision(sp, sp.getBoundingBox().move(near[0] - sp.getX(), 0, near[2] - sp.getZ())) ? near : far;
+                if (level.noCollision(sp, sp.getBoundingBox().move(to[0] - sp.getX(), 0, to[2] - sp.getZ()))) {
+                    sp.teleportTo(level, to[0], sp.getY(), to[2], sp.getYRot(), sp.getXRot());
+                }
+                break;
+            }
+        }
+    }
+
+    /** Whoever walks into an open doorway gets aboard; nobody walks in through the wall of the train. */
+    private void letIn(ServerLevel level, long now) {
+        TrainConsist c = consist();
+        TrainCars.OnLine cars = cars(head);
+        if (c == null || cars == null) return;
+        int open = openDoors();
+        for (ServerPlayer sp : level.players()) {
+            if (sp.isSpectator() || sp.isPassenger() || !sp.isAlive() || sp.distanceToSqr(this) > 90 * 90) continue;
+            double[] o = cars.at(0, 1, open == 1 ? 0 : 5), e = cars.at(1, 1, open == 1 ? 0 : 5), i = cars.at(0, 1, open == 1 ? 1 : 4);
+            double px = sp.getX() - o[0], pz = sp.getZ() - o[2];
+            double x = px * (e[0] - o[0]) + pz * (e[2] - o[2]), in = px * (i[0] - o[0]) + pz * (i[2] - o[2]);
+            if (Math.abs(sp.getY() - o[1]) > 1.2 || x < 0 || x > c.length || in < -0.05 || in > 5.2) continue;
+            int door = -1;
+            for (int d = (int) x - 1; d <= (int) x + 1; d++) {
+                if (TrainBox.doorway(c, open, d + 0.5, open == 1 ? 0.5 : 4.5) && Math.abs(d + 0.5 - x) < 1.0) door = d;
+            }
+            Long off = steppedOff.get(sp.getUUID());
+            if (door >= 0 && in < 1.3 && (off == null || now - off > 15) && (off != null || HaltService.admit(sp, halt.halt(), link))
+                    && aboard(level, sp, c, door, open)) {
+                steppedOff.remove(sp.getUUID());
+                continue;
+            }
+            double[] back = cars.at(x, 1, open == 1 ? -0.7 : 5.7);
+            sp.teleportTo(level, back[0], sp.getY(), back[2], sp.getYRot(), sp.getXRot());
+        }
+    }
+
+    private boolean aboard(ServerLevel level, ServerPlayer sp, TrainConsist c, int door, int open) {
+        Set<Integer> taken = new HashSet<>();
+        for (TrainCrew.Member m : TrainCrew.of(c, crew(), ticketSeats()).members) taken.add(m.seat());
+        for (Entity e : getPassengers()) taken.add(places.homeSeat(e));
+        int seat = 0;
+        while (seat < c.seats.size() && taken.contains(seat)) seat++;
+        if (seat >= c.seats.size()) {
+            HaltService.tell(sp, "full");
+            return false;
+        }
+        TrainRiders.Place on = new TrainRiders.Place();
+        on.home = seat;
+        on.seat = -1;
+        on.x = door + 0.5;
+        on.y = 1.0;
+        on.z = 2.5;
+        for (double in : new double[]{1.4, 1.9, 2.5}) {
+            double z = open == 1 ? in : 5 - in;
+            if (TrainBox.free(c, TrainBox.person(on.x, on.y, z).deflate(0.04), open)) {
+                on.z = z;
+                break;
+            }
+        }
+        riders.add(new TrainService.PendingPassenger(sp.getUUID(), seat + 1, crew()));
+        hadRiders = true;
+        take(sp, seat, on);
+        TrainService.rememberRide(sp, level, link);
+        HaltService.tell(sp, "boarded", link.destTownName());
+        TrainService.walkingHint(sp);
+        return true;
+    }
+
+    /** Whether anyone is near enough to see the train go. */
+    private boolean seen(ServerLevel level) {
+        for (ServerPlayer sp : level.players()) if (sp.distanceToSqr(this) < 260 * 260) return true;
         return false;
     }
 

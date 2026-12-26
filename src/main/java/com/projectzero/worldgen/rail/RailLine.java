@@ -231,6 +231,8 @@ public final class RailLine {
 
     /** The other towns' lines this one was kept off. */
     final List<RailLine> kept = new ArrayList<>();
+    /** The towns this line goes by without calling at their own stations. */
+    final List<RailNetwork.Town> passes = new ArrayList<>();
 
     /** Marks where the line runs beneath these; before anything asks for its heights. */
     void passUnder(List<RailRoute.Obstacle> others) {
@@ -420,6 +422,17 @@ public final class RailLine {
     /** Rail level (y of the rail block) at each centre cell. */
     public int[] heights(ServerLevel level) {
         return plan(level).y;
+    }
+
+    /** The stopovers on this line, in order from its own town. */
+    public List<RailHalt> halts(ServerLevel level) {
+        return plan(level).halts;
+    }
+
+    /** The same as far as they are worked out: none before that, which takes seconds on a long line. */
+    List<RailHalt> haltsIfReady() {
+        RailPlan p = plan;
+        return p == null ? List.of() : p.halts;
     }
 
     /** The line's levels, bridges and tunnels, worked out once. */
