@@ -10,6 +10,7 @@ Last updated: **2026-12-26**
 
 ## Done
 
+- **Clouds that react (2026-12-26, §44):** fire, blasts and flyers open holes and trails that drift and close, lightning lights clouds from inside with shadows, frost brings snow, sunbeams fall through holes. Existing worlds too. Waiting for the owner's look.
 - **Nine great builds from the owner's references (2026-12-26, §42):** palace, castle, causeway, arena, snow palace, ruined isle, canal town, ruined hall with light beams, cliff house. New worlds only. Waiting for the owner's look.
 - **Creatures that live (2026-12-26, §17g):** blinking, breathing by size and effort, weight, bracing before a blow, a stare and a stalk before the hunt, and animals that drink, sniff, groom, rest, keep to their herd and warn each other. Awaiting the owner's look.
 - **Hits that sound like what they hit (2026-12-26, §41):** seven kinds of weapon on sixteen surfaces (flesh, hide, scale, plate, shield, stone...), four recordings each, shuffled with changing pitch and volume, for players, monsters, arrows, shields and walls. Waiting for the owner to hear it.
@@ -387,3 +388,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-26 (Jaime): on a dinosaur clip, creatures should feel "natural and realistic even down to the minute details like blinking and breathing and even the preparation for the attack" (§17g). Built for all our mobs, bosses and dragons; not looked at by the owner yet.
 - 2026-12-26 (Jaime): "continue" on the railways: the stopover stations from 2026-12-25 ("there could also be stopover stations or like passby other cities not really stop"). Built (§16f): halts between towns, trains that call there, a bell that calls one. Lines on all three continents no longer meet. Not looked at by the owner yet.
 - 2026-12-26 (Jaime): asked for the mechanics of SeedGen, Distant Horizons and Voxy, "seeing thousands of chunks ahead without having to explore it". Built as our own far view (§43). Not looked at by the owner yet.
+- 2026-12-26 (Jaime): clouds should react, "if you shoot fire through a cloud it leaves a hole", lightning seen from outside with shadows, and "add more to cloud physics based on what you can think of" (§44). Built; not looked at by the owner yet.

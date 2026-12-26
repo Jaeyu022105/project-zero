@@ -45,10 +45,10 @@ public final class CloudMarks {
     private static final int FIRE_LIFE = 1500, BLAST_LIFE = 2200, WAKE_LIFE = 700, FROST_LIFE = 1500, FORCE_LIFE = 1100;
     private static final int EMBER_TICKS = 130, RING_TICKS = 70;
     private static final float RING_SPEED = 0.8F;
-    /** How far light from a bolt, a fire and a blast carries through cloud, in blocks. */
-    private static final float BOLT_RANGE = 170F, FIRE_RANGE = 55F, BLAST_RANGE = 120F;
+    /** How far light from a bolt, a fire, a blast and a flicker in a storm carries through cloud, in blocks. */
+    private static final float BOLT_RANGE = 170F, FIRE_RANGE = 55F, BLAST_RANGE = 120F, SHEET_RANGE = 270F;
     /** Average ticks between flickers in a full storm. */
-    private static final int STORM_FLICKER = 34;
+    private static final int STORM_FLICKER = 16;
 
     private static final class Mark {
         byte kind;
@@ -232,27 +232,27 @@ public final class CloudMarks {
     private static void spark(CloudStirPacket m) {
         RandomSource rnd = world.random;
         if (m.a().distanceToSqr(m.b()) > 1) {
-            if (cloudy(m.a(), m.b(), m.radius())) bolt(m.a(), m.b(), 2.4F);
+            if (cloudy(m.a(), m.b(), m.radius())) bolt(m.a(), m.b(), 4F, BOLT_RANGE);
             return;
         }
         Vec3 at = m.a();
-        if (cloudy(at, at, 12F)) bolt(at.add(0, -12, 0), at.add(rnd.nextGaussian() * 22, 18, rnd.nextGaussian() * 22), 3F);
+        if (cloudy(at, at, 12F)) bolt(at.add(0, -12, 0), at.add(rnd.nextGaussian() * 22, 18, rnd.nextGaussian() * 22), 5F, BOLT_RANGE);
         double up = SkyState.cloudBase + 14 + rnd.nextFloat() * 18;
         for (double y : new double[]{SkyState.seaStrength > 0.1F ? SkyState.seaY - 14 : Double.NaN, up}) {
             if (!(at.y < y - 12)) continue;
             Vec3 a = new Vec3(at.x, y, at.z), b = new Vec3(at.x + rnd.nextGaussian() * 40, y + 6 + rnd.nextFloat() * 26, at.z + rnd.nextGaussian() * 40);
-            if (cloudy(a, b, 20F)) bolt(a, b, 3F);
+            if (cloudy(a, b, 20F)) bolt(a, b, 5F, BOLT_RANGE);
         }
     }
 
-    private static void bolt(Vec3 a, Vec3 b, float power) {
+    private static void bolt(Vec3 a, Vec3 b, float power, float range) {
         Light l = new Light();
         place(l, a, b);
         l.r = 0.80F;
         l.g = 0.88F;
         l.b = 1.0F;
         l.power = power;
-        l.range = BOLT_RANGE;
+        l.range = range;
         l.born = clock;
         l.life = 14 + world.random.nextInt(8);
         l.seed = world.random.nextInt(4096);
@@ -336,11 +336,14 @@ public final class CloudMarks {
         RandomSource rnd = level.random;
         if (storm < 0.3F || rnd.nextFloat() * STORM_FLICKER > storm) return;
         float turn = rnd.nextFloat() * Mth.TWO_PI;
-        double far = 90 + 850 * Math.sqrt(rnd.nextFloat());
-        Vec3 at = new Vec3(eye.x + Mth.cos(turn) * far, SkyState.cloudBase + 14 + rnd.nextFloat() * SkyState.cloudThickness * 0.45F, eye.z + Mth.sin(turn) * far);
+        double far = 70 + 800 * rnd.nextFloat();
+        // where a sea of clouds lies below the storm, some of it is in there
+        boolean below = SkyState.seaStrength > 0.5F && rnd.nextFloat() < 0.4F;
+        double y = below ? SkyState.seaY - 8 - rnd.nextFloat() * 14 : SkyState.cloudBase + 14 + rnd.nextFloat() * SkyState.cloudThickness * 0.45F;
+        Vec3 at = new Vec3(eye.x + Mth.cos(turn) * far, y, eye.z + Mth.sin(turn) * far);
         if (SkyVolume.wholeDensityAt(at.x, at.y, at.z) < 0.05F) return;
         float along = rnd.nextFloat() * Mth.TWO_PI, length = 25 + rnd.nextFloat() * 70;
-        bolt(at, at.add(Mth.cos(along) * length, rnd.nextGaussian() * 14, Mth.sin(along) * length), 1.6F + rnd.nextFloat() * 1.6F);
+        bolt(at, at.add(Mth.cos(along) * length, rnd.nextGaussian() * (below ? 4 : 14), Mth.sin(along) * length), 3.5F + rnd.nextFloat() * 4F, below ? BOLT_RANGE : SHEET_RANGE);
         if (rnd.nextFloat() < 0.5F) {
             RUMBLES.add(new Rumble(clock + far / 17, (float) Mth.clampedLerp(0.5, 0.06, far / 900), 0.45F + rnd.nextFloat() * 0.2F, at));
         }
@@ -391,7 +394,7 @@ public final class CloudMarks {
             double x = wx - windX, z = wz - windZ, dx = l.bx - l.ax, dy = l.by - l.ay, dz = l.bz - l.az;
             double t = Mth.clamp(((x - l.ax) * dx + (wy - l.ay) * dy + (z - l.az) * dz) / Math.max(1e-3, sq(dx, dy, dz)), 0, 1);
             float d = (float) Math.sqrt(sq(x - l.ax - dx * t, wy - l.ay - dy * t, z - l.az - dz * t)) / l.range;
-            float k = power * (float) Math.exp(-d * 2.5F) / (1F + 14F * d * d);
+            float k = power * (float) Math.exp(-d * 2.2F) / (1F + 10F * d * d);
             rgb[0] += l.r * k;
             rgb[1] += l.g * k;
             rgb[2] += l.b * k;
@@ -421,7 +424,7 @@ public final class CloudMarks {
             put(out, marks, MARK_B, k.bx - ox, k.by - cam.y, k.bz - oz, rb);
             // heat, ring radius, ring strength, and how it is: below 0 frost, above 0 how far a trail has curled up
             put(out, marks, MARK_C, k.heat(time), ring, 1F - Mth.clamp(age / RING_TICKS, 0F, 1F),
-                    k.kind == CloudStirPacket.FROST ? -1F : k.kind == CloudStirPacket.WAKE ? 0.5F + Math.min(age / 60F, 2.2F) : 0F);
+                    k.kind == CloudStirPacket.FROST ? -1F : k.kind == CloudStirPacket.WAKE ? 0.5F + Math.min(age / 90F, 1.4F) : 0F);
             if (k.kind != CloudStirPacket.FROST && Math.max(ra, rb) > 5F && beams == marks && beams < 6) beams++;
             if (++marks >= COLUMNS) break;
         }
@@ -473,10 +476,10 @@ public final class CloudMarks {
                 continue;
             }
             Vec3 ahead = Vec3.directionFromRotation(e.getViewXRot(partial) * 0.5F, e.getViewYRot(partial));
-            found.add(new Body(at.subtract(ahead.scale(w * 1.1)), at.add(ahead.scale(w * 1.1)), Math.min(w, h) * 0.3F));
+            found.add(new Body(at.subtract(ahead.scale(w * 1.3)), at.add(ahead.scale(w * 1.3)), Math.min(w, h) * 0.3F));
             if (w > 1.5F && !e.onGround()) {
                 Vec3 side = new Vec3(-ahead.z, 0.12, ahead.x).normalize();
-                found.add(new Body(at.subtract(side.scale(w * 1.5)), at.add(side.scale(w * 1.5)), w * 0.2F));
+                found.add(new Body(at.subtract(side.scale(w * 2.2)), at.add(side.scale(w * 2.2)), w * 0.2F));
             }
         }
         found.sort(Comparator.comparingDouble(b -> -b.r));

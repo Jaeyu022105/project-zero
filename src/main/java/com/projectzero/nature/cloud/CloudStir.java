@@ -179,7 +179,7 @@ public final class CloudStir {
             TrainConsist c = craft.consist();
             return c == null ? 8F : Mth.clamp(c.width * 0.9F, 6F, 18F);
         }
-        return Mth.clamp(3F + e.getBbWidth() * 1.3F, 3.5F, 16F);
+        return Mth.clamp(3F + e.getBbWidth() * 2.2F, 4F, 20F);
     }
 
     private static void breathe(ServerLevel level, Entity e, BreathStream.Breather b) {

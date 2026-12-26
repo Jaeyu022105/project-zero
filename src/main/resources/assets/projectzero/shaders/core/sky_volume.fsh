@@ -217,7 +217,7 @@ Touch touch(inout vec3 p, vec3 rel) {
         float d = length(q);
         if (d > r * 1.7 + c.y + 10.0) continue;
         if (rough < 0.0) rough = detail(p * 0.45 + 31.0) * 0.65 + detail(p * 1.3) * 0.35;
-        float e = d + (rough - 0.5) * r * 1.1;
+        float e = d + (rough - 0.5) * r * 1.7;
         if (c.w < 0.0) {
             o.chill = max(o.chill, sstep(r, r * 0.4, e));
             continue;
@@ -230,7 +230,7 @@ Touch touch(inout vec3 p, vec3 rel) {
             // two rolls, one off each wing, turning opposite ways
             vec3 axis = normalize(u + vec3(0.0, 0.0, 1.0e-4));
             vec3 side = normalize(cross(axis, vec3(0.0, 1.0, 0.001)));
-            float ang = c.w * dot(q, side) / (r + d) * 2.0 * exp(-pow(d / (r * 1.5), 2.0));
+            float ang = c.w * dot(q, side) / (r + d) * exp(-pow(d / (r * 1.3), 2.0));
             p += q * (cos(ang) - 1.0) + cross(axis, q) * sin(ang);
         }
     }
@@ -260,7 +260,7 @@ vec3 inner(vec3 p, vec3 rel, int kind) {
         float k = clamp(dot(rel - a.xyz, u) / max(dot(u, u), 1.0e-3), 0.0, 1.0);
         vec3 v = a.xyz + u * k - rel;
         float d = length(v), x = d / b.w;
-        float power = a.w * exp(-x * 2.5) / (1.0 + 14.0 * x * x);
+        float power = a.w * exp(-x * 2.2) / (1.0 + 10.0 * x * x);
         if (power < 0.012) continue;
         // the lumps of the cloud itself
         if (kind == 0) power *= exp(-cumulusShape(p + v * 0.5) * min(d, 70.0) * 0.014);
@@ -282,7 +282,7 @@ vec3 inner(vec3 p, vec3 rel, int kind) {
         }
         sum += stirred(i, ROW_LIGHT + 2).rgb * power;
     }
-    return sum;
+    return sum / (1.0 + 0.45 * max(sum.r, max(sum.g, sum.b)));      // the middle stays short of plain white, so shadows show in it
 }
 
 /** Cheap cumulus shape (no fine detail) for the light march. */
@@ -302,7 +302,7 @@ float lightTo(vec3 p) {
     for (int i = 0; i < 4; i++) {
         t += step;
         float s = cumulusShape(p + LightDir * t);
-        if (hits > 0 && s > 0.0) s *= 1.0 - gone(p - cam0 + LightDir * t);
+        if (hits > 0 && s > 0.0) s *= 1.0 - 0.75 * gone(p - cam0 + LightDir * t);
         sum += s * step;
         step *= 2.0;
     }
@@ -368,9 +368,9 @@ void march(float y0, float y1, int kind, float maxSteps) {
             vec3 amb = mix(ShadeCol * 0.8, SkyCol * 0.45 + LightCol * 0.2, clamp(h * 1.1 + (kind == 1 && Sea.z <= 0.0 ? 0.6 : 0.0), 0.0, 1.0));
             vec3 lit = LightCol * l * (0.35 + 0.6 * phase) * mix(0.45, 1.0, powder);
             vec3 c = aerial(amb + lit, kind == 1 && Sea.z > 0.0 ? t * 0.3 : t);
-            if (on.chill > 0.0) c = mix(c, c * vec3(0.92, 1.0, 1.1) + vec3(0.03, 0.05, 0.07) * Look.z, on.chill);
-            float clear = exp(-t / (Look.x * 5.0));
-            if (on.heat > 0.0) c += vec3(1.5, 0.42, 0.08) * on.heat * clear;
+            if (on.chill > 0.0) c = mix(c, c * vec3(0.97, 1.0, 1.05) + vec3(0.03, 0.04, 0.05) * Look.z, on.chill);
+            float clear = exp(-t / max(Look.x * 5.0, 1400.0));
+            if (on.heat > 0.0) c += vec3(0.95, 0.27, 0.05) * on.heat * clear;
             if (Stir.y > 0.5) c += inner(p, rd * t, kind) * clear;
             float a = 1.0 - exp(-d * SIGMA * dt);
             col += trans * a * c;
@@ -467,31 +467,35 @@ void main() {
     }
 
     // Sunbeams through the holes: the shafts again, only where a hole has let the light in, and much brighter.
+    vec3 beam = vec3(0.0);
     int beams = int(Stir.w + 0.5);
     if (beams > 0 && LightDir.y > 0.08) {
-        float tEnd = min(sceneDist, 1100.0), dt = tEnd / 22.0;
-        float t = dt * hash12(gl_FragCoord.yx + 7.0);
-        float lit = 0.0;
-        for (int i = 0; i < 22; i++) {
-            vec3 q = rd * t;
-            for (int j = 0; j < beams; j++) {
-                vec4 a = stirred(j, ROW_MARK), b = stirred(j, ROW_MARK + 1);
-                vec3 u = b.xyz - a.xyz;
-                // where the light that gets here came through the layer the hole is in
-                float y = cam.y + a.y < Layers.y + 40.0 && Layers.x > 0.05 ? Layers.y - Sea.x * 0.5 : base + 12.0;
-                float rise = y - cam.y - q.y;
+        float tEnd = min(sceneDist, 1100.0), dt = tEnd / 18.0, start = dt * hash12(gl_FragCoord.yx + 7.0);
+        float lit = 0.0, front = 1.0;
+        for (int j = 0; j < beams; j++) {
+            vec4 a = stirred(j, ROW_MARK), b = stirred(j, ROW_MARK + 1);
+            // where the light came through the layer the hole is in
+            float y = cam.y + a.y < Layers.y + 40.0 && Layers.x > 0.05 ? Layers.y - Sea.x * 0.5 : base + 12.0;
+            if (y < cam.y) front = 0.0;
+            float rise0 = y - cam.y, wide = max(a.w, b.w);
+            vec3 u = b.xyz - a.xyz;
+            float uu = max(dot(u, u), 1.0e-3);
+            // the spot of light on the layer runs along a line as the eye goes down the ray: miss the hole by that, miss the beam
+            vec3 h0 = LightDir * (rise0 / LightDir.y), hd = rd - LightDir * (rd.y / LightDir.y);
+            if (rodGap(h0, hd * tEnd, a.xyz, b.xyz) > wide) continue;
+            for (int i = 0; i < 18; i++) {
+                float t = start + dt * float(i), rise = rise0 - rd.y * t;
                 if (rise <= 0.0) continue;
-                vec3 h = q + LightDir * (rise / LightDir.y);
-                float k = clamp(dot(h - a.xyz, u) / max(dot(u, u), 1.0e-3), 0.0, 1.0);
-                float r = mix(a.w, b.w, k);
+                vec3 h = h0 + hd * t;
+                float k = clamp(dot(h - a.xyz, u) / uu, 0.0, 1.0);
+                float r = mix(a.w, b.w, k), d = length(h - a.xyz - u * k);
                 // only cloud that was there can have a hole in it
-                if (r > 0.5) lit += sstep(r, r * 0.6, length(h - a.xyz - u * k)) * dt * exp(-rise / 420.0)
-                        * (y > base ? max(coverage(cam.xz + h.xz), Cloud.w) : 1.0);
+                if (r > 0.5 && d < r) lit += sstep(r, r * 0.6, d) * dt * exp(-rise / 420.0) * (y > base ? max(coverage(cam.xz + h.xz), Cloud.w) : 1.0);
             }
-            t += dt;
         }
         float mie = 0.55 + 0.45 * phaseHG(mu, 0.5) * 12.566;
-        shafts += LightCol * (1.0 - exp(-lit / 160.0)) * mie * (0.16 + 0.16 * Look.y) * (0.25 + 0.75 * Look.z);
+        // from below the layer the beam hangs in front of the cloud, from above it is seen through it
+        beam = LightCol * (1.0 - exp(-lit / 70.0)) * mie * (0.25 + 0.2 * Look.y) * (0.25 + 0.75 * Look.z) * mix(trans, 1.0, front);
     }
 
     // Sun glow in the sky (hidden by cloud), and the bright haze around it over far land.
@@ -514,6 +518,6 @@ void main() {
         glow += vec3(0.55, 0.68, 1.0) * corona * MoonGlow * sstep(-0.12, 0.04, -SunDir.y) * onLand;
     }
 
-    vec3 outCol = col + (shafts + glow) * trans;
+    vec3 outCol = col + (shafts + glow) * trans + beam;
     fragColor = vec4(outCol, 1.0 - trans);
 }
