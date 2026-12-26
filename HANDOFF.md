@@ -9221,8 +9221,8 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - Tools: `tools/mobs/gods.py`, `tools/worldgen/god_halls.py`, `tools/textures/god_items.py`, trophies in `items_3d.py`, skill icons in `skill_icons.py`.
 
 **Verification Executed**
-- `gradlew build` passes. Cloud, real client, seed 3: all four halls stand, talk, oath, offering, every price except Thor's rain, every power except swimming speed, all four skills, all four fights with their second half, defeat and spark, breaking, defying, beasts of all four, idol back on its seat, all kept over a restart. Hall search 0.2 to 3.3 seconds, off the server thread.
-- Not checked: Thor's lightning in the rain, the return after three days, two players, shader packs, a real graphics card, whether 900 health is the right length for a geared player.
+- `gradlew build` passes. Cloud, real client, seed 3: all four halls stand, talk, oath, offering, every price, every power except swimming speed, all four skills, all four fights with their second half, defeat and spark, breaking, defying, beasts of all four, idol back on its seat, all kept over a restart. Hall search 0.2 to 3.3 seconds, off the server thread.
+- Not checked: the return after three days, two players, shader packs, a real graphics card, whether 900 health is the right length for a geared player.
 - Halls need unexplored land. In explored land `/pz gods hall` can name a place where the hall never got built.
 - Seed 3: Poseidon -1224 -5416, Thor -2744 -4040, Ares 808 -1496, Hel 1592 664.
 
