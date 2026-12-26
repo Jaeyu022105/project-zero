@@ -3,7 +3,7 @@
 // Ray-marches four layers through real 3D space: the low cloud sea, the cumulus (thin wisps to towers)
 // with the rain deck at its base, thin altocumulus and high cirrus. Clouds are lit by marching toward the
 // sun or moon, stop at the terrain depth, fade into the fog colour with distance, and hide the sun's glow.
-// What has been done to the clouds (§43) comes in as a small float texture: holes, trails and frost are cut into the
+// What has been done to the clouds (§44) comes in as a small float texture: holes, trails and frost are cut into the
 // density, and lightning or fire lights the cloud from inside, shaded by the creatures, craft and land in between.
 // Light shafts come from sampling the cloud shadow along the air in front of the camera.
 
@@ -27,6 +27,8 @@ uniform vec4 Sea;           // thickness, noise value where holes open, billow h
 uniform float MoonGlow;     // 0 new moon or day, 1 clear full moon night
 uniform vec4 Stir;          // marks, lights, bodies, and how many of the first marks let sunbeams through
 uniform vec3 Ground;        // where the ground map starts (from the camera, xz) and one over its size
+uniform sampler2D FarSampler; // depth of the far land (§43)
+uniform vec2 Far;           // turns it into blocks; 0 when there is none
 uniform vec4 Look;          // haze distance, dusk, day, quality (1 fancy, 0.5 fast)
 
 in vec2 ndc;
@@ -331,7 +333,7 @@ void march(float y0, float y1, int kind, float maxSteps) {
         t0 = max(min(a, b), 0.0);
         t1 = max(a, b);
     }
-    t1 = min(t1, min(sceneDist, 9000.0));
+    t1 = min(t1, min(sceneDist, kind == 1 && Far.x > 0.0 ? 40000.0 : 9000.0));
     if (kind == 1 && Sea.z > 0.0) t1 = min(t1, t0 + 1100.0);     // thick enough to stop the eye well before that
     if (t1 <= t0) return;
     float len = t1 - t0;
@@ -403,6 +405,13 @@ void main() {
     vec3 dirView = normalize(far.xyz / far.w);
     rd = normalize((InvView * vec4(dirView, 0.0)).xyz);
     sceneDist = depth >= 0.99999 ? BIG : length(v.xyz);
+    if (depth >= 0.99999 && Far.x > 0.0) {
+        float fd = texture(FarSampler, uv).r;
+        if (fd < 1.0) {
+            depth = 0.5;
+            sceneDist = Far.y / (Far.x - (fd * 2.0 - 1.0)) / max(-dirView.z, 0.05);
+        }
+    }
     cam = vec3(NoiseOrigin.x, NoiseOrigin.y, NoiseOrigin.z);
     mu = dot(rd, LightDir);
     cam0 = cam;

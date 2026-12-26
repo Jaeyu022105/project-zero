@@ -33,6 +33,13 @@ public class TreeLinePlacementFilter extends PlacementFilter {
         this.stopY = Math.max(startY + 1, stopY);
     }
 
+    public int startY() { return startY; }
+
+    public int stopY() { return stopY; }
+
+    /** True for the plants that only grow near the line. */
+    public boolean onlyAbove() { return fromY != Integer.MIN_VALUE; }
+
     @Override
     protected boolean shouldPlace(PlacementContext ctx, RandomSource random, BlockPos pos) {
         int y = pos.getY();

@@ -193,6 +193,34 @@ public final class CivilizationSiteIndex {
         return best;
     }
 
+    /** One place where a town of this tier may stand: the start chunk its placement picked. */
+    public record Cell(CivilizationStructure structure, ChunkPos start) {}
+
+    /** All such places within {@code reach} chunks (pure arithmetic, no noise). */
+    public static List<Cell> cells(ServerLevel level, ChunkPos at, int reach) {
+        ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
+        List<Cell> out = new ArrayList<>();
+        for (Holder<StructureSet> setHolder : state.possibleStructureSets()) {
+            if (!(setHolder.value().placement() instanceof RandomSpreadStructurePlacement placement)) continue;
+            CivilizationStructure civ = extractCivStructure(setHolder.value());
+            if (civ == null) continue;
+            int spacing = placement.spacing();
+            for (int cz = Math.floorDiv(at.z - reach, spacing); cz <= Math.floorDiv(at.z + reach, spacing); cz++) {
+                for (int cx = Math.floorDiv(at.x - reach, spacing); cx <= Math.floorDiv(at.x + reach, spacing); cx++) {
+                    out.add(new Cell(civ, placement.getPotentialStructureChunk(state.getLevelSeed(), cx * spacing, cz * spacing)));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The town that stands there, if one can. Slow: for background threads. */
+    public static Optional<CivilizationStructure.EvaluatedSite> evaluate(ServerLevel level, Cell cell) {
+        return CivilizationStructure.evaluateSite(cell.structure().tierNumber(), cell.start(),
+                Continent.orFirst(level).townSeed(level.getSeed()), level.getChunkSource().getGenerator(), level,
+                level.getChunkSource().randomState(), cell.structure().biomes());
+    }
+
     /** Result of a cached-only beyond-reach lookup (never runs {@link SettlementPlanner#plan} on the caller's thread). */
     public record CachedBeyondReach(List<SettlementPlan> plans, boolean hadUncachedCandidate) {}
 

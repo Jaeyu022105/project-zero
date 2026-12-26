@@ -37,7 +37,7 @@ import java.util.Iterator;
 import java.util.Map;
 
 /**
- * Watches what passes through the height of the clouds and tells the clients (DESIGN §43): fire, blasts, breath, spells,
+ * Watches what passes through the height of the clouds and tells the clients (DESIGN §44): fire, blasts, breath, spells,
  * lightning and anything big or fast that flies. The server has no clouds, only the heights they can be at; each client
  * holds the same cloud field and works out what the passage does to it. Everyone within {@link #SEEN_FROM} is told, far
  * beyond the reach of entity tracking, because a flash inside a cloud is seen from the next valley.

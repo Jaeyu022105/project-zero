@@ -1,6 +1,7 @@
 package com.projectzero.client;
 
 import com.projectzero.ProjectZero;
+import com.projectzero.client.farview.FarRenderer;
 import com.projectzero.worldgen.ModBiomes;
 import com.projectzero.worldgen.ShatteredPlateauFeature;
 import net.minecraft.client.ParticleStatus;
@@ -91,8 +92,8 @@ public final class BiomeMist {
         float far = event.getFarPlaneDistance();
         // Haze starts close and closes in before render distance, so far pillars read as silhouettes.
         float thick = Math.min(m, 1F), extra = Math.max(0F, m - 1F) * 4F;   // above 1: cloud-forest thick
-        float near = Mth.lerp(thick, event.getNearPlaneDistance(), Math.min(far * 0.12F, 24F)) * (1F - extra * 0.6F);
-        float end = Mth.lerp(thick, far, Math.min(far, 220F) * 0.8F) * (1F - extra * 0.55F);
+        float near = FarRenderer.between(thick, event.getNearPlaneDistance(), Math.min(far * 0.12F, 24F)) * (1F - extra * 0.6F);
+        float end = FarRenderer.between(thick, far, Math.min(far, 220F) * 0.8F) * (1F - extra * 0.55F);
         event.setNearPlaneDistance(near);
         event.setFarPlaneDistance(Math.max(end, near + 16F));
         event.setCanceled(true);

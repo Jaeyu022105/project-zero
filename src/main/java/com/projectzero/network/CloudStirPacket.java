@@ -6,7 +6,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.network.CustomPayloadEvent;
 
 /**
- * Server to client: something went through the height of the clouds from {@code a} to {@code b} (DESIGN §43). The client
+ * Server to client: something went through the height of the clouds from {@code a} to {@code b} (DESIGN §44). The client
  * knows where its clouds are and drops what met none.
  *
  * @param kind   one of the constants below

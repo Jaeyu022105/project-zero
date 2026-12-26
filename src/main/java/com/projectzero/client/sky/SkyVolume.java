@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.projectzero.ProjectZero;
+import com.projectzero.client.farview.FarRenderer;
 import com.projectzero.config.ClientConfig;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -101,7 +102,12 @@ public final class SkyVolume {
         Matrix4f invView = INV_VIEW.set(view).invert();
         float ox = (float) wrap(cam.x - SkyState.windOffX), oz = (float) wrap(cam.z - SkyState.windOffZ);
         float haze = Math.max(mc.options.getEffectiveRenderDistance() * 16F, 96F);
+        int land = FarRenderer.depth();
+        // with the far view on, the air is clear for as far as its land is
+        if (land != 0) haze = Math.max(haze, FarRenderer.haze() * 0.55F);
 
+        shader.setSampler("FarSampler", land != 0 ? land : main.getDepthTextureId());
+        shader.safeGetUniform("Far").set(land != 0 ? FarRenderer.depthA() : 0F, FarRenderer.depthB());
         shader.setSampler("DepthSampler", main.getDepthTextureId());
         shader.setSampler("NoiseSampler", noise.getId());
         int marks = CloudTextures.marks(level, cam, partial), ground = CloudTextures.ground(level, cam);
@@ -204,7 +210,7 @@ public final class SkyVolume {
 
     /**
      * How deep in cloud a world point is (0..1), from the same fields the shader marches (without the fine
-     * detail), for the white-out fog when you fly into one. Holes blown in the cloud count (§43).
+     * detail), for the white-out fog when you fly into one. Holes blown in the cloud count (§44).
      */
     static float densityAt(double wx, double wy, double wz) {
         float whole = wholeDensityAt(wx, wy, wz);

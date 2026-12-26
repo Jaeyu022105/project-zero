@@ -27,7 +27,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * What has happened to the clouds (DESIGN §43): holes, trails, thickened spots and the light inside them. Marks live in the
+ * What has happened to the clouds (DESIGN §44): holes, trails, thickened spots and the light inside them. Marks live in the
  * clouds' own space, so they drift with the wind. Each frame they are packed into a small float texture that
  * {@code shaders/core/sky_volume} reads ({@link #pack}); the sprite clouds and the white-out read the same marks from here.
  */

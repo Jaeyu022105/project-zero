@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Water beading on your view inside a cloud (DESIGN §43): small square drops that gather while you are in it, run down when
+ * Water beading on your view inside a cloud (DESIGN §44): small square drops that gather while you are in it, run down when
  * they are heavy enough and dry off outside. Only round the edges, so the middle of the screen stays clear for a fight.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
