@@ -40,7 +40,13 @@ public final class Downdraft {
         double look = Math.max(reach, FOAM_FROM * Math.max(1.0, scale) + 1.0);
         for (int i = 0; i < look; i++) {
             BlockState s = level.getBlockState(p);
-            if (level.getFluidState(p).is(FluidTags.WATER)) { water = true; h = e.getY() - (p.getY() + 0.9); break; }
+            if (level.getFluidState(p).is(FluidTags.WATER)) { 
+                water = true;
+                com.projectzero.sea.swell.SeaService.Sea sea = com.projectzero.sea.swell.SeaService.of(level);
+                double top = sea != null && Math.abs(p.getY() - sea.cover.seaY) < 2 ? sea.surface(e.getX(), e.getZ()) : p.getY() + 0.9;
+                h = Math.max(0.0, e.getY() - top);
+                break;
+             }
             if (!s.isAir()) { h = e.getY() - (p.getY() + 1.0); break; }
             p.move(0, -1, 0);
         }

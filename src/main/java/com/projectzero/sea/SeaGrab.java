@@ -102,6 +102,12 @@ public final class SeaGrab {
             boat.discard();
         }
 
+        // a ship of ours goes to pieces only once it is worn down; till then the beast plucks people off it
+        if (vehicle instanceof com.projectzero.sea.ship.ShipEntity ship) {
+            victim.stopRiding();
+            ship.hurt(sl.damageSources().mobAttack(grabber), 30F);
+        }
+
         BY_GRABBER.put(grabber.getUUID(), new ActiveGrab(grabber.getUUID(), victim.getUUID(), spec));
         sl.playSound(null, victim.blockPosition(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED,
                 SoundSource.HOSTILE, 1.1F, 0.7F);

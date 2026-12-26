@@ -325,6 +325,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.GUILD_CHEST.get());
                         output.accept(ModItems.HUNTERS_ROAD.get());
                         output.accept(ModItems.BICYCLE.get());
+                        output.accept(ModItems.FAERING.get());
+                        output.accept(ModItems.LONGSHIP.get());
                         output.accept(ModItems.APPRENTICE_WAND.get());
                         output.accept(ModItems.APPRENTICE_STAFF.get());
                         output.accept(ModItems.APPRENTICE_TOME.get());

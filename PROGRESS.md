@@ -378,3 +378,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-26 (Jaime): "different continents have different ways of travelling from place to place because not every place can have trains". Transport follows the terrain; boats on the Nordic islands (§36a, §36k). Plan only.
 - 2026-12-26 (Jaime): circled the crowded corner of the world map ("Look at this"). Side panel laid out again.
 - 2026-12-26 (Jaime): third continent is mountains and sky temples; trains, airships ("not air balloon", all three looks) and cable cars mixed, only a path to old temples; fly capital to capital once unlocked, otherwise a small airstrip by a hamlet. Built (§36d to §36f).
+- 2026-12-26 (Jaime): "continue" with the fourth continent. First part built: moving sea with foam and storms, and two sailing ships that ride it (§36l). Not looked at by the owner yet. The land comes next.

@@ -75,6 +75,25 @@ public final class ModEntities {
                             .updateInterval(2)
                             .build("bicycle"));
 
+    /** A small open boat that rides the swell (§36l). */
+    public static final RegistryObject<EntityType<com.projectzero.sea.ship.ShipEntity>> FAERING =
+            ENTITIES.register("faering",
+                    () -> EntityType.Builder.<com.projectzero.sea.ship.ShipEntity>of((t, l) -> new com.projectzero.sea.ship.ShipEntity(t, l,
+                                    com.projectzero.sea.ship.ShipKind.FAERING), MobCategory.MISC)
+                            .sized(1.7F, 1.1F)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .build("faering"));
+    /** A dragon-headed longship for nine (§36l). */
+    public static final RegistryObject<EntityType<com.projectzero.sea.ship.ShipEntity>> LONGSHIP =
+            ENTITIES.register("longship",
+                    () -> EntityType.Builder.<com.projectzero.sea.ship.ShipEntity>of((t, l) -> new com.projectzero.sea.ship.ShipEntity(t, l,
+                                    com.projectzero.sea.ship.ShipKind.LONGSHIP), MobCategory.MISC)
+                            .sized(4.2F, 2.4F)
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .build("longship"));
+
     /** Invisible seat a player rides while sitting on a chair (furniture); never saved. */
     public static final RegistryObject<EntityType<com.projectzero.furniture.SeatEntity>> FURNITURE_SEAT =
             ENTITIES.register("furniture_seat",

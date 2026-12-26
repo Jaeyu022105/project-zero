@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "WSW",
+    "P P",
+    "PPP"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:string"
+    },
+    "S": {
+      "tag": "minecraft:wool"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "projectzero:faering",
+    "count": 1
+  }
+}
