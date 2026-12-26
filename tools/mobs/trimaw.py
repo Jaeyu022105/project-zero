@@ -25,6 +25,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 import beasts  # noqa: E402  (reuses the beast painter)
+import anatomy as A  # noqa: E402
 from mobmodel import Part, pack, java_layer, render, face_regions, world_transforms  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -72,6 +73,8 @@ def common_head(neck: Part, prefix: str, pivot, rot, sw, sh, sl, mw, mh, ml, eye
         head.box("tm_teeth", s * (mw / 2 - 0.35) - 0.3, low - 0.1, -sl - ml + 2.4, 0.6, 2.0, ml - 2.6, s > 0)  # side teeth
         head.box(eye_mat, s * (sw / 2) - 0.15, -sh * 0.2, -sl + 0.7, 0.3, 1.3, 2.4, s > 0)
         head.box(eye_mat, s * (sw / 2 - 1.3) - 0.8, -sh * 0.2, -sl - 0.15, 1.6, 1.2, 0.3, s > 0)   # seen from the front
+        A.eyelid(head, "tm_hide", (s * (sw / 2) - 0.15, -sh * 0.2, -sl + 0.7, 0.3, 1.3, 2.4))
+        A.eyelid(head, "tm_hide", (s * (sw / 2 - 1.3) - 0.8, -sh * 0.2, -sl - 0.15, 1.6, 1.2, 0.3))
         b = head.add(Part(f"{prefix}_{'left' if s > 0 else 'right'}_brow", (s * (sw / 2 - 0.4), -sh * 0.2 - 0.5, -sl + 0.2), (0.35, 0, s * -0.35)))
         b.box("tm_hide_dark", -2.6 if s > 0 else -0.9, -1.0, -1.2, 3.5, 1.4, 4.6, s < 0)                      # scowling brow
     jaw = head.add(Part(f"{prefix}_jaw", (0, low + 0.3, -sl + 1.6), (0.06, 0, 0)))

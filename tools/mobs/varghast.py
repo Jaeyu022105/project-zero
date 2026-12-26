@@ -23,6 +23,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 import beasts  # noqa: E402  (reuses the beast painter)
+import anatomy as A  # noqa: E402
 from mobmodel import Part, pack, java_layer, render  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -159,8 +160,10 @@ def build() -> Part:
         if side == "right":                                                # this one burns moon-white
             eye.box("vg_eye", -1.65, -0.8, -0.95, 3.3, 2.2, 0.6, m)
             eye.box("vg_socket", -0.05, -0.8, -1.05, 0.45, 2.2, 0.3, m)
+            A.eyelid(eye, "vg_fur_dark", (-1.65, -0.8, -1.05, 3.3, 2.2, 0.7))
         else:                                                              # scarred: only an ember is left in it
             eye.box("vg_ember", -1.55, -0.45, -0.9, 3.1, 1.45, 0.5, m)
+            A.eyelid(eye, "vg_fur_dark", (-1.55, -0.45, -0.9, 3.1, 1.45, 0.5))
             eye.box("vg_scar", 1.0, -2.9, -0.95, 0.6, 5.6, 0.5, m)
         brow = head.add(Part(f"{side}_brow", (s * 2.8, -4.6, -7.5), (0.12, s * -0.32, s * -0.36)))
         brow.box("vg_fur_dark", -2.2, -0.9, -1.0, 4.4, 1.5, 2.6, m)

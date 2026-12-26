@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.wyvern.WyvernRules;
 import com.projectzero.mobs.wyvern.YoungWyvernEntity;
@@ -144,7 +145,7 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(61, 47).mirror(false).addBox(-1.7F, -0.5F, -1.9F, 3.4F, 8F, 3.8F),
                 PartPose.offsetAndRotation(0F, 7.6F, 0.6F, 1.15F, 0F, 0F));
         p_left_shin.addOrReplaceChild("left_shin_spur", CubeListBuilder.create()
-                        .texOffs(101, 165).mirror(false).addBox(-0.3F, -0.3F, 0F, 0.6F, 0.8F, 2.5F),
+                        .texOffs(120, 165).mirror(false).addBox(-0.3F, -0.3F, 0F, 0.6F, 0.8F, 2.5F),
                 PartPose.offsetAndRotation(0F, 2F, 1.6F, 0.9F, 0F, 0F));
         PartDefinition p_left_ankle = p_left_shin.addOrReplaceChild("left_ankle", CubeListBuilder.create()
                         .texOffs(68, 72).mirror(false).addBox(-1.4F, -0.4F, -1.5F, 2.8F, 5.4F, 3F),
@@ -165,7 +166,7 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(236, 152).mirror(false).addBox(-0.45F, -0.3F, -6F, 0.9F, 1.2F, 2.4F),
                 PartPose.offsetAndRotation(1.3F, 0.4F, -2F, 0F, -0.38F, 0F));
         p_left_foot.addOrReplaceChild("left_dewclaw", CubeListBuilder.create()
-                        .texOffs(110, 165).mirror(false).addBox(-0.4F, -0.4F, 0F, 0.8F, 1F, 2.2F),
+                        .texOffs(129, 165).mirror(false).addBox(-0.4F, -0.4F, 0F, 0.8F, 1F, 2.2F),
                 PartPose.offsetAndRotation(0F, 0.2F, 0.8F, -0.3F, 0F, 0F));
         PartDefinition p_right_thigh = p_hips.addOrReplaceChild("right_thigh", CubeListBuilder.create()
                         .texOffs(90, 0).mirror().addBox(-2.6F, -2.5F, -3.6F, 5.2F, 9.5F, 7.2F),
@@ -174,7 +175,7 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(78, 47).mirror().addBox(-1.7F, -0.5F, -1.9F, 3.4F, 8F, 3.8F),
                 PartPose.offsetAndRotation(0F, 7.6F, 0.6F, 1.15F, 0F, 0F));
         p_right_shin.addOrReplaceChild("right_shin_spur", CubeListBuilder.create()
-                        .texOffs(119, 165).mirror().addBox(-0.3F, -0.3F, 0F, 0.6F, 0.8F, 2.5F),
+                        .texOffs(138, 165).mirror().addBox(-0.3F, -0.3F, 0F, 0.6F, 0.8F, 2.5F),
                 PartPose.offsetAndRotation(0F, 2F, 1.6F, 0.9F, 0F, 0F));
         PartDefinition p_right_ankle = p_right_shin.addOrReplaceChild("right_ankle", CubeListBuilder.create()
                         .texOffs(81, 72).mirror().addBox(-1.4F, -0.4F, -1.5F, 2.8F, 5.4F, 3F),
@@ -195,7 +196,7 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(9, 159).mirror().addBox(-0.45F, -0.3F, -6F, 0.9F, 1.2F, 2.4F),
                 PartPose.offsetAndRotation(1.3F, 0.4F, -2F, 0F, -0.38F, 0F));
         p_right_foot.addOrReplaceChild("right_dewclaw", CubeListBuilder.create()
-                        .texOffs(128, 165).mirror().addBox(-0.4F, -0.4F, 0F, 0.8F, 1F, 2.2F),
+                        .texOffs(147, 165).mirror().addBox(-0.4F, -0.4F, 0F, 0.8F, 1F, 2.2F),
                 PartPose.offsetAndRotation(0F, 0.2F, 0.8F, -0.3F, 0F, 0F));
         PartDefinition p_tail1 = p_hips.addOrReplaceChild("tail1", CubeListBuilder.create()
                         .texOffs(203, 0).mirror(false).addBox(-3.8F, -3.4F, 0F, 7.6F, 6.8F, 9F)
@@ -223,14 +224,14 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(179, 72).mirror(false).addBox(-1.4F, 1.5F, 0.5F, 2.8F, 0.6F, 8F),
                 PartPose.offsetAndRotation(0F, 0F, 8.7F, 0.07F, 0F, 0F));
         p_tail4.addOrReplaceChild("tail4_plate", CubeListBuilder.create()
-                        .texOffs(137, 165).mirror(false).addBox(-0.35F, -1.65F, -1F, 0.7F, 1.65F, 2F),
+                        .texOffs(156, 165).mirror(false).addBox(-0.35F, -1.65F, -1F, 0.7F, 1.65F, 2F),
                 PartPose.offsetAndRotation(0F, -1.9F, 4.5F, -0.7F, 0F, 0F));
         PartDefinition p_tail5 = p_tail4.addOrReplaceChild("tail5", CubeListBuilder.create()
                         .texOffs(95, 47).mirror(false).addBox(-1.5F, -1.4F, 0F, 3F, 2.8F, 8.5F)
                         .texOffs(202, 72).mirror(false).addBox(-0.9F, 1F, 0.5F, 1.8F, 0.6F, 7.5F),
                 PartPose.offsetAndRotation(0F, 0F, 8.7F, 0.1F, 0F, 0F));
         p_tail5.addOrReplaceChild("tail5_plate", CubeListBuilder.create()
-                        .texOffs(144, 165).mirror(false).addBox(-0.35F, -1.2F, -1F, 0.7F, 1.2F, 2F),
+                        .texOffs(163, 165).mirror(false).addBox(-0.35F, -1.2F, -1F, 0.7F, 1.2F, 2F),
                 PartPose.offsetAndRotation(0F, -1.4F, 4.25F, -0.7F, 0F, 0F));
         PartDefinition p_tail6 = p_tail5.addOrReplaceChild("tail6", CubeListBuilder.create()
                         .texOffs(211, 47).mirror(false).addBox(-1F, -0.95F, 0F, 2F, 1.9F, 8F)
@@ -238,7 +239,7 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                 PartPose.offsetAndRotation(0F, 0F, 8.2F, 0.13F, 0F, 0F));
         PartDefinition p_tail_barb = p_tail6.addOrReplaceChild("tail_barb", CubeListBuilder.create()
                         .texOffs(177, 120).mirror(false).addBox(-0.8F, -0.8F, 0F, 1.6F, 1.6F, 4.5F)
-                        .texOffs(151, 165).mirror(false).addBox(-0.4F, -0.4F, 4.5F, 0.8F, 0.8F, 3F),
+                        .texOffs(170, 165).mirror(false).addBox(-0.4F, -0.4F, 4.5F, 0.8F, 0.8F, 3F),
                 PartPose.offsetAndRotation(0F, 0F, 7.6F, 0F, 0F, 0F));
         p_tail_barb.addOrReplaceChild("left_barb_blade", CubeListBuilder.create()
                         .texOffs(192, 120).mirror(false).addBox(-0.2F, -0.3F, 0F, 4.8F, 0.6F, 5.5F),
@@ -247,22 +248,22 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(215, 120).mirror().addBox(-4.6F, -0.3F, 0F, 4.8F, 0.6F, 5.5F),
                 PartPose.offsetAndRotation(-0.6F, 0F, 1F, 0F, 0.55F, 0F));
         p_tail4.addOrReplaceChild("adult_left_tail_blade_3", CubeListBuilder.create()
-                        .texOffs(180, 176).mirror(false).addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 1.7F),
+                        .texOffs(235, 176).mirror(false).addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 1.7F),
                 PartPose.offsetAndRotation(1.8F, -0.6F, 4.95F, -0.2F, 0.85F, 0F));
         p_tail4.addOrReplaceChild("adult_right_tail_blade_3", CubeListBuilder.create()
-                        .texOffs(187, 176).mirror().addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 1.7F),
+                        .texOffs(242, 176).mirror().addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 1.7F),
                 PartPose.offsetAndRotation(-1.8F, -0.6F, 4.95F, -0.2F, -0.85F, 0F));
         p_tail3.addOrReplaceChild("adult_left_tail_blade_2", CubeListBuilder.create()
-                        .texOffs(160, 165).mirror(false).addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 2.2F),
+                        .texOffs(179, 165).mirror(false).addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 2.2F),
                 PartPose.offsetAndRotation(2.4F, -0.6F, 4.95F, -0.2F, 0.85F, 0F));
         p_tail3.addOrReplaceChild("adult_right_tail_blade_2", CubeListBuilder.create()
-                        .texOffs(169, 165).mirror().addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 2.2F),
+                        .texOffs(188, 165).mirror().addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 2.2F),
                 PartPose.offsetAndRotation(-2.4F, -0.6F, 4.95F, -0.2F, -0.85F, 0F));
         p_tail2.addOrReplaceChild("adult_left_tail_blade_1", CubeListBuilder.create()
-                        .texOffs(178, 165).mirror(false).addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 2.7F),
+                        .texOffs(197, 165).mirror(false).addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 2.7F),
                 PartPose.offsetAndRotation(3F, -0.6F, 4.95F, -0.2F, 0.85F, 0F));
         p_tail2.addOrReplaceChild("adult_right_tail_blade_1", CubeListBuilder.create()
-                        .texOffs(187, 165).mirror().addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 2.7F),
+                        .texOffs(206, 165).mirror().addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 2.7F),
                 PartPose.offsetAndRotation(-3F, -0.6F, 4.95F, -0.2F, -0.85F, 0F));
         p_tail1.addOrReplaceChild("adult_left_tail_blade_0", CubeListBuilder.create()
                         .texOffs(39, 159).mirror(false).addBox(-0.25F, -0.5F, 0F, 0.5F, 1F, 3.2F),
@@ -303,31 +304,37 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(38, 129).mirror().addBox(1.4F, -3.9F, -6.6F, 2.5F, 1.6F, 4.8F)
                         .texOffs(149, 47).mirror(false).addBox(-2.4F, -2.3F, -12.8F, 4.8F, 3.8F, 7F)
                         .texOffs(55, 129).mirror(false).addBox(-1.9F, -1.9F, -15.6F, 3.8F, 3F, 3.2F)
-                        .texOffs(194, 176).mirror(false).addBox(-1.7F, -2.6F, -15F, 1.1F, 0.9F, 1.8F)
-                        .texOffs(203, 176).mirror().addBox(0.6F, -2.6F, -15F, 1.1F, 0.9F, 1.8F)
+                        .texOffs(0, 181).mirror(false).addBox(-1.7F, -2.6F, -15F, 1.1F, 0.9F, 1.8F)
+                        .texOffs(9, 181).mirror().addBox(0.6F, -2.6F, -15F, 1.1F, 0.9F, 1.8F)
                         .texOffs(89, 159).mirror(false).addBox(-3.75F, -2.4F, -6F, 0.4F, 1.3F, 2.2F)
                         .texOffs(98, 159).mirror().addBox(3.35F, -2.4F, -6F, 0.4F, 1.3F, 2.2F)
-                        .texOffs(212, 176).mirror(false).addBox(-2.1F, 1.1F, -15F, 0.6F, 1.5F, 0.6F)
-                        .texOffs(217, 176).mirror().addBox(1.5F, 1.1F, -15F, 0.6F, 1.5F, 0.6F)
-                        .texOffs(39, 181).mirror(false).addBox(-2.1F, 1.1F, -13.2F, 0.6F, 1F, 0.6F)
-                        .texOffs(44, 181).mirror().addBox(1.5F, 1.1F, -13.2F, 0.6F, 1F, 0.6F)
-                        .texOffs(222, 176).mirror(false).addBox(-2.1F, 1.1F, -11.4F, 0.6F, 1.5F, 0.6F)
-                        .texOffs(227, 176).mirror().addBox(1.5F, 1.1F, -11.4F, 0.6F, 1.5F, 0.6F)
-                        .texOffs(49, 181).mirror(false).addBox(-2.1F, 1.1F, -9.6F, 0.6F, 1F, 0.6F)
-                        .texOffs(54, 181).mirror().addBox(1.5F, 1.1F, -9.6F, 0.6F, 1F, 0.6F)
-                        .texOffs(59, 181).mirror(false).addBox(-2.1F, 1.1F, -7.8F, 0.6F, 1F, 0.6F)
-                        .texOffs(64, 181).mirror().addBox(1.5F, 1.1F, -7.8F, 0.6F, 1F, 0.6F),
+                        .texOffs(18, 181).mirror(false).addBox(-2.1F, 1.1F, -15F, 0.6F, 1.5F, 0.6F)
+                        .texOffs(23, 181).mirror().addBox(1.5F, 1.1F, -15F, 0.6F, 1.5F, 0.6F)
+                        .texOffs(96, 181).mirror(false).addBox(-2.1F, 1.1F, -13.2F, 0.6F, 1F, 0.6F)
+                        .texOffs(101, 181).mirror().addBox(1.5F, 1.1F, -13.2F, 0.6F, 1F, 0.6F)
+                        .texOffs(28, 181).mirror(false).addBox(-2.1F, 1.1F, -11.4F, 0.6F, 1.5F, 0.6F)
+                        .texOffs(33, 181).mirror().addBox(1.5F, 1.1F, -11.4F, 0.6F, 1.5F, 0.6F)
+                        .texOffs(106, 181).mirror(false).addBox(-2.1F, 1.1F, -9.6F, 0.6F, 1F, 0.6F)
+                        .texOffs(111, 181).mirror().addBox(1.5F, 1.1F, -9.6F, 0.6F, 1F, 0.6F)
+                        .texOffs(116, 181).mirror(false).addBox(-2.1F, 1.1F, -7.8F, 0.6F, 1F, 0.6F)
+                        .texOffs(121, 181).mirror().addBox(1.5F, 1.1F, -7.8F, 0.6F, 1F, 0.6F),
                 PartPose.offsetAndRotation(0F, 0.2F, -5.8F, 0.3F, 0F, 0F));
+        p_head.addOrReplaceChild("blink0", CubeListBuilder.create()
+                        .texOffs(107, 159).mirror(false).addBox(-0.34F, 0F, -1.24F, 0.68F, 1.58F, 2.48F),
+                PartPose.offsetAndRotation(-3.55F, -2.54F, -4.9F, 0F, 0F, 0F));
+        p_head.addOrReplaceChild("blink1", CubeListBuilder.create()
+                        .texOffs(116, 159).mirror(false).addBox(-0.34F, 0F, -1.24F, 0.68F, 1.58F, 2.48F),
+                PartPose.offsetAndRotation(3.55F, -2.54F, -4.9F, 0F, 0F, 0F));
         p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(120, 47).mirror(false).addBox(-2F, 0F, -8.6F, 4F, 1.6F, 9.1F)
-                        .texOffs(196, 165).mirror(false).addBox(-1.5F, 0.1F, -9.7F, 3F, 1.2F, 1.2F)
+                        .texOffs(215, 165).mirror(false).addBox(-1.5F, 0.1F, -9.7F, 3F, 1.2F, 1.2F)
                         .texOffs(232, 47).mirror(false).addBox(-1.5F, 1.4F, -8.4F, 3F, 0.5F, 8.4F)
-                        .texOffs(69, 181).mirror(false).addBox(-1.6F, -0.8F, -8.6F, 0.5F, 0.8F, 0.5F)
-                        .texOffs(74, 181).mirror().addBox(1.1F, -0.8F, -8.6F, 0.5F, 0.8F, 0.5F)
-                        .texOffs(79, 181).mirror(false).addBox(-1.9F, -0.8F, -6.4F, 0.5F, 0.8F, 0.5F)
-                        .texOffs(84, 181).mirror().addBox(1.4F, -0.8F, -6.4F, 0.5F, 0.8F, 0.5F)
-                        .texOffs(89, 181).mirror(false).addBox(-1.9F, -0.8F, -4.2F, 0.5F, 0.8F, 0.5F)
-                        .texOffs(94, 181).mirror().addBox(1.4F, -0.8F, -4.2F, 0.5F, 0.8F, 0.5F),
+                        .texOffs(126, 181).mirror(false).addBox(-1.6F, -0.8F, -8.6F, 0.5F, 0.8F, 0.5F)
+                        .texOffs(131, 181).mirror().addBox(1.1F, -0.8F, -8.6F, 0.5F, 0.8F, 0.5F)
+                        .texOffs(136, 181).mirror(false).addBox(-1.9F, -0.8F, -6.4F, 0.5F, 0.8F, 0.5F)
+                        .texOffs(141, 181).mirror().addBox(1.4F, -0.8F, -6.4F, 0.5F, 0.8F, 0.5F)
+                        .texOffs(146, 181).mirror(false).addBox(-1.9F, -0.8F, -4.2F, 0.5F, 0.8F, 0.5F)
+                        .texOffs(151, 181).mirror().addBox(1.4F, -0.8F, -4.2F, 0.5F, 0.8F, 0.5F),
                 PartPose.offsetAndRotation(0F, 1.6F, -5.2F, 0F, 0F, 0F));
         PartDefinition p_left_horn = p_head.addOrReplaceChild("left_horn", CubeListBuilder.create()
                         .texOffs(25, 83).mirror(false).addBox(-1F, -1F, 0F, 2F, 2F, 6.5F),
@@ -336,19 +343,19 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(35, 93).mirror(false).addBox(-0.7F, -0.7F, 0F, 1.4F, 1.4F, 5.5F),
                 PartPose.offsetAndRotation(0F, 0F, 6F, 0.3F, 0.1F, 0F));
         p_left_horn2.addOrReplaceChild("left_horn3", CubeListBuilder.create()
-                        .texOffs(107, 159).mirror(false).addBox(-0.4F, -0.4F, 0F, 0.8F, 0.8F, 4F),
+                        .texOffs(125, 159).mirror(false).addBox(-0.4F, -0.4F, 0F, 0.8F, 0.8F, 4F),
                 PartPose.offsetAndRotation(0F, 0F, 5F, 0.25F, 0F, 0F));
         p_head.addOrReplaceChild("left_horn_small", CubeListBuilder.create()
-                        .texOffs(118, 159).mirror(false).addBox(-0.45F, -0.45F, 0F, 0.9F, 0.9F, 3.2F),
+                        .texOffs(136, 159).mirror(false).addBox(-0.45F, -0.45F, 0F, 0.9F, 0.9F, 3.2F),
                 PartPose.offsetAndRotation(1.6F, -3.4F, -3.6F, 0.85F, 0.15F, 0F));
         p_head.addOrReplaceChild("left_frill_0", CubeListBuilder.create()
-                        .texOffs(129, 159).mirror(false).addBox(-0.3F, -0.5F, 0F, 0.6F, 1F, 3.8F),
+                        .texOffs(147, 159).mirror(false).addBox(-0.3F, -0.5F, 0F, 0.6F, 1F, 3.8F),
                 PartPose.offsetAndRotation(3.3F, -0.3F, -0.4F, -0.15F, 0.65F, 0F));
         p_head.addOrReplaceChild("left_frill_1", CubeListBuilder.create()
-                        .texOffs(207, 165).mirror(false).addBox(-0.3F, -0.5F, 0F, 0.6F, 1F, 3F),
+                        .texOffs(226, 165).mirror(false).addBox(-0.3F, -0.5F, 0F, 0.6F, 1F, 3F),
                 PartPose.offsetAndRotation(3.3F, 0.9F, -0.4F, 0.1F, 0.65F, 0F));
         p_head.addOrReplaceChild("left_frill_2", CubeListBuilder.create()
-                        .texOffs(216, 165).mirror(false).addBox(-0.3F, -0.5F, 0F, 0.6F, 1F, 2.2F),
+                        .texOffs(235, 165).mirror(false).addBox(-0.3F, -0.5F, 0F, 0.6F, 1F, 2.2F),
                 PartPose.offsetAndRotation(3.3F, 2.1F, -0.4F, 0.35F, 0.65F, 0F));
         PartDefinition p_right_horn = p_head.addOrReplaceChild("right_horn", CubeListBuilder.create()
                         .texOffs(44, 83).mirror().addBox(-1F, -1F, 0F, 2F, 2F, 6.5F),
@@ -357,39 +364,39 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(52, 93).mirror().addBox(-0.7F, -0.7F, 0F, 1.4F, 1.4F, 5.5F),
                 PartPose.offsetAndRotation(0F, 0F, 6F, 0.3F, -0.1F, 0F));
         p_right_horn2.addOrReplaceChild("right_horn3", CubeListBuilder.create()
-                        .texOffs(140, 159).mirror().addBox(-0.4F, -0.4F, 0F, 0.8F, 0.8F, 4F),
+                        .texOffs(158, 159).mirror().addBox(-0.4F, -0.4F, 0F, 0.8F, 0.8F, 4F),
                 PartPose.offsetAndRotation(0F, 0F, 5F, 0.25F, 0F, 0F));
         p_head.addOrReplaceChild("right_horn_small", CubeListBuilder.create()
-                        .texOffs(151, 159).mirror().addBox(-0.45F, -0.45F, 0F, 0.9F, 0.9F, 3.2F),
+                        .texOffs(169, 159).mirror().addBox(-0.45F, -0.45F, 0F, 0.9F, 0.9F, 3.2F),
                 PartPose.offsetAndRotation(-1.6F, -3.4F, -3.6F, 0.85F, -0.15F, 0F));
         p_head.addOrReplaceChild("right_frill_0", CubeListBuilder.create()
-                        .texOffs(162, 159).mirror().addBox(-0.3F, -0.5F, 0F, 0.6F, 1F, 3.8F),
+                        .texOffs(180, 159).mirror().addBox(-0.3F, -0.5F, 0F, 0.6F, 1F, 3.8F),
                 PartPose.offsetAndRotation(-3.3F, -0.3F, -0.4F, -0.15F, -0.65F, 0F));
         p_head.addOrReplaceChild("right_frill_1", CubeListBuilder.create()
-                        .texOffs(225, 165).mirror().addBox(-0.3F, -0.5F, 0F, 0.6F, 1F, 3F),
+                        .texOffs(244, 165).mirror().addBox(-0.3F, -0.5F, 0F, 0.6F, 1F, 3F),
                 PartPose.offsetAndRotation(-3.3F, 0.9F, -0.4F, 0.1F, -0.65F, 0F));
         p_head.addOrReplaceChild("right_frill_2", CubeListBuilder.create()
-                        .texOffs(234, 165).mirror().addBox(-0.3F, -0.5F, 0F, 0.6F, 1F, 2.2F),
+                        .texOffs(0, 171).mirror().addBox(-0.3F, -0.5F, 0F, 0.6F, 1F, 2.2F),
                 PartPose.offsetAndRotation(-3.3F, 2.1F, -0.4F, 0.35F, -0.65F, 0F));
         p_head.addOrReplaceChild("adult_nose_horn", CubeListBuilder.create()
-                        .texOffs(173, 159).mirror(false).addBox(-0.6F, -2.6F, -0.6F, 1.2F, 2.6F, 1.2F)
-                        .texOffs(232, 176).mirror(false).addBox(-0.35F, -3.8F, -0.35F, 0.7F, 1.2F, 0.7F),
+                        .texOffs(191, 159).mirror(false).addBox(-0.6F, -2.6F, -0.6F, 1.2F, 2.6F, 1.2F)
+                        .texOffs(38, 181).mirror(false).addBox(-0.35F, -3.8F, -0.35F, 0.7F, 1.2F, 0.7F),
                 PartPose.offsetAndRotation(0F, -2.3F, -13.6F, -0.45F, 0F, 0F));
         p_head.addOrReplaceChild("adult_left_cheek_spikes", CubeListBuilder.create()
-                        .texOffs(182, 159).mirror(false).addBox(-0.4F, -0.4F, 0F, 0.8F, 0.8F, 3.6F)
-                        .texOffs(243, 165).mirror(false).addBox(-0.3F, 0.6F, 0.4F, 0.6F, 0.6F, 2.6F),
+                        .texOffs(200, 159).mirror(false).addBox(-0.4F, -0.4F, 0F, 0.8F, 0.8F, 3.6F)
+                        .texOffs(9, 171).mirror(false).addBox(-0.3F, 0.6F, 0.4F, 0.6F, 0.6F, 2.6F),
                 PartPose.offsetAndRotation(3.3F, 0.6F, -3.2F, 0.25F, 0.95F, 0F));
         p_head.addOrReplaceChild("adult_left_crown_horn", CubeListBuilder.create()
                         .texOffs(186, 137).mirror(false).addBox(-0.5F, -0.5F, 0F, 1F, 1F, 4.2F)
-                        .texOffs(237, 176).mirror(false).addBox(-0.3F, -0.3F, 4.2F, 0.6F, 0.6F, 2F),
+                        .texOffs(43, 181).mirror(false).addBox(-0.3F, -0.3F, 4.2F, 0.6F, 0.6F, 2F),
                 PartPose.offsetAndRotation(1.2F, -3.6F, -0.6F, 0.95F, 0.12F, 0F));
         p_head.addOrReplaceChild("adult_right_cheek_spikes", CubeListBuilder.create()
-                        .texOffs(193, 159).mirror().addBox(-0.4F, -0.4F, 0F, 0.8F, 0.8F, 3.6F)
-                        .texOffs(0, 171).mirror().addBox(-0.3F, 0.6F, 0.4F, 0.6F, 0.6F, 2.6F),
+                        .texOffs(211, 159).mirror().addBox(-0.4F, -0.4F, 0F, 0.8F, 0.8F, 3.6F)
+                        .texOffs(18, 171).mirror().addBox(-0.3F, 0.6F, 0.4F, 0.6F, 0.6F, 2.6F),
                 PartPose.offsetAndRotation(-3.3F, 0.6F, -3.2F, 0.25F, -0.95F, 0F));
         p_head.addOrReplaceChild("adult_right_crown_horn", CubeListBuilder.create()
                         .texOffs(199, 137).mirror().addBox(-0.5F, -0.5F, 0F, 1F, 1F, 4.2F)
-                        .texOffs(244, 176).mirror().addBox(-0.3F, -0.3F, 4.2F, 0.6F, 0.6F, 2F),
+                        .texOffs(50, 181).mirror().addBox(-0.3F, -0.3F, 4.2F, 0.6F, 0.6F, 2F),
                 PartPose.offsetAndRotation(-1.2F, -3.6F, -0.6F, 0.95F, -0.12F, 0F));
         PartDefinition p_left_wing_arm = p_body.addOrReplaceChild("left_wing_arm", CubeListBuilder.create()
                         .texOffs(69, 93).mirror(false).addBox(0F, -1.9F, -1.9F, 13F, 3.8F, 3.8F),
@@ -426,11 +433,11 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                 PartPose.offsetAndRotation(16.8F, 0F, 0F, 0F, -0.25F, 0F));
         p_left_wing_hand.addOrReplaceChild("left_thumb", CubeListBuilder.create()
                         .texOffs(0, 145).mirror(false).addBox(-0.9F, -0.9F, -3.6F, 1.8F, 1.8F, 3.8F)
-                        .texOffs(204, 159).mirror(false).addBox(-0.6F, -0.4F, -6F, 1.2F, 1.4F, 2.6F),
+                        .texOffs(222, 159).mirror(false).addBox(-0.6F, -0.4F, -6F, 1.2F, 1.4F, 2.6F),
                 PartPose.offsetAndRotation(0F, 0.6F, -1.6F, 0.35F, 0F, 0F));
         PartDefinition p_left_finger_0 = p_left_wing_hand.addOrReplaceChild("left_finger_0", CubeListBuilder.create()
-                        .texOffs(9, 171).mirror(false).addBox(0F, -0.9F, -0.9F, 25F, 1.8F, 1.8F)
-                        .texOffs(99, 181).mirror(false).addBox(24.8F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
+                        .texOffs(27, 171).mirror(false).addBox(0F, -0.9F, -0.9F, 25F, 1.8F, 1.8F)
+                        .texOffs(156, 181).mirror(false).addBox(24.8F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
                 PartPose.offsetAndRotation(1.2F, 0F, 0F, 0F, -0.1F, 0F));
         PartDefinition p_left_mem_0_0 = p_left_finger_0.addOrReplaceChild("left_mem_0_0", CubeListBuilder.create()
                         .texOffs(0, 102).mirror(false).addBox(-0.48F, 0F, 0F, 8.96F, 0.05F, 6.175F),
@@ -451,8 +458,8 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(72, 129).mirror(false).addBox(-0.48F, 0F, 0F, 8.96F, 0.05F, 5.45F),
                 PartPose.offsetAndRotation(0F, 0.03F, 7.424F, 0F, 0F, 0F));
         PartDefinition p_left_finger_1 = p_left_wing_hand.addOrReplaceChild("left_finger_1", CubeListBuilder.create()
-                        .texOffs(64, 171).mirror(false).addBox(0F, -0.775F, -0.775F, 23F, 1.55F, 1.55F)
-                        .texOffs(106, 181).mirror(false).addBox(22.8F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
+                        .texOffs(82, 171).mirror(false).addBox(0F, -0.775F, -0.775F, 23F, 1.55F, 1.55F)
+                        .texOffs(163, 181).mirror(false).addBox(22.8F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
                 PartPose.offsetAndRotation(1.2F, 0F, 0.3F, 0F, -0.55F, 0.03F));
         PartDefinition p_left_mem_1_0 = p_left_finger_1.addOrReplaceChild("left_mem_1_0", CubeListBuilder.create()
                         .texOffs(66, 102).mirror(false).addBox(-0.44F, 0F, 0F, 8.213F, 0.05F, 6.401F),
@@ -473,8 +480,8 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(103, 129).mirror(false).addBox(-0.44F, 0F, 0F, 8.213F, 0.05F, 5.102F),
                 PartPose.offsetAndRotation(0F, 0.03F, 6.903F, 0F, 0F, 0F));
         PartDefinition p_left_finger_2 = p_left_wing_hand.addOrReplaceChild("left_finger_2", CubeListBuilder.create()
-                        .texOffs(115, 171).mirror(false).addBox(0F, -0.65F, -0.65F, 19F, 1.3F, 1.3F)
-                        .texOffs(113, 181).mirror(false).addBox(18.8F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
+                        .texOffs(133, 171).mirror(false).addBox(0F, -0.65F, -0.65F, 19F, 1.3F, 1.3F)
+                        .texOffs(170, 181).mirror(false).addBox(18.8F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
                 PartPose.offsetAndRotation(1.2F, 0F, 0.6F, 0F, -1F, 0.06F));
         PartDefinition p_left_mem_2_0 = p_left_finger_2.addOrReplaceChild("left_mem_2_0", CubeListBuilder.create()
                         .texOffs(132, 102).mirror(false).addBox(-0.36F, 0F, 0F, 6.72F, 0.05F, 6.053F),
@@ -495,26 +502,26 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(179, 145).mirror(false).addBox(-0.36F, 0F, 0F, 6.72F, 0.05F, 4.406F),
                 PartPose.offsetAndRotation(0F, 0.03F, 5.859F, 0F, 0F, 0F));
         PartDefinition p_left_finger_3 = p_left_wing_hand.addOrReplaceChild("left_finger_3", CubeListBuilder.create()
-                        .texOffs(158, 171).mirror(false).addBox(0F, -0.525F, -0.525F, 14F, 1.05F, 1.05F)
-                        .texOffs(120, 181).mirror(false).addBox(13.8F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
+                        .texOffs(176, 171).mirror(false).addBox(0F, -0.525F, -0.525F, 14F, 1.05F, 1.05F)
+                        .texOffs(177, 181).mirror(false).addBox(13.8F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
                 PartPose.offsetAndRotation(1.2F, 0F, 0.9F, 0F, -1.45F, 0.09F));
         PartDefinition p_left_mem_3_0 = p_left_finger_3.addOrReplaceChild("left_mem_3_0", CubeListBuilder.create()
                         .texOffs(134, 129).mirror(false).addBox(-0.26F, 0F, 0F, 4.853F, 0.05F, 5.4F),
                 PartPose.offsetAndRotation(0F, 0.2F, 0.525F, 0F, 0F, 0F));
         p_left_mem_3_0.addOrReplaceChild("left_mem_3_0_edge", CubeListBuilder.create()
-                        .texOffs(215, 159).mirror(false).addBox(-0.26F, 0F, 0F, 4.853F, 0.05F, 3.9F),
+                        .texOffs(233, 159).mirror(false).addBox(-0.26F, 0F, 0F, 4.853F, 0.05F, 3.9F),
                 PartPose.offsetAndRotation(0F, 0.03F, 5.1F, 0F, 0F, 0F));
         PartDefinition p_left_mem_3_1 = p_left_finger_3.addOrReplaceChild("left_mem_3_1", CubeListBuilder.create()
                         .texOffs(157, 129).mirror(false).addBox(-0.26F, 0F, 0F, 4.853F, 0.05F, 5.4F),
                 PartPose.offsetAndRotation(4.333F, 0.26F, 0.525F, 0F, 0F, 0F));
         p_left_mem_3_1.addOrReplaceChild("left_mem_3_1_edge", CubeListBuilder.create()
-                        .texOffs(234, 159).mirror(false).addBox(-0.26F, 0F, 0F, 4.853F, 0.05F, 3.9F),
+                        .texOffs(0, 165).mirror(false).addBox(-0.26F, 0F, 0F, 4.853F, 0.05F, 3.9F),
                 PartPose.offsetAndRotation(0F, 0.03F, 5.1F, 0F, 0F, 0F));
         PartDefinition p_left_mem_3_2 = p_left_finger_3.addOrReplaceChild("left_mem_3_2", CubeListBuilder.create()
                         .texOffs(180, 129).mirror(false).addBox(-0.26F, 0F, 0F, 4.853F, 0.05F, 5.4F),
                 PartPose.offsetAndRotation(8.667F, 0.2F, 0.525F, 0F, 0F, 0F));
         p_left_mem_3_2.addOrReplaceChild("left_mem_3_2_edge", CubeListBuilder.create()
-                        .texOffs(0, 165).mirror(false).addBox(-0.26F, 0F, 0F, 4.853F, 0.05F, 3.9F),
+                        .texOffs(19, 165).mirror(false).addBox(-0.26F, 0F, 0F, 4.853F, 0.05F, 3.9F),
                 PartPose.offsetAndRotation(0F, 0.03F, 5.1F, 0F, 0F, 0F));
         PartDefinition p_right_wing_arm = p_body.addOrReplaceChild("right_wing_arm", CubeListBuilder.create()
                         .texOffs(219, 102).mirror().addBox(-13F, -1.9F, -1.9F, 13F, 3.8F, 3.8F),
@@ -551,11 +558,11 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                 PartPose.offsetAndRotation(-16.8F, 0F, 0F, 0F, 0.25F, 0F));
         p_right_wing_hand.addOrReplaceChild("right_thumb", CubeListBuilder.create()
                         .texOffs(0, 152).mirror().addBox(-0.9F, -0.9F, -3.6F, 1.8F, 1.8F, 3.8F)
-                        .texOffs(19, 165).mirror().addBox(-0.6F, -0.4F, -6F, 1.2F, 1.4F, 2.6F),
+                        .texOffs(38, 165).mirror().addBox(-0.6F, -0.4F, -6F, 1.2F, 1.4F, 2.6F),
                 PartPose.offsetAndRotation(0F, 0.6F, -1.6F, 0.35F, 0F, 0F));
         PartDefinition p_right_finger_0 = p_right_wing_hand.addOrReplaceChild("right_finger_0", CubeListBuilder.create()
-                        .texOffs(191, 171).mirror().addBox(-25F, -0.9F, -0.9F, 25F, 1.8F, 1.8F)
-                        .texOffs(127, 181).mirror().addBox(-26.4F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
+                        .texOffs(0, 176).mirror().addBox(-25F, -0.9F, -0.9F, 25F, 1.8F, 1.8F)
+                        .texOffs(184, 181).mirror().addBox(-26.4F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
                 PartPose.offsetAndRotation(-1.2F, 0F, 0F, 0F, 0.1F, 0F));
         PartDefinition p_right_mem_0_0 = p_right_finger_0.addOrReplaceChild("right_mem_0_0", CubeListBuilder.create()
                         .texOffs(149, 111).mirror().addBox(-8.48F, 0F, 0F, 8.96F, 0.05F, 6.175F),
@@ -576,8 +583,8 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(203, 129).mirror().addBox(-8.48F, 0F, 0F, 8.96F, 0.05F, 5.45F),
                 PartPose.offsetAndRotation(0F, 0.03F, 7.424F, 0F, 0F, 0F));
         PartDefinition p_right_finger_1 = p_right_wing_hand.addOrReplaceChild("right_finger_1", CubeListBuilder.create()
-                        .texOffs(0, 176).mirror().addBox(-23F, -0.775F, -0.775F, 23F, 1.55F, 1.55F)
-                        .texOffs(134, 181).mirror().addBox(-24.4F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
+                        .texOffs(55, 176).mirror().addBox(-23F, -0.775F, -0.775F, 23F, 1.55F, 1.55F)
+                        .texOffs(191, 181).mirror().addBox(-24.4F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
                 PartPose.offsetAndRotation(-1.2F, 0F, 0.3F, 0F, 0.55F, -0.03F));
         PartDefinition p_right_mem_1_0 = p_right_finger_1.addOrReplaceChild("right_mem_1_0", CubeListBuilder.create()
                         .texOffs(215, 111).mirror().addBox(-7.773F, 0F, 0F, 8.213F, 0.05F, 6.401F),
@@ -598,8 +605,8 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(0, 137).mirror().addBox(-7.773F, 0F, 0F, 8.213F, 0.05F, 5.102F),
                 PartPose.offsetAndRotation(0F, 0.03F, 6.903F, 0F, 0F, 0F));
         PartDefinition p_right_finger_2 = p_right_wing_hand.addOrReplaceChild("right_finger_2", CubeListBuilder.create()
-                        .texOffs(51, 176).mirror().addBox(-19F, -0.65F, -0.65F, 19F, 1.3F, 1.3F)
-                        .texOffs(141, 181).mirror().addBox(-20.4F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
+                        .texOffs(106, 176).mirror().addBox(-19F, -0.65F, -0.65F, 19F, 1.3F, 1.3F)
+                        .texOffs(198, 181).mirror().addBox(-20.4F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
                 PartPose.offsetAndRotation(-1.2F, 0F, 0.6F, 0F, 1F, -0.06F));
         PartDefinition p_right_mem_2_0 = p_right_finger_2.addOrReplaceChild("right_mem_2_0", CubeListBuilder.create()
                         .texOffs(33, 120).mirror().addBox(-6.36F, 0F, 0F, 6.72F, 0.05F, 6.053F),
@@ -620,59 +627,59 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                         .texOffs(179, 152).mirror().addBox(-6.36F, 0F, 0F, 6.72F, 0.05F, 4.406F),
                 PartPose.offsetAndRotation(0F, 0.03F, 5.859F, 0F, 0F, 0F));
         PartDefinition p_right_finger_3 = p_right_wing_hand.addOrReplaceChild("right_finger_3", CubeListBuilder.create()
-                        .texOffs(94, 176).mirror().addBox(-14F, -0.525F, -0.525F, 14F, 1.05F, 1.05F)
-                        .texOffs(148, 181).mirror().addBox(-15.4F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
+                        .texOffs(149, 176).mirror().addBox(-14F, -0.525F, -0.525F, 14F, 1.05F, 1.05F)
+                        .texOffs(205, 181).mirror().addBox(-15.4F, -0.4F, -0.4F, 1.6F, 0.8F, 0.8F),
                 PartPose.offsetAndRotation(-1.2F, 0F, 0.9F, 0F, 1.45F, -0.09F));
         PartDefinition p_right_mem_3_0 = p_right_finger_3.addOrReplaceChild("right_mem_3_0", CubeListBuilder.create()
                         .texOffs(31, 137).mirror().addBox(-4.593F, 0F, 0F, 4.853F, 0.05F, 5.4F),
                 PartPose.offsetAndRotation(0F, 0.2F, 0.525F, 0F, 0F, 0F));
         p_right_mem_3_0.addOrReplaceChild("right_mem_3_0_edge", CubeListBuilder.create()
-                        .texOffs(30, 165).mirror().addBox(-4.593F, 0F, 0F, 4.853F, 0.05F, 3.9F),
+                        .texOffs(49, 165).mirror().addBox(-4.593F, 0F, 0F, 4.853F, 0.05F, 3.9F),
                 PartPose.offsetAndRotation(0F, 0.03F, 5.1F, 0F, 0F, 0F));
         PartDefinition p_right_mem_3_1 = p_right_finger_3.addOrReplaceChild("right_mem_3_1", CubeListBuilder.create()
                         .texOffs(54, 137).mirror().addBox(-4.593F, 0F, 0F, 4.853F, 0.05F, 5.4F),
                 PartPose.offsetAndRotation(-4.333F, 0.26F, 0.525F, 0F, 0F, 0F));
         p_right_mem_3_1.addOrReplaceChild("right_mem_3_1_edge", CubeListBuilder.create()
-                        .texOffs(49, 165).mirror().addBox(-4.593F, 0F, 0F, 4.853F, 0.05F, 3.9F),
+                        .texOffs(68, 165).mirror().addBox(-4.593F, 0F, 0F, 4.853F, 0.05F, 3.9F),
                 PartPose.offsetAndRotation(0F, 0.03F, 5.1F, 0F, 0F, 0F));
         PartDefinition p_right_mem_3_2 = p_right_finger_3.addOrReplaceChild("right_mem_3_2", CubeListBuilder.create()
                         .texOffs(77, 137).mirror().addBox(-4.593F, 0F, 0F, 4.853F, 0.05F, 5.4F),
                 PartPose.offsetAndRotation(-8.667F, 0.2F, 0.525F, 0F, 0F, 0F));
         p_right_mem_3_2.addOrReplaceChild("right_mem_3_2_edge", CubeListBuilder.create()
-                        .texOffs(68, 165).mirror().addBox(-4.593F, 0F, 0F, 4.853F, 0.05F, 3.9F),
+                        .texOffs(87, 165).mirror().addBox(-4.593F, 0F, 0F, 4.853F, 0.05F, 3.9F),
                 PartPose.offsetAndRotation(0F, 0.03F, 5.1F, 0F, 0F, 0F));
         PartDefinition p_saddle = p_body.addOrReplaceChild("saddle", CubeListBuilder.create()
                         .texOffs(174, 47).mirror(false).addBox(-4.2F, -1.6F, -4.2F, 8.4F, 1.6F, 8.6F)
-                        .texOffs(127, 176).mirror(false).addBox(-3.6F, -3.2F, 3F, 7.2F, 1.8F, 1.6F)
-                        .texOffs(148, 176).mirror(false).addBox(-1.4F, -3.4F, -4.4F, 2.8F, 2F, 1.4F)
-                        .texOffs(155, 181).mirror(false).addBox(-0.6F, -4.2F, -4.2F, 1.2F, 0.9F, 1F)
+                        .texOffs(182, 176).mirror(false).addBox(-3.6F, -3.2F, 3F, 7.2F, 1.8F, 1.6F)
+                        .texOffs(203, 176).mirror(false).addBox(-1.4F, -3.4F, -4.4F, 2.8F, 2F, 1.4F)
+                        .texOffs(212, 181).mirror(false).addBox(-0.6F, -4.2F, -4.2F, 1.2F, 0.9F, 1F)
                         .texOffs(203, 83).mirror(false).addBox(-5F, -0.6F, -3.6F, 10F, 0.6F, 7.4F)
-                        .texOffs(0, 181).mirror(false).addBox(-5F, 13F, 1.4F, 10F, 0.6F, 2F)
-                        .texOffs(159, 176).mirror(false).addBox(-0.8F, 12.8F, 1.2F, 1.6F, 1F, 2.4F),
+                        .texOffs(57, 181).mirror(false).addBox(-5F, 13F, 1.4F, 10F, 0.6F, 2F)
+                        .texOffs(214, 176).mirror(false).addBox(-0.8F, 12.8F, 1.2F, 1.6F, 1F, 2.4F),
                 PartPose.offsetAndRotation(0F, -6F, -5F, 0F, 0F, 0F));
         PartDefinition p_left_saddle_flap = p_saddle.addOrReplaceChild("left_saddle_flap", CubeListBuilder.create()
                         .texOffs(27, 47).mirror(false).addBox(-0.3F, 0F, -0.6F, 0.6F, 6F, 6.2F)
                         .texOffs(240, 83).mirror(false).addBox(-0.4F, 6F, 1.4F, 0.8F, 7F, 2F),
                 PartPose.offsetAndRotation(6.1F, 0F, 0F, 0F, 0F, -0.06F));
         p_left_saddle_flap.addOrReplaceChild("left_stirrup", CubeListBuilder.create()
-                        .texOffs(170, 176).mirror(false).addBox(-0.25F, 0F, -0.3F, 0.5F, 3F, 0.6F)
-                        .texOffs(25, 181).mirror(false).addBox(-0.4F, 3F, -1F, 0.8F, 0.6F, 2F),
+                        .texOffs(225, 176).mirror(false).addBox(-0.25F, 0F, -0.3F, 0.5F, 3F, 0.6F)
+                        .texOffs(82, 181).mirror(false).addBox(-0.4F, 3F, -1F, 0.8F, 0.6F, 2F),
                 PartPose.offsetAndRotation(0.5F, 5.6F, 4.4F, 0F, 0F, 0.1F));
         PartDefinition p_right_saddle_flap = p_saddle.addOrReplaceChild("right_saddle_flap", CubeListBuilder.create()
                         .texOffs(44, 47).mirror().addBox(-0.3F, 0F, -0.6F, 0.6F, 6F, 6.2F)
                         .texOffs(247, 83).mirror().addBox(-0.4F, 6F, 1.4F, 0.8F, 7F, 2F),
                 PartPose.offsetAndRotation(-6.1F, 0F, 0F, 0F, 0F, 0.06F));
         p_right_saddle_flap.addOrReplaceChild("right_stirrup", CubeListBuilder.create()
-                        .texOffs(175, 176).mirror().addBox(-0.25F, 0F, -0.3F, 0.5F, 3F, 0.6F)
-                        .texOffs(32, 181).mirror().addBox(-0.4F, 3F, -1F, 0.8F, 0.6F, 2F),
+                        .texOffs(230, 176).mirror().addBox(-0.25F, 0F, -0.3F, 0.5F, 3F, 0.6F)
+                        .texOffs(89, 181).mirror().addBox(-0.4F, 3F, -1F, 0.8F, 0.6F, 2F),
                 PartPose.offsetAndRotation(-0.5F, 5.6F, 4.4F, 0F, 0F, -0.1F));
         p_body.addOrReplaceChild("adult_left_shoulder_spikes", CubeListBuilder.create()
                         .texOffs(204, 152).mirror(false).addBox(-0.4F, -3.4F, -1F, 0.8F, 3.4F, 2F)
-                        .texOffs(87, 165).mirror(false).addBox(-0.3F, -2.4F, 1.6F, 0.6F, 2.4F, 1.6F),
+                        .texOffs(106, 165).mirror(false).addBox(-0.3F, -2.4F, 1.6F, 0.6F, 2.4F, 1.6F),
                 PartPose.offsetAndRotation(4.6F, -6.4F, -10F, -0.45F, 0F, 0.45F));
         p_body.addOrReplaceChild("adult_right_shoulder_spikes", CubeListBuilder.create()
                         .texOffs(211, 152).mirror().addBox(-0.4F, -3.4F, -1F, 0.8F, 3.4F, 2F)
-                        .texOffs(94, 165).mirror().addBox(-0.3F, -2.4F, 1.6F, 0.6F, 2.4F, 1.6F),
+                        .texOffs(113, 165).mirror().addBox(-0.3F, -2.4F, 1.6F, 0.6F, 2.4F, 1.6F),
                 PartPose.offsetAndRotation(-4.6F, -6.4F, -10F, -0.45F, 0F, -0.45F));
         return LayerDefinition.create(mesh, 256, 256);
         // GENERATED-END
@@ -705,8 +712,7 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
 
         // ---- breathing: the chest rises and the neck lifts with each slow breath; faster when it
         // has been moving or flying
-        float breathRate = 0.06F + 0.05F * Mth.clamp(limbSwingAmount * 2F, 0F, 1F) + 0.05F * open;
-        float breathOut = Mth.sin(ageInTicks * breathRate);
+        float breathOut = CreatureLife.breath(entity, ageInTicks);
         float breath = breathOut * 0.03F;
         body.xRot += breath;
         body.y -= (breathOut * 0.5F + 0.5F) * 0.45F * fold;
@@ -958,6 +964,7 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
                 w.thumb.xRot += -0.5F * coil + 0.4F * st;
             }
         }
+        CreatureLife.animate(root, entity, ageInTicks, netHeadYaw, headPitch);
     }
 
     /** How much of a membrane's chord disappears when the wing is folded on the ground. */

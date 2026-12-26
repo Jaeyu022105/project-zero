@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.mobs.varghast.VarghastEntity;
@@ -198,27 +199,27 @@ public class VarghastModel extends HierarchicalModel<VarghastEntity> {
                 PartPose.offsetAndRotation(0F, -8F, -6F, -0.6F, 0F, 0F));
         p_body.addOrReplaceChild("spine3", CubeListBuilder.create()
                         .texOffs(243, 103).mirror(false).addBox(-0.8F, -5F, -0.8F, 1.6F, 5F, 1.6F)
-                        .texOffs(7, 145).mirror(false).addBox(-0.48F, -6.6F, -0.48F, 0.96F, 1.8F, 0.96F),
+                        .texOffs(21, 145).mirror(false).addBox(-0.48F, -6.6F, -0.48F, 0.96F, 1.8F, 0.96F),
                 PartPose.offsetAndRotation(0F, -5.6F, 0F, -0.7F, 0F, 0F));
         p_body.addOrReplaceChild("spine4", CubeListBuilder.create()
                         .texOffs(242, 112).mirror(false).addBox(-0.8F, -4F, -0.8F, 1.6F, 4F, 1.6F)
-                        .texOffs(12, 145).mirror(false).addBox(-0.48F, -5.6F, -0.48F, 0.96F, 1.8F, 0.96F),
+                        .texOffs(26, 145).mirror(false).addBox(-0.48F, -5.6F, -0.48F, 0.96F, 1.8F, 0.96F),
                 PartPose.offsetAndRotation(0F, -5.6F, 6F, -0.8F, 0F, 0F));
         p_body.addOrReplaceChild("left_flank_thorn0", CubeListBuilder.create()
                         .texOffs(0, 112).mirror(false).addBox(-0.8F, -4.5F, -0.8F, 1.6F, 4.5F, 1.6F)
-                        .texOffs(17, 145).mirror(false).addBox(-0.48F, -6.1F, -0.48F, 0.96F, 1.8F, 0.96F),
+                        .texOffs(31, 145).mirror(false).addBox(-0.48F, -6.1F, -0.48F, 0.96F, 1.8F, 0.96F),
                 PartPose.offsetAndRotation(6.6F, -3F, -7F, 0F, 0F, 1.15F));
         p_body.addOrReplaceChild("left_flank_thorn1", CubeListBuilder.create()
                         .texOffs(0, 120).mirror(false).addBox(-0.7F, -3.5F, -0.7F, 1.4F, 3.5F, 1.4F)
-                        .texOffs(22, 145).mirror(false).addBox(-0.42F, -5.1F, -0.42F, 0.84F, 1.8F, 0.84F),
+                        .texOffs(36, 145).mirror(false).addBox(-0.42F, -5.1F, -0.42F, 0.84F, 1.8F, 0.84F),
                 PartPose.offsetAndRotation(6.2F, -2F, 11F, -0.3F, 0F, 1.25F));
         p_body.addOrReplaceChild("right_flank_thorn0", CubeListBuilder.create()
                         .texOffs(9, 112).mirror(false).addBox(-0.8F, -4.5F, -0.8F, 1.6F, 4.5F, 1.6F)
-                        .texOffs(27, 145).mirror(false).addBox(-0.48F, -6.1F, -0.48F, 0.96F, 1.8F, 0.96F),
+                        .texOffs(41, 145).mirror(false).addBox(-0.48F, -6.1F, -0.48F, 0.96F, 1.8F, 0.96F),
                 PartPose.offsetAndRotation(-6.6F, -3F, -7F, 0F, 0F, -1.15F));
         p_body.addOrReplaceChild("right_flank_thorn1", CubeListBuilder.create()
                         .texOffs(9, 120).mirror(false).addBox(-0.7F, -3.5F, -0.7F, 1.4F, 3.5F, 1.4F)
-                        .texOffs(32, 145).mirror(false).addBox(-0.42F, -5.1F, -0.42F, 0.84F, 1.8F, 0.84F),
+                        .texOffs(46, 145).mirror(false).addBox(-0.42F, -5.1F, -0.42F, 0.84F, 1.8F, 0.84F),
                 PartPose.offsetAndRotation(-6.2F, -2F, 11F, -0.3F, 0F, -1.25F));
         PartDefinition p_neck = p_body.addOrReplaceChild("neck", CubeListBuilder.create()
                         .texOffs(147, 0).mirror(false).addBox(-4.4F, -4.6F, -8F, 8.8F, 9.2F, 9F)
@@ -280,23 +281,23 @@ public class VarghastModel extends HierarchicalModel<VarghastEntity> {
                         .texOffs(0, 83).mirror(false).addBox(-2.7F, -1.2F, -13.4F, 5.4F, 4.2F, 3.8F)
                         .texOffs(102, 93).mirror(false).addBox(-2.2F, -0.9F, -16.2F, 4.4F, 3.6F, 3.2F)
                         .texOffs(49, 140).mirror(false).addBox(-1.5F, -1.7F, -17.3F, 3F, 2F, 1.8F)
-                        .texOffs(168, 145).mirror(false).addBox(-1.2F, -0.9F, -17.45F, 0.8F, 0.7F, 0.4F)
-                        .texOffs(173, 145).mirror().addBox(0.4F, -0.9F, -17.45F, 0.8F, 0.7F, 0.4F)
+                        .texOffs(193, 145).mirror(false).addBox(-1.2F, -0.9F, -17.45F, 0.8F, 0.7F, 0.4F)
+                        .texOffs(198, 145).mirror().addBox(0.4F, -0.9F, -17.45F, 0.8F, 0.7F, 0.4F)
                         .texOffs(60, 140).mirror(false).addBox(-0.3F, 0.3F, -16.5F, 0.6F, 2.2F, 0.5F)
                         .texOffs(138, 45).mirror().addBox(1.9F, 1.9F, -16F, 0.6F, 1.3F, 9.2F)
                         .texOffs(65, 140).mirror().addBox(1.35F, 2.4F, -15.8F, 0.95F, 2.5F, 0.95F)
-                        .texOffs(178, 145).mirror().addBox(0.35F, 2.5F, -16.1F, 0.6F, 0.9F, 0.6F)
-                        .texOffs(37, 145).mirror().addBox(1.75F, 2.6F, -13.8F, 0.55F, 1.2F, 0.9F)
-                        .texOffs(42, 145).mirror().addBox(1.87F, 2.6F, -12.3F, 0.55F, 1.08F, 0.9F)
-                        .texOffs(47, 145).mirror().addBox(1.99F, 2.6F, -10.8F, 0.55F, 1.2F, 0.9F)
-                        .texOffs(52, 145).mirror().addBox(2.11F, 2.6F, -9.3F, 0.55F, 1.08F, 0.9F)
+                        .texOffs(203, 145).mirror().addBox(0.35F, 2.5F, -16.1F, 0.6F, 0.9F, 0.6F)
+                        .texOffs(51, 145).mirror().addBox(1.75F, 2.6F, -13.8F, 0.55F, 1.2F, 0.9F)
+                        .texOffs(56, 145).mirror().addBox(1.87F, 2.6F, -12.3F, 0.55F, 1.08F, 0.9F)
+                        .texOffs(61, 145).mirror().addBox(1.99F, 2.6F, -10.8F, 0.55F, 1.2F, 0.9F)
+                        .texOffs(66, 145).mirror().addBox(2.11F, 2.6F, -9.3F, 0.55F, 1.08F, 0.9F)
                         .texOffs(161, 45).mirror(false).addBox(-2.5F, 1.9F, -16F, 0.6F, 1.3F, 9.2F)
                         .texOffs(70, 140).mirror(false).addBox(-2.3F, 2.4F, -15.8F, 0.95F, 2.5F, 0.95F)
-                        .texOffs(183, 145).mirror(false).addBox(-0.95F, 2.5F, -16.1F, 0.6F, 0.9F, 0.6F)
-                        .texOffs(57, 145).mirror(false).addBox(-2.3F, 2.6F, -13.8F, 0.55F, 1.2F, 0.9F)
-                        .texOffs(62, 145).mirror(false).addBox(-2.42F, 2.6F, -12.3F, 0.55F, 1.08F, 0.9F)
-                        .texOffs(67, 145).mirror(false).addBox(-2.54F, 2.6F, -10.8F, 0.55F, 1.2F, 0.9F)
-                        .texOffs(72, 145).mirror(false).addBox(-2.66F, 2.6F, -9.3F, 0.55F, 1.08F, 0.9F),
+                        .texOffs(208, 145).mirror(false).addBox(-0.95F, 2.5F, -16.1F, 0.6F, 0.9F, 0.6F)
+                        .texOffs(71, 145).mirror(false).addBox(-2.3F, 2.6F, -13.8F, 0.55F, 1.2F, 0.9F)
+                        .texOffs(76, 145).mirror(false).addBox(-2.42F, 2.6F, -12.3F, 0.55F, 1.08F, 0.9F)
+                        .texOffs(81, 145).mirror(false).addBox(-2.54F, 2.6F, -10.8F, 0.55F, 1.2F, 0.9F)
+                        .texOffs(86, 145).mirror(false).addBox(-2.66F, 2.6F, -9.3F, 0.55F, 1.08F, 0.9F),
                 PartPose.offsetAndRotation(0F, -0.5F, -7F, 0.35F, 0F, 0F));
         p_head.addOrReplaceChild("forehead", CubeListBuilder.create()
                         .texOffs(21, 83).mirror(false).addBox(-2.6F, 0F, -5.4F, 5.2F, 2.4F, 5.6F)
@@ -306,19 +307,22 @@ public class VarghastModel extends HierarchicalModel<VarghastEntity> {
                         .texOffs(42, 60).mirror(false).addBox(-1.4F, -0.3F, -8F, 2.8F, 1.6F, 8.4F),
                 PartPose.offsetAndRotation(0F, -2.3F, -8.4F, 0.13F, 0F, 0F));
         p_head.addOrReplaceChild("snarl0", CubeListBuilder.create()
-                        .texOffs(77, 145).mirror(false).addBox(-2.5F, -0.7F, -0.4F, 5F, 1.2F, 0.9F),
+                        .texOffs(91, 145).mirror(false).addBox(-2.5F, -0.7F, -0.4F, 5F, 1.2F, 0.9F),
                 PartPose.offsetAndRotation(0F, -1.7F, -9.3F, 0.5F, 0F, 0F));
         p_head.addOrReplaceChild("snarl1", CubeListBuilder.create()
-                        .texOffs(90, 145).mirror(false).addBox(-2.2F, -0.7F, -0.4F, 4.4F, 1.2F, 0.9F),
+                        .texOffs(104, 145).mirror(false).addBox(-2.2F, -0.7F, -0.4F, 4.4F, 1.2F, 0.9F),
                 PartPose.offsetAndRotation(0F, -1.42F, -10.7F, 0.5F, 0F, 0F));
         p_head.addOrReplaceChild("snarl2", CubeListBuilder.create()
-                        .texOffs(103, 145).mirror(false).addBox(-1.9F, -0.7F, -0.4F, 3.8F, 1.2F, 0.9F),
+                        .texOffs(117, 145).mirror(false).addBox(-1.9F, -0.7F, -0.4F, 3.8F, 1.2F, 0.9F),
                 PartPose.offsetAndRotation(0F, -1.14F, -12F, 0.5F, 0F, 0F));
-        p_head.addOrReplaceChild("left_eye", CubeListBuilder.create()
+        PartDefinition p_left_eye = p_head.addOrReplaceChild("left_eye", CubeListBuilder.create()
                         .texOffs(117, 127).mirror().addBox(-2.05F, -1.3F, -0.55F, 4.1F, 3.2F, 1F)
-                        .texOffs(114, 145).mirror().addBox(-1.55F, -0.45F, -0.9F, 3.1F, 1.45F, 0.5F)
+                        .texOffs(128, 145).mirror().addBox(-1.55F, -0.45F, -0.9F, 3.1F, 1.45F, 0.5F)
                         .texOffs(96, 112).mirror().addBox(1F, -2.9F, -0.95F, 0.6F, 5.6F, 0.5F),
                 PartPose.offsetAndRotation(3F, -2.55F, -7.3F, 0F, -0.28F, -0.28F));
+        p_left_eye.addOrReplaceChild("blink0", CubeListBuilder.create()
+                        .texOffs(139, 145).mirror(false).addBox(-1.69F, 0F, -0.39F, 3.38F, 1.73F, 0.78F),
+                PartPose.offsetAndRotation(0F, -0.59F, -0.65F, 0F, 0F, 0F));
         p_head.addOrReplaceChild("left_brow", CubeListBuilder.create()
                         .texOffs(130, 127).mirror().addBox(-2.2F, -0.9F, -1F, 4.4F, 1.5F, 2.6F)
                         .texOffs(75, 140).mirror().addBox(-1.6F, -1.6F, -0.2F, 3.4F, 1F, 2.4F),
@@ -338,21 +342,24 @@ public class VarghastModel extends HierarchicalModel<VarghastEntity> {
         p_head.addOrReplaceChild("left_ear", CubeListBuilder.create()
                         .texOffs(109, 120).mirror().addBox(-1.9F, -3F, -1F, 3.8F, 3.4F, 2F)
                         .texOffs(174, 127).mirror().addBox(-1.4F, -5.4F, -0.8F, 2.8F, 2.6F, 1.6F)
-                        .texOffs(125, 145).mirror().addBox(0F, -6.6F, -0.5F, 1.1F, 1.4F, 1F)
+                        .texOffs(150, 145).mirror().addBox(0F, -6.6F, -0.5F, 1.1F, 1.4F, 1F)
                         .texOffs(122, 120).mirror().addBox(-1.1F, -4.6F, -1.25F, 2.2F, 4.4F, 0.4F),
                 PartPose.offsetAndRotation(3.3F, -5.2F, -2.6F, -0.15F, -0.25F, 0.24F));
         p_head.addOrReplaceChild("left_brow_thorn", CubeListBuilder.create()
                         .texOffs(90, 140).mirror(false).addBox(-0.5F, -2.2F, -0.5F, 1F, 2.2F, 1F)
-                        .texOffs(132, 145).mirror(false).addBox(-0.3F, -3.8F, -0.3F, 0.6F, 1.8F, 0.6F),
+                        .texOffs(157, 145).mirror(false).addBox(-0.3F, -3.8F, -0.3F, 0.6F, 1.8F, 0.6F),
                 PartPose.offsetAndRotation(3.9F, -4.6F, -5.4F, -0.75F, 0F, 0.75F));
-        p_head.addOrReplaceChild("right_eye", CubeListBuilder.create()
+        PartDefinition p_right_eye = p_head.addOrReplaceChild("right_eye", CubeListBuilder.create()
                         .texOffs(185, 127).mirror(false).addBox(-2.05F, -1.3F, -0.55F, 4.1F, 3.2F, 1F)
                         .texOffs(95, 140).mirror(false).addBox(-1.65F, -0.8F, -0.95F, 3.3F, 2.2F, 0.6F)
                         .texOffs(106, 140).mirror(false).addBox(-0.05F, -0.8F, -1.05F, 0.45F, 2.2F, 0.3F),
                 PartPose.offsetAndRotation(-3F, -2.55F, -7.3F, 0F, 0.28F, 0.28F));
+        p_right_eye.addOrReplaceChild("blink1", CubeListBuilder.create()
+                        .texOffs(111, 140).mirror(false).addBox(-1.79F, 0F, -0.49F, 3.58F, 2.48F, 0.98F),
+                PartPose.offsetAndRotation(0F, -0.94F, -0.7F, 0F, 0F, 0F));
         p_head.addOrReplaceChild("right_brow", CubeListBuilder.create()
                         .texOffs(198, 127).mirror(false).addBox(-2.2F, -0.9F, -1F, 4.4F, 1.5F, 2.6F)
-                        .texOffs(111, 140).mirror(false).addBox(-1.6F, -1.6F, -0.2F, 3.4F, 1F, 2.4F),
+                        .texOffs(122, 140).mirror(false).addBox(-1.6F, -1.6F, -0.2F, 3.4F, 1F, 2.4F),
                 PartPose.offsetAndRotation(-2.8F, -4.6F, -7.5F, 0.12F, 0.32F, 0.36F));
         p_head.addOrReplaceChild("right_cheek0", CubeListBuilder.create()
                         .texOffs(127, 112).mirror(false).addBox(-0.8F, -1.4F, -0.6F, 1.6F, 2.8F, 3.4F)
@@ -369,12 +376,12 @@ public class VarghastModel extends HierarchicalModel<VarghastEntity> {
         p_head.addOrReplaceChild("right_ear", CubeListBuilder.create()
                         .texOffs(131, 120).mirror(false).addBox(-1.9F, -3F, -1F, 3.8F, 3.4F, 2F)
                         .texOffs(242, 127).mirror(false).addBox(-1.4F, -5.4F, -0.8F, 2.8F, 2.6F, 1.6F)
-                        .texOffs(137, 145).mirror(false).addBox(-0.7F, -7.2F, -0.5F, 1.4F, 2F, 1F)
+                        .texOffs(162, 145).mirror(false).addBox(-0.7F, -7.2F, -0.5F, 1.4F, 2F, 1F)
                         .texOffs(144, 120).mirror(false).addBox(-1.1F, -4.6F, -1.25F, 2.2F, 4.4F, 0.4F),
                 PartPose.offsetAndRotation(-3.3F, -5.2F, -2.6F, -0.15F, 0.25F, -0.24F));
         p_head.addOrReplaceChild("right_brow_thorn", CubeListBuilder.create()
-                        .texOffs(126, 140).mirror(false).addBox(-0.5F, -2.2F, -0.5F, 1F, 2.2F, 1F)
-                        .texOffs(144, 145).mirror(false).addBox(-0.3F, -3.8F, -0.3F, 0.6F, 1.8F, 0.6F),
+                        .texOffs(137, 140).mirror(false).addBox(-0.5F, -2.2F, -0.5F, 1F, 2.2F, 1F)
+                        .texOffs(169, 145).mirror(false).addBox(-0.3F, -3.8F, -0.3F, 0.6F, 1.8F, 0.6F),
                 PartPose.offsetAndRotation(-3.9F, -4.6F, -5.4F, -0.75F, 0F, -0.75F));
         PartDefinition p_jaw = p_head.addOrReplaceChild("jaw", CubeListBuilder.create()
                         .texOffs(46, 83).mirror(false).addBox(-2.8F, 0F, -4.6F, 5.6F, 2.4F, 5.4F)
@@ -383,17 +390,17 @@ public class VarghastModel extends HierarchicalModel<VarghastEntity> {
                         .texOffs(90, 83).mirror().addBox(1.8F, -0.35F, -8F, 0.5F, 0.8F, 7.4F)
                         .texOffs(109, 83).mirror(false).addBox(-1.8F, -0.3F, -8F, 3.6F, 0.5F, 8F)
                         .texOffs(151, 93).mirror(false).addBox(-1.1F, -0.75F, -7.2F, 2.2F, 0.6F, 6.4F)
-                        .texOffs(131, 140).mirror().addBox(1.1F, -2F, -8.2F, 0.8F, 2.1F, 0.8F)
-                        .texOffs(188, 145).mirror().addBox(1.5F, -1.1F, -6.6F, 0.5F, 1F, 0.8F)
-                        .texOffs(193, 145).mirror().addBox(1.5F, -1.1F, -5F, 0.5F, 1F, 0.8F)
-                        .texOffs(198, 145).mirror().addBox(1.5F, -1.1F, -3.4F, 0.5F, 1F, 0.8F)
-                        .texOffs(136, 140).mirror(false).addBox(-1.9F, -2F, -8.2F, 0.8F, 2.1F, 0.8F)
-                        .texOffs(203, 145).mirror(false).addBox(-2F, -1.1F, -6.6F, 0.5F, 1F, 0.8F)
-                        .texOffs(208, 145).mirror(false).addBox(-2F, -1.1F, -5F, 0.5F, 1F, 0.8F)
-                        .texOffs(213, 145).mirror(false).addBox(-2F, -1.1F, -3.4F, 0.5F, 1F, 0.8F),
+                        .texOffs(142, 140).mirror().addBox(1.1F, -2F, -8.2F, 0.8F, 2.1F, 0.8F)
+                        .texOffs(213, 145).mirror().addBox(1.5F, -1.1F, -6.6F, 0.5F, 1F, 0.8F)
+                        .texOffs(218, 145).mirror().addBox(1.5F, -1.1F, -5F, 0.5F, 1F, 0.8F)
+                        .texOffs(223, 145).mirror().addBox(1.5F, -1.1F, -3.4F, 0.5F, 1F, 0.8F)
+                        .texOffs(147, 140).mirror(false).addBox(-1.9F, -2F, -8.2F, 0.8F, 2.1F, 0.8F)
+                        .texOffs(228, 145).mirror(false).addBox(-2F, -1.1F, -6.6F, 0.5F, 1F, 0.8F)
+                        .texOffs(233, 145).mirror(false).addBox(-2F, -1.1F, -5F, 0.5F, 1F, 0.8F)
+                        .texOffs(238, 145).mirror(false).addBox(-2F, -1.1F, -3.4F, 0.5F, 1F, 0.8F),
                 PartPose.offsetAndRotation(0F, 3.4F, -7.5F, 0F, 0F, 0F));
         p_jaw.addOrReplaceChild("beard", CubeListBuilder.create()
-                        .texOffs(141, 140).mirror(false).addBox(-1.2F, -0.4F, -0.8F, 2.4F, 1.6F, 1.8F),
+                        .texOffs(152, 140).mirror(false).addBox(-1.2F, -0.4F, -0.8F, 2.4F, 1.6F, 1.8F),
                 PartPose.offsetAndRotation(0F, 1.8F, -5F, 0.45F, 0F, 0F));
         PartDefinition p_left_arm = p_body.addOrReplaceChild("left_arm", CubeListBuilder.create()
                         .texOffs(125, 27).mirror(false).addBox(-2.7F, -2.4F, -3.3F, 5.4F, 8.2F, 6.6F)
@@ -406,19 +413,19 @@ public class VarghastModel extends HierarchicalModel<VarghastEntity> {
                         .texOffs(149, 60).mirror(false).addBox(-2.1F, -0.8F, -2.2F, 4.2F, 4.6F, 4.4F)
                         .texOffs(170, 60).mirror(false).addBox(-1.7F, 3.4F, -1.7F, 3.4F, 6F, 3.4F)
                         .texOffs(134, 83).mirror(false).addBox(-2.6F, 2.8F, -2.6F, 5.2F, 3F, 5.2F)
-                        .texOffs(149, 145).mirror(false).addBox(-0.7F, 3.6F, -3.1F, 1.4F, 1.4F, 0.6F),
+                        .texOffs(174, 145).mirror(false).addBox(-0.7F, 3.6F, -3.1F, 1.4F, 1.4F, 0.6F),
                 PartPose.offsetAndRotation(0F, 9.4F, 0.4F, -0.62F, 0F, 0F));
         p_left_forearm.addOrReplaceChild("left_paw", CubeListBuilder.create()
                         .texOffs(164, 112).mirror(false).addBox(-1.7F, -0.8F, -1.7F, 3.4F, 3F, 3.4F)
                         .texOffs(159, 83).mirror(false).addBox(-2.5F, 1.7F, -3.2F, 5F, 2.7F, 5.2F)
                         .texOffs(172, 120).mirror(false).addBox(-2.55F, 2.3F, -4.6F, 1.1F, 2.1F, 2.4F)
-                        .texOffs(152, 140).mirror(false).addBox(-2.3F, 3.1F, -5.8F, 0.6F, 1.2F, 1.4F)
+                        .texOffs(163, 140).mirror(false).addBox(-2.3F, 3.1F, -5.8F, 0.6F, 1.2F, 1.4F)
                         .texOffs(183, 120).mirror(false).addBox(-1.2F, 2.3F, -5.3F, 1.1F, 2.1F, 2.4F)
-                        .texOffs(159, 140).mirror(false).addBox(-0.95F, 3.1F, -6.5F, 0.6F, 1.2F, 1.4F)
+                        .texOffs(170, 140).mirror(false).addBox(-0.95F, 3.1F, -6.5F, 0.6F, 1.2F, 1.4F)
                         .texOffs(194, 120).mirror(false).addBox(0.15F, 2.3F, -5.3F, 1.1F, 2.1F, 2.4F)
-                        .texOffs(166, 140).mirror(false).addBox(0.4F, 3.1F, -6.5F, 0.6F, 1.2F, 1.4F)
+                        .texOffs(177, 140).mirror(false).addBox(0.4F, 3.1F, -6.5F, 0.6F, 1.2F, 1.4F)
                         .texOffs(205, 120).mirror(false).addBox(1.5F, 2.3F, -4.6F, 1.1F, 2.1F, 2.4F)
-                        .texOffs(173, 140).mirror(false).addBox(1.75F, 3.1F, -5.8F, 0.6F, 1.2F, 1.4F),
+                        .texOffs(184, 140).mirror(false).addBox(1.75F, 3.1F, -5.8F, 0.6F, 1.2F, 1.4F),
                 PartPose.offsetAndRotation(0F, 8.9F, 0F, 0.24F, 0F, 0F));
         p_left_forearm.addOrReplaceChild("left_chain_stub", CubeListBuilder.create()
                         .texOffs(0, 134).mirror(false).addBox(-0.8F, 0F, -0.8F, 1.6F, 2.6F, 1.6F)
@@ -441,13 +448,13 @@ public class VarghastModel extends HierarchicalModel<VarghastEntity> {
         p_left_foot.addOrReplaceChild("left_hindpaw", CubeListBuilder.create()
                         .texOffs(185, 93).mirror(false).addBox(-2.3F, -0.4F, -2.8F, 4.6F, 2.5F, 4.6F)
                         .texOffs(18, 134).mirror(false).addBox(-2.35F, 0.1F, -4F, 1F, 2F, 2.2F)
-                        .texOffs(180, 140).mirror(false).addBox(-2.15F, 0.9F, -5F, 0.6F, 1.1F, 1.2F)
+                        .texOffs(191, 140).mirror(false).addBox(-2.15F, 0.9F, -5F, 0.6F, 1.1F, 1.2F)
                         .texOffs(27, 134).mirror(false).addBox(-1.1F, 0.1F, -4.6F, 1F, 2F, 2.2F)
-                        .texOffs(187, 140).mirror(false).addBox(-0.9F, 0.9F, -5.6F, 0.6F, 1.1F, 1.2F)
+                        .texOffs(198, 140).mirror(false).addBox(-0.9F, 0.9F, -5.6F, 0.6F, 1.1F, 1.2F)
                         .texOffs(36, 134).mirror(false).addBox(0.15F, 0.1F, -4.6F, 1F, 2F, 2.2F)
-                        .texOffs(194, 140).mirror(false).addBox(0.35F, 0.9F, -5.6F, 0.6F, 1.1F, 1.2F)
+                        .texOffs(205, 140).mirror(false).addBox(0.35F, 0.9F, -5.6F, 0.6F, 1.1F, 1.2F)
                         .texOffs(45, 134).mirror(false).addBox(1.4F, 0.1F, -4F, 1F, 2F, 2.2F)
-                        .texOffs(201, 140).mirror(false).addBox(1.6F, 0.9F, -5F, 0.6F, 1.1F, 1.2F),
+                        .texOffs(212, 140).mirror(false).addBox(1.6F, 0.9F, -5F, 0.6F, 1.1F, 1.2F),
                 PartPose.offsetAndRotation(0F, 4.4F, 0F, 0.1F, 0F, 0F));
         PartDefinition p_right_arm = p_body.addOrReplaceChild("right_arm", CubeListBuilder.create()
                         .texOffs(152, 27).mirror().addBox(-2.7F, -2.4F, -3.3F, 5.4F, 8.2F, 6.6F)
@@ -460,19 +467,19 @@ public class VarghastModel extends HierarchicalModel<VarghastEntity> {
                         .texOffs(204, 60).mirror().addBox(-2.1F, -0.8F, -2.2F, 4.2F, 4.6F, 4.4F)
                         .texOffs(225, 60).mirror().addBox(-1.7F, 3.4F, -1.7F, 3.4F, 6F, 3.4F)
                         .texOffs(208, 83).mirror().addBox(-2.6F, 2.8F, -2.6F, 5.2F, 3F, 5.2F)
-                        .texOffs(156, 145).mirror().addBox(-0.7F, 3.6F, -3.1F, 1.4F, 1.4F, 0.6F),
+                        .texOffs(181, 145).mirror().addBox(-0.7F, 3.6F, -3.1F, 1.4F, 1.4F, 0.6F),
                 PartPose.offsetAndRotation(0F, 9.4F, 0.4F, -0.62F, 0F, 0F));
         p_right_forearm.addOrReplaceChild("right_paw", CubeListBuilder.create()
                         .texOffs(192, 112).mirror().addBox(-1.7F, -0.8F, -1.7F, 3.4F, 3F, 3.4F)
                         .texOffs(233, 83).mirror().addBox(-2.5F, 1.7F, -3.2F, 5F, 2.7F, 5.2F)
                         .texOffs(216, 120).mirror().addBox(-2.55F, 2.3F, -4.6F, 1.1F, 2.1F, 2.4F)
-                        .texOffs(208, 140).mirror().addBox(-2.3F, 3.1F, -5.8F, 0.6F, 1.2F, 1.4F)
+                        .texOffs(219, 140).mirror().addBox(-2.3F, 3.1F, -5.8F, 0.6F, 1.2F, 1.4F)
                         .texOffs(227, 120).mirror().addBox(-1.2F, 2.3F, -5.3F, 1.1F, 2.1F, 2.4F)
-                        .texOffs(215, 140).mirror().addBox(-0.95F, 3.1F, -6.5F, 0.6F, 1.2F, 1.4F)
+                        .texOffs(226, 140).mirror().addBox(-0.95F, 3.1F, -6.5F, 0.6F, 1.2F, 1.4F)
                         .texOffs(238, 120).mirror().addBox(0.15F, 2.3F, -5.3F, 1.1F, 2.1F, 2.4F)
-                        .texOffs(222, 140).mirror().addBox(0.4F, 3.1F, -6.5F, 0.6F, 1.2F, 1.4F)
+                        .texOffs(233, 140).mirror().addBox(0.4F, 3.1F, -6.5F, 0.6F, 1.2F, 1.4F)
                         .texOffs(0, 127).mirror().addBox(1.5F, 2.3F, -4.6F, 1.1F, 2.1F, 2.4F)
-                        .texOffs(229, 140).mirror().addBox(1.75F, 3.1F, -5.8F, 0.6F, 1.2F, 1.4F),
+                        .texOffs(240, 140).mirror().addBox(1.75F, 3.1F, -5.8F, 0.6F, 1.2F, 1.4F),
                 PartPose.offsetAndRotation(0F, 8.9F, 0F, 0.24F, 0F, 0F));
         p_right_forearm.addOrReplaceChild("right_chain_stub", CubeListBuilder.create()
                         .texOffs(54, 134).mirror().addBox(-0.8F, 0F, -0.8F, 1.6F, 2.6F, 1.6F)
@@ -495,20 +502,20 @@ public class VarghastModel extends HierarchicalModel<VarghastEntity> {
         p_right_foot.addOrReplaceChild("right_hindpaw", CubeListBuilder.create()
                         .texOffs(219, 93).mirror().addBox(-2.3F, -0.4F, -2.8F, 4.6F, 2.5F, 4.6F)
                         .texOffs(72, 134).mirror().addBox(-2.35F, 0.1F, -4F, 1F, 2F, 2.2F)
-                        .texOffs(236, 140).mirror().addBox(-2.15F, 0.9F, -5F, 0.6F, 1.1F, 1.2F)
+                        .texOffs(247, 140).mirror().addBox(-2.15F, 0.9F, -5F, 0.6F, 1.1F, 1.2F)
                         .texOffs(81, 134).mirror().addBox(-1.1F, 0.1F, -4.6F, 1F, 2F, 2.2F)
-                        .texOffs(243, 140).mirror().addBox(-0.9F, 0.9F, -5.6F, 0.6F, 1.1F, 1.2F)
+                        .texOffs(0, 145).mirror().addBox(-0.9F, 0.9F, -5.6F, 0.6F, 1.1F, 1.2F)
                         .texOffs(90, 134).mirror().addBox(0.15F, 0.1F, -4.6F, 1F, 2F, 2.2F)
-                        .texOffs(250, 140).mirror().addBox(0.35F, 0.9F, -5.6F, 0.6F, 1.1F, 1.2F)
+                        .texOffs(7, 145).mirror().addBox(0.35F, 0.9F, -5.6F, 0.6F, 1.1F, 1.2F)
                         .texOffs(99, 134).mirror().addBox(1.4F, 0.1F, -4F, 1F, 2F, 2.2F)
-                        .texOffs(0, 145).mirror().addBox(1.6F, 0.9F, -5F, 0.6F, 1.1F, 1.2F),
+                        .texOffs(14, 145).mirror().addBox(1.6F, 0.9F, -5F, 0.6F, 1.1F, 1.2F),
                 PartPose.offsetAndRotation(0F, 4.4F, 0F, 0.1F, 0F, 0F));
         PartDefinition p_tail1 = p_body.addOrReplaceChild("tail1", CubeListBuilder.create()
                         .texOffs(45, 45).mirror(false).addBox(-2F, -2F, -0.5F, 4F, 4F, 8.5F),
                 PartPose.offsetAndRotation(0F, -3F, 17F, -0.75F, 0F, 0F));
         p_tail1.addOrReplaceChild("tail_thorn", CubeListBuilder.create()
                         .texOffs(108, 134).mirror(false).addBox(-0.6F, -2.8F, -0.6F, 1.2F, 2.8F, 1.2F)
-                        .texOffs(163, 145).mirror(false).addBox(-0.36F, -4.4F, -0.36F, 0.72F, 1.8F, 0.72F),
+                        .texOffs(188, 145).mirror(false).addBox(-0.36F, -4.4F, -0.36F, 0.72F, 1.8F, 0.72F),
                 PartPose.offsetAndRotation(0F, -2F, 4F, 1F, 0F, 0F));
         PartDefinition p_tail2 = p_tail1.addOrReplaceChild("tail2", CubeListBuilder.create()
                         .texOffs(72, 45).mirror(false).addBox(-2.5F, -2.5F, 0F, 5F, 5F, 8F),
@@ -771,7 +778,7 @@ public class VarghastModel extends HierarchicalModel<VarghastEntity> {
         rStub.zRot -= Mth.sin(age * 0.3F + 1F) * 0.08F * (0.3F + amt);
 
         // ---- idle: breathing, ear flicks, a heavy tail sway, the head looking about
-        float breath = Mth.sin(age * 0.065F);
+        float breath = CreatureLife.breath(e, age);
         body.y += breath * 0.3F;
         body.xRot += breath * 0.008F;
         neck.xRot -= breath * 0.02F;
@@ -853,5 +860,6 @@ public class VarghastModel extends HierarchicalModel<VarghastEntity> {
             neck.xRot += d * 0.6F;
             jaw.xRot += d * 0.3F;
         }
+        CreatureLife.animate(root, e, age, yaw, pitch);
     }
 }

@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.plant.SporeMotherEntity;
 import net.minecraft.client.model.HierarchicalModel;
@@ -298,7 +299,7 @@ public class SporeMotherModel extends HierarchicalModel<SporeMotherEntity> {
         stalk.zRot += Mth.sin(limbSwing * 0.3F) * 0.05F * amt;
 
         // Breathing: the cap swells and settles, the buds pulse out of step with it.
-        float breath = Mth.sin(ageInTicks * 0.06F);
+        float breath = CreatureLife.breath(entity, ageInTicks);
         // Scales are not part of PartPose, so resetPose leaves them alone: set them every frame.
         cap.xScale = cap.zScale = 1.0F + breath * 0.025F;
         cap.yScale = 1.0F;
@@ -324,5 +325,6 @@ public class SporeMotherModel extends HierarchicalModel<SporeMotherEntity> {
         }
 
         SporeMotherPoses.apply(this, entity, ageInTicks);
+        CreatureLife.animate(root, entity, ageInTicks, netHeadYaw, headPitch);
     }
 }

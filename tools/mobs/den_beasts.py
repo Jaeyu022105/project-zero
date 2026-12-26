@@ -878,7 +878,7 @@ def snake(k, mats, segs, neck_h, hood=False, frill=False, eye="sy_eye", rings=No
         H(q, scale, -0.7, -0.9, 1.4, 1.6, 1.8, 1.4, s < 0)
         for i in range(3):
             H(kid(q, (s * 0.9 * k, (-0.7 + i * 0.7) * k, (-1.6 + i * 0.5) * k), (0, 0.1, 0)), dark, -0.2, -0.3, 0, 0.4, 0.6, 2.0)
-        A.eye(head, s, (1.55 * k, -1.7 * k, -4.9 * k), 1.35 * k, 0.9 * k, ("socket", eye), yaw=0.75, tilt=0.28, brow=dark, slit="socket", deep=0.6 * k)
+        A.eye(head, s, (1.55 * k, -1.7 * k, -4.9 * k), 1.35 * k, 0.9 * k, ("socket", eye), yaw=0.75, tilt=0.28, brow=dark, slit="socket", deep=0.6 * k, blink=False)
         H(kid(head, (s * 1.75 * k, -2.35 * k, -4.6 * k), (0.12, s * 0.35, s * 0.2)), dark, -0.7, -0.35, -1.5, 1.4, 0.65, 3.0, s < 0)
         side_box(head, "socket", s, 1.35 * k, -1.0 * k, -6.6 * k, 0.6 * k, 0.5 * k, 0.6 * k)     # heat pit
         side_box(head, "socket", s, 0.45 * k, -1.35 * k, -8.75 * k, 0.45 * k, 0.4 * k, 0.4 * k)
@@ -1093,7 +1093,7 @@ def urzhak():
     sk.box("socket", -1.0, -4.8, -9.2, 2.0, 0.9, 0.5)
     sk.box(bone, -0.2, -5.0, -9.3, 0.4, 1.3, 0.5)
     for s in (1, -1):
-        A.eye(sk, s, (1.75, -4.9, -5.3), 1.9, 1.5, ("socket", fire), yaw=0.3, tilt=0.3, brow=bone, deep=0.9)
+        A.eye(sk, s, (1.75, -4.9, -5.3), 1.9, 1.5, ("socket", fire), yaw=0.3, tilt=0.3, brow=bone, deep=0.9, blink=False)
         kid(sk, (s * 2.6, -3.9, -4.4), (0.2, s * -0.35, 0)).box(bone, -0.4, -0.5, -2.2, 0.9, 1.0, 5.0, s < 0)     # cheek arch
         for i in range(5):
             h = 2.2 if i == 1 else 1.0

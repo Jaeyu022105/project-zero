@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.mobs.beast.LoomMatronEntity;
@@ -925,7 +926,7 @@ public class LoomMatronModel extends HierarchicalModel<LoomMatronEntity> {
         }
         body.y -= Math.abs(Mth.sin(w)) * 0.5F * amt;
         abdomen.yRot += Mth.sin(w * 0.5F) * 0.08F * amt;
-        float breath = Mth.sin(age * 0.08F);
+        float breath = CreatureLife.breath(e, age);
         abdomen.xRot += breath * 0.03F;
         web.zRot += Mth.sin(age * 0.6F) * 0.015F;
         loom.xRot += breath * 0.02F;
@@ -984,5 +985,6 @@ public class LoomMatronModel extends HierarchicalModel<LoomMatronEntity> {
             leftShin[i].zRot -= d * 0.6F; rightShin[i].zRot += d * 0.6F;
         }
         loom.xRot += d * 0.6F;
+        CreatureLife.animate(root, e, age, yaw, pitch);
     }
 }

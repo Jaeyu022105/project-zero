@@ -54,7 +54,7 @@ LAYER_METHOD = {
     "orc_warboss": "createWarbossLayer",
 }
 
-DETAIL = re.compile(r"d\d+")
+DETAIL = re.compile(r"(?:d|blink)\d+")
 TORSO_LEAN = 0.32     # forward hunch; arms and head counter-rotate
 
 
