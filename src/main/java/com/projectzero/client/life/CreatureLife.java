@@ -330,7 +330,7 @@ public final class CreatureLife {
         double up = Math.max(1.0, e.getBbWidth() * 0.6);
         double front = ground(e, e.getX() + fx, e.getZ() + fz, up), back = ground(e, e.getX() - fx, e.getZ() - fz, up);
         if (Double.isNaN(front) || Double.isNaN(back)) return 0F;
-        return Mth.clamp((float) -Math.atan2(front - back, reach * 2F), -0.38F, 0.38F);
+        return Mth.clamp((float) -Math.atan2(front - back, reach * 2F), -0.38F, 0.38F) * 0.75F;
     }
 
     private static double ground(LivingEntity e, double x, double z, double up) {

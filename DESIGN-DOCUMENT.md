@@ -1077,6 +1077,18 @@ Owner, 2026-12-19: our mod likes its scaling **big**, but **David and Goliath, n
 - **[Built]** **Loose parts and habits.** Coats, kilts, chains, keys, plumes, snakes and feelers sway with the walk and jolt with a blow. A mob left alone looks round, cocks its head, scrapes the ground, shakes itself, rolls its shoulders, looks its weapon over or yawns, each at its own time.
 - New mobs use the helpers in `tools/mobs/anatomy.py`. Check them with `tools/mobs/sheet.py` and then in the real client.
 
+### 17g. Creatures move and behave like living things (owner direction 2026-12-26)
+
+- **[Built]** The owner on a clip of a dinosaur mod: "how it moves and behaves feel natural and realistic even down to the minute details like blinking and breathing and even the preparation for the attack". Read as: bring that to the creatures we have, not add a dinosaur. It applies to every existing and future mob.
+- **Eyes:** real eyelids (`blink0..N`, made by `tools/mobs/anatomy.py`). Blinks come at uneven times, sometimes two in a row. Shut asleep and in death, squeezed shut when hurt, narrowed on prey, and never blinking while a blow is coming. Snakes, eels, undead and masks have no lids.
+- **Breath:** slow in big bodies, fast in small ones, heavy after running, fighting or at low health, visible in cold biomes. Held through a wind-up and let out with the blow.
+- **Head and weight:** the head eases into a turn and settles; birds snap and hold. Bodies rock on a start or stop, lean into turns, sink on landing, and four-legged ones stand along a slope.
+- **Before a blow:** eyes narrow, muscles tremble, heavy feet dig up dirt. Attack timings and damage are unchanged; still no warning overlays.
+- **Hunting:** a mob that first sees someone more than 5 blocks away stops and stares for 0.7 to 1.2 s (`EnemyAttackRules.NOTICE_*`), unless it was hit. Two in five beasts then stalk closer in short, slow bouts before they rush. Between attacks mobs circle in bouts and hold still in between. Beasts without prey stop to sniff.
+- **Animals (`WaveAnimal`):** graze, sniff, groom, lie down by day, stretch and yawn when they get up, drink at water, walk back to their herd, pass an alarm on, and come to look at someone standing still. A lying body rests on its belly with its legs folded under it.
+- **For a new mob:** use the part names of the generators and call `CreatureLife.animate` last in `setupAnim` (`CreatureLife.eyes` for bosses drawn piece by piece); use `CreatureLife.breath` for anything that moves with the breath.
+- **Not built:** knees and elbows for orcs, Duskborn and the older beasts; lids for people drawn with player skins.
+
 ## 18. Monster materials and drops (owner direction 2026-11-27)
 
 - **No vanilla mobs (owner, 2026-11-29):** parts dropping from vanilla wolves, spiders and so on are placeholders until our own mobs exist; then the drop table moves to them.
