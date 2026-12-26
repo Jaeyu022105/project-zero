@@ -36,6 +36,7 @@ public final class ModSpawnEggs {
     public static final RegistryObject<Item> NITHRAK_SPAWN_EGG = egg("nithrak", ModEntities.NITHRAK, 0x4A4A54, 0xA66BE0);
     public static final RegistryObject<Item> GLASSWING_SPAWN_EGG = egg("glasswing", ModEntities.GLASSWING, 0x2E426C, 0x7FE6FF);
     public static final RegistryObject<Item> RAINMANE_SPAWN_EGG = egg("rainmane", ModEntities.RAINMANE, 0x227462, 0xCE2E1E);
+    public static final RegistryObject<Item> JORMUNGAND_SPAWN_EGG = egg("jormungand", ModEntities.JORMUNGAND, 0x263A46, 0xB4E63C);
     public static final RegistryObject<Item> TRAINING_DUMMY_SPAWN_EGG = egg("training_dummy", ModEntities.TRAINING_DUMMY, 0xB0925E, 0x7C5C3C);
     public static final RegistryObject<Item> YARD_MASTER_SPAWN_EGG = egg("yard_master", ModEntities.YARD_MASTER, 0x6A2A26, 0x8A9098);
     public static final RegistryObject<Item> RIFT_SCAVENGER_SPAWN_EGG = egg("rift_scavenger", ModEntities.RIFT_SCAVENGER, 0x3B2E3F, 0xB0A07A);
@@ -151,6 +152,7 @@ public final class ModSpawnEggs {
             NITHRAK_SPAWN_EGG::get,
             GLASSWING_SPAWN_EGG::get,
             RAINMANE_SPAWN_EGG::get,
+            JORMUNGAND_SPAWN_EGG::get,
             TRAINING_DUMMY_SPAWN_EGG::get,
             YARD_MASTER_SPAWN_EGG::get,
             RIFT_SCAVENGER_SPAWN_EGG::get,

@@ -56,7 +56,9 @@ public class MaterialLootModifier extends LootModifier {
                     float rankBonus = rankSteps * MaterialRules.PART_CHANCE_PER_RANK;
                     float chance = Math.min(MaterialRules.MAX_PART_CHANCE,
                             drop.chance() + lootingBonus + rankBonus);
-                    if (random.nextFloat() < chance) {
+                    // a boss's trophy (chance 1) is certain once; the cap only holds for the extra rolls
+                    boolean certain = roll == 0 && drop.chance() >= 1.0F;
+                    if (certain || random.nextFloat() < chance) {
                         generatedLoot.add(new ItemStack(drop.item().get(),
                                 MaterialRules.MINIMUM_DROP_COUNT + random.nextInt(
                                         MaterialRules.MAXIMUM_DROP_COUNT - MaterialRules.MINIMUM_DROP_COUNT + 1)));

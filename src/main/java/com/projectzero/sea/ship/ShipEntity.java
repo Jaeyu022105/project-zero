@@ -44,6 +44,9 @@ public class ShipEntity extends Entity {
     private static final EntityDataAccessor<Float> RUDDER = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> ROLL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> HEALTH = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
+    /** The last blow: its push in x and z, and in y how far it throws her over. The number after it tells one blow from the next. */
+    private static final EntityDataAccessor<org.joml.Vector3f> BLOW = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> BLOWS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 
     /** The hull is felt at this many places from stern to stem, on both sides. */
     private static final int ALONG = 7;
@@ -56,6 +59,9 @@ public class ShipEntity extends Entity {
 
     // ---- the side that moves it
     private double speed, slip;
+    /** Way over the ground that isn't her own: a blow, a current. */
+    private double driftX, driftZ;
+    private int blowsFelt;
     /** Radians: head up, left side up; and how fast they change. */
     private double pitch, roll, pitchBefore, rollBefore, pitchSpeed, rollSpeed;
     private double heave;
@@ -98,6 +104,29 @@ public class ShipEntity extends Entity {
         builder.define(RUDDER, 0F);
         builder.define(ROLL, 0F);
         builder.define(HEALTH, 1F);
+        builder.define(BLOW, new org.joml.Vector3f());
+        builder.define(BLOWS, 0);
+    }
+
+    /** Server: something great hits the ship or the sea beside her. {@code over} throws her on her side, away from the push. */
+    public void shove(Vec3 push, double over) {
+        entityData.set(BLOW, new org.joml.Vector3f((float) push.x, (float) over, (float) push.z));
+        entityData.set(BLOWS, entityData.get(BLOWS) + 1);
+    }
+
+    private void feelBlow() {
+        int n = entityData.get(BLOWS);
+        if (n == blowsFelt) return;
+        // a ship seen for the first time was not hit just now
+        boolean fresh = tickCount > 2;
+        blowsFelt = n;
+        if (!fresh) return;
+        org.joml.Vector3f b = entityData.get(BLOW);
+        driftX += b.x;
+        driftZ += b.z;
+        double a = Math.toRadians(getYRot()), left = b.x * Math.cos(a) + b.z * Math.sin(a);
+        rollSpeed -= Math.signum(left == 0 ? 1 : left) * b.y * kind.lively;
+        heave += b.y * 0.8;
     }
 
     @Override
@@ -219,6 +248,7 @@ public class ShipEntity extends Entity {
             syncPacketPositionCodec(getX(), getY(), getZ());
             if (!helm) keyThrottle = keySteer = 0;
             handle(helm);
+            feelBlow();
             sailOn();
             setXRot((float) -Math.toDegrees(pitch));
             if (!level().isClientSide()) told(sail, rudder, (float) roll);
@@ -341,8 +371,11 @@ public class ShipEntity extends Entity {
         if (wet == 0) speed *= 0.998;
 
         double f = Math.cos(pitch) * speed;
-        setDeltaMovement(-Math.sin(a) * f, heave, Math.cos(a) * f);
+        setDeltaMovement(-Math.sin(a) * f + driftX, heave, Math.cos(a) * f + driftZ);
+        driftX *= 0.94;
+        driftZ *= 0.94;
         if (blocked(getDeltaMovement())) {
+            driftX = driftZ = 0;
             if (Math.abs(speed) > 0.18) {
                 level().playLocalSound(getX(), getY(), getZ(), SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.NEUTRAL, 0.6F, 0.6F, false);
             }

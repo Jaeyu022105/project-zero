@@ -178,6 +178,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.NITHRAK.get(), com.projectzero.client.mob.NithrakRenderer::new);
         event.registerEntityRenderer(ModEntities.GLASSWING.get(), com.projectzero.client.mob.GlasswingRenderer::new);
         event.registerEntityRenderer(ModEntities.RAINMANE.get(), com.projectzero.client.mob.RainmaneRenderer::new);
+        event.registerEntityRenderer(ModEntities.JORMUNGAND.get(), com.projectzero.client.mob.JormungandRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), com.projectzero.client.mob.TrainingDummyRenderer::new);
         event.registerEntityRenderer(ModEntities.YARD_MASTER.get(), com.projectzero.client.YardMasterRenderer::new);
         event.registerEntityRenderer(ModEntities.SKYRIDGE_COLOSSUS.get(), com.projectzero.client.mob.SkyridgeColossusRenderer::new);
@@ -304,6 +305,12 @@ public final class ClientModEvents {
         event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.LEG, com.projectzero.client.mob.RainmaneRig::createLeg);
         event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.TAIL, com.projectzero.client.mob.RainmaneRig::createTail);
         event.registerLayerDefinition(com.projectzero.client.mob.RainmaneRig.PEARL, com.projectzero.client.mob.RainmaneRig::createPearl);
+        event.registerLayerDefinition(com.projectzero.client.mob.JormungandRig.HEAD, com.projectzero.client.mob.JormungandRig::createHead);
+        event.registerLayerDefinition(com.projectzero.client.mob.JormungandRig.BODY, com.projectzero.client.mob.JormungandRig::createBody);
+        event.registerLayerDefinition(com.projectzero.client.mob.JormungandRig.RUNE, com.projectzero.client.mob.JormungandRig::createRune);
+        event.registerLayerDefinition(com.projectzero.client.mob.JormungandRig.ISLE, com.projectzero.client.mob.JormungandRig::createIsle);
+        event.registerLayerDefinition(com.projectzero.client.mob.JormungandRig.FIN, com.projectzero.client.mob.JormungandRig::createFin);
+        event.registerLayerDefinition(com.projectzero.client.mob.JormungandRig.TAIL, com.projectzero.client.mob.JormungandRig::createTail);
         event.registerLayerDefinition(com.projectzero.client.mob.TrainingDummyModel.LAYER,
                 com.projectzero.client.mob.TrainingDummyModel::createBodyLayer);
         event.registerLayerDefinition(com.projectzero.client.mob.MonolithGiantModel.LAYER,
