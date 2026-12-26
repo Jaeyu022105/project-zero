@@ -36,6 +36,10 @@ public final class TrainEvents {
         if (event.getLevel().isClientSide()) return;
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
 
+        if (event.getLevel().getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.BELL)) {
+            HaltService.onBell(sp, event.getPos());        // and it rings
+            return;
+        }
         if (TrainService.onInteractGateBlock(sp, event.getPos())) {
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);

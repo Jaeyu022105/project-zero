@@ -122,9 +122,9 @@ public final class TrainWalker implements TrainRiders.ClientHook {
         if (onGround && p.input.jumping) vy = 0.42;
         AABB box = TrainBox.person(x, y, z);
         Vec3 want = new Vec3(vx, vy, vz);
-        Vec3 got = TrainBox.collide(c, box, want, onGround, people(t));
-        // nobody walks out through a gap between the cars
-        if (!safe(c, x + got.x, y + got.y, z + got.z)) {
+        Vec3 got = TrainBox.collide(c, box, want, onGround, people(t), t.openDoors());
+        // nobody walks out through a gap between the cars, only through a door that stands open at a halt
+        if (!TrainBox.doorway(c, t.openDoors(), x + got.x, z + got.z) && !safe(c, x + got.x, y + got.y, z + got.z)) {
             Vec3 alongX = new Vec3(got.x, got.y, 0), alongZ = new Vec3(0, got.y, got.z);
             got = safe(c, x + alongX.x, y + alongX.y, z) ? alongX : safe(c, x, y + alongZ.y, z + alongZ.z) ? alongZ : new Vec3(0, got.y, 0);
         }

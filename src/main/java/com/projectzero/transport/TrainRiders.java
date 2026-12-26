@@ -258,8 +258,9 @@ public final class TrainRiders {
         p.reportedAt = now;
         double flat = Math.hypot(x - p.x, z - p.z);
         boolean inside = x > 0 && x < c.length && z > 0 && z < c.width && y > 0.5 && y < c.height + 1;
+        int open = train.openDoors();
         if (!inside || flat > p.budget || Math.abs(y - p.y) > 3.0
-                || !TrainBox.free(c, TrainBox.person(x, y, z).deflate(0.04))) {
+                || !TrainBox.free(c, TrainBox.person(x, y, z).deflate(0.04), open)) {
             p.rev++;
             return true;
         }
@@ -267,6 +268,12 @@ public final class TrainRiders {
         p.x = x;
         p.y = y;
         p.z = z;
+        if ((z < 0.3 || z > c.width - 0.3) && TrainBox.doorway(c, open, x, z)) {
+            if (train.stepOff(player)) return true;
+            p.z = z < 1 ? 1.3 : c.width - 1.3;              // no platform out there
+            p.rev++;
+            return true;
+        }
         p.sinceStep += flat;
         if (p.sinceStep > 1.7) {
             p.sinceStep = 0;

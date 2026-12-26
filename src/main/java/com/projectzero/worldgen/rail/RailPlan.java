@@ -39,6 +39,8 @@ final class RailPlan {
     private static final int COVER = 12, RAMP = 160, SHORTEST_BURIED = 140;
     /** The longest way under open country without daylight, and how long the line stays up for a look round. */
     private static final int LONGEST_BURIED = 1200, LOOKOUT = 160;
+    /** Stopovers: one about every so many cells, no nearer to a station or to where two lines meet than this. */
+    private static final int HALT_EVERY = 2600, HALT_FROM_STATION = 1300, HALT_FROM_POINTS = 450;
     /** Ground this far above the rails is bored through, not dug open. */
     static final int BORE = 11;
     /** Rails this far above the ground stand on a bridge, not a bank. */
@@ -72,6 +74,8 @@ final class RailPlan {
     final double[] edges;
     private final Section[] at;
     final List<Section> sections = new ArrayList<>();
+    /** The stopovers on this line, in order. */
+    List<RailHalt> halts = new ArrayList<>();
     /** Ground level (first free block) at each cell, as sampled: for tests and the survey command. */
     final double[] ground;
 
@@ -108,9 +112,108 @@ final class RailPlan {
         for (int i = 0; i < n; i += 8) sample(i);
         if (n > 1) sample(n - 1);
         for (int a = 0; a < n - 1; a = Math.min(n - 1, a + 8)) between(a, Math.min(n - 1, a + 8));
+        haltPlaces();
         levels();
         edges = com.projectzero.transport.track.TrackShape.edges(y);
         sections();
+        List<RailHalt> built = new ArrayList<>();
+        for (RailHalt h : halts) {                        // only where the line did come out level and on the ground
+            int lo = h.cell() - h.half() - 6, hi = h.cell() + h.half() + 6, level0 = y[h.cell()];
+            boolean ok = true;
+            for (int i = lo; i <= hi && ok; i++) ok = y[i] == level0 && at[i].kind == FILL && Math.abs(y[i] - ground[i]) <= 4;
+            if (ok) built.add(new RailHalt(line, h.cell(), h.half(), h.side(), level0, h.name()));
+        }
+        halts = List.copyOf(built);
+    }
+
+    /**
+     * Picks where people can get off between two towns: in the open, on a level straight, clear of water and of other
+     * lines, and by a town the line passes if there is one.
+     */
+    private void haltPlaces() {
+        int half = line.from.tier() == 1 ? 17 : line.from.tier() == 2 ? 24 : 33, need = half + 10;
+        int first = HALT_FROM_STATION, last = n - (line.joinsLine() ? HALT_FROM_POINTS : HALT_FROM_STATION);
+        if (last - first < 40 || line.terminus()) return;
+        boolean[] shut = new boolean[n];
+        for (RailLine o : line.kept) for (int[] m : line.meeting(o, 24)) {
+            for (int i = Math.max(0, m[0] - 280); i <= Math.min(n - 1, m[0] + 280); i++) shut[i] = true;
+        }
+        for (int[] u : line.under) for (int i = Math.max(0, u[0] - RAMP); i <= Math.min(n - 1, u[1] + RAMP); i++) shut[i] = true;
+        // about where the line will run anyway: never up a mountain it would bore through
+        double[] step = new double[n];
+        java.util.Arrays.fill(step, 1.0 / RailLine.GRADE);
+        double[] land = window(window(ground, GORGE, true), GORGE, false), low = envelope(land, step, false), high = envelope(land, step, true);
+        int slots = Math.max(1, (last - first + HALT_EVERY / 2) / HALT_EVERY), room = (last - first) / slots;
+        boolean temples = com.projectzero.worldgen.continent.Continent.orFirst(level).number() == 3;
+        for (int s = 0; s < slots; s++) {
+            int mid = first + s * room + room / 2, best = -1;
+            double least = Double.MAX_VALUE;
+            RailNetwork.Town by = null;
+            for (int c = mid - room * 2 / 5; c <= mid + room * 2 / 5; c += 8) {
+                if (c - need < first - 100 || c + need >= last + 60 || !line.straight(c - need, c + need)) continue;
+                double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+                boolean ok = true;
+                for (int i = c - need; i <= c + need && ok; i++) {
+                    lo = Math.min(lo, ground[i]);
+                    hi = Math.max(hi, ground[i]);
+                    ok = !water[i] && !shut[i] && hi - lo <= 5;
+                }
+                if (!ok || Math.abs(hi - Math.min((low[c] + high[c]) / 2, low[c] + VALLEY_MAX)) > 20) continue;
+                double cost = (hi - lo) * 60 + Math.abs(c - mid) * 0.2;
+                RailNetwork.Town near = null;
+                for (RailNetwork.Town t : line.passes) {
+                    double d = Math.hypot(t.x() - line.cx[c], t.z() - line.cz[c]) - t.radius();
+                    if (d < RailNetwork.PASSES && cost - 1500 + d < cost) {
+                        near = t;
+                        cost -= 1500 - d;
+                    }
+                }
+                if (cost >= least) continue;
+                least = cost;
+                best = c;
+                by = near;
+            }
+            if (best < 0) continue;
+            int side = haltSide(best, half, by);
+            if (side == 0) continue;
+            double hi = -Double.MAX_VALUE;
+            for (int i = best - half; i <= best + half; i++) hi = Math.max(hi, ground[i]);
+            String name = by != null ? RailNetwork.nameOf(level, by) + " Road"
+                    : RailHalt.nameAt(temples, line.cx[best], line.cz[best]);
+            for (int other = 1; other < 9 && named(name); other++) {
+                name = RailHalt.nameAt(temples, line.cx[best] + other, line.cz[best]);
+            }
+            halts.add(new RailHalt(line, best, half, side, (int) Math.round(hi), name));
+        }
+    }
+
+    private boolean named(String name) {
+        return halts.stream().anyMatch(h -> h.name().equals(name));
+    }
+
+    /** The side of the track with the more even ground, the one toward the town if there is one; 0 when neither will do. */
+    private int haltSide(int c, int half, RailNetwork.@org.jetbrains.annotations.Nullable Town by) {
+        int out = 0;
+        double least = 6.5;
+        for (int side = -1; side <= 1; side += 2) {
+            double worst = 0;
+            for (int u = -half; u <= half; u += half) {
+                int[] g = RailNetwork.noiseGround(gen, level, rs, line.cx[c] - line.dirZ[c] * side * 8 + line.dirX[c] * u,
+                        line.cz[c] + line.dirX[c] * side * 8 + line.dirZ[c] * u);
+                worst = Math.max(worst, g[0] > g[1] + 1 ? 100 : Math.abs(g[0] - ground[c]));
+            }
+            if (by != null && (by.x() - line.cx[c]) * -line.dirZ[c] * side + (by.z() - line.cz[c]) * line.dirX[c] * side > 0) worst -= 1.5;
+            if (worst < least) {
+                least = worst;
+                out = side;
+            }
+        }
+        return out;
+    }
+
+    private boolean atHalt(int i, int m) {
+        for (RailHalt h : halts) if (Math.abs(i - h.cell()) <= h.half() + 8 + m) return true;
+        return false;
     }
 
     private void sample(int i) {
@@ -128,7 +231,7 @@ final class RailPlan {
 
     /** Cells whose level may not change: curves (a rail cannot climb round a bend), stations and town portals. */
     private boolean flat(int i) {
-        return line.curved(i, 0) || line.leavingCurve(i) || i >= n - RailLine.PORTAL_LEN || i <= RailLine.PORTAL_LEN
+        return atHalt(i, 0) || line.curved(i, 0) || line.leavingCurve(i) || i >= n - RailLine.PORTAL_LEN || i <= RailLine.PORTAL_LEN
                 || (line.stationStart() && i <= RailLine.STATION_RUN);
     }
 
@@ -171,9 +274,12 @@ final class RailPlan {
         double[] least = new double[n];
         java.util.Arrays.fill(least, -1000);
         for (int i = 0; i < n; i++) if (water[i]) least[i] = ground[i] + OVER_WATER;
+        for (RailHalt h : halts) for (int i = h.cell() - h.half() - 8; i <= h.cell() + h.half() + 8; i++) least[i] = h.y();
         raised(land, least);
         lookouts(land, v, least, from, to);
-        double[] most = envelope(buried(least, from, to), step, false);
+        double[] roof = buried(least, from, to);
+        for (RailHalt h : halts) for (int i = h.cell() - h.half() - 8; i <= h.cell() + h.half() + 8; i++) roof[i] = Math.min(roof[i], h.y());
+        double[] most = envelope(roof, step, false);
         for (int i = 0; i < n; i++) v[i] = Math.min(v[i], most[i]);
         least = envelope(least, step, true);
         for (int i = 0; i < n; i++) v[i] = Math.max(v[i], least[i]);
@@ -223,6 +329,7 @@ final class RailPlan {
             if (hi - lo > 26) continue;                    // hill country has its own bridges and tunnels
             boolean shut = false;                          // nor over a village the line passes below
             for (int[] u : line.under) shut |= u[0] < a + RAISED_LEN + RAMP && u[1] > a - RAMP;
+            for (int i = a - RAMP; i < a + RAISED_LEN + RAMP; i += 20) shut |= atHalt(i, 0);
             if (shut) continue;
             for (int i = a; i < a + RAISED_LEN; i++) least[i] = Math.max(least[i], land[i] + RAISED);
         }
