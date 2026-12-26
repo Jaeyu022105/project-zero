@@ -31,8 +31,7 @@ public final class TerrainScaleCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("pz").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("terrain").then(Commands.literal("probe").executes(TerrainScaleCommands::probe))
-                        .then(Commands.literal("verify").executes(TerrainScaleCommands::verify))
+                .then(Commands.literal("terrain").then(Commands.literal("probe").executes(TerrainScaleCommands::probe))                        .then(Commands.literal("verify").executes(TerrainScaleCommands::verify))
                         .then(Commands.literal("scale")
                         .executes(c -> run(c, 1024, 8))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(64, 4096))

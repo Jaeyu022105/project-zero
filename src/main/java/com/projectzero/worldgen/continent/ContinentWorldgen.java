@@ -46,6 +46,7 @@ public final class ContinentWorldgen extends SurfaceRules {
         BIOME_SOURCES.register("continent", () -> ContinentBiomeSource.CODEC);
         SURFACE_RULES.register("sky_ground", () -> SkyGround.CODEC.codec());
         SURFACE_RULES.register("if_steep", () -> com.projectzero.worldgen.terrain.SteepGround.IfSteep.CODEC.codec());
+        SURFACE_RULES.register("gathers", () -> com.projectzero.worldgen.terrain.Hollows.Gathers.CODEC.codec());
         SURFACE_RULES.register("continent_ground", () -> Ground.CODEC.codec());
     }
 
@@ -103,7 +104,7 @@ public final class ContinentWorldgen extends SurfaceRules {
         /** The context keeps its chunk to itself, so it is read by handle; without one, vanilla's steep test has to do. */
         private static final @Nullable VarHandle CHUNK = chunkHandle();
 
-        private volatile SurfaceRules.RuleSource rock, caps, plain;
+        private volatile SurfaceRules.RuleSource gathered, rock, caps, plain;
 
         private static @Nullable VarHandle chunkHandle() {
             try {
@@ -125,13 +126,16 @@ public final class ContinentWorldgen extends SurfaceRules {
             if (plain == null) {
                 rock = ModSurfaceRules.skyRock();
                 caps = ModSurfaceRules.skyCaps();
-                plain = SurfaceRules.sequence(SurfaceRules.ifTrue(SurfaceRules.steep(), rock), caps);
+                gathered = ModSurfaceRules.skyGathered();
+                plain = SurfaceRules.sequence(gathered, SurfaceRules.ifTrue(SurfaceRules.steep(), rock), caps);
             }
             if (CHUNK == null) return plain.apply(context);
             ChunkAccess chunk = (ChunkAccess) CHUNK.get(context);
-            SurfaceRule onSteep = rock.apply(context), elsewhere = caps.apply(context);
+            SurfaceRule lies = gathered.apply(context), onSteep = rock.apply(context), elsewhere = caps.apply(context);
             return (x, y, z) -> {
-                BlockState state = steep(chunk, x & 15, z & 15) ? onSteep.tryApply(x, y, z) : null;
+                BlockState state = lies.tryApply(x, y, z);
+                if (state != null) return state;
+                state = steep(chunk, x & 15, z & 15) ? onSteep.tryApply(x, y, z) : null;
                 return state != null ? state : elsewhere.tryApply(x, y, z);
             };
         }

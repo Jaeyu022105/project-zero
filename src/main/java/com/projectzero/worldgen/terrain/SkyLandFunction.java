@@ -19,7 +19,8 @@ import static com.projectzero.worldgen.terrain.RangeShape.smooth;
  * <p>One place in the world has one {@link Column}. The terrain and the biome layout both read it, each through a
  * {@code part}, so a biome always sits on the land it was made for.
  */
-public record SkyLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part) implements DensityFunction.SimpleFunction {
+public record SkyLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part) implements DensityFunction.SimpleFunction,
+        RangeShape.Hollowed {
     /** Blocks per unit of depth in {@code continent_three}'s noise settings. */
     public static final double BLOCKS_PER_DEPTH = 173.0;
     /** The top of the cloud sea. Kept in step with the sky's (client/sky/SkyState). */
@@ -64,6 +65,7 @@ public record SkyLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part) 
     private static final class Column {
         @Nullable NormalNoise of;
         int x, z;
+        final double[] hollow = new double[1];
         double height, land, continents, ranges, highland, columns, warmth, wet;
     }
 
@@ -88,6 +90,11 @@ public record SkyLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part) 
             case WARMTH -> c.warmth;
             case WET -> c.wet;
         };
+    }
+
+    @Override
+    public double hollow(int x, int z) {
+        return noise.noise() == null ? 0.0 : column(x, z).hollow[0];
     }
 
     private Column column(int x, int z) {
@@ -139,6 +146,7 @@ public record SkyLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part) 
     private static final RangeShape.Settings GREAT = new RangeShape.Settings(2000, 590, 0.115, 78, 300);
 
     private void work(Column c, int x, int z) {
+        c.hollow[0] = 0.0;
         double continents = continents(x, z), land = smooth(-0.62, -0.42, continents);
         double highland = highland(x, z, continents), columns = columns(x, z, land, highland), river = river(x, z);
         c.continents = continents;
@@ -156,7 +164,7 @@ public record SkyLandFunction(NoiseHolder noise, NoiseHolder ranges, Part part) 
         // wooded hills in between, in some regions: long rounded backs up to 75 blocks over the plain
         double wild = smooth(-0.15, 0.30, at(x, z, 3100, 25)) * (1 - highland) * (1 - columns) * (1 - farms);
         if (wild > 0.0) y += wild * 75 * RangeShape.sq(Math.max(0.0, 1.0 - 1.7 * Math.abs(at(x, z, 900, 26) + 0.2 * at(x, z, 260, 27))));
-        double range = land <= 0.0 ? -100 : RangeShape.height(ranges, GREAT, this::rangeMass, x, z);
+        double range = land <= 0.0 ? -100 : RangeShape.height(ranges, GREAT, this::rangeMass, x, z, c.hollow);
         y += range >= 14 ? range : range <= -14 ? 0 : RangeShape.sq(range + 14) / 56;
         if (farms > 0.0 && y < 190) y += (stepped(y) - y) * farms;
 
