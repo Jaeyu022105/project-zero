@@ -313,7 +313,7 @@ def thornwalker() -> Part:
     A.bark(head, BL, 5.2, 4.8, 4.8, 9, -4.9, 13, B)
     head.box("hollow", -2.0, -3.6, -2.75, 4.0, 1.5, 0.5)                            # the split eye line
     for s in (1, -1):
-        A.eye(head, s, (1.25, -2.8, -2.7), 1.3, 0.9, ("hollow", "eye"), yaw=0.22, tilt=0.28, brow=BL)
+        A.eye(head, s, (1.25, -2.8, -2.7), 1.3, 0.9, ("hollow", "eye"), yaw=0.22, tilt=0.28, brow=BL, blink=False)
         cheek = kid(head, (s * 1.9, -1.8, -2.5), (0.1, s * -0.35, s * 0.3))
         cheek.box(BL, -0.7, -0.6, -0.6, 1.4, 1.8, 1.0)
         thorn(head, (s * 2.7, -1.2, -0.6), (0.3, 0, s * 1.2), 2.0, 0.8)

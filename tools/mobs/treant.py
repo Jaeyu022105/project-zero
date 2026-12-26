@@ -215,6 +215,8 @@ def mossback() -> Part:
     head.box("hollow", 1.2, -5.4, -6.4, 3.4, 2.4, 0.6, True)
     head.box("eye", -4.0, -5.0, -6.5, 2.2, 1.4, 0.2)
     head.box("eye", 1.8, -5.0, -6.5, 2.2, 1.4, 0.2, True)
+    A.eyelid(head, "bark_dark", (-4.0, -5.0, -6.5, 2.2, 1.4, 0.2))
+    A.eyelid(head, "bark_dark", (1.8, -5.0, -6.5, 2.2, 1.4, 0.2))
     head.box("bark", -1.4, -5.6, -9.0, 2.8, 5.0, 3.0)                  # gnarled nose
     head.box("lichen", -5.6, -9.4, -4.0, 4.0, 1.0, 4.0)
     head.box("moss", -5.0, -10.0, -2.0, 10.0, 1.4, 7.0)                # moss cap

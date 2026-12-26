@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.giant.SkyridgeColossusEntity;
 import net.minecraft.client.model.HierarchicalModel;
@@ -2686,7 +2687,7 @@ public class SkyridgeColossusModel extends HierarchicalModel<SkyridgeColossusEnt
         float amt = Math.min(1.0F, limbSwingAmount);
 
         // Monumental slow breathing & tectonic stride.
-        float breath = Mth.sin(ageInTicks * 0.035F);
+        float breath = CreatureLife.breath(entity, ageInTicks);
         chest.xRot += breath * 0.018F;
 
         float w = limbSwing * 0.30F;
@@ -2711,5 +2712,6 @@ public class SkyridgeColossusModel extends HierarchicalModel<SkyridgeColossusEnt
         backChainR.zRot += st.swing * 0.2F;
 
         SkyridgeColossusPoses.apply(this, entity, ageInTicks);
+        CreatureLife.animate(root, entity, ageInTicks, netHeadYaw, headPitch);
     }
 }

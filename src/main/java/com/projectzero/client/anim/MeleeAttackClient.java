@@ -132,28 +132,9 @@ public final class MeleeAttackClient {
             return;
         }
 
-        // Shield bash while guarding with a shield.
-        ShieldKind bashShield = (ClientGuardHandler.isGuarding() || player.isBlocking())
-                ? ShieldRules.activeShieldKind(player)
-                : null;
-        if (bashShield != null) {
+        if (shieldBash(player)) {
             event.setCanceled(true);
             event.setSwingHand(false);
-            int id = SWING_IDS.incrementAndGet();
-            WeaponClass bashWc = WeaponClassRules.forPlayer(player);
-            PlayerAnim bashAnim = PlayerAnim.SHIELD_BASH;
-            int bashDur = PlayerAnim.SHIELD_BASH.ticks;
-            if (bashWc != null) {
-                MoveSet bashSet = MoveSetLoader.clientSet(bashWc);
-                MoveDef bashMove = bashSet.get(bashSet.shieldBashMove());
-                if (bashMove != null) {
-                    bashAnim = bashMove.pose();
-                    bashDur = bashMove.totalTicks(ArmorWeightRules.windupPenalty(player, bashMove.windup()));
-                }
-            }
-            ClientSkillVisuals.add(player.getId(), ClientSkillVisuals.Kind.ANIM.ordinal(),
-                    bashAnim.ordinal(), bashDur);
-            ModNetwork.sendToServer(new MeleeAttackPacket(false, MoveInput.LIGHT.ordinal(), id, player.getYRot(), 0.0F));
             return;
         }
 
@@ -190,6 +171,45 @@ public final class MeleeAttackClient {
             playedChargeCue = false;
             chargePoseStarted = false;
         }
+    }
+
+    /**
+     * While an item is in use, a raised shield too, the game throws attack clicks away before {@link #onInteraction}
+     * hears of them. So a click behind a raised shield is picked up here first.
+     */
+    @SubscribeEvent
+    public static void onClientTickStart(TickEvent.ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.screen != null || !player.isUsingItem() || !player.isBlocking() || player.isPassenger()
+                || ShieldRules.activeShieldKind(player) == null || CatalystItem.isCatalyst(player.getMainHandItem())) return;
+        boolean clicked = false;
+        while (mc.options.keyAttack.consumeClick()) clicked = true;
+        if (!clicked) return;
+        observeWeapon(player);
+        if (!isDrawing(player) && !ClientDodgeHandler.isRolling()) shieldBash(player);
+    }
+
+    /** Bashes with the shield if one is raised. */
+    private static boolean shieldBash(LocalPlayer player) {
+        ShieldKind shield = (ClientGuardHandler.isGuarding() || player.isBlocking()) ? ShieldRules.activeShieldKind(player) : null;
+        if (shield == null) return false;
+        int id = SWING_IDS.incrementAndGet();
+        WeaponClass bashWc = WeaponClassRules.forPlayer(player);
+        PlayerAnim bashAnim = PlayerAnim.SHIELD_BASH;
+        int bashDur = PlayerAnim.SHIELD_BASH.ticks;
+        if (bashWc != null) {
+            MoveSet bashSet = MoveSetLoader.clientSet(bashWc);
+            MoveDef bashMove = bashSet.get(bashSet.shieldBashMove());
+            if (bashMove != null) {
+                bashAnim = bashMove.pose();
+                bashDur = bashMove.totalTicks(ArmorWeightRules.windupPenalty(player, bashMove.windup()));
+            }
+        }
+        ClientSkillVisuals.add(player.getId(), ClientSkillVisuals.Kind.ANIM.ordinal(),
+                bashAnim.ordinal(), bashDur);
+        ModNetwork.sendToServer(new MeleeAttackPacket(false, MoveInput.LIGHT.ordinal(), id, player.getYRot(), 0.0F));
+        return true;
     }
 
     /** Returns true if any alive living entity lies along the crosshair ray within {@code reach} before the hit block. */

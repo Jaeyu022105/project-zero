@@ -3,6 +3,7 @@ package com.projectzero.client.mob;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.drake.AbstractWyrmEntity;
 import com.projectzero.mobs.drake.SerpentSegmentEntity;
@@ -98,6 +99,7 @@ public class StormthreadSerpentRenderer extends EntityRenderer<AbstractWyrmEntit
             // ---- head: faces away from the first segment (its path), jaw and whiskers alive
             head.resetPose();
             jaw.resetPose();
+            CreatureLife.eyes(headRoot, serpent, age, 0);
             jaw.xRot = 0.08F + Math.max(0F, Mth.sin(age * 0.07F)) * 0.12F
                     + ("lightning_arcs".equals(serpent.syncedAttackId()) || flash ? 0.6F : 0F);
             for (int k = 0; k < whiskers.length; k++) {

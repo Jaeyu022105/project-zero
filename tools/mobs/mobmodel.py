@@ -62,6 +62,10 @@ def name_details(root: Part):
     for p in root.walk():
         if p.name == "?":
             p.name, n = f"d{n}", n + 1
+    n = sum(1 for p in root.walk() if p.name.startswith("blink"))
+    for p in root.walk():                       # eyelids (anatomy.eyelid): client/life/CreatureLife finds them by this name
+        if p.name == "?lid":
+            p.name, n = f"blink{n}", n + 1
 
 
 def pack(root: Part, tex_w: int, tex_h: int):
@@ -247,7 +251,7 @@ def render(root: Part, tex: Image.Image, pose: dict, view=(35, -30), size=(900, 
         zbuf[iy[ok][sel], ix[ok][sel]] = zb[sel]
 
     for part in root.walk():
-        if part.name not in trans:
+        if part.name not in trans or part.name.startswith("blink"):      # eyelids are open at rest
             continue
         R, t = trans[part.name]
         for b in part.boxes:

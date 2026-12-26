@@ -88,9 +88,25 @@ def beard(p, mat, at, n, l, spread=0.9, w=1.1, t=0.9, lean=0.3, tip=None):
 
 # ------------------------------------------------------------------------------------------------ faces
 
-def eye(head, s, at, w, h, mats, yaw=0.28, tilt=0.2, brow=None, slit=None, deep=0.6, lid=0.0, lift=1.0):
+# Eyes that are a light and not an eye (ghosts, golems, the dead, dolls, stars), and fish: these never blink.
+LIDLESS = {"spirit_glow", "berry_glow", "soul_flame", "glass_glow", "rune_glow", "fungus_glow", "leech_glow", "fin_glow", "ray_light",
+           "glint", "sw_eye", "mw_gaze", "rt_soul", "lp_mask", "lp_eye", "ll_black", "ll_ghost", "ll_spark", "cf_white", "lc_wisp",
+           "ws_star", "hc_eye", "rune", "glow", "void", "eye_salt", "eye_blue"}
+
+
+def eyelid(part, mat, box, grow=0.14, front=0.0):
+    """An upper eyelid over an eye box (x, y, z, w, h, d): a cover hinged at its top edge. The game hides it, and rolls it
+    down over the eye to blink, squint, wince and sleep (client/life/CreatureLife)."""
+    x, y, z, w, h, d = box
+    p = part.add(Part("?lid", (x + w / 2, y - grow, z + d / 2)))
+    p.box(mat, -w / 2 - grow, 0, -d / 2 - grow - front, w + 2 * grow, h + 2 * grow, d + 2 * grow + front)
+    return p
+
+
+def eye(head, s, at, w, h, mats, yaw=0.28, tilt=0.2, brow=None, slit=None, deep=0.6, lid=0.0, lift=1.0, blink=None):
     """An eye that is seen from the front: a dark socket turned a little outward, the eyeball standing in it, an
-    optional slit pupil and a heavy brow slanting down to the nose. mats = (socket, eye)."""
+    optional slit pupil and a heavy brow slanting down to the nose. mats = (socket, eye). blink: the eyelid's material,
+    False for none; by default the first material of the head, unless the eye is one of LIDLESS."""
     e = kid(head, (s * at[0], at[1], at[2]), (0, s * -yaw, s * -tilt))
     e.box(mats[0], -w / 2 - 0.4, -h / 2 - 0.35, -deep * 0.5, w + 0.8, h + 0.8, 1.0, s < 0)
     e.box(mats[1], -w / 2, -h / 2 + lid, -deep * 0.5 - 0.35, w, h - lid, 0.6, s < 0)
@@ -100,6 +116,10 @@ def eye(head, s, at, w, h, mats, yaw=0.28, tilt=0.2, brow=None, slit=None, deep=
         b = kid(head, (s * at[0], at[1] - h / 2 - 0.35 * lift, at[2] - 0.1), (0.12, s * -yaw, s * -(tilt + 0.1)))
         b.box(brow, -w / 2 - 0.7, -0.75, -0.95, w + 1.4, 1.0, 1.9, s < 0)
         b.box(brow, -w / 2 - 0.1, -1.25, -0.4, w + 0.4, 0.7, 1.5, s < 0)
+    if blink is None:
+        blink = mats[1] not in LIDLESS and (head.boxes[0].mat if head.boxes else brow or mats[0])
+    if blink:
+        eyelid(e, blink, (-w / 2, -h / 2, -deep * 0.5 - 0.35, w, h, 0.6), front=0.2)
     return e
 
 
@@ -193,7 +213,7 @@ def human_face(head, m, w, h, d, z=None, eye_y=0.56, eye_w=1.25, eye_h=0.75, nos
     ey = -h * eye_y
     for s in (1, -1):
         eye(head, s, (w * 0.24, ey, z), eye_w, eye_h, (m["socket"], m["eye"]), yaw=0.12, tilt=tilt, deep=0.5,
-            brow=m.get("brow", m["dark"]) if brow else None, slit=slit)
+            brow=m.get("brow", m["dark"]) if brow else None, slit=slit, blink=m.get("blink"))
         c = kid(head, (s * w * 0.30, ey + h * 0.17, z), (0.1, s * -0.35, s * 0.2))
         c.box(m["skin"], -w * 0.15, -0.4, -0.45, w * 0.30, 0.9, 1.2, s < 0)                   # cheekbone
         if gaunt:

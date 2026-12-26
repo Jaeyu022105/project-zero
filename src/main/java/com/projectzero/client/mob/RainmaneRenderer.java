@@ -2,6 +2,7 @@ package com.projectzero.client.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.mobs.rainmane.RainmaneEntity;
@@ -243,6 +244,7 @@ public class RainmaneRenderer extends EntityRenderer<RainmaneEntity> {
     private void poseHead(RainmaneEntity e, float age, float partial) {
         float open = e.jawOpen(partial);
         float fast = (float) Math.min(1.0, e.flightSpeed());
+        CreatureLife.eyes(headRoot, e, age, 0);
         jaw.resetPose();
         jaw.xRot += open * 0.62F + 0.05F * Mth.sin(age * 0.05F);
         tongue.resetPose();

@@ -379,7 +379,12 @@ public final class MoveRunner {
 
     private static void beginShieldBash(ServerPlayer player, ShieldKind kind, ItemStack held) {
         long now = player.serverLevel().getGameTime();
-        if (!ShieldRules.isBashReady(player, now)) return;
+        if (!ShieldRules.isBashReady(player, now)) {
+            reject(player);
+            return;
+        }
+        State running = STATES.get(player.getUUID());
+        if (running != null && running.bashShield != null) return;
         if (!StaminaService.trySpend(player, 14.0F)) {
             reject(player);
             return;

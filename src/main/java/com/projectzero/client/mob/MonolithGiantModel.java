@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.giant.MonolithGiantEntity;
 import net.minecraft.client.model.HierarchicalModel;
@@ -1919,7 +1920,7 @@ public class MonolithGiantModel extends HierarchicalModel<MonolithGiantEntity> {
         float amt = Math.min(1.0F, limbSwingAmount);
 
         // Heavy lumbering quarry stride & slow breathing.
-        float breath = Mth.sin(ageInTicks * 0.055F);
+        float breath = CreatureLife.breath(entity, ageInTicks);
         chest.xRot += breath * 0.025F;
         leftArm.zRot -= breath * 0.02F;
         rightArm.zRot += breath * 0.02F;
@@ -1948,5 +1949,6 @@ public class MonolithGiantModel extends HierarchicalModel<MonolithGiantEntity> {
         mossStrapR.zRot += st.swing * 0.25F;
 
         MonolithGiantPoses.apply(this, entity, ageInTicks);
+        CreatureLife.animate(root, entity, ageInTicks, netHeadYaw, headPitch);
     }
 }
