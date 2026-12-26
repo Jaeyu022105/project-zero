@@ -229,6 +229,16 @@ public final class ModEntities {
                             .fireImmune()
                             .build("rainmane"));
 
+    public static final RegistryObject<EntityType<com.projectzero.mobs.jormungand.JormungandEntity>> JORMUNGAND =
+            ENTITIES.register("jormungand",
+                    () -> EntityType.Builder.<com.projectzero.mobs.jormungand.JormungandEntity>of(
+                                    com.projectzero.mobs.jormungand.JormungandEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.jormungand.JormungandRules.HEAD_SIZE, com.projectzero.mobs.jormungand.JormungandRules.HEAD_HEIGHT)
+                            .clientTrackingRange(20)
+                            .updateInterval(1)
+                            .fireImmune()
+                            .build("jormungand"));
+
     public static final RegistryObject<EntityType<com.projectzero.training.TrainingDummyEntity>> TRAINING_DUMMY =
             ENTITIES.register("training_dummy",
                     () -> EntityType.Builder.<com.projectzero.training.TrainingDummyEntity>of(
@@ -973,6 +983,7 @@ public final class ModEntities {
         event.put(NITHRAK.get(), com.projectzero.mobs.nithrak.NithrakEntity.createAttributes().build());
         event.put(GLASSWING.get(), com.projectzero.mobs.glasswing.GlasswingEntity.createAttributes().build());
         event.put(RAINMANE.get(), com.projectzero.mobs.rainmane.RainmaneEntity.createAttributes().build());
+        event.put(JORMUNGAND.get(), com.projectzero.mobs.jormungand.JormungandEntity.createAttributes().build());
         event.put(TRAINING_DUMMY.get(), com.projectzero.training.TrainingDummyEntity.createAttributes().build());
         event.put(YARD_MASTER.get(), com.projectzero.training.YardMasterEntity.createAttributes().build());
         event.put(RIFT_SCAVENGER.get(), RiftScavengerEntity.createAttributes().build());

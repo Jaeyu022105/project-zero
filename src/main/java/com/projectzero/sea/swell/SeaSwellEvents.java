@@ -77,8 +77,10 @@ public final class SeaSwellEvents {
         SeaService.Sea sea = SeaService.of(level);
         if (sea == null) return;
         float want = forced >= 0 ? forced : Math.max(level.getRainLevel(1F) * 0.45F, level.getThunderLevel(1F));
+        boolean stirred = level.getGameTime() < sea.stirredUntil;
+        if (stirred) want = Math.max(want, 1F);
         sea.roughBefore = sea.rough;
-        float step = (forced >= 0 ? 8F : 1F) / SwellRules.STORM_TICKS;
+        float step = (forced >= 0 ? 8F : stirred ? 6F : 1F) / SwellRules.STORM_TICKS;
         sea.rough = sea.rough < want ? Math.min(want, sea.rough + step) : Math.max(want, sea.rough - step);
         sea.swell.set(sea.rough, sea.share, level.getGameTime());
         if (level.getGameTime() % 10 == 0 && !level.players().isEmpty()) {
