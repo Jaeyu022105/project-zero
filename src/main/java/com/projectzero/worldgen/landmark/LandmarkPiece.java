@@ -15,6 +15,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
@@ -237,6 +240,18 @@ public class LandmarkPiece extends StructurePiece {
             ResourceLocation id = ResourceLocation.tryParse(c.lootTable());
             if (id != null) {
                 RandomizableContainer.setBlockEntityLootTable(level, random, at, ResourceKey.create(Registries.LOOT_TABLE, id));
+            }
+        }
+        for (LandmarkTemplate.Mob m : t.mobs) {
+            int[] w = toWorld(new int[]{origin.getX(), origin.getZ()}, rot, m.x(), m.z());
+            BlockPos at = new BlockPos(w[0], baseY + m.y(), w[1]);
+            if (!box.isInside(at)) continue;
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(m.type()));
+            if (type.create(level.getLevel()) instanceof Mob mob) {
+                mob.moveTo(at.getX() + 0.5, at.getY() + 0.2, at.getZ() + 0.5, random.nextFloat() * 360F, 0F);
+                mob.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null);
+                mob.setPersistenceRequired();
+                level.addFreshEntityWithPassengers(mob);
             }
         }
         for (LandmarkTemplate.Seal s : t.seals) {

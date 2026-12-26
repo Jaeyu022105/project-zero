@@ -198,6 +198,10 @@ public final class ModNature {
     public static final RegistryObject<Block> SPIRIT_LANTERN = block("spirit_lantern",
             () -> new net.minecraft.world.level.block.LanternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN)
                     .mapColor(MapColor.COLOR_LIGHT_GREEN).lightLevel(s -> 13)));
+    /** A slanting sheet of light, for beams through the windows of a dark hall (§41). */
+    public static final RegistryObject<Block> LIGHT_SHAFT = block("light_shaft",
+            () -> new com.projectzero.nature.LightShaftBlock(BlockBehaviour.Properties.of().replaceable().noCollission().noLootTable()
+                    .noOcclusion().sound(SoundType.WOOL).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
     /** Solid glowing mana crystal: Crystal Tundra outcrops. */
     public static final RegistryObject<Block> MANA_CRYSTAL_BLOCK = block("mana_crystal_block",
             () -> new Block(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)

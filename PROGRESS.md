@@ -10,6 +10,7 @@ Last updated: **2026-12-26**
 
 ## Done
 
+- **Nine great builds from the owner's references (2026-12-26, §42):** palace, castle, causeway, arena, snow palace, ruined isle, canal town, ruined hall with light beams, cliff house. New worlds only. Waiting for the owner's look.
 - **Creatures that live (2026-12-26, §17g):** blinking, breathing by size and effort, weight, bracing before a blow, a stare and a stalk before the hunt, and animals that drink, sniff, groom, rest, keep to their herd and warn each other. Awaiting the owner's look.
 - **Hits that sound like what they hit (2026-12-26, §41):** seven kinds of weapon on sixteen surfaces (flesh, hide, scale, plate, shield, stone...), four recordings each, shuffled with changing pitch and volume, for players, monsters, arrows, shields and walls. Waiting for the owner to hear it.
 - **Third continent, mountains and sky temples (2026-12-26, §36e, §36f):** huge ranges above a sea of clouds, 12 biomes, four old temples, towns from hamlet to sky capital, airships, cable cars, trains and footpaths, Rainmane's court, and a small airstrip by a hamlet for first flights to any continent (§36d). Needs a new world; waiting for the owner's playtest.
@@ -382,5 +383,6 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-26 (Jaime): third continent is mountains and sky temples; trains, airships ("not air balloon", all three looks) and cable cars mixed, only a path to old temples; fly capital to capital once unlocked, otherwise a small airstrip by a hamlet. Built (§36d to §36f).
 - 2026-12-26 (Jaime): "continue" with the fourth continent. First part built: moving sea with foam and storms, and two sailing ships that ride it (§36l). Second part built the same day: the land, 13 biomes, volcanoes with lava to the sea, Nordic towns, harbours, ferries and the airport (§36m). Not looked at by the owner yet. Bosses and gods come next.
 - 2026-12-26 (Jaime): on a video about game sound ("consecutive hits"): vary and rotate hit sounds, and make them depend on the situation, "a sword on a sheild vs a sword on a person or animal" (§41). Built; not heard by the owner yet.
+- 2026-12-26 (Jaime): six clips and two pictures, "the rest are just building inspiration especially the last video" (§42). Nine great builds made from them; not looked at by the owner yet.
 - 2026-12-26 (Jaime): on a dinosaur clip, creatures should feel "natural and realistic even down to the minute details like blinking and breathing and even the preparation for the attack" (§17g). Built for all our mobs, bosses and dragons; not looked at by the owner yet.
 - 2026-12-26 (Jaime): "continue" on the railways: the stopover stations from 2026-12-25 ("there could also be stopover stations or like passby other cities not really stop"). Built (§16f): halts between towns, trains that call there, a bell that calls one. Lines on all three continents no longer meet. Not looked at by the owner yet.

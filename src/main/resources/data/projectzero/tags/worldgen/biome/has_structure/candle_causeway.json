@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    {
+      "id": "projectzero:sunken_marsh",
+      "required": false
+    },
+    {
+      "id": "projectzero:drowned_grove",
+      "required": false
+    }
+  ]
+}

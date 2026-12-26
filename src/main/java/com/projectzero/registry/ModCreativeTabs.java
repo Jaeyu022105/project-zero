@@ -106,6 +106,7 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.FLOWERING_LOTUS.get());
                         output.accept(ModItems.PINK_LOTUS.get());
                         output.accept(ModNature.SPIRIT_LANTERN.get());
+                        output.accept(ModNature.LIGHT_SHAFT.get());
                         output.accept(ModNature.MANA_CRYSTAL_BLOCK.get());
                         output.accept(ModNature.FIREFLY_BUSH.get());
                         output.accept(ModNature.GLOWCAP_SHELF.get());

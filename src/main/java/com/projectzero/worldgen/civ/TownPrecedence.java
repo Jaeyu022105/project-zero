@@ -49,6 +49,7 @@ public final class TownPrecedence {
     /** How far a town's ground may reach from its centre, with what it builds outside its walls (docks, the airport). */
     private static int reach(int tier) {
         return switch (tier) {
+            case 0 -> 0;                 // a landmark: it brings its own size
             case 1 -> 110;
             case 2 -> 230;
             case 3 -> 390;
@@ -103,5 +104,13 @@ public final class TownPrecedence {
     /** Whether a hamlet at (x, z) leaves room for the bigger towns round it. */
     public static boolean roomForHamlet(int x, int z, long townSeed, ChunkGenerator generator, LevelHeightAccessor heights, RandomState rs) {
         return clear(higherTowns(1, x, z, 0, townSeed, generator, heights, rs), x, z);
+    }
+
+    /** Whether a big landmark reaching {@code half} blocks from (x, z) stays clear of every town of any tier (DESIGN-DOCUMENT §41). */
+    public static boolean roomForBuild(int x, int z, int half, long worldSeed, ChunkGenerator generator, LevelHeightAccessor heights, RandomState rs) {
+        for (int[] h : higherTowns(0, x, z, half, Continent.of(generator).townSeed(worldSeed), generator, heights, rs)) {
+            if (Math.hypot(h[0] - x, h[1] - z) < h[2] + half) return false;
+        }
+        return true;
     }
 }
