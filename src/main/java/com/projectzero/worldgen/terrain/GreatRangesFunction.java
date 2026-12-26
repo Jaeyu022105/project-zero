@@ -56,6 +56,10 @@ public record GreatRangesFunction(NoiseHolder noise, DensityFunction mass, doubl
         final NormalNoise[] of = new NormalNoise[REMEMBERED];
         final int[] x = new int[REMEMBERED], z = new int[REMEMBERED];
         final double[] mass = new double[REMEMBERED];
+        // whole columns too: a terrain's depth, factor and jaggedness each ask for the same one
+        final NormalNoise[] columnOf = new NormalNoise[REMEMBERED];
+        final int[] columnX = new int[REMEMBERED], columnZ = new int[REMEMBERED];
+        final double[] column = new double[REMEMBERED];
     }
 
     private static final ThreadLocal<Points> POINTS = ThreadLocal.withInitial(Points::new);
@@ -98,8 +102,21 @@ public record GreatRangesFunction(NoiseHolder noise, DensityFunction mass, doubl
 
     @Override
     public double compute(FunctionContext at) {
-        if (noise.noise() == null) return 0.0;          // not bound to a world yet
-        double h = RangeShape.height(noise, settings(), this::mass, at.blockX(), at.blockZ());
+        NormalNoise world = noise.noise();
+        if (world == null) return 0.0;          // not bound to a world yet
+        Points p = POINTS.get();
+        int x = at.blockX(), z = at.blockZ(), i = RangeShape.hash(x, z) & REMEMBERED - 1;
+        if (p.columnOf[i] != world || p.columnX[i] != x || p.columnZ[i] != z) {
+            p.column[i] = column(x, z);
+            p.columnX[i] = x;
+            p.columnZ[i] = z;
+            p.columnOf[i] = world;
+        }
+        return p.column[i];
+    }
+
+    private double column(int x, int z) {
+        double h = RangeShape.height(noise, settings(), this::mass, x, z);
         double round = top * 0.25;
         if (h > top - round) h = top - round * Math.exp((top - round - h) / round);
         // the slope meets the land sharply, but not in one step

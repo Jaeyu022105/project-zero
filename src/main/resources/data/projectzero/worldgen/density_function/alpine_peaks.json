@@ -85,11 +85,11 @@
     },
     "blocks_per_depth": 173.0,
     "wavelength": 2700,
-    "height": 340,
+    "height": 440,
     "foot": 0.1,
-    "gully_depth": 42,
+    "gully_depth": 46,
     "gully_wavelength": 240,
-    "flank": 0.27,
+    "flank": 0.31,
     "crag": 0.8,
     "top": 282
   }

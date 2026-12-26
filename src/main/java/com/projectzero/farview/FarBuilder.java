@@ -2,7 +2,10 @@ package com.projectzero.farview;
 
 import com.projectzero.worldgen.ModBiomes;
 import com.projectzero.worldgen.ShatteredPlateauFeature;
+import com.projectzero.worldgen.TreeLinePlacementFilter;
 import com.projectzero.worldgen.continent.Continent;
+import com.projectzero.worldgen.terrain.Hollows;
+import com.projectzero.worldgen.terrain.RangeShape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
@@ -21,11 +24,13 @@ final class FarBuilder {
     private final ServerLevel level;
     private final FarGround land;
     private final int lift;
+    private final RangeShape.Hollowed hollows;
 
     FarBuilder(ServerLevel level) {
         this.level = level;
         this.land = new FarGround(level);
         // the third continent's trees climb higher (see TreeLinePlacementFilter)
+        this.hollows = Hollows.of(level.getChunkSource().randomState());
         this.lift = Continent.of(level) == Continent.THIRD ? 62 : 0;
     }
 
@@ -122,7 +127,7 @@ final class FarBuilder {
                         double tall = Mth.lerp(r.nextDouble(), kind.low(), kind.high()), wide = Mth.lerp(r.nextDouble(), kind.thin(), kind.wide());
                         float keep = r.nextFloat();
                         int at = cell(x - x0, step) + cell(z - z0, step) * W;
-                        if (biome[at] != b || c.depth[at] > (kind.fromSea() ? 24 : 0) || tooHigh(kind, c.ground[at], keep)) continue;
+                        if (biome[at] != b || c.depth[at] > (kind.fromSea() ? 24 : 0) || tooHigh(kind, x, c.ground[at], z, keep)) continue;
                         plant(c, kind, x - x0, z - z0, step, kind.fromSea() ? land.sea - 1 : c.ground[at], tall, wide, r.nextFloat());
                     }
                 }
@@ -130,8 +135,10 @@ final class FarBuilder {
         }
     }
 
-    private boolean tooHigh(FarPlants.Kind kind, int y, float dice) {
+    /** As the real trees do it: they climb the ribs and leave the gullies to the snow, see {@link TreeLinePlacementFilter#shift}. */
+    private boolean tooHigh(FarPlants.Kind kind, int x, int y, int z, float dice) {
         y -= lift;
+        if (y > kind.lineFrom() - 45) y += TreeLinePlacementFilter.shift(hollows.hollow(x, z));
         return y >= kind.lineTo() || y > kind.lineFrom() && dice > (kind.lineTo() - y) / (float) (kind.lineTo() - kind.lineFrom());
     }
 
@@ -209,7 +216,7 @@ final class FarBuilder {
                     // thick woods close to one roof, a lone tree is lost in a wide cell
                     double share = cover > 0.3 ? Math.min(1, cover * 1.7) : cover;
                     if ((sum += share) < dice) continue;
-                    if (tooHigh(kind, c.ground[k], keep)) break;
+                    if (tooHigh(kind, x0 + i * step, c.ground[k], z0 + j * step, keep)) break;
                     int y = kind.fromSea() ? land.sea - 1 : c.ground[k];
                     double tall = kind.shape() == FarPlants.Shape.ROCK ? Mth.lerp(vary, kind.low(), kind.high()) : kind.height() * (0.72 + 0.3 * vary);
                     c.top[k] = (short) (y + Math.max(1, Math.round(tall)));
