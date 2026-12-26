@@ -9088,7 +9088,8 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - `/pz farview time`: plans the nearest unplanned town, then builds one tile of each level where you stand.
 
 **Verification Executed**
-- `gradlew build` passes. @@
+- `gradlew build` passes. Cloud, real client, seed 3: all four continents by day, a town at night, the sunset spot before and after, sea by day. No seam and no rim left.
+- Measured there: 190 to 260 ms a tile on one thread, about 1,300 tiles for a full view, land shown within about 18 seconds of a jump (two threads), about 1.7 million faces in view.
 - Owner's PC, no game window: explored land survives a restart, and an earlier form of the shader (windows, no textures) links on the RX 6650 XT.
 - Not checked: frame rate on a real graphics card, the texture part of the shader on it, several players.
 
