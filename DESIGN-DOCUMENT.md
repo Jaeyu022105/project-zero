@@ -3004,8 +3004,8 @@ Each panel has its own durability and wears with every blow, cracks showing how 
 A heavy blow makes the ground hop in a ring that runs outward: near blocks first and highest, far ones later and lower, with dust at the front and cracks from the middle (`fx/GroundRipple`, `client/GroundRippleRenderer`). Only the picture moves. Dropped items hop for real. An enemy attack asks for it with `"ripple": <radius>` in its JSON (38 slams of bosses and big mobs so far); a leap ripples when the feet land. Players' plunge slams make a small one.
 
 ### 40d. Great ranges
-- `projectzero:great_ranges` (`worldgen/terrain/`) draws long, branching mountain ranges with gullies on their flanks, shared with the third continent. On the first two continents they reach about y 360 and stand where the land is far inland; between them are broad valleys.
-- **Ground:** rock on every steep face whatever its direction (`projectzero:if_steep`), scree from about y 178, snow from about y 204 on ground that isn't steep, so it lies in bowls and gullies.
+- `projectzero:great_ranges` (`worldgen/terrain/`) draws long, branching mountain ranges with gullies on their flanks, shared with the third continent. On the first two continents they reach about y 360 and stand where the land is far inland; between them are broad valleys. Their shape, snow and loose rock were redone the same day, see §45.
+- **Ground:** rock on every steep face whatever its direction (`projectzero:if_steep`), loose rock and snow where they would gather (§45).
 - **Trees by height** (owner: *"trees should be adjusted accordingly to scale but its situational"*): forests, ours and vanilla's, thin out from y 165 and end at 212, cold ones at 240. Small lone spruces go on to 246, tall spruces stand in the valley floors. Elderwood's giant trees are as before.
 - Fair-weather clouds pass above the peaks (y 360 instead of 236); rain and storm clouds hang on them.
 
@@ -3098,3 +3098,23 @@ The owner: "if you shoot fire through a cloud it leaves a hole or if you shoot l
 - **Settings.** Client `ambience.cloudReactions`. Flashes get softer with the spell flashes setting and with the game's own Hide Lightning Flashes.
 - **Commands** (op): `/pz clouds fire|frost|force|wake [radius]` along your look, `/pz clouds blast|lightning` 120 blocks ahead.
 - **Not built:** muffled sound inside clouds, clouds parting round mountain peaks.
+
+## 45. Mountains at a realistic scale (owner, 2026-12-26) **[Built 2026-12-26, not yet seen by the owner]**
+
+The owner, on a video of four maps made from one heightmap: *"you can implement where it fits plus look a terrain generation and the little details plus the mountains on them are realistic to scale"*, then *"but also study the logic behind it. the why and implement it only if it fits our mod because we might be copying too much"*. So nothing of those maps is here (no pirate sea, thorn arches or field patterns), only the reasons real land looks the way it does.
+
+| Why it is so in nature | What our land does |
+| --- | --- |
+| Running water cuts gullies that branch downhill | `RangeShape` lays its gullies along the slope. It now reads the climate every 192 blocks and smoothed: the climate's fine crumple had bent every slope, so the gullies had no direction to follow |
+| Sides stand at 30 to 45 degrees; only crags are steeper | Narrower ranges (`flank`), and vanilla's jagged noise fades out where a range stands |
+| Frost breaks crests into teeth and notches | `crag`, near the crest only |
+| Snow slides off the ribs and lies in the gullies | Snow line at y 216, up to 58 blocks lower in a gully and 30 higher on a rib. Above it, rock too steep to hold snow stays bare |
+| Broken rock rolls down and gathers in the beds | Andesite, gravel and coarse dirt in the gullies from y 132 |
+| Avalanches keep trees out of gullies | The tree line is up to 44 blocks lower in a gully and 14 higher on a rib, in the far view too |
+
+- **The build ceiling** used to slice the tallest summits flat, most of all on the second continent. `projectzero:land_under_ceiling` rounds the land off from y 290 upwards instead. It leaves everything lower as it was.
+- **Continents three and four** keep their shape to the block; only snow, loose rock and trees follow the gullies there. Snow lines 296 and 209.
+- **How it works.** Every land that has ranges can say how deep in a gully a column lies (`RangeShape.Hollowed`, -1 rib to 1 bed). `Hollows` finds it in the world's terrain formula; the surface rule `projectzero:gathers` and `TreeLinePlacementFilter` ask it.
+- **Left out on purpose:** snowier north sides, since Minecraft's sun shines on both alike.
+- **Commands** (op): `/pz terrain scale`, `/pz terrain verify` (must say 0 differ).
+- **Continent two is generated:** after changing the first continent's land files run `tools/worldgen/continent_two.py <vanilla data>`.

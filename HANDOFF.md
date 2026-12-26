@@ -9144,3 +9144,27 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 1. If frames drop: `farViewDetail` MEDIUM.
 2. Tiles kept on disk would make the horizon appear at once.
 3. Explored towns show their real blocks but no lit windows at night.
+
+---
+
+### Session Log — 2026-12-26 (Claude: mountains at a realistic scale)
+
+**Context & Direction Check**
+- Owner: land and mountains realistic to scale, small details, and "study the logic behind it... implement it only if it fits our mod because we might be copying too much". Causes taken from nature, nothing from the video's maps. Details in DESIGN §45.
+
+**Changes Made**
+- `RangeShape` (`flank`, `crag`, `Hollowed`), `GreatRangesFunction` (smoothed mass, `top`, columns remembered per thread), `Hollows` with the surface rule `projectzero:gathers`, `TreeLinePlacementFilter.shift`, `FarBuilder.tooHigh`, snow and rock rules in `ModSurfaceRules`.
+- Data: `alpine_peaks`, `depth`, `sloped_cheese`, new `land_lift` and `land_under_ceiling`, noise fade at the top now y 364 to 380. Same for continent two through its generator.
+
+**Verification Executed** (cloud, seed 3, plain main measured beside it)
+- `gradlew build` passes. `/pz terrain verify`: 0 of 4,800 columns differ on continents one and two each. `/pz farview check`: 99.3% within 2 blocks.
+- Middle slope of a range 59 degrees with the crumpled climate, 45 to 51 with the smoothed one, vanilla's river cliffs included.
+- Heights of continents three and four: the same statistics as main.
+- `/pz town sites 2..4` over 36 cells each, continents one and two: 60 towns, main 55. Rail surveys: continent one clean within 8,000 blocks; continent two (9,000) has one line through structures in three places (t3:-2:1 to t4:-1:2, near -10344 23736), exactly as on main before this.
+- Spawn town ready after 53 s, main 49 s in one run each; reading a column takes the same time in both.
+- Seen in the real client on all four continents.
+- Not checked: other seeds, a real graphics card, Terralith-like mods beside ours, a walk or train ride through the new ranges, `/pz terrain verify` on continents three and four.
+
+**Remaining Recommendations**
+1. Needs a new world; in an old one, new land meets explored land with a step.
+2. That one line on continent two, through three structures, is an older fault still open.
