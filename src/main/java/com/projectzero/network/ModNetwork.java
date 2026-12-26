@@ -73,7 +73,8 @@ public final class ModNetwork {
     // 76: The ground rolls away from heavy blows (GroundRipplePacket) and Sense shows creatures (SensedMobsPacket, §40).
     // 78: The moving sea (SeaStatePacket) and ships (ShipInputPacket, §36l).
     // 79: The far view (FarWantPacket, FarTilePacket, FarStalePacket, §43).
-    private static final int PROTOCOL_VERSION = 79;
+    // 80: What passes through the clouds (CloudStirPacket, §44).
+    private static final int PROTOCOL_VERSION = 80;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -296,6 +297,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(WardPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(WardPacket::encode).decoder(WardPacket::decode).consumerMainThread(WardPacket::handle).add();
         CHANNEL.messageBuilder(WardStatePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(WardStatePacket::encode).decoder(WardStatePacket::decode).consumerMainThread(WardStatePacket::handle).add();
         CHANNEL.messageBuilder(GroundRipplePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(GroundRipplePacket::encode).decoder(GroundRipplePacket::decode).consumerMainThread(GroundRipplePacket::handle).add();
+        CHANNEL.messageBuilder(CloudStirPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(CloudStirPacket::encode).decoder(CloudStirPacket::decode).consumerMainThread(CloudStirPacket::handle).add();
         CHANNEL.messageBuilder(SensedMobsPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SensedMobsPacket::encode).decoder(SensedMobsPacket::decode).consumerMainThread(SensedMobsPacket::handle).add();
         CHANNEL.messageBuilder(TestWandPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(TestWandPacket::encode).decoder(TestWandPacket::decode).consumerMainThread(TestWandPacket::handle).add();
         CHANNEL.messageBuilder(SpellWheelPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(SpellWheelPacket::encode).decoder(SpellWheelPacket::decode).consumerMainThread(SpellWheelPacket::handle).add();
@@ -441,6 +443,7 @@ public final class ModNetwork {
     /** Sends to {@code player} and every client tracking them. */
     public static void sendToTrackingAndSelf(ServerPlayer player, Object message) {
         CHANNEL.send(message, PacketDistributor.TRACKING_ENTITY_AND_SELF.with(player));
+        if (message instanceof SpellFxPacket fx) com.projectzero.nature.cloud.CloudStir.onSpellFx(player, fx);
     }
 
     /** Sends only to other clients tracking {@code player}; the owner already started the local pose. */

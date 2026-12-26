@@ -40,6 +40,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue DIALOGUE_TYPE_SOUND;
     public static final ForgeConfigSpec.BooleanValue SHOULDER_CAMERA;
     public static final ForgeConfigSpec.BooleanValue OTHER_CASTERS_CIRCLES;
+    public static final ForgeConfigSpec.BooleanValue CLOUD_REACTIONS;
     public static final ForgeConfigSpec.BooleanValue SPELL_FLASHES;
     public static final ForgeConfigSpec.EnumValue<CinematicLength> ULTIMATE_CINEMATIC;
     public static final ForgeConfigSpec.BooleanValue IMPACT_FRAMES;
@@ -134,6 +135,8 @@ public final class ClientConfig {
         VOLUMETRIC_CLOUDS = b.comment("Draw the clouds as real 3D volumes with a ray-marching shader (light through their depth, hidden by terrain,",
                         "sun glow and light shafts). Off falls back to soft sprite clouds, cheaper on weak GPUs.")
                 .define("volumetricClouds", true);
+        CLOUD_REACTIONS = b.comment("Clouds answer what happens in them: holes from fire and blasts, trails behind flyers, lightning lighting them from inside.")
+                .define("cloudReactions", true);
         MOVING_SEA = b.comment("Draw rolling waves, foam and wakes over the sea. Off: the sea lies flat.")
                 .define("movingSea", true);
         ATMOSPHERE = b.comment("Aerial haze, golden-hour tint, sun halo and light shafts, and a white-out inside clouds.")
