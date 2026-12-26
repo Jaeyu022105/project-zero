@@ -2944,6 +2944,7 @@ First of the great beasts of §36k. Details below are Claude's proposals, not co
 - **Where**: one place per world, deep open sea on the fourth continent, 1,600 to 9,000 blocks from the middle, no island within 170 blocks (`SerpentWaters`, from the land's own formula, so the same for a seed). Ferries and airships plan their course round it.
 - **Asleep**: 54 links, about 177 blocks, in a ring of radius 26. Three stretches of its back carry moss and shrubs, so the ring looks like a row of islets. Sail among them, or hit it, and it wakes.
 - **Awake**: it circles the ship, keeps its body off the planks and lies with its head on the water after each attack, which is the time to hit it. The head takes more damage than the body, more still when it is staggered.
+- **How it bends** (owner 2026-12-26: *"its turn is too sharp like the body is disconnected"*): the head never swims a circle tighter than 9 blocks, a link turns at most 17 degrees against the one ahead (23 in the neck), and a second piece of skin fills every bend.
 - **Attacks** (`enemy_attacks/jormungand`): serpent strike; tail fall, an arch that comes down across the deck; venom breath, which leaves pools on the water; breach, over the ship and into the sea; world coil, the ring closing round you.
 - **Ships**: its blows shove a ship, heel it over and wear it down (`ShipEntity.shove`).
 - **Second half**: below half health its runes brighten and the sea rises to a storm until it is dead or asleep again (`SeaService.stirredUntil`).
