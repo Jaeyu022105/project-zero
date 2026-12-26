@@ -2850,7 +2850,7 @@ Owner: *"we can mix and match btw also we can have cable carts too"*, *"oh airsh
 - **Footpaths** (`worldgen/path/`): a winding way planned from the terrain formula on `RailNetwork.planner()`, then laid chunk by chunk as the land loads and saved with the world. Steps where it is steep, planks on posts over water and drops, a lamp every 30 blocks, an arch near a temple. It goes round towns and other buildings. `/pz paths`, `/pz paths tp <number> <percent>`, `/pz paths walk`.
 - **Towns give way to bigger towns [all continents]:** `civ/TownPrecedence`. A smaller town settles clear of a bigger one's land, or not at all. Before, a market town could stand on a capital's runway.
 
-### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; bosses and gods planned]
+### 36k. The fourth continent: Nordic islands and volcanoes [Sea, ships, land, towns and ferries built, §36l, §36m; World Serpent built, §36n; other bosses and gods planned]
 Owner 2026-12-26: *"should another continent be nordic islands and volcanoes"*, *"a lot of greek and nordic bossess here for the fourth continent like charybdis and the world serpent, and the gods, giants, titans and many more from like odyssey and the such sirens too"*, *"you can choose either to defy the gods or be a power sort of like constellations in other manhwas but im sure theres a tradeoff when they give you power"*. The rest of this section is Claude's proposal and not confirmed.
 - **Land and sea:** steep green and black islands, volcanoes, sea stacks. The dragons of §26d and §31 live here. The sea is part of the fight: long rolling swells, foam where a crest folds, ships that climb and drop with the water, storms, wrecks. Build order for the sea: waves, then boats that ride them, then foam and wakes, then clear shallows, then storms, then ships that break apart, then the monsters.
 - **Getting around [boats and no trains: owner 2026-12-26, details proposed]:** no trains here. Every town has a harbour, and boats join the islands. The physics come from the owner's sea clip (571e): the hull reads the water's height at bow, stern and both sides, climbs a swell, tips over the crest and slams down with spray; the sail fills with the wind and a long V of foam stays behind. A ferry sails between harbours for a ticket, so nobody has to steer; an own boat goes anywhere and small ones suffer more in a storm. Harbours stand in sheltered bays, and a ferry waits out a storm.
@@ -2859,7 +2859,7 @@ Owner 2026-12-26: *"should another continent be nordic islands and volcanoes"*, 
 
 ### 36l. The moving sea and the ships [Built 2026-12-26, seen in the game client in the cloud]
 From the owner's sea clip (571e). It works in every ocean of every continent that exists: full waves on the fourth continent, half of them elsewhere. No block of water changes, so old worlds have it too.
-- **Waves:** eight long and short swells added together (`sea/swell/Swell`, the same sums in `shaders/core/swell.vsh`; keep the two alike). They die away toward shores, shoals and rivers, and never go below the still water. Crests that fold break into lacy foam that lies on the water for a while. Water near rocks foams too.
+- **Waves:** eight long and short swells added together (`sea/swell/Swell`, the same sums in `shaders/core/swell.vsh`; keep the two alike). They die away toward shores and shoals, and never go below the still water. The sea is the water of every biome in the tag `projectzero:moving_sea` (oceans, beaches, shores); up a river or into a bay of another biome it fades out over 44 blocks (`SeaCover.sea`), so no line shows between it and plain water (owner, 2026-12-26: "why do these water differ"). A new coast biome belongs in `is_ocean`, `is_beach` or that tag. Crests that fold break into lacy foam that lies on the water for a while. Water near rocks foams too.
 - **Storms:** rain and thunder build the sea up over 50 seconds and let it down again. `/pz sea`, `/pz sea rough <0..1>`, `/pz sea auto`.
 - **What rides it:** ships, plain boats (they tilt), swimmers. A dragon's wings and beasts in the sea leave foam on it.
 - **Ships [names, sizes and seats are Claude's, not confirmed]:** the faering (5.6 long, three people) and the longship (22 long, nine people). The hull reads the water at 14 points: it climbs, tips over, slams down with spray, heels in the wind. W sets the sail, S furls it and then backs with the oars, A and D steer. Sneak and click an empty ship to take it back. Ships stop at rocks and can be broken.
@@ -2936,6 +2936,21 @@ Owner: *"continue"* after §36l, and *"all of them should have huge scaling"*, *
 - **Harbours:** Tier 2 and up where a shore allows it (`SeaLanes.harbour`): a stone quay, a ferry house, drying racks, a crane, a pier, and a 47-block longship at its end. A town without such a shore has no ferry. The capital also has the airport.
 - **Ferries** (`FerryEntity`, the airship's service with a sea of its own): sit down, use the seat again to pick another harbour, 15 seconds later it sails. The course round the islands is worked out from the height formula (`SeaLanes.course`); the ship steers round sea stacks, rides the swell and leaves a wake. The bell skips the way for all aboard. It waits out thunderstorms.
 - Op commands: `/pz continent 4`, `/pz ferry tp`, `/pz ferry sail` (now, free, also in a storm).
+
+### 36n. Jormungand, the World Serpent [Built 2026-12-26, seen in the game client in the cloud]
+
+First of the great beasts of §36k. Details below are Claude's proposals, not confirmed by the owner.
+
+- **Where**: one place per world, deep open sea on the fourth continent, 1,600 to 9,000 blocks from the middle, no island within 170 blocks (`SerpentWaters`, from the land's own formula, so the same for a seed). Ferries and airships plan their course round it.
+- **Asleep**: 54 links, about 177 blocks, in a ring of radius 26. Three stretches of its back carry moss and shrubs, so the ring looks like a row of islets. Sail among them, or hit it, and it wakes.
+- **Awake**: it circles the ship, keeps its body off the planks and lies with its head on the water after each attack, which is the time to hit it. The head takes more damage than the body, more still when it is staggered.
+- **How it bends** (owner 2026-12-26: *"its turn is too sharp like the body is disconnected"*): the head never swims a circle tighter than 9 blocks, a link turns at most 17 degrees against the one ahead (23 in the neck), and a second piece of skin fills every bend.
+- **Attacks** (`enemy_attacks/jormungand`): serpent strike; tail fall, an arch that comes down across the deck; venom breath, which leaves pools on the water; breach, over the ship and into the sea; world coil, the ring closing round you.
+- **Ships**: its blows shove a ship, heel it over and wear it down (`ShipEntity.shove`).
+- **Second half**: below half health its runes brighten and the sea rises to a storm until it is dead or asleep again (`SeaService.stirredUntil`).
+- **Reset**: with nobody left to fight it swims back to its ring, heals, and sleeps. After a world is loaded again it is asleep.
+- **Reward**: the World Serpent's Fang, sell value 900. No recipe uses it yet.
+- Look and model: `tools/mobs/jormungand.py`. Commands: `/pz serpent`, `/pz serpent tp`, `/pz serpent here`.
 
 ---
 
@@ -3050,12 +3065,13 @@ The owner asked for what the SeedGen, Distant Horizons and Voxy mods do: "seeing
 
 - **What you see.** Past the normal view distance the land goes on to 2,048 chunks (32 km): hills, seas, sea stacks, sky islands, woods with their own tree shapes, snow, and towns nobody has visited yet. Land you have explored shows as it really is, buildings included. On all four continents, in existing worlds too. No blocks change.
 - **Where it comes from.** The server works it out from the seed (`farview/`): ground heights from `GroundHeights.corner`, the block from the game's own surface rules, plants from each biome's own features (`FarPlants`), towns from their plans (`FarTowns`), explored chunks from what was loaded or saved (`FarStore`). The seed never leaves the server.
-- **Tiles.** 64 x 64 columns, 2, 4, 8 ... 512 blocks apart. A finer level is used within 2.2 tile widths (setting). The fine three levels are blocks, the coarser ones slopes. A missing tile is filled by that part of the coarser one.
+- **Tiles.** 64 x 64 columns, 1, 2, 4 ... 1024 blocks apart. On HIGH the finest level is used within about 4 tile widths and the wide ones within 2.2 (setting): single blocks to about 470 blocks away, 2 to 870, 4 to 1,590, 8 to 2,870. The fine four levels are blocks, the coarser ones slopes. A missing tile is filled by that part of the coarser one.
 - **Drawing** (`client/farview/`). After the sky, into its own picture with its own depth, laid under the real chunks. Chunks the game has drawn are cut out of it, with one ring of overlap. Clouds and the cloud sea stop at its depth (`FarRenderer.depth()`), far sea has the moving sea's colour.
+- **Detail (owner, 2026-12-26: "we also want the far seeing view to be detailed").** Explored land is kept block by block. Faces carry the real textures of their blocks (`FarPictures`: how each pixel differs from the block's average, so the colour stays and the picture fades with the distance; 251 of them fit, picked by the vertex's alpha). Trunks one block wide stand under the crowns, sea stacks have the layers, turf and small spruces of the real ones. Houses of towns nobody has visited have windows, and about half of them are lit at night; a town that has been explored shows its real blocks, without lit windows so far.
 - **Haze.** With it on, the game's fog moves out to the end of the land and an evenly growing blue haze takes over; rain and storms close it in, biome mist and white-outs still win. After a jump to a new place the old fog stays until the land within 2,300 blocks is there.
 - **Settings.** Client: on/off, distance, detail (LOW to ULTRA), haze. Server: on/off, largest distance, threads (0 = half, at most 6), towns.
 - **Off** with Iris or Oculus, in gates and other dimensions, and under water.
-- **Commands.** `/pz farview` (state and speed), `/pz farview check` (how close its heights are to the real ones: 97 to 99% exact, over 99% within 2 blocks).
+- **Commands.** `/pz farview` (state and speed), `/pz farview check` (how close its heights are to the real ones: 97 to 99% exact, over 99% within 2 blocks), `/pz farview time` (plans the nearest town, then what a tile of each level costs here).
 - **Rule for new terrain.** Land that is changed by a feature after the noise (like the Shattered Plateau) needs its height in `FarBuilder.ground`; our own large plants and rocks need a line in `FarPlants.ours`. A new continent works by itself once it is in `Continent`.
 
 ---

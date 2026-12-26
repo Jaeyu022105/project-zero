@@ -21,6 +21,8 @@ public final class SeaService {
         /** 0 fair, 1 the worst storm; as of now and a tick ago. */
         public float rough, roughBefore;
         public final double share;
+        /** Until this game time something in the water keeps the sea in a storm of its own (server). */
+        public long stirredUntil;
 
         Sea(Level level) {
             cover = new SeaCover(level);
@@ -41,7 +43,7 @@ public final class SeaService {
 
         /** Whether this is the sea at all, not a river, a lake or land. */
         public boolean here(double x, double z) {
-            return cover.depth(x, z) > 0.5;
+            return cover.sea(x, z) > 0;
         }
     }
 

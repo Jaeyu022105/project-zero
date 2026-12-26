@@ -23,11 +23,11 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Turns a real chunk into the far view's columns (DESIGN-DOCUMENT §43), 8 x 8 to a chunk: from the chunk in memory, or
+ * Turns a real chunk into the far view's columns (DESIGN-DOCUMENT §43), one for every block: from the chunk in memory, or
  * from its saved form where a world was explored before the far view existed.
  */
 interface FarColumns {
-    int STEP = 2, SIDE = 16 / STEP;
+    int STEP = 1, SIDE = 16 / STEP;
 
     int minY();
     BlockState at(int x, int y, int z);
@@ -35,7 +35,7 @@ interface FarColumns {
     int height(Heightmap.Types type, int x, int z);
     int biome(int x, int y, int z);
 
-    /** Reads the chunk into 64 columns, z * 8 + x. */
+    /** Reads the chunk into columns, z * SIDE + x. */
     @SuppressWarnings("deprecation")
     static FarCells read(FarColumns c) {
         FarCells out = new FarCells(SIDE * SIDE);
@@ -119,8 +119,11 @@ interface FarColumns {
 
     private static boolean cliff(int[] tops, int x, int z) {
         int y = tops[z * SIDE + x] - 10;
-        return x > 0 && tops[z * SIDE + x - 1] < y || x < SIDE - 1 && tops[z * SIDE + x + 1] < y
-                || z > 0 && tops[(z - 1) * SIDE + x] < y || z < SIDE - 1 && tops[(z + 1) * SIDE + x] < y;
+        for (int d = 1; d <= 2; d++) {
+            if (x >= d && tops[z * SIDE + x - d] < y || x < SIDE - d && tops[z * SIDE + x + d] < y
+                    || z >= d && tops[(z - d) * SIDE + x] < y || z < SIDE - d && tops[(z + d) * SIDE + x] < y) return true;
+        }
+        return false;
     }
 
     // ---------------------------------------------------------------- a chunk in memory

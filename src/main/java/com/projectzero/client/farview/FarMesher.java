@@ -7,6 +7,9 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.projectzero.farview.FarCells;
 import com.projectzero.farview.FarTile;
+import com.projectzero.sea.swell.SeaCover;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -15,11 +18,13 @@ import org.jetbrains.annotations.Nullable;
  * as the many small steps they stand for would look from afar.
  */
 final class FarMesher {
-    static final int SLOPES = 3;
+    static final int SLOPES = 4;
     private static final int N = FarTile.N, W = FarTile.W;
-    /** Vertex alpha: land, lakes and rivers, or the open sea. The latter two are also marks above a colour. */
-    private static final int LAND = 255, WATER = 128, SEA = 64;
-    private static final int STILL = 1 << 24, WAVES = 2 << 24;
+    /**
+     * The top byte of a colour, and the vertex's alpha: the open sea, lakes and rivers, walls with windows, or from
+     * {@link FarPictures#FIRST} on the picture of a block that is laid over the colour. 255 is plain colour.
+     */
+    private static final int WAVES = 1 << 24, STILL = 2 << 24, HOUSE = 3 << 24, PLAIN = 255 << 24;
     private static final float WATER_LINE = 0.89F;
 
     /** A finished tile, waiting to go to the graphics card. */
@@ -46,6 +51,8 @@ final class FarMesher {
     private final FarColors colors;
     private final int level, step;
     private final BufferBuilder out;
+    /** How much of the sea there is in a column's water, as SeaCover works it out near by: it runs on a little way up rivers. */
+    private final float[] sea;
     private float low = Float.MAX_VALUE, high = -Float.MAX_VALUE;
 
     private FarMesher(int level, FarCells cells, FarColors colors, BufferBuilder out) {
@@ -54,6 +61,7 @@ final class FarMesher {
         this.c = cells;
         this.colors = colors;
         this.out = out;
+        this.sea = sea();
     }
 
     static Mesh nothing() { return new Mesh(new ByteBufferBuilder(16), null, 1, 0); }
@@ -73,6 +81,27 @@ final class FarMesher {
 
     // ---------------------------------------------------------------- colours
 
+    private float[] sea() {
+        float[] s = new float[W * W];
+        boolean some = false;
+        for (int k = 0; k < s.length; k++) {
+            s[k] = c.depth[k] <= 0 || c.ground[k] != colors.seaY ? -1 : colors.sea(c.biome[k]) ? 1 : 0;
+            some |= s[k] > 0;
+        }
+        float fade = SeaCover.FADE * step / SeaCover.CELL;
+        for (int pass = 0; some && fade < 1 && pass < 4; pass++) {
+            for (int n = 0; n < s.length; n++) {
+                int k = (pass & 1) == 0 ? n : s.length - 1 - n, x = k % W, z = k / W;
+                if (s[k] < 0 || s[k] == 1) continue;
+                if (x > 0) s[k] = Math.max(s[k], s[k - 1] - fade);
+                if (x < W - 1) s[k] = Math.max(s[k], s[k + 1] - fade);
+                if (z > 0) s[k] = Math.max(s[k], s[k - W] - fade);
+                if (z < W - 1) s[k] = Math.max(s[k], s[k + W] - fade);
+            }
+        }
+        return s;
+    }
+
     private boolean has(int f, int k) { return (c.flags[k] & f) != 0; }
 
     private boolean upper(int k) { return c.top[k] != FarCells.NONE; }
@@ -81,13 +110,17 @@ final class FarMesher {
     private boolean stands(int k) { return upper(k) && c.base[k] <= c.ground[k]; }
 
     private int floorTop(int k) {
-        if (c.depth[k] > 0 && colors.sea(c.biome[k])) return colors.seaColor(c.biome[k], c.depth[k]);
         int col = colors.top(c.groundBlock[k], c.biome[k]);
-        if (c.depth[k] > 0) return c.depth[k] < 5 ? FarColors.mix(col, 0xA9B08F, 0.24 - 0.045 * c.depth[k]) : col;
-        return has(FarCells.SNOW, k) ? FarColors.SNOW : col;
+        if (c.depth[k] > 0) {
+            col = col & 0xFFFFFF | wet(k);
+            if (c.depth[k] < 5) col = FarColors.mix(col, 0xA9B08F, 0.24 - 0.045 * c.depth[k]);
+            // in few steps, or no two squares would be of one colour
+            return sea[k] <= 0 ? col : FarColors.mix(col, colors.seaColor(c.biome[k], c.depth[k]), Math.round(sea[k] * 5) / 5.0);
+        }
+        return has(FarCells.SNOW, k) ? colors.snow() : col;
     }
 
-    private int wet(int k) { return c.depth[k] <= 0 ? 0 : colors.sea(c.biome[k]) ? WAVES : STILL; }
+    private int wet(int k) { return c.depth[k] <= 0 ? 0 : sea[k] > 0.5 ? WAVES : STILL; }
 
     private int floorSide(int k) {
         int block = !upper(k) && c.side[k] != 0 ? c.side[k] : c.groundBlock[k];
@@ -100,13 +133,14 @@ final class FarMesher {
     }
 
     private int upperSide(int k) {
-        int col = colors.side(c.side[k] != 0 ? c.side[k] : c.topBlock[k], c.biome[k]);
+        int col = colors.side(c.side[k] != 0 && !has(FarCells.TRUNK, k) ? c.side[k] : c.topBlock[k], c.biome[k]);
+        if (has(FarCells.HOUSE, k)) return col & 0xFFFFFF | HOUSE;
         return has(FarCells.SNOW, k) ? FarColors.mix(col, FarColors.SNOW, 0.35) : col;
     }
 
     private static int shade(int col, double s) {
         int r = (int) Math.min(255, (col >> 16 & 255) * s), g = (int) Math.min(255, (col >> 8 & 255) * s), b = (int) Math.min(255, (col & 255) * s);
-        return r << 16 | g << 8 | b;
+        return col & PLAIN | r << 16 | g << 8 | b;
     }
 
     // ---------------------------------------------------------------- fine levels
@@ -117,7 +151,7 @@ final class FarMesher {
         for (int j = 0; j < N; j++) {
             for (int i = 0; i < N; i++) {
                 int k = at(i, j);
-                tops[j * N + i] = stands(k) ? 0 : face(c.ground[k] + 1, c.depth[k] > 0 ? floorTop(k) : shade(floorTop(k), open(k, c.ground[k] + 1)), wet(k));
+                tops[j * N + i] = stands(k) ? 0 : face(c.ground[k] + 1, c.depth[k] > 0 ? floorTop(k) : shade(floorTop(k), open(k, c.ground[k] + 1)));
             }
         }
         lay(tops, false);
@@ -126,7 +160,7 @@ final class FarMesher {
             for (int i = 0; i < N; i++) {
                 int k = at(i, j);
                 any |= upper(k);
-                tops[j * N + i] = !upper(k) ? 0 : face(c.top[k] + 1, shade(upperTop(k), open(k, c.top[k] + 1)), 0);
+                tops[j * N + i] = !upper(k) ? 0 : face(c.top[k] + 1, shade(upperTop(k), open(k, c.top[k] + 1)));
             }
         }
         if (any) {
@@ -134,18 +168,58 @@ final class FarMesher {
             for (int j = 0; j < N; j++) {
                 for (int i = 0; i < N; i++) {
                     int k = at(i, j);
-                    tops[j * N + i] = !upper(k) || c.base[k] <= c.ground[k] + 1 ? 0 : face(c.base[k], shade(upperSide(k), 0.45), 0);
+                    tops[j * N + i] = !upper(k) || c.base[k] <= c.ground[k] + 1 ? 0 : face(c.base[k], shade(upperSide(k), 0.45));
                 }
             }
             lay(tops, true);
         }
         for (int d = 0; d < 4; d++) sides(d, any);
+        for (int j = 0; any && j < N; j++) for (int i = 0; i < N; i++) if (has(FarCells.TRUNK, at(i, j))) trunk(i, j, at(i, j));
+    }
+
+    /** One block wide, however wide the column. */
+    private void trunk(int i, int j, int k) {
+        float x = i * step + (step - 1) / 2, z = j * step + (step - 1) / 2, y0 = c.ground[k] + 1, y1 = c.base[k];
+        if (y0 >= y1) return;
+        int bark = colors.side(c.side[k], c.biome[k]);
+        for (int d = 0; d < 4; d++) upright(d, d < 2 ? z + d : x + d - 2, d < 2 ? x : z, (d < 2 ? x : z) + 1, y0, y1, y0, y1, shade(bark, LIGHT[d]));
+    }
+
+    private static final Block[] LAYER = {Blocks.DEEPSLATE, Blocks.ANDESITE, Blocks.STONE, Blocks.TUFF, Blocks.ANDESITE, Blocks.CALCITE, Blocks.STONE};
+
+    /** The side of a rock tower: bands as SeaStackFeature lays them, turf on top, and the crown of a small tree over that. */
+    private void layers(int d, int row, int i, int k, int from, int to) {
+        boolean tuft = has(FarCells.TUFT, k), bands = has(FarCells.LAYERS, k);
+        int rock = tuft ? to - 4 : to;
+        for (int y = from, next; y < to; y = next) {
+            int block;
+            if (y >= rock) {
+                next = to;
+                block = c.topBlock[k];
+            } else if (!bands) {
+                next = Math.min(rock, to);
+                block = c.side[k];
+            } else {
+                int turf = tuft || has(FarCells.GREEN, k) ? rock - 1 : rock;
+                if (y >= turf) {
+                    next = rock;
+                    block = Block.getId(Blocks.GRASS_BLOCK.defaultBlockState());
+                } else {
+                    int layer = Math.floorMod(Math.floorDiv(y, 3) + (y * 7 >> 4), 7);
+                    next = y + 1;
+                    while (next < turf && Math.floorMod(Math.floorDiv(next, 3) + (next * 7 >> 4), 7) == layer) next++;
+                    next = Math.min(next, Math.max(turf, y + 1));
+                    block = Block.getId(LAYER[layer].defaultBlockState());
+                }
+            }
+            wall(d, row, i, 1, y, next, y, next, shade(colors.side(block, c.biome[k]), LIGHT[d]));
+        }
     }
 
     private static int at(int i, int j) { return (j + 1) * W + i + 1; }
 
-    private static long face(int y, int color, int wet) {
-        return 1L << 62 | (long) (y + 1024) << 26 | wet | color;
+    private static long face(int y, int color) {
+        return 1L << 62 | (long) (y + 1024) << 32 | color & 0xFFFFFFFFL;
     }
 
     /** How open to the sky a top is: less beside things that stand higher. */
@@ -175,26 +249,26 @@ final class FarMesher {
                     h++;
                 }
                 for (int z = j; z < j + h; z++) for (int x = i; x < i + w; x++) f[z * N + x] = 0;
-                int col = (int) (v & 0xFFFFFF), wet = (int) (v & 3 << 24), a = alpha(wet);
-                float y = (int) (v >> 26 & 0xFFFFF) - 1024 - (wet != 0 ? 1 - WATER_LINE : 0);
+                int col = (int) v;
+                float y = (int) (v >> 32 & 0xFFFFF) - 1024 - (water(col) ? 1 - WATER_LINE : 0);
                 float x0 = i * step, x1 = (i + w) * step, z0 = j * step, z1 = (j + h) * step;
                 if (under) {
-                    vertex(x0, y, z1, col, a);
-                    vertex(x0, y, z0, col, a);
-                    vertex(x1, y, z0, col, a);
-                    vertex(x1, y, z1, col, a);
+                    vertex(x0, y, z1, col);
+                    vertex(x0, y, z0, col);
+                    vertex(x1, y, z0, col);
+                    vertex(x1, y, z1, col);
                 } else {
-                    vertex(x0, y, z0, col, a);
-                    vertex(x0, y, z1, col, a);
-                    vertex(x1, y, z1, col, a);
-                    vertex(x1, y, z0, col, a);
+                    vertex(x0, y, z0, col);
+                    vertex(x0, y, z1, col);
+                    vertex(x1, y, z1, col);
+                    vertex(x1, y, z0, col);
                 }
                 i += w;
             }
         }
     }
 
-    private static int alpha(int col) { return (col & WAVES) != 0 ? SEA : (col & STILL) != 0 ? WATER : LAND; }
+    private static boolean water(int col) { return col >>> 24 <= STILL >>> 24; }
 
     // directions: 0 to -z, 1 to +z, 2 to -x, 3 to +x
     private static final double[] LIGHT = {0.8, 0.8, 0.6, 0.6};
@@ -213,8 +287,8 @@ final class FarMesher {
                 boolean drop = bottom < brim - 2;
                 if (edge) bottom -= step * 2 + 3;
                 // a pond on a cliff is held by rock, not by a wall of water
-                if (drop && wet(k) != 0) ground.add(row, i, bottom, brim, shade(0x7C7C7A, LIGHT[d]));
-                else if (bottom < brim) ground.add(row, i, bottom, brim, wet(k) != 0 ? floorTop(k) | wet(k) : shade(floorSide(k), LIGHT[d]));
+                if (drop && wet(k) != 0) ground.add(row, i, bottom, brim, shade(PLAIN | 0x7C7C7A, LIGHT[d]));
+                else if (bottom < brim) ground.add(row, i, bottom, brim, wet(k) != 0 ? floorTop(k) : shade(floorSide(k), LIGHT[d]));
                 else ground.end();
                 if (!any) continue;
                 if (!upper(k)) {
@@ -226,7 +300,10 @@ final class FarMesher {
                 int nt = upper(n) ? c.top[n] + 1 : beside, nb = upper(n) && !stands(n) ? c.base[n] : Integer.MIN_VALUE;
                 int col = shade(upperSide(k), LIGHT[d]);
                 int f1 = Math.max(from, nb > from && nb < to ? nt : Math.max(nt, from));
-                if (f1 < to) up.add(row, i, f1, to, col);
+                if (f1 < to && step <= 4 && (has(FarCells.LAYERS, k) || has(FarCells.TUFT, k))) {
+                    up.end();
+                    layers(d, row, i, k, f1, to);
+                } else if (f1 < to) up.add(row, i, f1, to, col);
                 else up.end();
                 int t2 = Math.min(nb, to), f2 = Math.max(from, beside);
                 if (nb != Integer.MIN_VALUE && f2 < t2) more.add(row, i, f2, t2, shade(col, 0.85));
@@ -267,36 +344,39 @@ final class FarMesher {
 
     /** An upright face; the lower edge is a little darker. The heights at its two ends may differ. */
     private void wall(int d, int row, int start, int length, float a0, float a1, float b0, float b1, int col) {
-        float p = (d == 0 || d == 2 ? row : row + 1) * step, s = start * step, e = (start + length) * step;
-        int a = alpha(col), foot = a == LAND ? shade(col, a1 - a0 > 2 ? 0.86 : 0.95) : col;
-        if (a != LAND && a1 == (int) a1) {
+        upright(d, (d == 0 || d == 2 ? row : row + 1) * step, start * step, (start + length) * step, a0, a1, b0, b1, col);
+    }
+
+    private void upright(int d, float p, float s, float e, float a0, float a1, float b0, float b1, int col) {
+        int foot = water(col) ? col : shade(col, a1 - a0 > 3 ? 0.86 : 0.95);
+        if (water(col) && a1 == (int) a1) {
             a1 += WATER_LINE;
             b1 += WATER_LINE;
         }
         switch (d) {
             case 0 -> {
-                vertex(e, b1, p, col, a);
-                vertex(e, b0, p, foot, a);
-                vertex(s, a0, p, foot, a);
-                vertex(s, a1, p, col, a);
+                vertex(e, b1, p, col);
+                vertex(e, b0, p, foot);
+                vertex(s, a0, p, foot);
+                vertex(s, a1, p, col);
             }
             case 1 -> {
-                vertex(s, a1, p, col, a);
-                vertex(s, a0, p, foot, a);
-                vertex(e, b0, p, foot, a);
-                vertex(e, b1, p, col, a);
+                vertex(s, a1, p, col);
+                vertex(s, a0, p, foot);
+                vertex(e, b0, p, foot);
+                vertex(e, b1, p, col);
             }
             case 2 -> {
-                vertex(p, a1, s, col, a);
-                vertex(p, a0, s, foot, a);
-                vertex(p, b0, e, foot, a);
-                vertex(p, b1, e, col, a);
+                vertex(p, a1, s, col);
+                vertex(p, a0, s, foot);
+                vertex(p, b0, e, foot);
+                vertex(p, b1, e, col);
             }
             default -> {
-                vertex(p, b1, e, col, a);
-                vertex(p, b0, e, foot, a);
-                vertex(p, a0, s, foot, a);
-                vertex(p, a1, s, col, a);
+                vertex(p, b1, e, col);
+                vertex(p, b0, e, foot);
+                vertex(p, a0, s, foot);
+                vertex(p, a1, s, col);
             }
         }
     }
@@ -329,7 +409,7 @@ final class FarMesher {
             for (int i = 0; i < N; i++) {
                 int k = at(i, j);
                 if (c.depth[k] > 0) {
-                    sea[j * N + i] = face(c.ground[k] + 1, floorTop(k), wet(k));
+                    sea[j * N + i] = face(c.ground[k] + 1, floorTop(k));
                     continue;
                 }
                 float a = corner[j * m + i], b = corner[(j + 1) * m + i], e = corner[(j + 1) * m + i + 1], f = corner[j * m + i + 1];
@@ -339,11 +419,11 @@ final class FarMesher {
                 // hollows lie in shadow, ridges catch the light
                 double hollow = ((h[k - 1] + h[k + 1] + h[k - W] + h[k + W]) / 4 - h[k]) / step;
                 double light = 1 - Math.clamp(hollow * 0.5, -0.06, 0.22);
-                int col = blend(top, side, sx * 0.6, sz * 0.8, (sx + sz), light);
-                vertex(i * step, a, j * step, col, LAND);
-                vertex(i * step, b, (j + 1) * step, col, LAND);
-                vertex((i + 1) * step, e, (j + 1) * step, col, LAND);
-                vertex((i + 1) * step, f, j * step, col, LAND);
+                int col = PLAIN | blend(top, side, sx * 0.6, sz * 0.8, (sx + sz), light);
+                vertex(i * step, a, j * step, col);
+                vertex(i * step, b, (j + 1) * step, col);
+                vertex((i + 1) * step, e, (j + 1) * step, col);
+                vertex((i + 1) * step, f, j * step, col);
                 if (upper(k) && !trees) box(i, j, k);
             }
         }
@@ -359,7 +439,7 @@ final class FarMesher {
     }
 
     private void skirt(int d, int row, int i, float a, float b, float deep, int k) {
-        wall(d, row, i, 1, a - deep, a, b - deep, b, wet(k) != 0 ? floorTop(k) | wet(k) : shade(floorSide(k), LIGHT[d]));
+        wall(d, row, i, 1, a - deep, a, b - deep, b, wet(k) != 0 ? floorTop(k) : shade(floorSide(k), LIGHT[d]) | PLAIN);
     }
 
     private static int blend(int top, int side, double x, double z, double steep, double light) {
@@ -373,10 +453,10 @@ final class FarMesher {
     private void box(int i, int j, int k) {
         float y0 = stands(k) ? c.ground[k] - step / 2F : c.base[k], y1 = c.top[k] + 1;
         int roof = upperTop(k);
-        vertex(i * step, y1, j * step, roof, LAND);
-        vertex(i * step, y1, (j + 1) * step, roof, LAND);
-        vertex((i + 1) * step, y1, (j + 1) * step, roof, LAND);
-        vertex((i + 1) * step, y1, j * step, roof, LAND);
+        vertex(i * step, y1, j * step, roof);
+        vertex(i * step, y1, (j + 1) * step, roof);
+        vertex((i + 1) * step, y1, (j + 1) * step, roof);
+        vertex((i + 1) * step, y1, j * step, roof);
         for (int d = 0; d < 4; d++) {
             int next = d == 0 ? -W : d == 1 ? W : d == 2 ? -1 : 1;
             float from = y0;
@@ -385,9 +465,9 @@ final class FarMesher {
         }
     }
 
-    private void vertex(float x, float y, float z, int col, int a) {
+    private void vertex(float x, float y, float z, int col) {
         low = Math.min(low, y);
         high = Math.max(high, y);
-        out.addVertex(x, y, z).setColor(col >> 16 & 255, col >> 8 & 255, col & 255, a);
+        out.addVertex(x, y, z).setColor(col >> 16 & 255, col >> 8 & 255, col & 255, col >>> 24);
     }
 }

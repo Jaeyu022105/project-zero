@@ -134,7 +134,7 @@ final class FarTowns {
                 c.ground[k] = (short) floor;
                 c.depth[k] = 0;
                 c.groundBlock[k] = Block.getId(pal.foundationMain());
-                c.flags[k] &= ~FarCells.GREEN;
+                c.flags[k] &= ~(FarCells.GREEN | FarCells.WOODS);
                 c.clearTop(k);
                 int edge = Math.min(Math.min(x, w - 1 - x), Math.min(z, d - 1 - z));
                 if (transport ? edge < Math.min(w, d) / 4 : edge < 1 && step <= 2) continue;
@@ -145,6 +145,7 @@ final class FarTowns {
                 c.base[k] = (short) floor;
                 c.topBlock[k] = top0;
                 c.side[k] = side0;
+                if (walls >= 5 && !transport) c.flags[k] |= FarCells.HOUSE;
             }
         }
     }

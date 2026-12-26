@@ -1,6 +1,7 @@
 package com.projectzero.client.farview;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.projectzero.sea.swell.SeaCover;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -9,8 +10,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.biome.Biome;
@@ -31,21 +32,28 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** What a block looks like from so far off that its texture is one colour: the average of its own pixels, tinted by the biome (§43). */
+/**
+ * What a block looks like from so far off that its texture is one colour: the average of its own pixels, tinted by the
+ * biome (§43). The top byte says which of {@link FarPictures} goes with it.
+ */
 final class FarColors {
     static final int SNOW = 0xF4F9FB;
+    private int snow;
 
     private final Map<Long, Integer> tops = new ConcurrentHashMap<>(), sides = new ConcurrentHashMap<>();
     private final Registry<Biome> biomes;
     private final BlockAndTintGetter light;
+    /** The top block of the sea. */
+    final int seaY;
 
-    FarColors(BlockAndTintGetter level, Registry<Biome> biomes) {
+    FarColors(BlockAndTintGetter level, Registry<Biome> biomes, int seaY) {
+        this.seaY = seaY;
         this.light = level;
         this.biomes = biomes;
     }
 
     static FarColors of(net.minecraft.client.multiplayer.ClientLevel level) {
-        return new FarColors(level, level.registryAccess().registryOrThrow(Registries.BIOME));
+        return new FarColors(level, level.registryAccess().registryOrThrow(Registries.BIOME), level.getSeaLevel() - 1);
     }
 
     int top(int block, int biome) {
@@ -56,13 +64,18 @@ final class FarColors {
         return sides.computeIfAbsent((long) block << 32 | biome, k -> look(block, biome, Direction.NORTH));
     }
 
+    int snow() {
+        if (snow == 0) snow = SNOW | top(Block.getId(Blocks.SNOW_BLOCK.defaultBlockState()), 0) & 0xFF000000;
+        return snow;
+    }
+
     int grass(int biome) {
         return top(Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()), biome);
     }
 
     /** The open sea, which the game draws as moving waves of its own colour (client/sea/swell). */
     boolean sea(int biome) {
-        return biomes.getHolder(biome).map(h -> h.is(BiomeTags.IS_OCEAN)).orElse(false);
+        return biomes.getHolder(biome).map(h -> h.is(SeaCover.SEA)).orElse(false);
     }
 
     /** That sea's colour over a bed this deep, not yet lit (SeaSheet.colours and swell.fsh). */
@@ -83,10 +96,10 @@ final class FarColors {
         Biome b = biomes.byId(biome);
         try {
             if (s.getBlock() == Blocks.WATER) return water(b);
-            return average(s, b, face);
+            return average(s, b, face, id);
         } catch (RuntimeException e) {
             // the textures are being loaded again, or a model that can't be asked: the colour maps show will do
-            return s.getMapColor(light, BlockPos.ZERO).col;
+            return 0xFF000000 | s.getMapColor(light, BlockPos.ZERO).col;
         }
     }
 
@@ -99,7 +112,7 @@ final class FarColors {
         return rgb(p[0] * (tint >> 16 & 255) / 255 * 0.86, p[1] * (tint >> 8 & 255) / 255 * 0.88, p[2] * (tint & 255) / 255 * 0.9);
     }
 
-    private int average(BlockState s, @Nullable Biome biome, Direction face) {
+    private int average(BlockState s, @Nullable Biome biome, Direction face, int id) {
         Minecraft mc = Minecraft.getInstance();
         BakedModel model = mc.getBlockRenderer().getBlockModel(s);
         RandomSource r = RandomSource.create(42);
@@ -107,28 +120,40 @@ final class FarColors {
         if (quads.isEmpty()) {
             for (BakedQuad q : model.getQuads(s, null, r, ModelData.EMPTY, null)) if (q.getDirection() == face) quads.add(q);
         }
-        double cr = 0, cg = 0, cb = 0;
-        boolean any = false;
-        for (BakedQuad q : quads) {
-            double[] p = pixels(q.getSprite());
-            tint(p, s, biome, q.isTinted() ? q.getTintIndex() : -1);
-            // what lies over another picture covers it only where it has pixels
-            double cover = any ? p[3] : 1;
-            cr += (p[0] - cr) * cover;
-            cg += (p[1] - cg) * cover;
-            cb += (p[2] - cb) * cover;
-            any = true;
+        double[][] face16 = null;
+        for (BakedQuad q : quads) face16 = over(face16, FarPictures.look(q.getSprite()), s, biome, q.isTinted() ? q.getTintIndex() : -1);
+        if (face16 == null) face16 = over(null, FarPictures.look(model.getParticleIcon(ModelData.EMPTY)), s, biome, 0);
+        double r0 = 0, g0 = 0, b0 = 0, n = 0;
+        for (double[] p : face16) {
+            r0 += p[0] * p[3];
+            g0 += p[1] * p[3];
+            b0 += p[2] * p[3];
+            n += p[3];
         }
-        if (!any) {
-            double[] p = pixels(model.getParticleIcon(ModelData.EMPTY));
-            tint(p, s, biome, 0);
-            cr = p[0];
-            cg = p[1];
-            cb = p[2];
+        if (n > 0) {
+            r0 /= n;
+            g0 /= n;
+            b0 /= n;
         }
         // the holes between leaves show the dark inside
         double dim = s.getBlock() instanceof LeavesBlock ? 0.8 : 1;
-        return rgb(cr * dim, cg * dim, cb * dim);
+        for (double[] p : face16) {
+            double[] mean = {r0, g0, b0};
+            for (int i = 0; i < 3; i++) p[i] = Mth.lerp(p[3], mean[i] * 0.55, p[i]);
+        }
+        return FarPictures.index(id, face == Direction.UP, face16) << 24 | rgb(r0 * dim, g0 * dim, b0 * dim);
+    }
+
+    /** Lays a picture over what is there; it covers that only where it has pixels. */
+    private double[][] over(double[] @Nullable [] under, double[][] p, BlockState s, @Nullable Biome biome, int tint) {
+        for (int i = 0; i < p.length; i++) {
+            tint(p[i], s, biome, tint);
+            if (under == null) continue;
+            double[] u = under[i];
+            for (int k = 0; k < 3; k++) p[i][k] = Mth.lerp(p[i][3], u[k], p[i][k]);
+            p[i][3] = Math.max(p[i][3], u[3]);
+        }
+        return p;
     }
 
     private void tint(double[] p, BlockState s, @Nullable Biome biome, int index) {
@@ -163,7 +188,7 @@ final class FarColors {
     }
 
     static int mix(int a, int b, double t) {
-        int out = 0;
+        int out = a & 0xFF000000;
         for (int s = 0; s <= 16; s += 8) out |= (int) ((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * t) << s;
         return out;
     }

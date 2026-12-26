@@ -915,6 +915,18 @@ def glasswing_fin(n):
     return k
 
 
+@item
+def world_serpent_fang(n):
+    """A fang as long as an arm: old ivory in rings, venom still wet in the groove, a rag of gum at the root."""
+    k = Kit(n, a=(0xDED6B8, "gem"), d=(0x96846A, "worn"), t=(0xFAF6E2, "gem"), v=(0xB4E63C, "glow"), g=(0x68223A, "flesh"), l=(0xA64658, "flesh"))
+    k.tube([(3.4, 13.2, 8), (6.4, 12.0, 8), (9.2, 9.6, 8), (11.4, 6.2, 8), (12.8, 2.4, 8)], [2.5, 2.3, 1.8, 1.2, .5], "a", step=.8)
+    k.tube([(12.6, 3.2, 8), (13.0, .8, 8)], [.6, .3], "t", step=.6)
+    k.tube([(5.2, 11.0, 9.9), (8.0, 9.0, 9.7), (10.2, 5.9, 9.2), (12.0, 2.6, 8.6)], [.5, .5, .4, .3], "v", step=.7)
+    k.ball(3.0, 13.4, 8, 2.9, 2.2, 2.9, "g").ball(1.8, 14.2, 9.2, 1.4, 1.2, 1.3, "l").ball(2.6, 11.6, 6.6, 1.2, 1.6, 1.1, "l")
+    k.c(13.2, .2, 8, .8, .9, .8, "v", glow=True)
+    return k
+
+
 # ================================================================ glands, jellies, hearts and eyes
 
 @item
