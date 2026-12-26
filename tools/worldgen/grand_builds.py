@@ -2277,7 +2277,8 @@ PLACES = {   # biomes, structure settings, spacing and separation in chunks
                        dict(site="water", max_relief=34, water_share=12), 30, 12),
     "redleaf_locks": ([P + "amberwood", P + "redmaple_woods"], dict(base="median", max_relief=16, blend=12), 30, 12),
 }
-KEEP_OFF = [P + "world_tree", P + "dead_world_tree", V + "villages", P + "tiered_hollow", P + "thornkeep", P + "glass_hollow"]
+KEEP_OFF = [V + "villages"] + [P + n for n in ("world_tree", "dead_world_tree", "tiered_hollow", "thornkeep", "glass_hollow", "fernfall_gorge", "broken_span",
+                                          "lantern_pagoda", "cloudcrown_temple", "hanging_cloister", "sky_river_court")]
 
 
 def write_places():
