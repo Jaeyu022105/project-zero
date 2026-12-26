@@ -31,6 +31,16 @@ public interface WaveAnimated {
     int ACT_HIDE = 10;
     /** Standing to attention, weapon upright before the face (hollow knights waiting their turn). */
     int ACT_SALUTE = 11;
+    /** Nose to the ground, following a scent. */
+    int ACT_SNIFF = 12;
+    /** Forelegs out, chest down, a long yawn: just got up. */
+    int ACT_STRETCH = 13;
+    /** Turned round to nibble at its own flank. */
+    int ACT_GROOM = 14;
+    /** Lying down awake, chewing the day away. */
+    int ACT_LIE = 15;
+    /** Drinking at the water's edge. */
+    int ACT_DRINK = 16;
 
     int waveAction();
 

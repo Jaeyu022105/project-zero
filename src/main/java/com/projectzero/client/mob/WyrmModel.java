@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.mobs.drake.AbstractWyrmEntity;
 import com.projectzero.mobs.drake.WyrmKind;
@@ -239,6 +240,12 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
     @Override
     public void setupAnim(AbstractWyrmEntity e, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
+        pose(e, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+        CreatureLife.animate(root, e, ageInTicks, netHeadYaw, headPitch);
+    }
+
+    private void pose(AbstractWyrmEntity e, float limbSwing, float limbSwingAmount, float ageInTicks,
+                          float netHeadYaw, float headPitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
         applyGenes(e.genes());
         float partial = ageInTicks - e.tickCount;
@@ -251,7 +258,7 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         float walk = Mth.clamp(limbSwingAmount * 1.6F, 0F, 1F);
 
         // ---- breathing and idle looking round
-        float breathOut = Mth.sin(ageInTicks * (0.06F + 0.05F * walk + 0.04F * open) + e.getId());
+        float breathOut = CreatureLife.breath(e, ageInTicks);
         body.xRot += breathOut * 0.025F;
         body.y -= (breathOut * 0.5F + 0.5F) * 0.4F * fold;
         neck[0].xRot -= breathOut * 0.02F;

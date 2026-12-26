@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.plant.ThornwalkerEntity;
 import net.minecraft.client.model.HierarchicalModel;
@@ -1581,5 +1582,6 @@ public class ThornwalkerModel extends HierarchicalModel<ThornwalkerEntity> {
         chest.xRot -= 0.4F * d.stagger();
         leftArm.zRot -= 0.6F * d.stagger();
         rightArm.zRot += 0.6F * d.stagger();
+        CreatureLife.animate(root, entity, ageInTicks, netHeadYaw, headPitch);
     }
 }

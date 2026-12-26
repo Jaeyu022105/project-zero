@@ -4,6 +4,8 @@ import com.projectzero.ProjectZero;
 import com.projectzero.combat.ParryableAttack;
 import com.projectzero.combat.PoiseService;
 import com.projectzero.combat.enemy.glyph.EnemyGlyphs;
+import com.projectzero.wave.WaveAnimated;
+import com.projectzero.wave.base.WaveHostile;
 import com.projectzero.combat.sound.HitSounds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -15,6 +17,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -59,6 +62,9 @@ public final class EnemyAttackController {
     private @Nullable String forcedAttackId;
 
     private long idleReadyTick = 0L;
+    /** Until when it only stares at what it has just noticed, and when it last had someone to fight. */
+    private long noticingUntil = 0L;
+    private long lastHunted = -1000L;
     private int transitionTicks = 0;
 
     public EnemyAttackController(Mob mob, EnemyAttackMob owner) {
@@ -80,6 +86,11 @@ public final class EnemyAttackController {
 
     public boolean isIdle() {
         return phase == EnemyAttackPhase.IDLE;
+    }
+
+    /** It has just seen its prey: it stops, lifts its head and stares before it comes. */
+    public boolean isNoticing() {
+        return mob.level().getGameTime() < noticingUntil;
     }
 
     public boolean isAttacking() {
@@ -178,6 +189,7 @@ public final class EnemyAttackController {
     public void tick() {
         if (mob.level().isClientSide() || !mob.isAlive()) return;
         long now = mob.level().getGameTime();
+        watch(now);
 
         // 1. Stagger always interrupts active attacks (not boss phase transitions).
         if (phase != EnemyAttackPhase.TRANSITION && PoiseService.isStaggered(mob)) {
@@ -325,6 +337,25 @@ public final class EnemyAttackController {
             }
             default -> enterIdle(now);
         }
+    }
+
+    /** Keeps the hunting stance in step with the target, and gives a fresh sighting its moment (§17g). */
+    private void watch(long now) {
+        LivingEntity target = mob.getTarget();
+        boolean hunting = target != null && target.isAlive();
+        if (mob.isAggressive() != hunting) mob.setAggressive(hunting);
+        if (!hunting) return;
+        boolean fresh = now - lastHunted > 200L;
+        lastHunted = now;
+        if (!fresh || phase != EnemyAttackPhase.IDLE || forcedAttackId != null || mob.isVehicle() || mob.isPassenger()) return;
+        if (mob instanceof OwnableEntity pet && pet.getOwnerUUID() != null) return;
+        // someone who hit it, or stands right in front of it, gets no pause
+        if (mob.getLastHurtByMob() != null && mob.tickCount - mob.getLastHurtByMobTimestamp() < 60) return;
+        if (mob.distanceTo(target) < 5.0 + mob.getBbWidth() * 0.5) return;
+        int stare = EnemyAttackRules.NOTICE_TICKS + mob.getRandom().nextInt(EnemyAttackRules.NOTICE_SPREAD);
+        noticingUntil = now + stare;
+        idleReadyTick = Math.max(idleReadyTick, noticingUntil);
+        if (mob instanceof WaveHostile wave && wave.waveAction() == WaveAnimated.ACT_NONE) wave.playAction(WaveAnimated.ACT_ALERT, stare);
     }
 
     private void startAttack(EnemyAttack atk, @Nullable LivingEntity target, boolean isChain) {

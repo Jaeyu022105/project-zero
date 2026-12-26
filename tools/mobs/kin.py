@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[2]
 JAVA = ROOT / "src/main/java/com/projectzero/client/mob/KinLayers.java"
 TEXDIR = ROOT / "src/main/resources/assets/projectzero/textures/entity/kin"
 
-DETAIL = re.compile(r"d\d+")
+DETAIL = re.compile(r"(?:d|blink)\d+")
 BONES = ("head", "body", "right_arm", "left_arm", "right_leg", "left_leg")
 
 
@@ -53,7 +53,7 @@ def mirror(p: Part) -> Part:
     """Deep copy of a left-side (+x) part as its right-side twin."""
     q = copy.deepcopy(p)
     for part in q.walk():
-        part.name = part.name if part.name == "?" else part.name.replace("left", "right") if "left" in part.name else part.name + "_r"
+        part.name = part.name if part.name.startswith("?") else part.name.replace("left", "right") if "left" in part.name else part.name + "_r"
         px, py, pz = part.pivot
         part.pivot = (-px, py, pz)
         rx, ry, rz = part.rot
@@ -854,8 +854,8 @@ def scavenger() -> Part:
         for s in (1, -1):
             A.shard(q, "chitin", (s * w * 0.45, -0.2, 0.8), (-0.9, 0, s * 0.5), 0.5, 1.2)
     for s in (1, -1):                                                    # four eyes
-        A.eye(head, s, (1.45, -1.55, -2.9), 0.9, 0.65, ("socket", "eye"), yaw=0.55, tilt=0.3, brow="chitin")
-        A.eye(head, s, (1.75, -0.6, -2.5), 0.7, 0.5, ("socket", "eye"), yaw=0.9, tilt=0.2)
+        A.eye(head, s, (1.45, -1.55, -2.9), 0.9, 0.65, ("socket", "eye"), yaw=0.55, tilt=0.3, brow="chitin", blink=False)
+        A.eye(head, s, (1.75, -0.6, -2.5), 0.7, 0.5, ("socket", "eye"), yaw=0.9, tilt=0.2, blink=False)
         q = kid(head, (s * 2.1, 0.2, -1.4), (0.2, s * -0.3, s * 0.2))        # cheek hooks
         sb(q, "chitin", s, -0.2, -0.4, -1.8, 0.6, 0.9, 2.2)
         A.shard(q, "bone", (s * 0.2, 0, -1.6), (1.9, 0, 0), 0.5, 1.3)
@@ -929,7 +929,7 @@ def mist_wraith() -> Part:
     head.box("void", -0.9, -2.5, -2.9, 1.8, 1.3, 0.5)                      # open, moaning mouth
     head.box("void", -0.4, -3.8, -3.0, 0.8, 0.7, 0.4)
     for s in (1, -1):
-        A.eye(head, s, (1.0, -4.5, -2.8), 1.0, 0.6, ("void", "eye"), yaw=0.1, tilt=0.35, brow="skin")
+        A.eye(head, s, (1.0, -4.5, -2.8), 1.0, 0.6, ("void", "eye"), yaw=0.1, tilt=0.35, brow="skin", blink=False)
         sb(head, "skin", s, 0.95, -2.8, -2.75, 0.4, 1.6, 0.4)
         for i in range(2):
             A.fang(head, "claw", (s * (0.2 + i * 0.4), -2.5, -3.0), 0.5, 0.25)

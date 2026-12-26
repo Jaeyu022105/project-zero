@@ -22,6 +22,10 @@ public final class EnemyAttackRules {
     /** Brief idle beat after an attack finishes before picking the next one. */
     public static final int POST_ATTACK_IDLE_TICKS = 6;
 
+    /** How long a mob stands and stares when it first sees someone, before it comes (plus up to the spread). */
+    public static final int NOTICE_TICKS = 14;
+    public static final int NOTICE_SPREAD = 11;
+
     /** Default preferred strafe/circle distance when idle between attacks. */
     public static final double DEFAULT_STRAFE_DISTANCE = 3.5;
 

@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.mobs.beast.AbstractBeastEntity;
 import net.minecraft.client.model.HierarchicalModel;
@@ -85,7 +86,7 @@ public abstract class Round2BipedModel<T extends AbstractBeastEntity> extends Hi
         body.zRot += Mth.sin(w) * 0.04F * amt;
         if (run) body.xRot += 0.3F;
 
-        float breath = Mth.sin(age * 0.09F);
+        float breath = CreatureLife.breath(e, age);
         body.xRot += breath * 0.015F;
         leftArm.zRot += 0.05F + breath * 0.03F;
         rightArm.zRot -= 0.05F + breath * 0.03F;
@@ -116,6 +117,7 @@ public abstract class Round2BipedModel<T extends AbstractBeastEntity> extends Hi
         leftArm.xRot -= d * 1.2F; rightArm.xRot -= d * 1.0F;
         head.xRot += d * 0.5F;
         BeastAnim.curl(d * 0.5F, leftLeg, rightLeg);
+        CreatureLife.animate(root, e, age, yaw, pitch);
     }
 
     private void attack(T e, float age) {

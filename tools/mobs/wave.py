@@ -37,7 +37,7 @@ from anatomy import kid, sb, lock  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 JAVA = ROOT / "src/main/java/com/projectzero/client/wave/WaveLayers.java"
 TEX = ROOT / "src/main/resources/assets/projectzero/textures/entity/wave"
-DETAIL = re.compile(r"d\d+")
+DETAIL = re.compile(r"(?:d|blink)\d+")
 
 # material: (base, highlight, shadow, pattern, glows)
 MATS = {
@@ -1508,6 +1508,7 @@ def steam_toad():
         q.box("socket", -0.95, -0.95, -1.15, 1.9, 1.25, 0.4, s < 0)
         q.box("eye_amber", -0.8, -0.8, -1.3, 1.6, 0.95, 0.4, s < 0)
         q.box("socket", -0.55, -0.45, -1.4, 1.1, 0.25, 0.3, s < 0)
+        A.eyelid(q, skin, (-0.8, -0.8, -1.4, 1.6, 0.95, 0.5))
         q.box(dark, -1.3, -1.6, -1.35, 2.6, 0.6, 2.4, s < 0)
         g = kid(head, (s * 3.4, -1.2, 0.4), (0, s * 0.35, s * 0.2))            # poison gland behind the eye
         sb(g, dark, s, -0.8, -0.8, -0.6, 1.5, 1.6, 2.6)
@@ -1768,7 +1769,7 @@ def delve_eel():
     head.box(dark, -1.0, -3.0, -5.6, 2.0, 0.9, 6.0)
     A.rubble(head, [st, dark], (-2.7, -2.6, -3.4, 5.4, 3.0, 4.0), 10, 6, (1.0, 2.0), 0.6, ("u", "w", "e"))
     for s in (1, -1):
-        A.eye(head, s, (1.75, -1.5, -5.0), 1.1, 0.8, ("socket", "eye_amber"), yaw=0.7, tilt=0.3, brow=dark, slit="socket")
+        A.eye(head, s, (1.75, -1.5, -5.0), 1.1, 0.8, ("socket", "eye_amber"), yaw=0.7, tilt=0.3, brow=dark, slit="socket", blink=False)
         sb(head, "socket", s, 0.5, -1.2, -6.75, 0.5, 0.4, 0.3)
         A.teeth(head, "tooth_crystal", s, 1.2, 0.6, (-6.4, -2.2, 6), 1.2, dx=0.8, w=0.5)
         A.fang(head, "tooth_crystal", (s * 1.2, 0.5, -6.2), 2.0, 0.6)
@@ -2404,6 +2405,7 @@ def silt_snapper():
         q.box("socket", -0.85, -1.0, -1.15, 1.7, 1.0, 0.5, s < 0)
         q.box("eye_amber", -0.7, -0.9, -1.3, 1.4, 0.75, 0.4, s < 0)
         q.box("socket", -0.45, -0.65, -1.4, 0.9, 0.25, 0.3, s < 0)
+        A.eyelid(q, sk, (-0.7, -0.9, -1.4, 1.4, 0.75, 0.5))
         q.box(dark, -1.2, -1.5, -1.3, 2.4, 0.6, 2.5, s < 0)
         sb(head, "socket", s, 0.7, -1.2, -6.55, 0.5, 0.4, 0.3)
         A.teeth(head, "silt_tooth", s, 4.2, 0.0, (-4.8, -0.8, 5), 1.2, w=0.55)
@@ -2532,7 +2534,7 @@ def platehead():
     head.box(bo, -3.2, -0.4, -7.6, 6.4, 2.6, 1.8)
     head.box(bo, -0.6, -4.6, -7.9, 1.2, 5.0, 1.2)
     for s in (1, -1):
-        A.eye(head, s, (3.1, -1.7, -7.1), 1.7, 1.2, ("socket", "eye_amber"), yaw=0.5, tilt=0.25, brow=bo, slit="socket")
+        A.eye(head, s, (3.1, -1.7, -7.1), 1.7, 1.2, ("socket", "eye_amber"), yaw=0.5, tilt=0.25, brow=bo, slit="socket", blink=False)
         f = kid(head, (s * 1.5, 2.0, -7.0), (0.05, s * -0.3, 0))               # shearing blades instead of teeth
         sb(f, dk(bo), s, -1.2, 0, -0.5, 2.4, 1.4, 1.0)
         sb(f, bo, s, -0.9, 1.2, -0.3, 0.9, 1.3, 0.6)

@@ -26,6 +26,7 @@ TEX = ROOT / "src/main/resources/assets/projectzero/textures/entity"
 PART = re.compile(r'(?:PartDefinition (\w+) = )?(\w+)\.addOrReplaceChild\(\s*"([^"]+)",\s*(CubeListBuilder.*?),\s*'
                   r'PartPose\.(\w+)(?:\(([^;]*?)\))?\);', re.S)
 CUBE = re.compile(r'\.texOffs\((\d+), (\d+)\)|\.mirror\((\w*)\)|\.addBox\(([-\d.F, ]+)\)')
+SHUT = "--shut" in sys.argv          # draw the eyelids closed
 SKIP_FILES = {"AnimatedPlayerModel", "JointedArmorModel", "WyvernhideArmorModel", "MageRobeModel", "NpcHumanoidModel"}
 
 
@@ -80,7 +81,7 @@ def draw(root: Part, tex: np.ndarray, uvsize, view, size, fit=0.9, bg=(150, 170,
     ky, kx = tex.shape[0] / uvsize[1], tex.shape[1] / uvsize[0]
     quads = []
     for p in root.walk():
-        if p.name not in tr or p is root:
+        if p.name not in tr or p is root or p.name.startswith("blink") and not SHUT:
             continue
         R, t = tr[p.name]
         for b in p.boxes:

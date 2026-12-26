@@ -1,6 +1,7 @@
 package com.projectzero.client.wave;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.projectzero.client.life.CreatureLife;
 import com.projectzero.wave.WaveAnimated;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -35,6 +36,8 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
     private final WaveRig rig;
     private final List<ModelPart> tails = new ArrayList<>(), segs = new ArrayList<>(), orbs = new ArrayList<>(),
             f2 = new ArrayList<>(), f3 = new ArrayList<>(), f2Hide = new ArrayList<>();
+    /** Every named part but the ones that circle: what is carried over from one action to the next. */
+    private final List<ModelPart> posed = new ArrayList<>();
     private final List<float[]> orbRest = new ArrayList<>();
     private final @Nullable ModelPart body, head, neck, jaw, earL, earR, tongue, lid, sac, mane, shell, core,
             wingL, wingR, wingL2, wingR2, armL, armR, handR, legL, legR, clawL, clawR;
@@ -46,6 +49,8 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
     private final boolean batWings;
     private final WaveJoints joints;
     private final WaveSway sway;
+    /** See {@link #findLieDrop}; 0 for bodies that lie down some other way. */
+    private final float lieDrop;
     private final @Nullable WaveJoints.Limb elbowL, elbowR;
     /** How far below level the weapon in the right hand points when the mob stands at rest (radians). */
     private final float weaponPitch;
@@ -85,7 +90,9 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
         for (int i = 1; parts.containsKey("seg" + i); i++) segs.add(parts.get("seg" + i));
         mandL = part("mand_l"); mandR = part("mand_r");
         for (int i = 0; parts.containsKey("step_l" + i) && parts.containsKey("step_r" + i); i++) { steps.add(parts.get("step_l" + i)); steps.add(parts.get("step_r" + i)); }
+        lieDrop = findLieDrop();
         for (String name : parts.keySet()) {
+            if (!name.contains("orb") && !name.startsWith("blink")) posed.add(parts.get(name));
             if (name.startsWith("orb") || name.startsWith("f2_orb")) {
                 ModelPart o = parts.get(name);
                 orbs.add(o);
@@ -190,7 +197,7 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
         if (rig.hover() && body != null) body.y += Mth.sin(age * 0.1F) * 1.2F;
 
         // ---- life: breathing, look, tail, segments, ears, orbits
-        float breath = Mth.sin(age * 0.09F);
+        float breath = CreatureLife.breath(e, age);
         if (body != null) body.xRot += breath * 0.012F;
         if (jaw != null) jaw.xRot += Math.max(0F, breath) * 0.04F;
         ModelPart look = neck != null ? neck : head;
@@ -239,17 +246,67 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
                 if (jaw != null) jaw.xRot += (0.15F + Mth.sin(age * 0.9F) * 0.15F) * t;
                 if (body != null && legL != null) body.xRot += 0.4F * t;   // birds peck from the hips
             }
-            case WaveAnimated.ACT_SLEEP -> {
+            case WaveAnimated.ACT_DRINK -> {
+                float t = ease(at / 10F), lap = Mth.sin(age * 0.8F);
+                if (neck != null) neck.xRot += 1.05F * t;
+                if (head != null) head.xRot += ((neck != null ? 0.25F : 0.85F) + lap * 0.04F) * t;
+                if (jaw != null) jaw.xRot += (0.10F + lap * 0.09F) * t;
+                if (tongue != null) tongue.xRot += lap * 0.25F * t;
+                if (body != null && legL != null) body.xRot += 0.4F * t;
+                if (quadFront.length > 1) { quadFront[0].zRot -= 0.10F * t; quadFront[1].zRot += 0.10F * t; }   // forefeet apart
+            }
+            case WaveAnimated.ACT_SNIFF -> {
+                // the nose goes along the ground from side to side in short pulls of air
+                if (armR != null && quadFront.length == 0) {      // whoever walks upright listens and looks round instead
+                    float q = ease(at / 9F);
+                    if (look != null) { look.yRot += Mth.sin(at * 0.10F) * 0.65F * q; look.xRot += 0.10F * q; }
+                    if (body != null) body.yRot += Mth.sin(at * 0.10F - 0.7F) * 0.14F * q;
+                    break;
+                }
+                float t = ease(at / 9F), pull = Math.max(0F, Mth.sin(age * 1.5F)) * (Mth.sin(age * 0.23F) > -0.2F ? 1F : 0F);
+                if (neck != null) { neck.xRot += 0.85F * t; neck.yRot += Mth.sin(age * 0.11F) * 0.30F * t; }
+                if (head != null) {
+                    head.xRot += ((neck != null ? 0.15F : 0.75F) - pull * 0.07F) * t;
+                    head.yRot += Mth.sin(age * 0.11F + 0.5F) * (neck != null ? 0.18F : 0.40F) * t;
+                }
+                if (body != null && quadFront.length > 0) body.xRot += 0.05F * t;
+                for (ModelPart tl : tails) tl.xRot += 0.06F * t;
+            }
+            case WaveAnimated.ACT_STRETCH -> {
+                // chest down over straight forelegs, then up again with a yawn
+                float t = window(at, 0F, 26F), yawn = window(at, 10F, 36F);
+                if (body != null && quadFront.length > 0) { body.xRot += 0.26F * t; body.y += 1.6F * t; }
+                for (ModelPart l : quadFront) { l.xRot -= 0.75F * t; l.y += 1.2F * t; }
+                for (ModelPart l : quadBack) l.xRot += 0.12F * t;
+                if (armL != null && quadFront.length == 0) { armL.xRot -= 0.9F * t; armL.zRot -= 0.5F * t; }
+                if (armR != null && quadFront.length == 0) { armR.xRot -= 0.9F * t; armR.zRot += 0.5F * t; }
+                if (look != null) look.xRot -= 0.40F * t + 0.22F * yawn;
+                if (jaw != null) jaw.xRot += 0.60F * yawn;
+                if (earL != null) earL.zRot += 0.35F * yawn;
+                if (earR != null) earR.zRot -= 0.35F * yawn;
+                for (ModelPart tl : tails) tl.xRot += 0.16F * t;
+            }
+            case WaveAnimated.ACT_GROOM -> {
+                float t = ease(at / 12F), side = e.getId() % 2 == 0 ? 1F : -1F, nib = Mth.sin(age * 1.1F);
+                if (look != null) { look.yRot += 1.05F * side * t; look.xRot += 0.35F * t; }
+                if (neck != null && head != null) { head.yRot += 0.75F * side * t; head.xRot += (0.25F + nib * 0.06F) * t; }
+                else if (head != null) head.xRot += nib * 0.06F * t;
+                if (jaw != null) jaw.xRot += (0.08F + nib * 0.07F) * t;
+                if (body != null) body.yRot += 0.07F * side * t;
+            }
+            case WaveAnimated.ACT_SLEEP, WaveAnimated.ACT_LIE -> {
                 float t = ease(at / 20F);
-                if (body != null) body.y += rig.sleepDrop() * t;
-                for (ModelPart l : quadFront) { l.xRot -= 1.4F * t; l.y += rig.sleepDrop() * t; }
-                for (ModelPart l : quadBack) { l.xRot += 1.4F * t; l.y += rig.sleepDrop() * t; }
-                for (ModelPart l : quadMid) { l.zRot += (l.x > 0 ? -1.2F : 1.2F) * t; l.y += rig.sleepDrop() * t; }
+                boolean sleeps = act == WaveAnimated.ACT_SLEEP;
+                float drop = lieDrop > 0F ? lieDrop : rig.sleepDrop();
+                if (body != null) body.y += drop * t;
+                for (ModelPart l : quadFront) { if (lieDrop <= 0F) l.xRot -= 1.4F * t; l.y += drop * t; }
+                for (ModelPart l : quadBack) { if (lieDrop <= 0F) l.xRot += 1.4F * t; l.y += drop * t; }
+                for (ModelPart l : quadMid) if (lieDrop > 0F) l.y += drop * t; else { l.zRot += (l.x > 0 ? -1.2F : 1.2F) * t; l.y += rig.sleepDrop() * t; }
                 if (legL != null) { legL.xRot -= 1.3F * t; legL.y += rig.sleepDrop() * t; }
                 if (legR != null) { legR.xRot -= 1.3F * t; legR.y += rig.sleepDrop() * t; }
-                if (look != null) { look.xRot += 0.5F * t; look.yRot += 0.6F * t; }
+                if (look != null && sleeps) { look.xRot += (neck != null ? 0.75F : 0.45F) * t; look.yRot += 0.75F * t; }
+                if (jaw != null && !sleeps) { jaw.xRot += Math.max(0F, Mth.sin(age * 0.45F)) * 0.10F * t; jaw.yRot += Mth.cos(age * 0.45F) * 0.05F * t; }
                 for (ModelPart tl : tails) tl.yRot += 0.5F * t;
-                if (body != null) body.xRot -= breath * 0.01F - Mth.sin(age * 0.05F) * 0.02F * t;
             }
             case WaveAnimated.ACT_ALERT -> {
                 float t = ease(at / 4F) * (1F - ease((at - 10F) / 6F) * 0.3F);
@@ -344,19 +401,23 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
         float jolt = e.hurtTime > 0 ? Mth.clamp((e.hurtTime - partial) / 10F, 0F, 1F)
                 : act == WaveAnimated.ACT_RECOVER ? (1F - ease(at / 9F)) * 0.6F : 0F;
         sway.move(age + e.getId() * 13F, w, amt, body != null ? Mth.clamp(body.yRot - body.getInitialPose().yRot, -1F, 1F) : 0F, jolt);
+        if (e.deathTime == 0) CreatureLife.carry(e, age, act, posed);
+        CreatureLife.animate(root, e, age, yaw, pitch);
     }
 
     /** Knees, ankles and elbows, on top of whatever the hips and shoulders already do. */
     private void bend(T e, int act, float at, float age, float w, float amt, boolean air) {
-        boolean asleep = act == WaveAnimated.ACT_SLEEP, dying = e.deathTime > 0;
+        boolean asleep = act == WaveAnimated.ACT_SLEEP || act == WaveAnimated.ACT_LIE, dying = e.deathTime > 0;
         if (!joints.isEmpty() && rig.hop() == 0F) {
             float tuck = dying ? Mth.clamp(e.deathTime / 12F, 0F, 1F) * 0.8F : asleep ? ease(at / 20F) * 0.9F : air ? 0.55F : 0F;
             if (act == WaveAnimated.ACT_COIL && (e.waveAttackStyle().equals("pounce") || e.waveAttackStyle().equals("quake"))) tuck = 0.4F * ease(at / 8F);
             boolean walks = !(air && (rig.hover() || wingL != null)) && !rig.swim();
+            if (asleep && lieDrop > 0F) tuck = 0F;
             joints.legs(w, walks ? rig.stride() * amt : 0F, walks ? amt : 0F, tuck, !air && !asleep && !dying);
         } else if (!joints.isEmpty()) {
             joints.legs(w * 0.5F, 0F, amt, air ? 0.7F : asleep ? 0.9F : 0F, false);
         }
+        if (asleep && lieDrop > 0F && !dying) joints.lie(lieDrop, ease(at / 20F));
         boolean strides = legL != null && !air;
         if (strides && wingL == null && body != null) {
             // the shoulders turn against the hips, and the head stays on what it looks at
@@ -415,6 +476,19 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
             default -> { shut = 0.3F; open = 0.1F; }
         }
         return walk * (1F - coil * back) + Mth.lerp(rel, shut * coil, open) * back;
+    }
+
+    /** How far the body can sink until its belly is on the ground, for bodies on four jointed legs that stand beside it. */
+    private float findLieDrop() {
+        if (body == null || quadFront.length == 0 || quadBack.length == 0 || joints.wide) return 0F;
+        for (String n : new String[]{"leg_fl", "leg_fr", "leg_bl", "leg_br"}) if (parts.containsKey(n) && joints.limb(n) == null) return 0F;
+        float[] low = {0F};
+        root.visit(new PoseStack(), (at, path, index, cube) -> {
+            if (!path.contains("/body") || path.matches(".*/(head|neck|tail|jaw|wing|arm|fin|leg|sway|rein|strap).*")) return;
+            for (int i = 0; i < 8; i++) low[0] = Math.max(low[0], at.pose().transformPosition(new Vector3f((i & 1) == 0 ? cube.minX : cube.maxX,
+                    (i & 2) == 0 ? cube.minY : cube.maxY, (i & 4) == 0 ? cube.minZ : cube.maxZ).div(16F)).y() * 16F);
+        });
+        return low[0] <= 0F ? 0F : Math.max(0F, 24.6F - low[0]);
     }
 
     private float pitchOfWeapon() {

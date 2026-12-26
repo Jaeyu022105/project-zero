@@ -23,6 +23,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import anatomy as A  # noqa: E402
 from mobmodel import Part, pack, face_regions, java_layer, render, world_transforms, point  # noqa: E402
 
 TEX_W, TEX_H = 256, 256
@@ -76,6 +77,8 @@ def build() -> Part:
     head.box("hide", 0.6, -2.6, -15.0, 1.1, 0.9, 1.8, True)
     head.box("eye", -3.75, -2.4, -6.0, 0.4, 1.3, 2.2)         # eyes, set under the brow
     head.box("eye", 3.35, -2.4, -6.0, 0.4, 1.3, 2.2, True)
+    A.eyelid(head, head.boxes[0].mat, (-3.75, -2.4, -6.0, 0.4, 1.3, 2.2))
+    A.eyelid(head, head.boxes[0].mat, (3.35, -2.4, -6.0, 0.4, 1.3, 2.2))
     for k, z in enumerate((-15.0, -13.2, -11.4, -9.6, -7.8)):
         hgt = 1.5 if k in (0, 2) else 1.0
         head.box("tooth", -2.1, 1.1, z, 0.6, hgt, 0.6)
