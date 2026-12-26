@@ -54,7 +54,12 @@ final class FarMask {
         if (!(level.getChunkSource().getChunk(cx, cz, ChunkStatus.FULL, false) instanceof LevelChunk c)) return false;
         for (int i = 0; i < 5; i++) {
             int x = i == 4 ? 8 : (i & 1) * 15, z = i == 4 ? 8 : (i >> 1) * 15;
-            if (!r.isSectionCompiled(new BlockPos(cx * 16 + x, c.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), cz * 16 + z))) return false;
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(cx * 16 + x, c.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), cz * 16 + z);
+            if (!r.isSectionCompiled(p)) return false;
+            // through water the bed shows: until that is there too, the far land's own water has to close it
+            if (i % 4 != 0 || c.getFluidState(p).isEmpty()) continue;
+            for (int n = 0; n < 48 && !c.getFluidState(p).isEmpty(); n++) p.move(0, -1, 0);
+            if (!r.isSectionCompiled(p)) return false;
         }
         return true;
     }
