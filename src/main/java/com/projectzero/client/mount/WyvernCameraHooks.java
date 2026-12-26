@@ -475,7 +475,7 @@ public final class WyvernCameraHooks {
         return new float[]{yaw, pitch, roll};
     }
 
-    private static void setCameraPosition(Camera camera, Vec3 pos) {
+    public static void setCameraPosition(Camera camera, Vec3 pos) {
         if (reflectionFailed) return;
         try {
             if (positionField == null) {

@@ -108,7 +108,7 @@ public final class TreeFeller {
         return crown;
     }
 
-    private static boolean loose(BlockState s) {
+    static boolean loose(BlockState s) {
         return s.is(BlockTags.LEAVES) && !(s.hasProperty(LeavesBlock.PERSISTENT) && s.getValue(LeavesBlock.PERSISTENT))
                 || s.is(Blocks.VINE) || s.is(Blocks.SNOW) || s.is(Blocks.BEE_NEST);
     }

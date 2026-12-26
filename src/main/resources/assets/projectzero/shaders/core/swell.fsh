@@ -1,0 +1,119 @@
+#version 150
+
+uniform sampler2D Foam;
+uniform sampler2D Lace;
+uniform mat4 WaveA;
+uniform mat4 WaveB;
+uniform vec4 Shape;
+uniform vec2 Crest; // how steep the sea is on the whole, and how many times that breaks
+uniform vec4 Origin;
+uniform vec3 DeepCol;
+uniform vec3 ShallowCol;
+uniform vec3 SkyCol;
+uniform vec3 LightDir;
+uniform vec4 Light; // daylight, sun or moon on the water, lightning, time in ticks
+// a column for each ship: where it is from the eye, and which way it points over half its length; then how slim it is
+uniform mat4 Hulls;
+uniform vec4 Slim;
+uniform float FogStart;
+uniform float FogEnd;
+uniform vec4 FogColor;
+
+in vec2 rest;
+in vec3 place;
+in vec3 cover;
+in float height;
+
+out vec4 fragColor;
+
+void main() {
+    float open = cover.r;
+    if (cover.b < 0.02) discard; // blue is 1 where a cell has sea in it
+    for (int i = 0; i < 4; i++) {
+        vec2 d = place.xz - Hulls[i].xy, ahead = Hulls[i].zw;
+        float s = abs(dot(d, ahead)), wide = abs(d.x * ahead.y - d.y * ahead.x) * Slim[i];
+        // the hull's own lines (client/sea/ship/ShipMesh), a little under half way up its side
+        if (s < 1.0 && wide < (1.0 - pow(s, 2.6)) * pow(0.45, 0.30 + 0.45 * s)) discard;
+    }
+    float far = length(place);
+    // everything is worked out for squares of an eighth of a block, larger ones far off where those would shimmer
+    float px = max(length(dFdx(rest)), length(dFdy(rest)));
+    float grain = 0.125 * exp2(ceil(clamp(log2(px * 8.0), 0.0, 5.0)));
+    vec2 q = (floor(rest / grain) + 0.5) * grain;
+
+    vec3 n = vec3(0.0, 1.0, 0.0);
+    float xx = 0.0, zz = 0.0, xz = 0.0, up = Shape.x;
+    for (int i = 0; i < 8; i++) {
+        vec4 w = i < 4 ? WaveA[i] : WaveB[i - 4];
+        float k = length(w.xy);
+        float a = w.w * open * clamp(2.0 / (k * grain * 4.0), 0.0, 1.0);
+        float ph = dot(w.xy, q) + w.z, s = sin(ph) * a * k * Shape.z;
+        vec2 d = w.xy / k;
+        n.xz -= w.xy * cos(ph) * a;
+        up += sin(ph) * w.w;
+        n.y -= s;
+        xx += d.x * d.x * s;
+        zz += d.y * d.y * s;
+        xz += d.x * d.y * s;
+    }
+    // the sheet is held up over the blocks, so its troughs are flatter than the waves alone would make them
+    n.xz *= 0.5 + 0.5 * up / sqrt(up * up + Shape.y * Shape.y);
+    // small wind ripples on the backs of the waves, two sheets of grain sliding over each other
+    float t = Light.w * 0.05;
+    vec2 m = q + Origin.xy; // the same spot of the sea wherever the sheet lies; its patterns repeat within that texture's size
+    vec2 r1 = texture(Lace, (m + vec2(t * 0.9, t * 0.4)) / 16.0).rg, r2 = texture(Lace, (m.yx - vec2(t * 0.7, t * 0.5)) / 32.0).rg;
+    n.xz += (vec2(r1.r, r2.r) - 0.4) * (0.10 + 0.10 * Shape.w) * open * clamp(1.0 - far / 160.0, 0.0, 1.0);
+    n = normalize(n);
+    float fold = (1.0 - (1.0 - xx) * (1.0 - zz) + xz * xz) / Crest.x;
+
+    vec3 toEye = -place / far;
+    if (dot(n, toEye) < 0.0) n = normalize(n - toEye * dot(n, toEye) * 1.05);
+    vec3 l = normalize(LightDir);
+
+    // the deeper the water under a spot, the less of the floor comes through and the darker it is
+    float deep = cover.g * 40.0 + height;
+    float murk = 1.0 - exp(-deep / 9.0);
+    vec3 col = mix(ShallowCol, DeepCol, murk);
+    // light comes through the thin top of a wave
+    float crest = clamp(height / (Shape.x * 2.4 + 0.2), 0.0, 1.0);
+    col += ShallowCol * crest * crest * (0.20 + 0.55 * clamp(1.0 - n.y, 0.0, 1.0));
+    col *= 0.38 + 0.78 * pow(clamp(dot(n, l) * 0.5 + 0.5, 0.0, 1.0), 2.0);
+    col *= Light.x;
+
+    float glance = pow(1.0 - clamp(dot(n, toEye), 0.0, 1.0), 5.0);
+    vec3 bounce = reflect(-toEye, n);
+    vec3 above = mix(FogColor.rgb, SkyCol, clamp(bounce.y * 1.6, 0.0, 1.0));
+    col = mix(col, above, 0.03 + 0.72 * glance);
+    // under a black sky the crests still catch a grey gleam
+    col += vec3(0.16, 0.19, 0.20) * Shape.w * clamp(glance * 1.6 + 0.25 * crest, 0.0, 1.0) * Light.x;
+    float shine = pow(clamp(dot(bounce, l), 0.0, 1.0), 70.0) + 0.22 * pow(clamp(dot(bounce, l), 0.0, 1.0), 12.0);
+    col += vec3(1.0, 0.93, 0.78) * shine * Light.y * 0.8;
+
+    // foam: on crests that fold, and wherever something left it
+    float near = 1.0 - smoothstep(100.0, 122.0, max(abs(place.x), abs(place.z)));
+    float lying = texture(Foam, m / Origin.w).r * near;
+    float breaking = clamp((fold - Crest.y * open) / 0.9, 0.0, 1.0) * open;
+    // the swash along a shore: it comes, and draws back
+    float swash = smoothstep(2.6, 0.4, deep) * (0.34 + 0.16 * sin(t * 1.3 - deep * 2.2 + r2.g * 0.8));
+    // and the collar round a rock that stands in deep water
+    swash = max(swash, smoothstep(0.055, 0.0, open) * (0.3 + 0.14 * sin(t * 1.1 + open * 60.0 + r2.g * 2.0)));
+    float foam = max(max(breaking, lying), swash);
+    // two sizes of lace; thick foam closes the small meshes first, thin foam leaves only the large threads
+    float web = max(texture(Lace, m / 16.0).r * 0.92, texture(Lace, (m.yx * vec2(1.0, -1.0)) / 32.0).r);
+    float speck = texture(Lace, m / 32.0 + 0.37).g;
+    float lace = smoothstep(0.0, 0.16, web - (1.0 - foam * 0.80) - 0.10 * speck) * smoothstep(0.02, 0.15, foam);
+    vec3 white = vec3(0.88, 0.94, 0.97) * (Light.x * (0.72 + 0.28 * clamp(dot(n, l), 0.0, 1.0)));
+    col = mix(col, white, lace * 0.90);
+    // milky water where foam has just gone under
+    col = mix(col, ShallowCol * Light.x, foam * 0.35 * (1.0 - lace));
+    col += Light.z * (vec3(0.30, 0.33, 0.42) + 0.45 * glance + lace * 0.25);
+
+    float alpha = mix(0.30, 0.96, 1.0 - exp(-deep / 6.0));
+    alpha = max(alpha, 0.8 * glance);
+    alpha = max(alpha, lace);
+    alpha *= smoothstep(0.02, 0.3, cover.b);
+    if (!gl_FrontFacing) alpha = max(alpha, 0.75);
+
+    float fog = FogEnd > FogStart ? smoothstep(FogStart, FogEnd, far) : 0.0;
+    fragColor = vec4(mix(col, FogColor.rgb, fog * FogColor.a), alpha);
+}

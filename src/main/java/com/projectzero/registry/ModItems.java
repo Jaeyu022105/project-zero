@@ -494,6 +494,12 @@ public final class ModItems {
     public static final RegistryObject<Item> BICYCLE = ITEMS.register("bicycle",
             () -> new com.projectzero.city.BicycleItem(new Item.Properties().stacksTo(1)));
 
+    /** Ships that ride the swell (§36l). */
+    public static final RegistryObject<Item> FAERING = ITEMS.register("faering",
+            () -> new com.projectzero.sea.ship.ShipItem(com.projectzero.sea.ship.ShipKind.FAERING, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> LONGSHIP = ITEMS.register("longship",
+            () -> new com.projectzero.sea.ship.ShipItem(com.projectzero.sea.ship.ShipKind.LONGSHIP, new Item.Properties().stacksTo(1)));
+
     /** The registered test wand for {@code element}, or null if its school has not shipped yet. */
     public static Item testWand(com.projectzero.magic.MagicElement element) {
         return switch (element) {

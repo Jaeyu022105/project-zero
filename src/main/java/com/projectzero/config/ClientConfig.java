@@ -25,6 +25,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue REALISTIC_CLOUDS;
     public static final ForgeConfigSpec.BooleanValue ATMOSPHERE;
     public static final ForgeConfigSpec.BooleanValue VOLUMETRIC_CLOUDS;
+    public static final ForgeConfigSpec.BooleanValue MOVING_SEA;
     public static final ForgeConfigSpec.BooleanValue SHADOW_AFTERIMAGE;
     public static final ForgeConfigSpec.BooleanValue NOTICE_CHAT_LINES;
     public static final ForgeConfigSpec.BooleanValue MINIMAP;
@@ -121,6 +122,8 @@ public final class ClientConfig {
         VOLUMETRIC_CLOUDS = b.comment("Draw the clouds as real 3D volumes with a ray-marching shader (light through their depth, hidden by terrain,",
                         "sun glow and light shafts). Off falls back to soft sprite clouds, cheaper on weak GPUs.")
                 .define("volumetricClouds", true);
+        MOVING_SEA = b.comment("Draw rolling waves, foam and wakes over the sea. Off: the sea lies flat.")
+                .define("movingSea", true);
         ATMOSPHERE = b.comment("Aerial haze, golden-hour tint, sun halo and light shafts, and a white-out inside clouds.")
                 .define("atmosphere", true);
         b.pop();

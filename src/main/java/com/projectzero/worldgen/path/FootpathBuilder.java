@@ -64,7 +64,8 @@ final class FootpathBuilder {
                 }
             }
         }
-        for (int z = z0; z < z0 + 16; z++) for (int x = x0; x < x0 + 16; x++) if (far(x, z) <= SIDE) trees(x, z);
+        // a block over the edge as well: what still hangs there would turn this chunk's corner steps plain
+        for (int z = z0 - 1; z < z0 + 17; z++) for (int x = x0 - 1; x < x0 + 17; x++) if (far(x, z) <= SIDE) trees(x, z);
         for (int z = z0; z < z0 + 16; z++) for (int x = x0; x < x0 + 16; x++) {
             double d = far(x, z);
             if (d <= HALF) tread(x, z);
@@ -93,9 +94,9 @@ final class FootpathBuilder {
 
     private static boolean soft(BlockState s) {
         return s.isAir() || s.canBeReplaced() || !s.getFluidState().isEmpty() || s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS)
-                || s.is(BlockTags.FLOWERS) || s.is(Blocks.BAMBOO) || s.is(Blocks.MOSSY_COBBLESTONE) || s.is(Blocks.PUMPKIN)     // boulders and patches
+                || s.is(BlockTags.FLOWERS) || s.is(Blocks.BAMBOO) || s.is(Blocks.MOSSY_COBBLESTONE) || s.is(Blocks.COBBLESTONE) || s.is(Blocks.PUMPKIN)     // boulders and patches
                 || s.is(Blocks.RED_MUSHROOM_BLOCK) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.MUSHROOM_STEM)
-                || s.is(Blocks.MOSS_CARPET) || s.is(BlockTags.SAPLINGS) || s.is(Blocks.POINTED_DRIPSTONE) || s.is(Blocks.CACTUS) || s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
+                || s.is(Blocks.MOSS_CARPET) || s.is(Blocks.LILY_PAD) || s.is(com.projectzero.registry.ModNature.LOTUS_PAD.get()) || s.is(BlockTags.SAPLINGS) || s.is(Blocks.POINTED_DRIPSTONE) || s.is(Blocks.CACTUS) || s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
     }
 
     static boolean natural(BlockState s) {
@@ -110,10 +111,12 @@ final class FootpathBuilder {
     private int ground(int x, int z) {
         int h = high(x, z);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, Math.min(h + CUT + 1, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1), z);
+        boolean water = false;
         for (; p.getY() > level.getMinBuildHeight(); p.move(0, -1, 0)) {
             BlockState s = level.getBlockState(p);
+            water |= !s.getFluidState().isEmpty();
             if (soft(s)) continue;
-            if (natural(s)) return p.getY();
+            if (water || natural(s)) return p.getY();
             if (p.getY() <= h + 4) return Integer.MIN_VALUE;
         }
         return Integer.MIN_VALUE;
@@ -124,6 +127,8 @@ final class FootpathBuilder {
         for (int y = h - 1; y <= h + 6; y++) {
             BlockPos p = new BlockPos(x, y, z);
             if (level.getBlockState(p).is(BlockTags.LOGS)) TreeFeller.fell(level, p);
+            // leaves of trees that stay: each time they count how far their trunk is, corner steps beside them turn plain
+            else if (y >= h && y <= h + 4 && TreeFeller.loose(level.getBlockState(p))) set(x, y, z, Blocks.AIR.defaultBlockState());
         }
     }
 

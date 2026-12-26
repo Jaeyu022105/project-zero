@@ -2833,12 +2833,21 @@ Owner: *"we can mix and match btw also we can have cable carts too"*, *"oh airsh
 - **Footpaths** (`worldgen/path/`): a winding way planned from the terrain formula on `RailNetwork.planner()`, then laid chunk by chunk as the land loads and saved with the world. Steps where it is steep, planks on posts over water and drops, a lamp every 30 blocks, an arch near a temple. It goes round towns and other buildings. `/pz paths`, `/pz paths tp <number> <percent>`, `/pz paths walk`.
 - **Towns give way to bigger towns [all continents]:** `civ/TownPrecedence`. A smaller town settles clear of a bigger one's land, or not at all. Before, a market town could stand on a capital's runway.
 
-### 36k. The fourth continent: Nordic islands and volcanoes [Planned, not to be built yet]
+### 36k. The fourth continent: Nordic islands and volcanoes [Being built; the sea and the ships are done, §36l]
 Owner 2026-12-26: *"should another continent be nordic islands and volcanoes"*, *"a lot of greek and nordic bossess here for the fourth continent like charybdis and the world serpent, and the gods, giants, titans and many more from like odyssey and the such sirens too"*, *"you can choose either to defy the gods or be a power sort of like constellations in other manhwas but im sure theres a tradeoff when they give you power"*. The rest of this section is Claude's proposal and not confirmed.
 - **Land and sea:** steep green and black islands, volcanoes, sea stacks. The dragons of §26d and §31 live here. The sea is part of the fight: long rolling swells, foam where a crest folds, ships that climb and drop with the water, storms, wrecks. Build order for the sea: waves, then boats that ride them, then foam and wakes, then clear shallows, then storms, then ships that break apart, then the monsters.
 - **Getting around [boats and no trains: owner 2026-12-26, details proposed]:** no trains here. Every town has a harbour, and boats join the islands. The physics come from the owner's sea clip (571e): the hull reads the water's height at bow, stern and both sides, climbs a swell, tips over the crest and slams down with spray; the sail fills with the wind and a long V of foam stays behind. A ferry sails between harbours for a ticket, so nobody has to steer; an own boat goes anywhere and small ones suffer more in a storm. Harbours stand in sheltered bays, and a ferry waits out a storm.
 - **Bosses:** Charybdis as a whirlpool opposite Scylla's cliff, the World Serpent whose coils look like islands, sirens who pull the wheel out of your hands (Sense resists them), frost and fire giants, a cyclops' island, one titan you climb, and the gods as the last tier. Old myths only, in our own designs and names where a name isn't free.
 - **Gods, defied or served:** gods notice what a player does and offer to be their patron. One patron at a time; the power grows with their favor and always has a price (a sea god weakens your fire, a war god forbids fleeing, a god of the dead takes some of your health). Rival gods send their beasts; a broken oath is a curse and a fight. Who defies them all gets nothing for free and every god against them, but beating one in its hall gives a part of its power without a price. Monarch crown holders (§24) can't take a patron.
+
+### 36l. The moving sea and the ships [Built 2026-12-26, seen in the game client in the cloud]
+From the owner's sea clip (571e). It works in every ocean of every continent that exists: full waves on the fourth continent, half of them elsewhere. No block of water changes, so old worlds have it too.
+- **Waves:** eight long and short swells added together (`sea/swell/Swell`, the same sums in `shaders/core/swell.vsh`; keep the two alike). They die away toward shores, shoals and rivers, and never go below the still water. Crests that fold break into lacy foam that lies on the water for a while. Water near rocks foams too.
+- **Storms:** rain and thunder build the sea up over 50 seconds and let it down again. `/pz sea`, `/pz sea rough <0..1>`, `/pz sea auto`.
+- **What rides it:** ships, plain boats (they tilt), swimmers. A dragon's wings and beasts in the sea leave foam on it.
+- **Ships [names, sizes and seats are Claude's, not confirmed]:** the faering (5.6 long, three people) and the longship (22 long, nine people). The hull reads the water at 14 points: it climbs, tips over, slams down with spray, heels in the wind. W sets the sail, S furls it and then backs with the oars, A and D steer. Sneak and click an empty ship to take it back. Ships stop at rocks and can be broken.
+- **Setting:** `movingSea` (client) turns the drawing off; the sea still moves for the ships.
+- **Next:** ships that break into floating planks, ferries with a ticket, tentacles and the sea bosses.
 
 ## 37. Escalators, elevators and Japanese-style stations (owner idea 2026-12-22) **[Built 2026-12-22, checked in the game client in the cloud, waiting for the owner's playtest]**
 
@@ -2959,3 +2968,25 @@ A heavy blow makes the ground hop in a ring that runs outward: near blocks first
 ### 40e. Sense feels everything, and the world map is a scale model
 - **Sense:** the server sends each player the creatures within `16 + 128p / (p + 100)` blocks: every kind, not only enemies. On the minimap: red hostile, green calm, blue your own; one that hunts you pulses and holds the rim. On the world map: heads from the creatures' own models, with name, distance and height on hover.
 - **World map (M):** the explored land stands up as a tilted scale model with shaded sides and hill shadows; places not explored yet lie under drifting clouds. Right-drag turns and tilts it, a button switches to the flat map. The mouse shows place, biome and distance.
+
+## 41. Hits that sound like what they hit (owner idea 2026-12-26) **[Built 2026-12-26, not yet heard by the owner]**
+
+Owner, on a short video about game sound: *"we should probably implement this for our weapons and stuff applicable also like situational sounds too what would it sound if it was a sword on a sheild vs a sword on a person or animal"*, *"watch this video too about consecutive hits"*. The video's lesson: the same recording twice in a row sounds like a machine gun, so vary pitch and volume and rotate several recordings.
+
+### 41a. What struck, times what it met
+- **Seven strikes:** slash, chop (heavy blades, axes), pierce (points, arrows), blunt, fist, lash, claw. A sword's thrust is a pierce and its cut a slash. Wooden weapons knock and never ring.
+- **Sixteen surfaces:** flesh, hide, scale, chitin, bone, plate, mail, stone, wood, slime, crystal, spirit, soft, shield, iron shield, weapon.
+- **Creatures** are sorted by entity type tags, `#projectzero:sounds_like/<surface>`, vanilla mobs too. In none of them means flesh. **Give every new mob its tag.**
+- **Armour:** a blow finds the chest, legs, head or feet by chance; a bare spot sounds like the body under it.
+- **Monsters** mostly carry weapons in their model, so the attack's name decides (`tail_slam` is blunt, `rime_claw` claws), then the held item, then the body. Attack files that name a special impact (glass, fire, a bell) keep it.
+- **Walls and arrows** use the same table by block: stone, wood, metal, glass, earth.
+- Bigger bodies sound deeper, heavy blows get a low thump underneath, one swing through a crowd gets quieter per body, and everything is dull under water.
+- A **parry** has one bright ring of its own, so the ear learns it.
+
+### 41b. Never the same twice
+Four recordings per sound, dealt like a shuffled hand: all four come before any returns, and never the same twice across the seam. Each plays at its own pitch (within 8%, always clearly off the last) and volume (within 12%). Numbers in `HitSounds`.
+
+Everything else (spells, rolls, monster roars) goes through a net: the same sound at the same pitch within five seconds is moved a little. Notes, bells and horns keep theirs.
+
+### 41c. Where
+`combat/sound/` (`Strike`, `Surface`, `HitSounds`, `HitSoundEvents`). Recordings: `tools/sounds/hits.py`, mixed from Kenney's CC0 packs (`tools/sounds/kenney/`) and our own synthesis. To listen: `/pz sounds play slash shield`, `/pz sounds tour slash`, `/pz sounds log`.

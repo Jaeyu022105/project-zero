@@ -165,7 +165,7 @@ public final class SkillBehaviors {
         for (LivingEntity target : hits) {
             target.hurt(player.damageSources().playerAttack(player), damage);
             target.knockback(knockback, -look.x, -look.z);
-            HitJuice.impact(player, target, SkillFx.EMBER, HitJuice.Weight.HEAVY);
+            HitJuice.weaponImpact(player, target, SkillFx.EMBER, HitJuice.Weight.HEAVY);
         }
         if (!hits.isEmpty()) HitJuice.casterFeel(player, HitJuice.Weight.HEAVY);
 
@@ -203,7 +203,7 @@ public final class SkillBehaviors {
             for (int i = 0; i <= bounces && current != null; i++) {
                 hit.add(current);
                 current.hurt(player.damageSources().playerAttack(player), curDmg);
-                HitJuice.impact(player, current, SkillFx.STEEL, HitJuice.Weight.LIGHT);
+                HitJuice.weaponImpact(player, current, SkillFx.STEEL, HitJuice.Weight.LIGHT);
                 curDmg *= bounceRetention;
 
                 LivingEntity prev = current;
@@ -572,7 +572,7 @@ public final class SkillBehaviors {
                 float hpBonus = Math.min(maxBonus, target.getMaxHealth() * maxHpFraction);
                 target.hurt(player.damageSources().playerAttack(player), atkPart + hpBonus);
                 target.knockback(0.9, -look.x, -look.z);
-                HitJuice.impact(player, target, SkillFx.EMBER, HitJuice.Weight.FINISHER);
+                HitJuice.weaponImpact(player, target, SkillFx.EMBER, HitJuice.Weight.FINISHER);
                 hit = true;
             }
             HitJuice.slash(player, SkillFx.EMBER, 9);

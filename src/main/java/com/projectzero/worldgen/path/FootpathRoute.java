@@ -100,44 +100,105 @@ final class FootpathRoute {
         return out;
     }
 
+    /** Points closer than this (blocks) share ground: the path is over three wide. */
+    private static final double SHARED = 4.5;
+    /** The most a path climbs from one point to the next: two points on, across a corner, it may be one step higher and no more. */
+    private static final double STEEP = 0.5;
+
     /** A point for every block of the way, at a height that never climbs faster than it can be walked in steps. */
     private static int[][] walk(SettlementPlanner.TerrainSampler land, List<double[]> line) {
-        List<double[]> p = new ArrayList<>();
+        List<int[]> p = unlooped(blocks(line));
+        int n = p.size();
+        double[] g = new double[n];
+        for (int i = 0; i < n; i++) g[i] = i % 2 == 0 || i == n - 1 ? land.surfaceY(p.get(i)[0], p.get(i)[1]) : g[i - 1];
+        double[] over = new double[n];
+        for (int i = 0; i < n; i++) {
+            int r = Math.min(4, Math.min(i, n - 1 - i));
+            for (int k = -r; k <= r; k++) over[i] += g[i + k] / (2 * r + 1);
+        }
+        double[] under = over.clone();
+        ease(p, over, under);
+        int[][] out = new int[3][n];
+        int h = 0;
+        for (int i = 0; i < n; i++) {
+            double at = (over[i] + under[i]) / 2;
+            if (i == 0) h = (int) Math.round(at);
+            else if (at > h + 0.75) h++;             // well past a half, or a ripple in the land makes a hump one block long
+            else if (at < h - 0.75) h--;
+            out[0][i] = p.get(i)[0];
+            out[1][i] = h;
+            out[2][i] = p.get(i)[1];
+        }
+        return out;
+    }
+
+    /** The line block by block, {x, z}, no block twice in a row: a slanting line comes by one twice, and the climb between was lost. */
+    private static List<int[]> blocks(List<double[]> line) {
+        List<int[]> p = new ArrayList<>();
         double carry = 0;
         for (int i = 0; i + 1 < line.size(); i++) {
             double[] a = line.get(i), b = line.get(i + 1);
-            double len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-            double t = carry;
-            for (; t < len; t++) p.add(new double[]{a[0] + (b[0] - a[0]) * t / len, a[1] + (b[1] - a[1]) * t / len});
+            double len = Math.hypot(b[0] - a[0], b[1] - a[1]), t = carry;
+            for (; t < len; t++) {
+                int x = (int) Math.round(a[0] + (b[0] - a[0]) * t / len), z = (int) Math.round(a[1] + (b[1] - a[1]) * t / len);
+                if (p.isEmpty() || p.get(p.size() - 1)[0] != x || p.get(p.size() - 1)[1] != z) p.add(new int[]{x, z});
+            }
             carry = t - len;
         }
-        int n = p.size();
-        double[] g = new double[n];
-        for (int i = 0; i < n; i++) {
-            int e = i - i % 2;
-            g[i] = i == e || i == n - 1 ? land.surfaceY((int) Math.round(p.get(i)[0]), (int) Math.round(p.get(i)[1])) : g[e];
-        }
-        double[] s = new double[n];
-        for (int i = 0; i < n; i++) {
-            int r = Math.min(4, Math.min(i, n - 1 - i));
-            for (int k = -r; k <= r; k++) s[i] += g[i + k] / (2 * r + 1);
-        }
-        double[] over = s.clone(), under = s.clone();
-        double steep = 0.5;          // two points on, across a corner, it may be one step higher and no more
-        for (int i = 1; i < n; i++) {
-            over[i] = Math.max(over[i], over[i - 1] - steep);
-            under[i] = Math.min(under[i], under[i - 1] + steep);
-        }
-        for (int i = n - 2; i >= 0; i--) {
-            over[i] = Math.max(over[i], over[i + 1] - steep);
-            under[i] = Math.min(under[i], under[i + 1] + steep);
-        }
-        int[][] out = new int[3][n];
-        for (int i = 0; i < n; i++) {
-            out[0][i] = (int) Math.round(p.get(i)[0]);
-            out[1][i] = (int) Math.round((over[i] + under[i]) / 2);
-            out[2][i] = (int) Math.round(p.get(i)[1]);
+        return p;
+    }
+
+    private static double apart(int[] a, int[] b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+
+    /** Without the small loops where the way comes back onto itself: one leg would lie on top of the other. */
+    private static List<int[]> unlooped(List<int[]> p) {
+        List<int[]> out = new ArrayList<>();
+        for (int i = 0; i < p.size(); ) {
+            out.add(p.get(i));
+            int next = i + 1;
+            for (int j = Math.min(p.size() - 1, i + 60); j > i + 5; j--) {
+                if (apart(p.get(i), p.get(j)) < 2.5) {
+                    next = j;
+                    break;
+                }
+            }
+            i = next;
         }
         return out;
+    }
+
+    /**
+     * Raises {@code over} and lowers {@code under} until neither is steeper than {@link #STEEP}, along the path and
+     * straight across between two legs of a hairpin that share ground.
+     */
+    private static void ease(List<int[]> p, double[] over, double[] under) {
+        int n = p.size();
+        List<double[]> pairs = new ArrayList<>();                 // {point, later point, the most between them}
+        java.util.Map<Long, List<Integer>> grid = new java.util.HashMap<>();
+        for (int i = 0; i < n; i++) {
+            int gx = Math.floorDiv(p.get(i)[0], 5), gz = Math.floorDiv(p.get(i)[1], 5);
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                for (int j : grid.getOrDefault(net.minecraft.world.level.ChunkPos.asLong(gx + dx, gz + dz), List.of())) {
+                    double d = apart(p.get(i), p.get(j));
+                    if (i - j == 1) pairs.add(new double[]{j, i, STEEP});
+                    else if (d < SHARED) pairs.add(new double[]{j, i, STEEP * d});
+                }
+            }
+            grid.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(gx, gz), k -> new ArrayList<>()).add(i);
+        }
+        boolean more = true;
+        for (int round = 0; more && round < 400; round++) {
+            more = false;
+            for (int k = 0; k < pairs.size(); k++) {
+                double[] c = pairs.get(round % 2 == 0 ? k : pairs.size() - 1 - k);
+                int a = (int) c[0], b = (int) c[1];
+                double o = Math.max(over[a], over[b]) - c[2], u = Math.min(under[a], under[b]) + c[2];
+                more |= Math.min(over[a], over[b]) < o - 1e-6 || Math.max(under[a], under[b]) > u + 1e-6;
+                over[a] = Math.max(over[a], o);
+                over[b] = Math.max(over[b], o);
+                under[a] = Math.min(under[a], u);
+                under[b] = Math.min(under[b], u);
+            }
+        }
     }
 }
