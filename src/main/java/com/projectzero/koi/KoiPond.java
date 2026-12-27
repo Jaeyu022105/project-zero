@@ -146,7 +146,10 @@ public final class KoiPond {
 
     private BlockState rock(int x, int y, int z) {
         double n = noise(x * 2 + y * 3, z * 2 - y * 5, 2.6, 7);
-        return (n < 0.30 ? Blocks.MOSSY_COBBLESTONE : n < 0.52 ? Blocks.ANDESITE : n < 0.72 ? Blocks.STONE : n < 0.86 ? Blocks.TUFF : Blocks.COBBLESTONE).defaultBlockState();
+        if (n < 0.30) return Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+        if (n >= 0.86) return Blocks.COBBLESTONE.defaultBlockState();
+        // Double slabs look the same, and the ore step after us does not turn them into dirt, gravel or coal.
+        return (n < 0.52 ? Blocks.ANDESITE_SLAB : n < 0.72 ? Blocks.STONE_SLAB : Blocks.TUFF_SLAB).defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
     }
 
     private Block rockSlab(int x, int z) {

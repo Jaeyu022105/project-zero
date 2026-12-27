@@ -3168,3 +3168,16 @@ The owner, on a video of four maps made from one heightmap: *"you can implement 
 - **Left out on purpose:** snowier north sides, since Minecraft's sun shines on both alike.
 - **Commands** (op): `/pz terrain scale`, `/pz terrain verify` (must say 0 differ).
 - **Continent two is generated:** after changing the first continent's land files run `tools/worldgen/continent_two.py <vanilla data>`.
+
+## 46. Koi ponds (owner, 2026-12-26) **[Built 2026-12-27, not yet seen by the owner]**
+
+The owner: *"we can also implement underwater railways koi ponds"*. Which koi, where they live and how one keeps them is Claude's reading, not confirmed by the owner.
+
+- **The koi.** Eleven kinds after real ones (kohaku, sanke, showa, tancho, bekko, utsuri, asagi, ogon, platinum, chagoi, karasu) with three patterns each, and the rare **mana koi**, whose lines glow. Real fish shapes: barbels, scaled flanks, big paired fins. Generator `tools/mobs/koi.py`.
+- **How they move.** A slow tail wave that starts at once and dies away in the glide, a body that bends into turns, nose up to gulp at the surface, nose down to dig in the gravel. They rest, drift about in loose company, lie low at night and bolt from runners and waders.
+- **Keeping them.** Hold koi feed (wheat, dried kelp, paper) and they gather at your feet; throw it on the water or feed one from the hand. Three meals and a koi trusts you: it comes to anyone standing still and no longer minds waders. Two fed adults leave a fry that takes after them, sometimes with a new colour; at most 14 koi close together. A fry grows up in a day, faster when fed. A water bucket takes a koi with its looks, age and trust.
+- **Seen through the water.** Minecraft's water hides most of what swims in it. `KoiThroughWater` draws each near koi a second time over the water, half clear, every point slid along the line of sight up to the surface. Banks, pads and bridges still cover it. Off in Fabulous graphics.
+- **Blocks.** Pond lantern (a low snow lantern), river pebbles, and the bamboo tipper: it fills, tips, pours and knocks on its stone.
+- **Wild ponds** (`koi_pond`, `KoiPond`): in cherry groves, flower forests, bamboo jungles, Blossom Vale, Spirit Bamboo, Jade Vale, Lotus Mere, Peachbloom Hollow, Redmaple Woods, Whisper Bamboo and Old Cedar Shade. Two in three are a plain pond with rocks and lotus; one in three is a forgotten garden with an arched red bridge, a pine islet and a waterfall. Never in towns.
+- **Town koi gardens** (`KoiGarden`, 25x25): one by the square of every town of tier 2 and up on continents two and three, with hedges, a gravel walk and a pavilion. A town with no level spot goes without (2 of 40 planned towns in the test). The Lotus Parks have koi too.
+- **Not built:** koi shows or prices by pattern, a dragon gate for a koi that climbs a waterfall, winter ice.
