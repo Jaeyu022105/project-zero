@@ -54,15 +54,30 @@ public final class FarTile {
         b.writeBytes(c.depth);
         ids(b, c.biome);
         b.writeBytes(c.flags);
-        boolean any = false;
-        for (short t : c.top) any |= t != FarCells.NONE;
-        b.writeBoolean(any);
-        if (any) {
-            shorts(b, c.top);
-            shorts(b, c.base);
-            ids(b, c.topBlock);
-        }
         ids(b, c.side);
+        // how many layers each column has, then all of them in a row
+        int all = 0;
+        for (long[] l : c.layers) {
+            b.writeByte(l == null ? 0 : Math.min(l.length, 255));
+            all += l == null ? 0 : Math.min(l.length, 255);
+        }
+        b.writeVarInt(all);
+        if (all > 0) {
+            short[] low = new short[all], high = new short[all];
+            int[] block = new int[all];
+            int n = 0;
+            for (int i = 0; i < c.size; i++) {
+                long[] l = c.layers[i];
+                for (int k = l == null ? 0 : Math.max(0, l.length - 255); l != null && k < l.length; k++, n++) {
+                    low[n] = (short) (FarCells.low(l[k]) - c.ground[i]);
+                    high[n] = (short) (FarCells.high(l[k]) - FarCells.low(l[k]));
+                    block[n] = FarCells.block(l[k]);
+                }
+            }
+            shorts(b, low);
+            shorts(b, high);
+            ids(b, block);
+        }
         byte[] raw = new byte[b.readableBytes()];
         b.readBytes(raw);
         b.release();
@@ -78,7 +93,7 @@ public final class FarTile {
 
     /** Null if the bytes are no tile. */
     public static @Nullable FarCells unpack(byte[] packed, int size) {
-        int limit = size * 32 + (1 << 16);
+        int limit = size * 96 + (1 << 16);
         Inflater inf = new Inflater();
         try {
             inf.setInput(packed);
@@ -96,12 +111,24 @@ public final class FarTile {
             b.readBytes(c.depth);
             ids(b, c.biome, size);
             b.readBytes(c.flags);
-            if (b.readBoolean()) {
-                shorts(b, c.top, size);
-                shorts(b, c.base, size);
-                ids(b, c.topBlock, size);
-            }
             ids(b, c.side, size);
+            byte[] many = new byte[size];
+            b.readBytes(many);
+            int all = b.readVarInt(), sum = 0;
+            for (byte m : many) sum += m & 255;
+            if (sum != all) return null;
+            if (all > 0) {
+                short[] low = new short[all], high = new short[all];
+                int[] block = new int[all];
+                shorts(b, low, all);
+                shorts(b, high, all);
+                ids(b, block, all);
+                for (int i = 0, n = 0; i < size; i++) {
+                    if (many[i] == 0) continue;
+                    long[] l = c.layers[i] = new long[many[i] & 255];
+                    for (int k = 0; k < l.length; k++, n++) l[k] = FarCells.layer(c.ground[i] + low[n], c.ground[i] + low[n] + high[n], block[n]);
+                }
+            }
             return c;
         } catch (DataFormatException | RuntimeException e) {
             return null;

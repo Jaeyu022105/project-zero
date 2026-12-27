@@ -1,21 +1,19 @@
 package com.projectzero.farview;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Arrays;
 
 /**
  * Columns of land as seen from far away (DESIGN-DOCUMENT §43). Each has a floor (the ground, or the sea's surface with
- * its depth) and may have something standing on or floating over it: a tree's crown, a house, a sky island. Heights are
- * the y of the top block. Blocks are the game's state ids and biomes ids of the level's registry; both only hold
- * within one run of the server.
+ * its depth) and over it any number of layers of blocks with air between them: a trunk, the crown on it, the deck of a
+ * bridge, a house's roof, a sky island. Heights are the y of the top block. Blocks are the game's state ids and biomes
+ * ids of the level's registry; both only hold within one run of the server.
  */
 public final class FarCells {
-    /** No upper part. */
-    public static final short NONE = Short.MIN_VALUE;
-    /** Snow lies on top; the top is overgrown although its sides are bare rock; read from a real chunk; woods seen as one roof. */
-    public static final byte SNOW = 1, GREEN = 2, REAL = 4, WOODS = 8;
-    /** A crown on a thin trunk down to the ground, made of what {@link #side} says; rock in layers; a small tree on top of it. */
-    public static final byte TRUNK = 16, LAYERS = 32, TUFT = 64;
-    /** Walls of a house nobody has been to, which get windows. */
+    /** Snow lies on top; read from a real chunk; woods seen as one roof. */
+    public static final byte SNOW = 1, REAL = 4, WOODS = 8;
+    /** A house nobody has been to, which gets windows. */
     public static final byte HOUSE = -128;
 
     public final int size;
@@ -25,11 +23,10 @@ public final class FarCells {
     /** Blocks of water over the bed, 0 for dry land. */
     public final byte[] depth;
     public final int[] biome;
-    /** Upper part: top block, and the lowest block of it (at or under the floor: it stands on the ground). */
-    public final short[] top, base;
-    public final int[] topBlock;
-    /** What the sides of the highest part are made of, 0 to go by its top. */
+    /** What the floor's sides are made of, 0 to go by its top. */
     public final int[] side;
+    /** Layers over the floor, lowest first, see {@link #layer}; null for none. Never changed once set, so columns share them. */
+    public final long[][] layers;
     public final byte[] flags;
 
     public FarCells(int size) {
@@ -38,12 +35,47 @@ public final class FarCells {
         groundBlock = new int[size];
         depth = new byte[size];
         biome = new int[size];
-        top = new short[size];
-        base = new short[size];
-        topBlock = new int[size];
         side = new int[size];
+        layers = new long[size][];
         flags = new byte[size];
-        Arrays.fill(top, NONE);
+    }
+
+    // ---------------------------------------------------------------- layers
+
+    /** Blocks of one kind from {@code low} to {@code high}, both included. */
+    public static long layer(int low, int high, int block) {
+        return (long) (low + 4096) << 48 | (long) (high + 4096) << 32 | block & 0xFFFFFFFFL;
+    }
+
+    public static int low(long layer) { return (int) (layer >>> 48) - 4096; }
+
+    public static int high(long layer) { return (int) (layer >>> 32 & 0xFFFF) - 4096; }
+
+    public static int block(long layer) { return (int) layer; }
+
+    /** Lays blocks over what is there: they take the place of what was at their height. */
+    public void add(int i, int low, int high, int block) {
+        low = Math.max(low, ground[i] + 1);
+        if (high < low) return;
+        long[] old = layers[i];
+        if (old == null) {
+            layers[i] = new long[]{layer(low, high, block)};
+            return;
+        }
+        long[] out = new long[old.length + 2];
+        int n = 0;
+        boolean in = false;
+        for (long l : old) {
+            int a = low(l), b = high(l), k = block(l);
+            if (a < low) out[n++] = layer(a, Math.min(b, low - 1), k);
+            if (b >= low && !in) {
+                out[n++] = layer(low, high, block);
+                in = true;
+            }
+            if (b > high) out[n++] = layer(Math.max(a, high + 1), b, k);
+        }
+        if (!in) out[n++] = layer(low, high, block);
+        layers[i] = n == out.length ? out : Arrays.copyOf(out, n);
     }
 
     public void copy(int to, FarCells from, int i) {
@@ -51,28 +83,30 @@ public final class FarCells {
         groundBlock[to] = from.groundBlock[i];
         depth[to] = from.depth[i];
         biome[to] = from.biome[i];
-        top[to] = from.top[i];
-        base[to] = from.base[i];
-        topBlock[to] = from.topBlock[i];
         side[to] = from.side[i];
+        layers[to] = from.layers[i];
         flags[to] = from.flags[i];
     }
 
     public boolean same(int a, FarCells o, int b) {
-        return ground[a] == o.ground[b] && groundBlock[a] == o.groundBlock[b] && depth[a] == o.depth[b] && top[a] == o.top[b]
-                && base[a] == o.base[b] && topBlock[a] == o.topBlock[b] && side[a] == o.side[b] && flags[a] == o.flags[b];
+        return ground[a] == o.ground[b] && groundBlock[a] == o.groundBlock[b] && depth[a] == o.depth[b] && side[a] == o.side[b]
+                && flags[a] == o.flags[b] && Arrays.equals(layers[a], o.layers[b]);
+    }
+
+    public boolean same(@Nullable FarCells o) {
+        if (o == null || o.size != size) return false;
+        for (int i = 0; i < size; i++) if (!same(i, o, i)) return false;
+        return true;
     }
 
     public void clearTop(int i) {
-        top[i] = NONE;
-        base[i] = 0;
-        topBlock[i] = 0;
-        side[i] = 0;
-        flags[i] &= ~(TRUNK | LAYERS | TUFT | HOUSE);
+        layers[i] = null;
+        flags[i] &= ~(HOUSE | WOODS);
     }
 
     /** The highest thing in the column. */
     public int peak(int i) {
-        return Math.max(ground[i], top[i]);
+        long[] l = layers[i];
+        return l == null ? ground[i] : Math.max(ground[i], high(l[l.length - 1]));
     }
 }

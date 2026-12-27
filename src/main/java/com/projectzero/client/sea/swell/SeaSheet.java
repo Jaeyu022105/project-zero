@@ -137,14 +137,12 @@ public final class SeaSheet {
         return Mth.lerp(day, 0.09F + 0.05F * level.getMoonBrightness(), 1F);
     }
 
-    static void render(SeaService.Sea sea, RenderLevelStageEvent event) {
-        Minecraft mc = Minecraft.getInstance();
-        ClientLevel level = mc.level;
-        Vec3 cam = event.getCamera().getPosition();
-        if (level == null || cover == null || !any || !wanted(sea, cam)) return;
-        if (mesh == null) build();
+    /**
+     * Hands a shader what the sea looks like: its waves, colours and light. The far land's shader draws the same sea on where
+     * this sheet ends (client/farview).
+     */
+    public static void look(ShaderInstance shader, SeaService.Sea sea, ClientLevel level, Vec3 cam, float partial) {
         if (lace == null) lace();
-        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
         double ox = Math.floor(cam.x / SNAP) * SNAP, oz = Math.floor(cam.z / SNAP) * SNAP;
 
         double was = sea.swell.time;
@@ -173,8 +171,6 @@ public final class SeaSheet {
         shine *= 1F - level.getRainLevel(partial) * 0.85F;
         float flash = level.getSkyFlashTime() > 0 ? 1F : 0F;
 
-        shader.setSampler("Cover", cover.getId());
-        shader.setSampler("Foam", FoamMap.id());
         shader.setSampler("Lace", lace.getId());
         shader.safeGetUniform("WaveA").set(waves[0]);
         shader.safeGetUniform("WaveB").set(waves[1]);
@@ -187,7 +183,21 @@ public final class SeaSheet {
         shader.safeGetUniform("SkyCol").set((float) sky.x, (float) sky.y, (float) sky.z);
         shader.safeGetUniform("LightDir").set(moon ? -sx : sx, moon ? -sy : sy, 0.12F);
         shader.safeGetUniform("Light").set(day, shine, flash, (float) (ClientSwell.clock(partial) % 24000.0));
+    }
 
+    static void render(SeaService.Sea sea, RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        Vec3 cam = event.getCamera().getPosition();
+        if (level == null || cover == null || !any || !wanted(sea, cam)) return;
+        if (mesh == null) build();
+        if (lace == null) lace();
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        double ox = Math.floor(cam.x / SNAP) * SNAP, oz = Math.floor(cam.z / SNAP) * SNAP;
+
+        look(shader, sea, level, cam, partial);
+        shader.setSampler("Cover", cover.getId());
+        shader.setSampler("Foam", FoamMap.id());
         com.projectzero.sea.swell.Whirl w = sea.swell.whirl;
         shader.safeGetUniform("Whirl").set((float) (w.x - ox), (float) (w.z - oz), (float) w.radius, Mth.lerp(partial, w.openBefore, w.open));
         shader.safeGetUniform("Spin").set((float) w.depth, (float) (w.turned + (partial - 1) * (0.02 + 0.05 * w.open)), w.hole);

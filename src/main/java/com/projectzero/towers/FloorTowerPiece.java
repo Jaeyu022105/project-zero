@@ -62,7 +62,7 @@ public final class FloorTowerPiece extends StructurePiece {
         if (sLevel != null) {
             TowerSavedData data = TowerSavedData.get(sLevel);
             cleared = data.serverClearedFloor(towerId);
-            if (chunkBox.isInside(origin)) {
+            if (chunkBox.isInside(origin) && !(level instanceof com.projectzero.farview.FarCanvas)) {
                 data.registerInstance(towerId, sLevel.dimension().location(), origin, seed);
             }
         }

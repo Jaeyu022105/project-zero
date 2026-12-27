@@ -18,72 +18,82 @@ import net.minecraft.world.level.block.Blocks;
 /** Works out one tile of far land (DESIGN-DOCUMENT §43): the seed's land, what grows on it, towns, and real chunks over all. */
 final class FarBuilder {
     private static final int W = FarTile.W;
-    /** The finest levels show single trees; coarser ones only how thick the woods are. */
-    private static final int SINGLE_TREES = 3;
+    /** The finest levels show everything that will really stand there; the next single trees and the real rocks; coarser ones how thick the woods are. */
+    static final int WILD = 2, SINGLE_TREES = 3;
 
     private final ServerLevel level;
     private final FarGround land;
+    private final FarWild wild;
     private final int lift;
     private final RangeShape.Hollowed hollows;
 
-    FarBuilder(ServerLevel level) {
+    FarBuilder(ServerLevel level, FarWild.Plan plan) {
         this.level = level;
         this.land = new FarGround(level);
+        this.wild = new FarWild(level, land, plan);
         // the third continent's trees climb higher (see TreeLinePlacementFilter)
         this.hollows = Hollows.of(level.getChunkSource().randomState());
         this.lift = Continent.of(level) == Continent.THIRD ? 62 : 0;
     }
 
-    FarCells build(int lv, int tx, int tz, FarStore store, FarTowns towns) {
+    FarCells patch(int px, int pz) { return wild.patch(px, pz); }
+
+    FarCells build(int lv, int tx, int tz, FarStore store, FarTowns towns, FarPatches patches) {
         int step = FarTile.cell(lv), middle = step >= 8 ? step / 2 : 0;
         int x0 = tx * FarTile.span(lv) - step, z0 = tz * FarTile.span(lv) - step;
         FarCells c = new FarCells(W * W);
+        if (lv <= WILD) {
+            wild(c, x0, z0, step, patches);
+            store.fill(c, x0, z0, W, step, middle);
+            return c;
+        }
         @SuppressWarnings("unchecked") Holder<Biome>[] biome = new Holder[W * W];
-        float[] h = heights(x0 + middle, z0 + middle, step);
+        float[] h = new float[W * W];
+        for (int j = 0; j < W; j++) for (int i = 0; i < W; i++) h[j * W + i] = land.height(x0 + middle + i * step, z0 + middle + j * step);
         ground(c, biome, h, x0 + middle, z0 + middle, step, lv);
         if (lv <= SINGLE_TREES) trees(c, biome, x0, z0, step);
         else woods(c, biome, x0, z0, step);
-        if (lv < FarService.REAL_LEVELS) towns.stamp(c, x0, z0, W, step, middle);
-        if (lv < FarService.REAL_LEVELS) store.fill(c, x0, z0, W, step, middle);
+        if (lv < FarService.REAL_LEVELS) {
+            store.fill(c, x0, z0, W, step, middle);
+            towns.stamp(c, x0, z0, W, step, middle);
+        }
+        if (lv <= SINGLE_TREES) wild.over(c, biome, x0, z0, W, step, middle);
         return c;
     }
 
-    /** One above the ground at each cell; the finest levels lie between the noise's own corners, 4 blocks apart. */
-    private float[] heights(int x0, int z0, int step) {
-        float[] h = new float[W * W];
-        if (step >= 4) {
-            for (int j = 0; j < W; j++) for (int i = 0; i < W; i++) h[j * W + i] = land.height(x0 + i * step, z0 + j * step);
-            return h;
-        }
-        int gx = Math.floorDiv(x0, 4), gz = Math.floorDiv(z0, 4), n = W * step / 4 + 3;
-        float[] g = new float[n * n];
-        for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) g[j * n + i] = land.height((gx + i) * 4, (gz + j) * 4);
-        for (int j = 0; j < W; j++) {
-            for (int i = 0; i < W; i++) {
-                float x = (x0 + i * step) / 4F - gx, z = (z0 + j * step) / 4F - gz;
-                int a = (int) x, b = (int) z, k = b * n + a;
-                h[j * W + i] = Mth.lerp(z - b, Mth.lerp(x - a, g[k], g[k + 1]), Mth.lerp(x - a, g[k + n], g[k + n + 1]));
+    /** Takes the tile's columns out of the patches it lies in; its outermost row is in their edges. */
+    private void wild(FarCells c, int x0, int z0, int step, FarPatches patches) {
+        int p = FarWild.PATCH, e = FarWild.EDGE;
+        int px0 = Math.floorDiv(x0 + step, p), pz0 = Math.floorDiv(z0 + step, p), px1 = Math.floorDiv(x0 + (W - 2) * step, p), pz1 = Math.floorDiv(z0 + (W - 2) * step, p);
+        for (int pz = pz0; pz <= pz1; pz++) {
+            for (int px = px0; px <= px1; px++) {
+                if (patches.explored(px, pz)) continue;          // no need to guess
+                FarCells from = patches.get(this, px, pz);
+                for (int j = 0; j < W; j++) {
+                    int z = z0 + j * step;
+                    if (Mth.clamp(Math.floorDiv(z, p), pz0, pz1) != pz) continue;
+                    for (int i = 0; i < W; i++) {
+                        int x = x0 + i * step;
+                        if (Mth.clamp(Math.floorDiv(x, p), px0, px1) != px) continue;
+                        int k = j * W + i, at = Math.min(FarWild.SIDE - 1, z - pz * p + e) * FarWild.SIDE + Math.min(FarWild.SIDE - 1, x - px * p + e);
+                        c.copy(k, from, at);
+                        if (step >= 4) FarStore.thin(c, k, from, at, step);
+                    }
+                }
             }
         }
-        return h;
     }
 
     private void ground(FarCells c, Holder<Biome>[] biome, float[] h, int x0, int z0, int step, int lv) {
         int water = Block.getId(Blocks.WATER.defaultBlockState()), ice = Block.getId(Blocks.ICE.defaultBlockState());
         // a wide step flattens the slopes between its points; the rock on them would go missing
-        double steeper = (1 + 0.22 * Math.max(0, lv - 2)) / step;
+        double steeper = (1 + 0.22 * (lv - 2)) / step;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        // the game keeps biomes for every 4 blocks: on the finest levels several columns share one
-        int[] biomeY = new int[W * W];
-        java.util.Arrays.fill(biomeY, Integer.MIN_VALUE);
         for (int j = 0, k = 0; j < W; j++) {
             for (int i = 0; i < W; i++, k++) {
                 int x = x0 + i * step, z = z0 + j * step, y = Mth.floor(h[k]) - 1;
                 boolean wet = y < land.sea - 1;
-                int by = Math.max(y, land.sea - 1) >> 2, twin = k;
-                if (step < 4) twin -= Math.min(i, (x & 3) / step) + Math.min(j, (z & 3) / step) * W;
-                Holder<Biome> b = biome[k] = biomeY[twin] == by ? biome[twin] : land.biome(x, by << 2, z);
-                biomeY[k] = by;
+                Holder<Biome> b = biome[k] = land.biome(x, Math.max(y, land.sea - 1), z);
                 if (!wet && b.is(ModBiomes.SHATTERED_PLATEAU)) y = ShatteredPlateauFeature.farTop(level.getSeed(), x, z);
                 c.biome[k] = land.biomes.getId(b.value());
                 if (wet) {
@@ -120,6 +130,7 @@ final class FarBuilder {
                 Holder<Biome> b = biome[mid];
                 int n = 0;
                 for (FarPlants.Kind kind : FarPlants.of(b)) {
+                    if (kind.real()) continue;            // FarWild puts those where they are
                     RandomSource r = RandomSource.create(mix(mix(cx, cz) ^ level.getSeed(), ++n));
                     int many = Mth.floor(kind.many() + r.nextFloat());
                     for (int t = 0; t < many; t++) {
@@ -127,8 +138,8 @@ final class FarBuilder {
                         double tall = Mth.lerp(r.nextDouble(), kind.low(), kind.high()), wide = Mth.lerp(r.nextDouble(), kind.thin(), kind.wide());
                         float keep = r.nextFloat();
                         int at = cell(x - x0, step) + cell(z - z0, step) * W;
-                        if (biome[at] != b || c.depth[at] > (kind.fromSea() ? 24 : 0) || tooHigh(kind, x, c.ground[at], z, keep)) continue;
-                        plant(c, kind, x - x0, z - z0, step, kind.fromSea() ? land.sea - 1 : c.ground[at], tall, wide, r.nextFloat());
+                        if (biome[at] != b || c.depth[at] > 0 || tooHigh(kind, x, c.ground[at], z, keep)) continue;
+                        plant(c, kind, x - x0, z - z0, step, c.ground[at], tall, wide);
                     }
                 }
             }
@@ -146,13 +157,8 @@ final class FarBuilder {
         return Mth.clamp(Math.floorDiv(blocks, step), 0, W - 1);
     }
 
-    private static void plant(FarCells c, FarPlants.Kind kind, int x, int z, int step, int y, double tall, double wide, float dice) {
-        int block = Block.getId(kind.block()), bark = Block.getId(kind.bark());
-        // seen from further off a trunk is thinner than a column
-        boolean trunk = step <= 4 && kind.shape() != FarPlants.Shape.ROCK && kind.shape() != FarPlants.Shape.FLOAT;
-        // a small spruce or two on an overgrown rock
-        boolean tuft = step <= 4 && kind.shape() == FarPlants.Shape.ROCK && kind.green() && wide > 2.5 && tall > 5;
-        double tuftX = (dice - 0.5) * wide, tuftZ = (dice * 7 % 1 - 0.5) * wide;
+    private static void plant(FarCells c, FarPlants.Kind kind, int x, int z, int step, int y, double tall, double wide) {
+        int block = Block.getId(kind.block());
         double half = step / 2.0, reach = Math.max(wide, half);
         for (int j = Math.max(0, Mth.floor((z - reach) / step)); j <= Math.min(W - 1, Mth.floor((z + reach) / step)); j++) {
             for (int i = Math.max(0, Mth.floor((x - reach) / step)); i <= Math.min(W - 1, Mth.floor((x + reach) / step)); i++) {
@@ -165,40 +171,24 @@ final class FarBuilder {
                 switch (kind.shape()) {
                     case CONE -> {
                         top = tall * (1 - 0.62 * d);
-                        base = own && !trunk ? -1 : tall * 0.22;
+                        base = tall * 0.22;
                     }
                     case FLAT -> {
                         top = tall - d * d * 2;
-                        base = own && !trunk ? -1 : tall - 4 - d;
+                        base = tall - 4 - d;
                     }
-                    case ROCK -> {
+                    case ROCK, FLOAT -> {
                         top = tall * (1 - 0.18 * d * d * d);
-                        base = -1;
-                    }
-                    case FLOAT -> {
-                        top = tall;
-                        base = tall - wide * 1.9 * (1 - d * d) - 2;
+                        base = 0;
                     }
                     default -> {
                         double bowl = Math.min(wide, tall * 0.5);
                         top = tall - bowl * (1 - Math.sqrt(1 - d * d * 0.85));
-                        base = own && !trunk ? -1 : tall - bowl * 1.5;
+                        base = tall - bowl * 1.5;
                     }
                 }
-                boolean leafy = tuft && Math.abs(dx - tuftX) + Math.abs(dz - tuftZ) < 1.1 + step / 2.0;
-                if (leafy) top += 5 - Math.min(3, Math.abs(dx - tuftX) + Math.abs(dz - tuftZ));
-                short t = (short) (y + Math.max(1, Math.round(top)));
-                if (t <= c.top[k]) continue;
-                c.top[k] = t;
-                c.base[k] = (short) Math.max(c.ground[k], y + Math.round(base));
-                c.topBlock[k] = leafy ? Block.getId(Blocks.SPRUCE_LEAVES.defaultBlockState()) : block;
-                c.side[k] = trunk && own ? bark : block;
-                int f = c.flags[k] & ~(FarCells.GREEN | FarCells.TRUNK | FarCells.LAYERS | FarCells.TUFT);
-                if (kind.green() && !leafy) f |= FarCells.GREEN;
-                if (trunk && own) f |= FarCells.TRUNK;
-                if (kind.layers()) f |= FarCells.LAYERS;
-                if (leafy) f |= FarCells.TUFT;
-                c.flags[k] = (byte) f;
+                int high = y + (int) Math.max(1, Math.round(top));
+                if (high > c.peak(k)) c.add(k, y + (int) Math.max(1, Math.round(base)), high, block);
             }
         }
     }
@@ -219,10 +209,10 @@ final class FarBuilder {
                     if (tooHigh(kind, x0 + i * step, c.ground[k], z0 + j * step, keep)) break;
                     int y = kind.fromSea() ? land.sea - 1 : c.ground[k];
                     double tall = kind.shape() == FarPlants.Shape.ROCK ? Mth.lerp(vary, kind.low(), kind.high()) : kind.height() * (0.72 + 0.3 * vary);
-                    c.top[k] = (short) (y + Math.max(1, Math.round(tall)));
-                    c.base[k] = c.ground[k];
-                    c.topBlock[k] = c.side[k] = Block.getId(kind.block());
-                    c.flags[k] |= (byte) (FarCells.WOODS | (kind.green() ? FarCells.GREEN : 0));
+                    int high = y + (int) Math.max(1, Math.round(tall));
+                    c.add(k, c.ground[k] + 1, high, Block.getId(kind.block()));
+                    if (kind.green()) c.add(k, high, high, Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()));
+                    c.flags[k] |= FarCells.WOODS;
                     break;
                 }
             }

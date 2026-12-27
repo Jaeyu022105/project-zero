@@ -69,6 +69,14 @@ final class FarColors {
         return snow;
     }
 
+    private final byte[] leaves = new byte[1 << 17];
+
+    boolean leaves(int block) {
+        if (block < 0 || block >= leaves.length) return false;
+        if (leaves[block] == 0) leaves[block] = (byte) (Block.stateById(block).getBlock() instanceof net.minecraft.world.level.block.LeavesBlock ? 1 : 2);
+        return leaves[block] == 1;
+    }
+
     int grass(int biome) {
         return top(Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()), biome);
     }

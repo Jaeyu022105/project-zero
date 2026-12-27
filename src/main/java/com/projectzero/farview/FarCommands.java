@@ -14,7 +14,8 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.Random;
 
 /** {@code /pz farview}: how the far view is doing; {@code /pz farview check}: how close its ground is to the real one;
- *  {@code /pz farview time}: what a tile of each level costs here. */
+ *  {@code /pz farview time}: what a tile of each level costs here; {@code /pz farview compare}: whether what stands on the
+ *  land round you was where the far view showed it. */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class FarCommands {
     private FarCommands() {}
@@ -29,6 +30,11 @@ public final class FarCommands {
                 .then(Commands.literal("time").executes(c -> {
                     var at = c.getSource().getPosition();
                     FarService.time(c.getSource().getLevel(), (int) at.x, (int) at.z).forEach(l -> say(c.getSource(), l));
+                    return 1;
+                }))
+                .then(Commands.literal("compare").executes(c -> {
+                    var at = c.getSource().getPosition();
+                    FarService.compare(c.getSource().getLevel(), (int) Math.floor(at.x), (int) Math.floor(at.z)).forEach(l -> say(c.getSource(), l));
                     return 1;
                 }))
                 .then(Commands.literal("check").executes(c -> check(c.getSource())))));

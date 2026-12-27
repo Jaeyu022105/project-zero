@@ -2,10 +2,13 @@ package com.projectzero.farview;
 
 import com.projectzero.ProjectZero;
 import com.projectzero.config.ServerConfig;
+import com.projectzero.network.FarMarksPacket;
 import com.projectzero.network.FarStalePacket;
 import com.projectzero.network.FarTilePacket;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.worldgen.continent.Continent;
+import com.projectzero.worldgen.rail.RailLine;
+import com.projectzero.worldgen.rail.RailNetwork;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -32,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
@@ -62,6 +66,8 @@ public final class FarService {
         final ServerLevel level;
         final FarStore store;
         final FarTowns towns;
+        final FarBuilds builds;
+        final FarPatches patches;
         final ThreadLocal<FarBuilder> builder;
         final Map<Long, byte[]> tiles = new LinkedHashMap<>(256, 0.75F, true) {
             @Override protected boolean removeEldestEntry(Map.Entry<Long, byte[]> e) { return size() > KEEP_TILES; }
@@ -69,6 +75,11 @@ public final class FarService {
         /** Goes up when a tile is thrown away, so that one being worked out from older land isn't kept. */
         final Map<Long, Integer> changes = new HashMap<>();
         final LongOpenHashSet stale = new LongOpenHashSet();
+        /** Patches that a tile now being made will make. */
+        final LongOpenHashSet claimed = new LongOpenHashSet();
+        final Map<Long, long[]> claims = new HashMap<>();
+        final java.util.Set<Long> railsAsked = ConcurrentHashMap.newKeySet();
+        volatile boolean railing;
         volatile boolean planning;
         volatile int planAgain;
         final ConcurrentLinkedQueue<Seen> seen = new ConcurrentLinkedQueue<>();
@@ -78,7 +89,10 @@ public final class FarService {
             this.level = level;
             store = new FarStore(level);
             towns = new FarTowns(level);
-            builder = ThreadLocal.withInitial(() -> new FarBuilder(level));
+            builds = new FarBuilds(level);
+            patches = new FarPatches(store);
+            FarWild.Plan plan = new FarWild.Plan(level, builds, towns);
+            builder = ThreadLocal.withInitial(() -> new FarBuilder(level, plan));
         }
 
         /** Writes the chunks seen into the store, in the order they were seen. Opening its files takes too long for the server's thread. */
@@ -88,6 +102,12 @@ public final class FarService {
                     if (store.put(s.at, s.cells, false)) changed(s.at.getMinBlockX(), s.at.getMinBlockZ(), s.at.getMaxBlockX(), s.at.getMaxBlockZ());
                 }
             }
+        }
+
+        /** Something more is known to stand there: land made without it is made again. */
+        void found(int x0, int z0, int x1, int z1) {
+            patches.forget(x0, z0, x1, z1);
+            changed(x0, z0, x1, z1);
         }
 
         /** Throws away every tile the area lies in. */
@@ -110,7 +130,7 @@ public final class FarService {
 
     private static final class Viewer {
         ResourceKey<Level> dimension;
-        int askedAt = -100;
+        int askedAt = -100, marks;
         final ArrayDeque<Long> wants = new ArrayDeque<>();
         final LongOpenHashSet has = new LongOpenHashSet();
         /** Being made for this player right now. */
@@ -174,6 +194,7 @@ public final class FarService {
         if (v.dimension != player.level().dimension()) {
             v.dimension = player.level().dimension();
             v.has.clear();
+            v.marks = 0;
         }
         v.wants.clear();
         double reach = ServerConfig.FAR_VIEW_CHUNKS.get() * 16.0;
@@ -207,8 +228,20 @@ public final class FarService {
             if (land == null || v.dimension != p.level().dimension()) continue;
             boolean host = server.isSingleplayerOwner(p.getGameProfile());
             int most = host ? threads * 3 + 3 : Math.min(8, threads * 2 + 2);
-            while (v.busy.size() < most && !v.wants.isEmpty()) ask(land, p.getUUID(), v, v.wants.poll());
-            if (ServerConfig.FAR_VIEW_TOWNS.get() && v.wants.isEmpty() && !land.planning && server.getTickCount() >= land.planAgain) plan(land, p.getBlockX(), p.getBlockZ());
+            for (var it = v.wants.iterator(); v.busy.size() < most && it.hasNext(); ) {
+                long k = it.next();
+                // two threads on one patch would only wait for each other
+                if (!claim(land, k)) continue;
+                it.remove();
+                ask(land, p.getUUID(), v, k);
+            }
+            if (v.marks != land.builds.marks().size()) {
+                v.marks = land.builds.marks().size();
+                ModNetwork.sendToPlayer(p, new FarMarksPacket(v.dimension.location(), land.builds.marks().stream()
+                        .map(m -> new FarMarksPacket.Mark(m.box().minX(), m.box().minZ(), m.box().maxX(), m.box().maxZ(), m.high())).toList()));
+            }
+            // one job at a time beside the tiles, once the first rough land is there
+            if ((v.wants.isEmpty() || v.has.size() > ROUGH) && !land.planning && server.getTickCount() >= land.planAgain) plan(land, p.getBlockX(), p.getBlockZ());
         }
         if (server.getTickCount() % STALE_EVERY == 0) LANDS.values().forEach(FarService::tellStale);
     }
@@ -221,6 +254,7 @@ public final class FarService {
         }
         v.busy.add(key);
         if (known != null) {
+            release(land, key);
             READY.add(new Ready(player, dim, key, known));
             return;
         }
@@ -229,9 +263,45 @@ public final class FarService {
             try {
                 tile = make(land, key);
             } finally {
+                release(land, key);
                 READY.add(new Ready(player, dim, key, tile));
             }
-        })) v.busy.remove(key);
+        })) {
+            v.busy.remove(key);
+            release(land, key);
+        }
+    }
+
+    /** Takes the patches a fine tile is made of; false while another tile's thread makes one of them. */
+    private static boolean claim(Land land, long key) {
+        long[] p = patches(land, key);
+        synchronized (land.claimed) {
+            for (long k : p) if (land.claimed.contains(k)) return false;
+            for (long k : p) land.claimed.add(k);
+            if (p.length > 0) land.claims.put(key, p);
+        }
+        return true;
+    }
+
+    private static void release(Land land, long key) {
+        synchronized (land.claimed) {
+            long[] p = land.claims.remove(key);
+            if (p != null) for (long k : p) land.claimed.remove(k);
+        }
+    }
+
+    private static long[] patches(Land land, long key) {
+        it.unimi.dsi.fastutil.longs.LongArrayList out = new it.unimi.dsi.fastutil.longs.LongArrayList();
+        if (FarTile.level(key) <= FarBuilder.WILD) each(key, k -> {
+            if (!land.patches.has(ChunkPos.getX(k), ChunkPos.getZ(k))) out.add(k);
+        });
+        return out.toLongArray();
+    }
+
+    private static void each(long key, java.util.function.LongConsumer with) {
+        int span = FarTile.span(FarTile.level(key)), n = Math.max(1, span / FarWild.PATCH);
+        int px = Math.floorDiv(FarTile.x(key) * span, FarWild.PATCH), pz = Math.floorDiv(FarTile.z(key) * span, FarWild.PATCH);
+        for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) with.accept(ChunkPos.asLong(px + x, pz + z));
     }
 
     private static byte[] make(Land land, long key) {
@@ -242,7 +312,7 @@ public final class FarService {
             before = land.changes.getOrDefault(key, 0);
         }
         long t = System.nanoTime();
-        byte[] tile = FarTile.pack(land.builder.get().build(FarTile.level(key), FarTile.x(key), FarTile.z(key), land.store, land.towns));
+        byte[] tile = FarTile.pack(land.builder.get().build(FarTile.level(key), FarTile.x(key), FarTile.z(key), land.store, land.towns, land.patches));
         NANOS.addAndGet(System.nanoTime() - t);
         MADE.incrementAndGet();
         synchronized (land.tiles) {
@@ -251,19 +321,70 @@ public final class FarService {
         return tile;
     }
 
-    /** With nothing else to do, looks for the next town that could be seen. */
+    /** So many tiles show the rough land all round. */
+    private static final int ROUGH = 60;
+
+    /** Looks for the next landmark, town or railway that could be seen. */
     private static void plan(Land land, int x, int z) {
         land.planning = true;
         int reach = Math.min(ServerConfig.FAR_VIEW_CHUNKS.get() * 16, 6500);
         if (!run(() -> {
             boolean more = false;
             try {
-                more = land.towns.planNext(x, z, reach, b -> land.changed(b.minX(), b.minZ(), b.maxX(), b.maxZ()));
+                // the railways are worked out elsewhere; a site takes a few milliseconds, a town seconds
+                boolean railway = rails(land, x, z);
+                more = look(land, x, z, LANDMARKS / 3);
+                if (!more && ServerConfig.FAR_VIEW_TOWNS.get()) more = land.towns.planNext(x, z, reach, b -> land.found(b.minX(), b.minZ(), b.maxX(), b.maxZ()));
+                if (!more) more = look(land, x, z, LANDMARKS) || railway || land.railing;
             } finally {
                 if (!more) land.planAgain = land.level.getServer().getTickCount() + 200;
                 land.planning = false;
             }
         })) land.planning = false;
+    }
+
+    private static boolean look(Land land, int x, int z, int reach) {
+        boolean more = false;
+        for (long until = System.nanoTime() + 200_000_000L; System.nanoTime() < until && (more = land.builds.lookNext(x, z, reach)); ) { }
+        return more;
+    }
+
+    /** How far off landmarks are looked for, and railways worked out. */
+    private static final int LANDMARKS = 12000, RAILS = 2600;
+
+    /** Has the network's own threads work out the railways of one more square of land near by, one at a time. */
+    private static boolean rails(Land land, int x, int z) {
+        int n = RailNetwork.REGION_CHUNKS * 16;
+        if (land.railing) return false;
+        long best = 0;
+        double near = RAILS;
+        for (int rz = Math.floorDiv(z - RAILS, n); rz <= Math.floorDiv(z + RAILS, n); rz++) {
+            for (int rx = Math.floorDiv(x - RAILS, n); rx <= Math.floorDiv(x + RAILS, n); rx++) {
+                double dx = Math.max(0, Math.abs((rx + 0.5) * n - x) - n / 2.0), dz = Math.max(0, Math.abs((rz + 0.5) * n - z) - n / 2.0), d = Math.hypot(dx, dz);
+                if (d < near && !land.railsAsked.contains(ChunkPos.asLong(rx, rz))) {
+                    near = d;
+                    best = ChunkPos.asLong(rx, rz);
+                }
+            }
+        }
+        if (near >= RAILS) return false;
+        int rx = ChunkPos.getX(best), rz = ChunkPos.getZ(best);
+        land.railsAsked.add(best);
+        land.railing = true;
+        CompletableFuture.runAsync(() -> {
+            for (RailLine l : RailNetwork.linesNear(land.level, new ChunkPos(rx * RailNetwork.REGION_CHUNKS, rz * RailNetwork.REGION_CHUNKS))) {
+                l.heights(land.level);
+                // the stretch of it that runs through this square, a piece at a time
+                for (int i = 0; i < l.length(); i += 48) {
+                    int cx = l.cx[i], cz = l.cz[i];
+                    if (Math.floorDiv(cx, n) == rx && Math.floorDiv(cz, n) == rz) land.found(cx - 48, cz - 48, cx + 48, cz + 48);
+                }
+            }
+        }, RailNetwork.planner()).whenComplete((v, e) -> {
+            if (e != null) ProjectZero.LOGGER.warn("Far view: could not work out the railways of {}, {}", rx, rz, e);
+            land.railing = false;
+        });
+        return true;
     }
 
     /** Tells players which of their tiles are out of date. They ask again when they look that way. */
@@ -347,6 +468,8 @@ public final class FarService {
         FarPlants.forget();
         workers = null;
         MADE.set(0);
+        FarPatches.MADE.set(0);
+        FarPatches.NANOS.set(0);
         NANOS.set(0);
         BYTES.set(0);
         TAKEN.set(0);
@@ -362,19 +485,19 @@ public final class FarService {
         List<String> out = new ArrayList<>();
         land.settle();
         land.towns.planNext(x, z, 6500, b -> {
-            land.changed(b.minX(), b.minZ(), b.maxX(), b.maxZ());
+            land.found(b.minX(), b.minZ(), b.maxX(), b.maxZ());
             out.add("planned the town at " + b.getCenter().toShortString());
         });
-        FarBuilder b = new FarBuilder(level);
+        FarBuilder b = land.builder.get();
         for (int lv = 0; lv < FarTile.LEVELS; lv++) {
             long t = System.nanoTime();
-            FarCells c = b.build(lv, Math.floorDiv(x, FarTile.span(lv)), Math.floorDiv(z, FarTile.span(lv)), land.store, land.towns);
+            FarCells c = b.build(lv, Math.floorDiv(x, FarTile.span(lv)), Math.floorDiv(z, FarTile.span(lv)), land.store, land.towns, land.patches);
             double ms = (System.nanoTime() - t) / 1e6;
             byte[] packed = FarTile.pack(c);
             FarCells back = FarTile.unpack(packed, c.size);
             int upper = 0, real = 0, house = 0, wrong = 0;
             for (int i = 0; i < c.size; i++) {
-                if (c.top[i] != FarCells.NONE) upper++;
+                if (c.layers[i] != null) upper++;
                 if ((c.flags[i] & FarCells.REAL) != 0) real++;
                 if ((c.flags[i] & FarCells.HOUSE) != 0) house++;
                 if (back == null || !back.same(i, c, i)) wrong++;
@@ -385,13 +508,50 @@ public final class FarService {
         return out;
     }
 
+    /** Makes the land round a place as if nobody had been there and compares it with what is really there. */
+    static List<String> compare(ServerLevel level, int x, int z) {
+        Land land = land(level);
+        if (land == null) return List.of("no far view here");
+        land.settle();
+        int px = Math.floorDiv(x, FarWild.PATCH), pz = Math.floorDiv(z, FarWild.PATCH), n = FarWild.PATCH, e = FarWild.EDGE;
+        long t = System.nanoTime();
+        FarCells guess = land.builder.get().patch(px, pz), real = new FarCells(n * n);
+        double ms = (System.nanoTime() - t) / 1e6;
+        if (!land.patches.explored(px, pz)) return List.of("not all of this patch has been seen");
+        land.store.fill(real, px * n, pz * n, n, 1, 0);
+        Map<String, Integer> differ = new HashMap<>();
+        int both = 0, only = 0, missing = 0, close = 0;
+        for (int i = 0; i < real.size; i++) {
+            int k = (i / n + e) * FarWild.SIDE + i % n + e, a = guess.peak(k), b = real.peak(i);
+            if (Math.abs(a - b) <= 2) close++;
+            boolean ga = guess.layers[k] != null, gb = real.layers[i] != null;
+            if (ga && gb) both++;
+            else if (ga) {
+                only++;
+                for (long l : guess.layers[k]) differ.merge("too much " + net.minecraft.world.level.block.Block.stateById(FarCells.block(l)).getBlock().getDescriptionId(), 1, Integer::sum);
+            } else if (gb) {
+                missing++;
+                for (long l : real.layers[i]) differ.merge("missing " + net.minecraft.world.level.block.Block.stateById(FarCells.block(l)).getBlock().getDescriptionId(), 1, Integer::sum);
+            }
+        }
+        double all = real.size / 100.0;
+        return List.of(String.format("made in %.0f ms; %.1f%% as high as the real land within 2 blocks", ms, close / all),
+                String.format("something stands on %.1f%% in both, on %.1f%% only from afar, on %.1f%% only when there", both / all, only / all, missing / all),
+                differ.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(8).map(e2 -> e2.getValue() + " " + e2.getKey()).toList().toString());
+    }
+
     static List<String> report(ServerLevel level) {
         List<String> out = new ArrayList<>();
         long made = Math.max(1, MADE.get()), taken = Math.max(1, TAKEN.get());
         out.add(String.format("%d tiles made on %d threads, %.1f ms each, %.1f KB sent", MADE.get(), threads, NANOS.get() / 1e6 / made, BYTES.get() / 1024.0));
         out.add(String.format("%d chunks read, %.0f microseconds each", TAKEN.get(), TAKE_NANOS.get() / 1e3 / taken));
+        out.add(String.format("%d patches of land made, %.0f ms each", FarPatches.MADE.get(), FarPatches.NANOS.get() / 1e6 / Math.max(1, FarPatches.MADE.get())));
         Land land = LANDS.get(level.dimension());
+        if (land != null) out.add(String.format("%d landmarks known, %d patches kept, %.1f MB", land.builds.marks().size(), land.patches.kept(), land.patches.bytes() / 1048576.0));
         if (land != null) out.add(land.towns.known() + " towns planned here, " + land.tiles.size() + " tiles kept");
+        if (land != null) level.players().stream().findFirst().ifPresent(p -> land.builds.marks().stream()
+                .sorted(java.util.Comparator.comparingDouble(m -> m.box().getCenter().distSqr(p.blockPosition()))).limit(6)
+                .forEach(m -> out.add(m.name() + " at " + m.box().getCenter().toShortString() + ", " + m.high() + " high")));
         VIEWERS.forEach((id, v) -> out.add("a player wants " + v.wants.size() + ", " + v.busy.size() + " being made, has " + v.has.size()));
         return out;
     }
