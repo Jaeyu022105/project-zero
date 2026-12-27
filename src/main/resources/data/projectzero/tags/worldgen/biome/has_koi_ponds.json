@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cherry_grove",
+    "minecraft:flower_forest",
+    "minecraft:bamboo_jungle",
+    "projectzero:blossom_vale",
+    "projectzero:spirit_bamboo",
+    "projectzero:jade_vale",
+    "projectzero:lotus_mere",
+    "projectzero:peachbloom_hollow",
+    "projectzero:redmaple_woods",
+    "projectzero:whisper_bamboo",
+    "projectzero:old_cedar_shade"
+  ]
+}

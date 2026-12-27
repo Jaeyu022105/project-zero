@@ -35,6 +35,7 @@ SAME_NATURE = [
     r"(?:green|ochre)_parasol",              # one parasol, two dyes
     r"emu_front_(?:azure|ember)(?:_dust)?",  # one train front, two line liveries
     r"monster_crystal_[a-es]",               # one crystal, recolored per rank
+    r"(?:kohaku|sanke|showa|tancho|bekko|utsuri|asagi|ogon|platinum|chagoi|karasu|manakoi)_[0-2]",  # one fish, its colour kinds
 ]
 # A GUI slot icon is the ghost of the item that goes in it.
 SLOT_GHOSTS = {"gui/slots/charm.png": "item/hunter_charm.png", "gui/slots/amulet.png": "item/bone_amulet.png"}

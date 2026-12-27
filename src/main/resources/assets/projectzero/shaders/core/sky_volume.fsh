@@ -9,6 +9,7 @@
 
 uniform sampler2D DepthSampler;
 uniform sampler2D NoiseSampler;
+uniform sampler3D Billows;         // bound by hand (client/sky/CloudBillows): r, g, b round lumps large to small, a soft noise
 uniform sampler2D StirSampler;     // client/sky/CloudMarks: a column per mark, light or body, rows below
 uniform sampler2D GroundSampler;   // heights of the loaded land round the camera
 
@@ -37,6 +38,8 @@ out vec4 fragColor;
 const float BIG = 1.0e6;
 const float SIGMA = 0.12;   // extinction per block at density 1
 
+const float BASE_SWAY = 90.0;   // the same as in SkyVolume.java
+
 float cover;
 vec3 cam0;                  // the camera in the space of the noise
 float cam0y;                // the camera's height
@@ -48,10 +51,11 @@ float sstep(float a, float b, float x) {
     return t * t * (3.0 - 2.0 * t);
 }
 
-float hash12(vec2 p) {
-    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-    p3 += dot(p3, p3.yzx + 33.33);
-    return fract((p3.x + p3.y) * p3.z);
+/** 0..1 in sixteen even steps, repeating every 4 x 4 pixels: sky_volume_blit averages exactly that many, so none of it is left. */
+float weave() {
+    ivec2 p = ivec2(gl_FragCoord.xy) & 3;
+    int a = p.x ^ p.y;
+    return (float(((a & 1) << 3) | ((p.y & 1) << 2) | (a & 2) | (p.y >> 1)) + 0.5) / 16.0;
 }
 
 vec4 tex(vec2 uv) { return texture(NoiseSampler, uv); }
@@ -104,15 +108,8 @@ float gone(vec3 rel) {
     return open;
 }
 
-/** Fine 3D noise from two slices of the noise texture. */
-float detail(vec3 p) {
-    float y = p.y / 22.0;
-    float fy = floor(y), ty = fract(y);
-    ty = ty * ty * (3.0 - 2.0 * ty);
-    vec2 uv = p.xz / 128.0;
-    vec2 off = vec2(0.137, 0.291);
-    return mix(tex(uv + fy * off).b, tex(uv + (fy + 1.0) * off).b, ty);
-}
+/** Soft fine 3D noise. */
+float detail(vec3 p) { return texture(Billows, p / vec3(128.0, 96.0, 128.0)).a; }
 
 /** Cumulus coverage 0..1 at a world xz (noise space). */
 float coverage(vec2 xz) {
@@ -120,36 +117,46 @@ float coverage(vec2 xz) {
     return clamp((n - cover) / 0.11, 0.0, 1.0);
 }
 
+/** Where the cumulus starts and ends over a place: no two heaps sit at quite the same height. */
+vec2 bounds(vec2 xz, float d) {
+    vec4 w = tex(xz / 8192.0 + drift * 0.5);
+    float low = Cloud.y + (w.r - 0.5) * BASE_SWAY;
+    float heave = 0.45 + 0.7 * sstep(0.32, 0.68, tex(xz / 1400.0 + 0.23).g);
+    return vec2(low, low + Cloud.z * d * heave * (0.22 + 1.15 * sstep(0.33, 0.72, w.a)) + 8.0);
+}
+
+/** The outline of a heap before anything is carved from it: flat below, round above. */
+float heap(float h, float d) { return d * sstep(0.0, 0.10, h) * sstep(1.0, 0.45 - 0.3 * d, h); }
+
 /**
  * Cumulus and rain-deck density; h01 is the height inside the cloud (0 base, 1 top). d is coverage(p.xz),
- * worked out once by the caller (the march already needs it to skip empty sky).
+ * worked out once by the caller (the march already needs it to skip empty sky). fine is how much of the
+ * smallest lumps can still be seen from here.
  */
-float cumulus(vec3 p, float d, out float h01) {
-    float base = Cloud.y;
+float cumulus(vec3 p, float d, float fine, out float h01) {
     h01 = 0.0;
     float deck = 0.0;
+    vec2 b = bounds(p.xz, d);
     if (Cloud.w > 0.02) {
-        float dh = (p.y - base) / 14.0;
+        float dh = (p.y - b.x) / 22.0;
         if (dh > 0.0 && dh < 1.0) {
             float n = tex(p.xz / 2048.0 + vec2(0.5, 0.2) - drift * 3.0).g;
-            deck = Cloud.w * (0.3 + 0.45 * sstep(0.35, 0.65, n)) * sstep(0.0, 0.3, dh) * sstep(1.0, 0.45, dh);
-            deck *= (0.55 + 0.45 * detail(p * 0.25 + 9.0)) * (0.8 + 0.2 * detail(p * 0.5));
+            deck = Cloud.w * (0.3 + 0.45 * sstep(0.35, 0.65, n)) * sstep(0.0, 0.4, dh) * sstep(1.0, 0.45, dh);
+            deck *= 0.35 + 0.9 * texture(Billows, p / vec3(420.0, 210.0, 420.0)).r;
             h01 = dh * 0.2;
         }
     }
     if (d < 0.01) return deck;
-    float tall = sstep(0.33, 0.72, tex(p.xz / 8192.0 + drift * 0.5).a);
-    float top = base + Cloud.z * d * (0.22 + 1.15 * tall) + 8.0;
-    float h = (p.y - base) / (top - base);
+    float h = (p.y - b.x) / (b.y - b.x);
     if (h < 0.0 || h > 1.0) return deck;
-    // Flat bases, round tops: the envelope narrows as it climbs, so heaps get domes.
-    float env = sstep(0.0, 0.08, h) * sstep(1.0, 0.5 - 0.3 * d, h);
-    float shape = d * env;
-    // The fine detail only ever takes density away (n >= 0), so where the shape alone cannot reach above zero
-    // the result is 0 whatever it is: skip its six texture reads. Same picture, less work at cloud edges.
+    float shape = heap(h, d);
+    // Carving only ever takes density away, so where the outline alone cannot reach above zero there is nothing to read.
     if (shape * 1.7 - 0.04 <= 0.0) return deck;
-    float n = detail(p * 0.25 + 3.0) * 0.45 + detail(p) * 0.35 + detail(p * 2.0 + 17.0) * 0.2;
-    float dens = clamp(shape * 1.7 - n * (0.6 + 0.25 * h) * (1.0 - 0.25 * d) - 0.04, 0.0, 1.0);
+    vec3 q = p / 340.0;
+    float n = (1.0 - texture(Billows, q).r) * 0.55 + (1.0 - texture(Billows, q * 2.7 + 0.31).g) * 0.30;
+    // from afar the smallest lumps would only shimmer: their average stands in for them
+    n += fine > 0.0 ? mix(0.5, 1.0 - texture(Billows, q * 7.3 + 0.67).b, fine) * 0.15 : 0.075;
+    float dens = clamp((shape * 1.7 - n * (1.55 + 0.45 * h) * (1.0 - 0.2 * d) - 0.04) * 1.6, 0.0, 1.0);
     if (dens > deck) h01 = h;
     return max(dens, deck);
 }
@@ -285,15 +292,17 @@ vec3 inner(vec3 p, vec3 rel, int kind) {
     return sum / (1.0 + 0.45 * max(sum.r, max(sum.g, sum.b)));      // the middle stays short of plain white, so shadows show in it
 }
 
-/** Cheap cumulus shape (no fine detail) for the light march. */
+/** Cheap cumulus shape (only the large lumps) for the light march. */
 float cumulusShape(vec3 p) {
     float d = coverage(p.xz);
     if (d < 0.01) return 0.0;
-    float tall = sstep(0.33, 0.72, tex(p.xz / 8192.0 + drift * 0.5).a);
-    float top = Cloud.y + Cloud.z * d * (0.22 + 1.15 * tall) + 8.0;
-    float h = (p.y - Cloud.y) / (top - Cloud.y);
+    vec2 b = bounds(p.xz, d);
+    float h = (p.y - b.x) / (b.y - b.x);
     if (h < 0.0 || h > 1.0) return 0.0;
-    return clamp(d * sstep(0.0, 0.08, h) * sstep(1.0, 0.5 - 0.3 * d, h) * 1.6 - 0.35, 0.0, 1.0);
+    float shape = heap(h, d) * 1.7;
+    if (shape < 0.1) return 0.0;
+    float n = (1.0 - texture(Billows, p / 340.0).r) * 0.55 + 0.225;
+    return clamp((shape - n * (1.55 + 0.45 * h) * (1.0 - 0.2 * d) - 0.04) * 1.6, 0.0, 1.0);
 }
 
 /** Light reaching a point inside the cumulus from the sun or moon (few steps, growing). */
@@ -306,7 +315,8 @@ float lightTo(vec3 p) {
         sum += s * step;
         step *= 2.0;
     }
-    return exp(-sum * SIGMA * 2.6);
+    // light that has bounced about inside reaches deeper than light straight from the sun
+    return max(exp(-sum * SIGMA * 2.4), 0.34 * exp(-sum * SIGMA * 0.4));
 }
 
 vec3 cam;
@@ -321,8 +331,11 @@ vec3 aerial(vec3 c, float t) {
     return mix(c, FogCol, clamp(a, 0.0, 0.92));
 }
 
-/** March one slab [y0, y1] front to back, adding to col / trans. kind: 0 cumulus, 1 sea, 2 alto. */
-void march(float y0, float y1, int kind, float maxSteps) {
+/**
+ * March one slab [y0, y1] front to back, adding to col / trans. kind: 0 cumulus, 1 sea, 2 alto. The steps grow with the
+ * distance, so a far cloud is cut as finely for its size on the screen as a near one; empty sky is crossed at double pace.
+ */
+void march(float y0, float y1, int kind, float q) {
     if (trans < 0.02) return;
     float t0, t1;
     if (abs(rd.y) < 1.0e-4) {
@@ -336,13 +349,16 @@ void march(float y0, float y1, int kind, float maxSteps) {
     t1 = min(t1, min(sceneDist, kind == 1 && Far.x > 0.0 ? 40000.0 : 9000.0));
     if (kind == 1 && Sea.z > 0.0) t1 = min(t1, t0 + 1100.0);     // thick enough to stop the eye well before that
     if (t1 <= t0) return;
-    float len = t1 - t0;
-    float n = clamp(len / 6.0, 8.0, maxSteps);
-    float dt = len / n;
-    float t = t0 + dt * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float grow = 0.022 / q, least = (kind == 0 ? 6.0 : 4.0) / q;
+    // a thin or short stretch still gets a few looks
+    float most = max((t1 - t0) / 9.0, 0.5);
+    float t = t0 + min(least + grow * t0, most) * weave();
+    float skipped = 0.0, sun = 0.0;
+    bool known = false;
     float phase = mix(phaseHG(mu, 0.55), phaseHG(mu, -0.25), 0.3) * 12.566;
-    for (float i = 0.0; i < 96.0; i += 1.0) {
-        if (i >= n || trans < 0.02) break;
+    for (int i = 0; i < 170; i++) {
+        if (t >= t1 || trans < 0.04) break;
+        float dt = min(least + grow * t, most);
         vec3 p = cam + rd * t;
         float h = 0.5;
         float cov = 0.0;
@@ -354,24 +370,42 @@ void march(float y0, float y1, int kind, float maxSteps) {
         if (kind == 0) {
             cov = coverage(p.xz);
             if (cov < 0.01) {
-                if (Cloud.w < 0.02) { t += dt * 2.0; i += 1.0; continue; }
-                // Rain: empty sky outside the deck's band has nothing to add; skip it without changing the steps.
-                float dh = (p.y - Cloud.y) / 14.0;
-                if (dh <= 0.0 || dh >= 1.0) { t += dt; continue; }
+                if (Cloud.w < 0.02) {
+                    t += skipped < 0.0 ? dt : dt * 2.0;
+                    skipped = skipped < 0.0 ? 0.0 : dt;
+                    continue;
+                }
+                // Rain: empty sky outside the deck's band has nothing to add.
+                float dh = p.y - Cloud.y;
+                if (dh < -BASE_SWAY * 0.35 || dh > BASE_SWAY * 0.35 + 22.0) { t += dt; continue; }
+            } else if (skipped > 0.0) {
+                // came in at double pace: step back so the edge isn't missed
+                t -= skipped;
+                skipped = -1.0;
+                continue;
             }
         }
-        float d = kind == 0 ? cumulus(p, cov, h) : kind == 1 ? sea(p, h) : alto(p);
+        float d = kind == 0 ? cumulus(p, cov, 1.0 - sstep(500.0, 1800.0, t), h) : kind == 1 ? sea(p, h) : alto(p);
         if (hits > 0) d = min(d * (1.0 + on.swell + 2.0 * on.chill) * (1.0 - on.open), 1.0);
         if (d > 0.003) {
-            float l = kind == 0 ? lightTo(p) : kind == 1 && Sea.z > 0.0 ? 0.10 + 0.90 * h : 0.75 + 0.25 * h;
+            // deep inside, where little of it reaches the eye, the sunlight is worked out at every other step
+            if (kind == 0 && !(known && trans < 0.55)) sun = lightTo(p);
+            known = !known;
+            float l = kind == 0 ? sun : kind == 1 && Sea.z > 0.0 ? 0.10 + 0.90 * h : 0.75 + 0.25 * h;
             float powder = 1.0 - exp(-d * 4.0);
-            vec3 amb = mix(ShadeCol * 0.8, SkyCol * 0.45 + LightCol * 0.2, clamp(h * 1.1 + (kind == 1 && Sea.z <= 0.0 ? 0.6 : 0.0), 0.0, 1.0));
+            // thick heaps are darker underneath than thin ones
+            float under = kind == 0 ? mix(1.12, 0.72, cov) * (0.8 + 0.4 * detail(p * 0.35)) : 0.8;
+            vec3 amb = mix(ShadeCol * under, SkyCol * 0.45 + LightCol * 0.2, clamp(h * 1.1 + (kind == 1 && Sea.z <= 0.0 ? 0.6 : 0.0), 0.0, 1.0));
             vec3 lit = LightCol * l * (0.35 + 0.6 * phase) * mix(0.45, 1.0, powder);
             vec3 c = aerial(amb + lit, kind == 1 && Sea.z > 0.0 ? t * 0.3 : t);
+            // however clear the air over the land is, far clouds melt into the sky
+            if (kind != 1) c = mix(FogCol, c, exp(-pow(t / 4200.0, 1.6)));
             if (on.chill > 0.0) c = mix(c, c * vec3(0.97, 1.0, 1.05) + vec3(0.03, 0.04, 0.05) * Look.z, on.chill);
             float clear = exp(-t / max(Look.x * 5.0, 1400.0));
             if (on.heat > 0.0) c += vec3(0.95, 0.27, 0.05) * on.heat * clear;
             if (Stir.y > 0.5) c += inner(p, rd * t, kind) * clear;
+            // clouds thin out before the march ends, so there is no edge in the sky
+            if (kind != 1) d *= sstep(9000.0, 6500.0, t);
             float a = 1.0 - exp(-d * SIGMA * dt);
             col += trans * a * c;
             trans *= 1.0 - a;
@@ -422,26 +456,26 @@ void main() {
     col = vec3(0.0);
     trans = 1.0;
 
-    float base = Cloud.y;
-    float top = base + Cloud.z * 1.4 + 10.0;
+    float base = Cloud.y - BASE_SWAY * 0.35;
+    float top = Cloud.y + BASE_SWAY * 0.35 + Cloud.z * 1.6 + 10.0;
     float q = Look.w;
     // Layers in the order the ray meets them.
     bool up = rd.y >= 0.0;
     if (cam.y < Layers.y || !up) {
         if (up) {
-            march(Layers.y - Sea.x - 2.0, Layers.y + 2.0, 1, (Sea.z > 0.0 ? 44.0 : 24.0) * q);
-            march(base, top, 0, 44.0 * q);
-            march(488.0 + Sea.w, 504.0 + Sea.w, 2, 10.0 * q);
+            march(Layers.y - Sea.x - 2.0, Layers.y + 2.0, 1, q);
+            march(base, top, 0, q);
+            march(488.0 + Sea.w, 504.0 + Sea.w, 2, q);
             cirrus();
         } else {
-            march(488.0 + Sea.w, 504.0 + Sea.w, 2, 10.0 * q);
-            march(base, top, 0, 44.0 * q);
-            march(Layers.y - Sea.x - 2.0, Layers.y + 2.0, 1, (Sea.z > 0.0 ? 44.0 : 24.0) * q);
+            march(488.0 + Sea.w, 504.0 + Sea.w, 2, q);
+            march(base, top, 0, q);
+            march(Layers.y - Sea.x - 2.0, Layers.y + 2.0, 1, q);
         }
     } else {
-        march(Layers.y - Sea.x - 2.0, Layers.y + 2.0, 1, (Sea.z > 0.0 ? 44.0 : 24.0) * q);
-        march(base, top, 0, 44.0 * q);
-        march(488.0 + Sea.w, 504.0 + Sea.w, 2, 10.0 * q);
+        march(Layers.y - Sea.x - 2.0, Layers.y + 2.0, 1, q);
+        march(base, top, 0, q);
+        march(488.0 + Sea.w, 504.0 + Sea.w, 2, q);
         cirrus();
     }
 
@@ -453,7 +487,7 @@ void main() {
         float tEnd = min(sceneDist, up && rd.y > 1.0e-3 ? (base - cam.y) / rd.y : 900.0);
         tEnd = min(tEnd, 900.0);
         float dt = tEnd / 12.0;
-        float t = dt * hash12(gl_FragCoord.yx);
+        float t = dt * weave();
         float lit = 0.0;
         for (int i = 0; i < 12; i++) {
             vec3 p = cam + rd * t;
@@ -470,12 +504,12 @@ void main() {
     vec3 beam = vec3(0.0);
     int beams = int(Stir.w + 0.5);
     if (beams > 0 && LightDir.y > 0.08) {
-        float tEnd = min(sceneDist, 1100.0), dt = tEnd / 18.0, start = dt * hash12(gl_FragCoord.yx + 7.0);
+        float tEnd = min(sceneDist, 1100.0), dt = tEnd / 18.0, start = dt * weave();
         float lit = 0.0, front = 1.0;
         for (int j = 0; j < beams; j++) {
             vec4 a = stirred(j, ROW_MARK), b = stirred(j, ROW_MARK + 1);
             // where the light came through the layer the hole is in
-            float y = cam.y + a.y < Layers.y + 40.0 && Layers.x > 0.05 ? Layers.y - Sea.x * 0.5 : base + 12.0;
+            float y = cam.y + a.y < Layers.y + 40.0 && Layers.x > 0.05 ? Layers.y - Sea.x * 0.5 : Cloud.y + 12.0;
             if (y < cam.y) front = 0.0;
             float rise0 = y - cam.y, wide = max(a.w, b.w);
             vec3 u = b.xyz - a.xyz;

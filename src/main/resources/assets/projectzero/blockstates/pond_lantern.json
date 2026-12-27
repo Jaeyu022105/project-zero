@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/pond_lantern"
+      },
+      {
+        "model": "projectzero:block/pond_lantern",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/pond_lantern",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/pond_lantern",
+        "y": 270
+      }
+    ]
+  }
+}

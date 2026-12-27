@@ -74,8 +74,13 @@ public final class GroundHeights {
      * surface and hill lakes, so it is several times cheaper still: for land seen from far away (DESIGN-DOCUMENT §43).
      */
     public static int corner(ChunkGenerator gen, int x, int z, LevelHeightAccessor h, RandomState rs) {
+        return corner(gen, x, z, h, rs, Integer.MIN_VALUE);
+    }
+
+    /** The same when the ground close by is at {@code near}: looks there first, and so misses only what hangs high over it. */
+    public static int corner(ChunkGenerator gen, int x, int z, LevelHeightAccessor h, RandomState rs, int near) {
         Column c = column(gen, h, rs);
-        return c == null ? Integer.MIN_VALUE : c.corner(x, z);
+        return c == null ? Integer.MIN_VALUE : c.corner(x, z, near);
     }
 
     private static @Nullable Column column(ChunkGenerator gen, LevelHeightAccessor h, RandomState rs) {
@@ -237,12 +242,22 @@ public final class GroundHeights {
         private final Corner bare = new Corner();
 
         /** The ground at a noise corner: between two layers of the noise it runs straight. */
-        int corner(int x, int z) {
+        int corner(int x, int z, int near) {
             int qx = Math.floorDiv(x, cellW), qz = Math.floorDiv(z, cellW);
             bare.x = qx * cellW;
             bare.z = qz * cellW;
             double above = Double.NaN;
-            for (int layer = cells; layer >= 0; layer--) {
+            int from = cells;
+            if (near != Integer.MIN_VALUE) {
+                from = Mth.clamp(Math.floorDiv(near, cellH) - minCell + 3, 0, cells);
+                // inside the hill: up to where it ends
+                while (from < cells && (ceiling == null || ceilingAt(qx, qz, from))) {
+                    bare.y = (from + minCell) * cellH;
+                    if (cap.compute(bare) <= 0.0) break;
+                    from++;
+                }
+            }
+            for (int layer = from; layer >= 0; layer--) {
                 if (ceiling != null && !ceilingAt(qx, qz, layer)) {
                     above = Double.NaN;
                     continue;

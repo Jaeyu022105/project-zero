@@ -62,6 +62,10 @@ final class FarTowns {
 
     int known() { return plans.size(); }
 
+    List<SettlementPlan> near(int x0, int z0, int x1, int z1) {
+        return plans.stream().filter(p -> p.fullBounds().intersects(x0, z0, x1, z1)).toList();
+    }
+
     /** Builds the towns that touch the tile into its cells, leaving real columns alone. */
     void stamp(FarCells c, int x0, int z0, int side, int step, int middle) {
         for (SettlementPlan p : plans) {
@@ -82,10 +86,7 @@ final class FarTowns {
                 int x = x0 + i * step + middle, z = z0 + j * step + middle, k = j * side + i;
                 double dx = x - p.squareCenter.getX(), dz = z - p.squareCenter.getZ();
                 if ((c.flags[k] & FarCells.REAL) != 0 || dx * dx + dz * dz > r2) continue;
-                if (c.top[k] != FarCells.NONE) {
-                    c.clearTop(k);                     // the wild trees are cleared
-                    c.flags[k] &= ~FarCells.GREEN;
-                }
+                c.clearTop(k);                         // the wild trees are cleared
                 int tx = x - p.mapOriginX, tz = z - p.mapOriginZ;
                 if (c.depth[k] > 0 || tx < 0 || tz < 0 || tx >= p.mapSize || tz >= p.mapSize) continue;
                 switch (p.tiles[tz * p.mapSize + tx]) {
@@ -93,11 +94,7 @@ final class FarTowns {
                          SettlementPlan.TILE_STAIR_LANE, SettlementPlan.TILE_FOOTPATH -> c.groundBlock[k] = road;
                     case SettlementPlan.TILE_SQUARE, SettlementPlan.TILE_CRAFT_SQUARE, SettlementPlan.TILE_QUAY_PROMENADE -> c.groundBlock[k] = square;
                     case SettlementPlan.TILE_FARM -> c.groundBlock[k] = (x >> 3 & 1) == 0 ? wheat : soil;
-                    case SettlementPlan.TILE_STONE_WALL, SettlementPlan.TILE_INNER_WALL -> {
-                        c.top[k] = (short) (c.ground[k] + 8);
-                        c.base[k] = c.ground[k];
-                        c.topBlock[k] = c.side[k] = wall;
-                    }
+                    case SettlementPlan.TILE_STONE_WALL, SettlementPlan.TILE_INNER_WALL -> c.add(k, c.ground[k] + 1, c.ground[k] + 8, wall);
                     default -> { }
                 }
             }
@@ -109,7 +106,7 @@ final class FarTowns {
         int w = along ? lot.width() : lot.depth(), d = along ? lot.depth() : lot.width();
         int minX = lot.centerX() - w / 2, minZ = lot.centerZ() - d / 2, floor = lot.floorY();
         BuildingType t = lot.type();
-        if (t == BuildingType.SUBWAY_ENTRANCE || t == BuildingType.LOTUS_PARK) return;
+        if (t == BuildingType.SUBWAY_ENTRANCE || t == BuildingType.LOTUS_PARK || t == BuildingType.KOI_GARDEN) return;
         // outside the modern cities the capital's seat is a great hall, not a tower
         boolean hall = t == BuildingType.GRAND_HQ && !p.modern;
         int walls = hall ? 20 : walls(t, lot.variantSeed()), roof = !hall && t.isModern() || p.modern ? 0 : Math.min(w, d) / 2;
@@ -134,18 +131,20 @@ final class FarTowns {
                 c.ground[k] = (short) floor;
                 c.depth[k] = 0;
                 c.groundBlock[k] = Block.getId(pal.foundationMain());
-                c.flags[k] &= ~(FarCells.GREEN | FarCells.WOODS);
-                c.clearTop(k);
+                                c.clearTop(k);
                 int edge = Math.min(Math.min(x, w - 1 - x), Math.min(z, d - 1 - z));
-                if (transport ? edge < Math.min(w, d) / 4 : edge < 1 && step <= 2) continue;
+                if (transport) {
+                    // platforms under a roof on posts, open at the sides
+                    if (edge >= Math.min(w, d) / 6) c.add(k, floor + 6, floor + 7, top0);
+                    continue;
+                }
                 int up = walls;
                 if (tower) up -= edge < Math.min(w, d) / 5 ? walls / 4 : 0;
                 else if (roof > 0) up += Math.min(roof, w < d ? Math.min(x, w - 1 - x) : Math.min(z, d - 1 - z));
-                c.top[k] = (short) (floor + up);
-                c.base[k] = (short) floor;
-                c.topBlock[k] = top0;
-                c.side[k] = side0;
-                if (walls >= 5 && !transport) c.flags[k] |= FarCells.HOUSE;
+                int eaves = Math.min(walls, up);
+                c.add(k, floor + 1, floor + Math.max(1, up == eaves ? up - 1 : eaves), side0);
+                c.add(k, floor + (up == eaves ? up : eaves + 1), floor + up, top0);
+                if (walls >= 5) c.flags[k] |= FarCells.HOUSE;
             }
         }
     }

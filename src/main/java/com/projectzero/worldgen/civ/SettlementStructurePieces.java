@@ -50,7 +50,7 @@ public final class SettlementStructurePieces {
         SettlementTerrainBuilder.placeTerrainOverlay(level, plan, box);
 
         ServerLevel serverLevel = level.getLevel();
-        if (serverLevel != null
+        if (serverLevel != null && !(level instanceof com.projectzero.farview.FarCanvas)
                 && box.isInside(plan.squareCenter.getX(), plan.squareCenter.getY(), plan.squareCenter.getZ())) {
             TownSavedData.get(serverLevel).queueWorldgenFinalizationV2(
                     anchor, plan.squareCenter, townName, townSeed, tier, plan.plannedRadius);

@@ -23,7 +23,7 @@ public final class RailLine {
 
     public final RailNetwork.Town from, to;
     /** Centre line, in order from the child town's portal to the parent's. */
-    final int[] cx, cz;
+    public final int[] cx, cz;
     /** Step direction at each centre cell, as (dx, dz) of the leg it belongs to. */
     final int[] dirX, dirZ;
     private final List<Arc> arcs;

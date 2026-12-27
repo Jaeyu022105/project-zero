@@ -76,7 +76,8 @@ public final class ModNetwork {
     // 80: What passes through the clouds (CloudStirPacket, §44).
     // 81: The far view starts at single blocks (every level one up, §43).
     // 82: Whirlpools (WhirlPacket, §36o).
-    private static final int PROTOCOL_VERSION = 83;
+    // 84: Layers in the far view's tiles, and its landmarks (FarMarksPacket, §43).
+    private static final int PROTOCOL_VERSION = 84;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -87,6 +88,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(FarWantPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(FarWantPacket::encode).decoder(FarWantPacket::decode).consumerMainThread(FarWantPacket::handle).add();
         CHANNEL.messageBuilder(FarTilePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(FarTilePacket::encode).decoder(FarTilePacket::decode).consumerMainThread(FarTilePacket::handle).add();
         CHANNEL.messageBuilder(FarStalePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(FarStalePacket::encode).decoder(FarStalePacket::decode).consumerMainThread(FarStalePacket::handle).add();
+        CHANNEL.messageBuilder(FarMarksPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(FarMarksPacket::encode).decoder(FarMarksPacket::decode).consumerMainThread(FarMarksPacket::handle).add();
         CHANNEL.messageBuilder(SeaStatePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SeaStatePacket::encode).decoder(SeaStatePacket::decode).consumerMainThread(SeaStatePacket::handle).add();
         CHANNEL.messageBuilder(WhirlPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(WhirlPacket::encode).decoder(WhirlPacket::decode).consumerMainThread(WhirlPacket::handle).add();
         CHANNEL.messageBuilder(ShipInputPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(ShipInputPacket::encode).decoder(ShipInputPacket::decode).consumerMainThread(ShipInputPacket::handle).add();

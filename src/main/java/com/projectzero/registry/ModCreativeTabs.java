@@ -106,6 +106,11 @@ public final class ModCreativeTabs {
                         output.accept(ModNature.FLOWERING_LOTUS.get());
                         output.accept(ModItems.PINK_LOTUS.get());
                         output.accept(ModNature.SPIRIT_LANTERN.get());
+                        output.accept(com.projectzero.koi.KoiContent.POND_LANTERN.get());
+                        output.accept(com.projectzero.koi.KoiContent.BAMBOO_TIPPER.get());
+                        output.accept(com.projectzero.koi.KoiContent.RIVER_PEBBLES.get());
+                        output.accept(com.projectzero.koi.KoiContent.KOI_BUCKET.get());
+                        output.accept(com.projectzero.koi.KoiContent.KOI_FEED.get());
                         output.accept(ModNature.LIGHT_SHAFT.get());
                         output.accept(ModNature.MANA_CRYSTAL_BLOCK.get());
                         output.accept(ModNature.FIREFLY_BUSH.get());
@@ -391,6 +396,7 @@ public final class ModCreativeTabs {
                             output.accept(egg.get());
                         }
                         com.projectzero.gods.GodContent.eggs().forEach(output::accept);
+                        output.accept(com.projectzero.koi.KoiContent.KOI_SPAWN_EGG.get());
                     })
                     .build());
 }

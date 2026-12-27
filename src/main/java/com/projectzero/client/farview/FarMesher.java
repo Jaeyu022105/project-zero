@@ -8,8 +8,6 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.projectzero.farview.FarCells;
 import com.projectzero.farview.FarTile;
 import com.projectzero.sea.swell.SeaCover;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -32,8 +30,11 @@ final class FarMesher {
         private final ByteBufferBuilder memory;
         final @Nullable MeshData data;
         final float low, high;
+        /** Where the tops end, the undersides, and the sides to each of the four directions, in corners; whole slopes count as tops. */
+        final int[] ends;
 
-        Mesh(ByteBufferBuilder memory, @Nullable MeshData data, float low, float high) {
+        Mesh(ByteBufferBuilder memory, @Nullable MeshData data, float low, float high, int[] ends) {
+            this.ends = ends;
             this.memory = memory;
             this.data = data;
             this.low = low;
@@ -53,6 +54,8 @@ final class FarMesher {
     private final BufferBuilder out;
     /** How much of the sea there is in a column's water, as SeaCover works it out near by: it runs on a little way up rivers. */
     private final float[] sea;
+    private final int[] ends = new int[6];
+    private int corners;
     private float low = Float.MAX_VALUE, high = -Float.MAX_VALUE;
 
     private FarMesher(int level, FarCells cells, FarColors colors, BufferBuilder out) {
@@ -64,15 +67,18 @@ final class FarMesher {
         this.sea = sea();
     }
 
-    static Mesh nothing() { return new Mesh(new ByteBufferBuilder(16), null, 1, 0); }
+    static Mesh nothing() { return new Mesh(new ByteBufferBuilder(16), null, 1, 0, new int[6]); }
 
     static Mesh build(int level, FarCells cells, FarColors colors) {
         ByteBufferBuilder memory = new ByteBufferBuilder(1 << 18);
         try {
             FarMesher m = new FarMesher(level, cells, colors, new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR));
             if (level < SLOPES) m.blocks();
-            else m.slopes();
-            return new Mesh(memory, m.out.build(), m.low, m.high);
+            else {
+                m.slopes();
+                java.util.Arrays.fill(m.ends, m.corners);
+            }
+            return new Mesh(memory, m.out.build(), m.low, m.high, m.ends);
         } catch (RuntimeException e) {
             memory.close();
             throw e;
@@ -104,10 +110,15 @@ final class FarMesher {
 
     private boolean has(int f, int k) { return (c.flags[k] & f) != 0; }
 
-    private boolean upper(int k) { return c.top[k] != FarCells.NONE; }
+    private boolean upper(int k) { return c.layers[k] != null; }
 
-    /** The upper part stands on the ground. */
-    private boolean stands(int k) { return upper(k) && c.base[k] <= c.ground[k]; }
+    /** Something fills the column at that height. */
+    private boolean solid(int k, int y) {
+        if (y <= c.ground[k]) return true;
+        long[] l = c.layers[k];
+        if (l != null) for (long v : l) if (y >= FarCells.low(v) && y <= FarCells.high(v)) return true;
+        return false;
+    }
 
     private int floorTop(int k) {
         int col = colors.top(c.groundBlock[k], c.biome[k]);
@@ -123,20 +134,24 @@ final class FarMesher {
     private int wet(int k) { return c.depth[k] <= 0 ? 0 : sea[k] > 0.5 ? WAVES : STILL; }
 
     private int floorSide(int k) {
-        int block = !upper(k) && c.side[k] != 0 ? c.side[k] : c.groundBlock[k];
-        return FarColors.mix(colors.side(block, c.biome[k]), floorTop(k), 0.4);
+        return FarColors.mix(colors.side(c.side[k] != 0 ? c.side[k] : c.groundBlock[k], c.biome[k]), floorTop(k), c.side[k] != 0 ? 0.15 : 0.4);
     }
 
-    private int upperTop(int k) {
-        int col = has(FarCells.GREEN, k) ? FarColors.mix(colors.grass(c.biome[k]), 0x2F4A1E, 0.35) : colors.top(c.topBlock[k], c.biome[k]);
-        return has(FarCells.SNOW, k) ? FarColors.mix(col, FarColors.SNOW, 0.75) : col;
+    private int layerTop(int k, int n) {
+        int col = colors.top(FarCells.block(c.layers[k][n]), c.biome[k]);
+        return has(FarCells.SNOW, k) && n == c.layers[k].length - 1 ? FarColors.mix(col, FarColors.SNOW, 0.8) : col;
     }
 
-    private int upperSide(int k) {
-        int col = colors.side(c.side[k] != 0 && !has(FarCells.TRUNK, k) ? c.side[k] : c.topBlock[k], c.biome[k]);
-        if (has(FarCells.HOUSE, k)) return col & 0xFFFFFF | HOUSE;
-        return has(FarCells.SNOW, k) ? FarColors.mix(col, FarColors.SNOW, 0.35) : col;
+    private int layerSide(int k, int n) {
+        int col = colors.side(FarCells.block(c.layers[k][n]), c.biome[k]);
+        // the walls have windows, the roof on them none
+        if (has(FarCells.HOUSE, k) && n < c.layers[k].length - 1) return col & 0xFFFFFF | HOUSE;
+        return has(FarCells.SNOW, k) && n == c.layers[k].length - 1 && colors.leaves(FarCells.block(c.layers[k][n])) ? FarColors.mix(col, FarColors.SNOW, 0.3) : col;
     }
+
+    private int upperTop(int k) { return layerTop(k, c.layers[k].length - 1); }
+
+    private int upperSide(int k) { return layerSide(k, c.layers[k].length - 1); }
 
     private static int shade(int col, double s) {
         int r = (int) Math.min(255, (col >> 16 & 255) * s), g = (int) Math.min(255, (col >> 8 & 255) * s), b = (int) Math.min(255, (col & 255) * s);
@@ -145,74 +160,88 @@ final class FarMesher {
 
     // ---------------------------------------------------------------- fine levels
 
+    /** Crowns this high over the ground can be looked at from below, and are left open. */
+    private static final int LOFTY = 30;
+
+    private boolean roofed(int k) {
+        long[] l = c.layers[k];
+        return l != null && colors.leaves(FarCells.block(l[l.length - 1])) && FarCells.high(l[l.length - 1]) - c.ground[k] < LOFTY;
+    }
+
+    /**
+     * Deep in thick woods, where crown stands beside crown, no one sees the ground from afar: the crowns are taken to
+     * reach down to it there. The first trees of a wood keep their trunks and the air between them. That leaves out more
+     * than half of all there would be to draw.
+     */
+    private void thicken() {
+        boolean[] deep = new boolean[W * W];
+        for (int j = 0; j < W; j++) {
+            for (int i = 0; i < W; i++) {
+                boolean all = true;
+                for (int z = Math.max(0, j - 1); all && z <= Math.min(W - 1, j + 1); z++) {
+                    for (int x = Math.max(0, i - 1); all && x <= Math.min(W - 1, i + 1); x++) all = roofed(z * W + x);
+                }
+                deep[j * W + i] = all;
+            }
+        }
+        for (int k = 0; k < deep.length; k++) {
+            if (!deep[k]) continue;
+            long[] l = c.layers[k];
+            // and from further off the roof they make is a little smoother
+            int high = FarCells.high(l[l.length - 1]), even = step >= 8 ? 4 : step >= 2 ? 2 : 1;
+            high = Math.max(c.ground[k] + 1, Math.floorDiv(high + even / 2, even) * even);
+            c.layers[k] = new long[]{FarCells.layer(c.ground[k] + 1, high, FarCells.block(l[l.length - 1]))};
+        }
+    }
+
     private void blocks() {
-        long[] tops = new long[N * N];
-        // floors, where nothing stands on them
-        for (int j = 0; j < N; j++) {
-            for (int i = 0; i < N; i++) {
-                int k = at(i, j);
-                tops[j * N + i] = stands(k) ? 0 : face(c.ground[k] + 1, c.depth[k] > 0 ? floorTop(k) : shade(floorTop(k), open(k, c.ground[k] + 1)));
-            }
-        }
-        lay(tops, false);
-        boolean any = false;
-        for (int j = 0; j < N; j++) {
-            for (int i = 0; i < N; i++) {
-                int k = at(i, j);
-                any |= upper(k);
-                tops[j * N + i] = !upper(k) ? 0 : face(c.top[k] + 1, shade(upperTop(k), open(k, c.top[k] + 1)));
-            }
-        }
-        if (any) {
-            lay(tops, false);
+        thicken();
+        long[] faces = new long[N * N];
+        // from the sky down: the highest top of every column, then the ones under it
+        for (int pass = 0, left = 1; left > 0; pass++) {
+            left = 0;
             for (int j = 0; j < N; j++) {
                 for (int i = 0; i < N; i++) {
-                    int k = at(i, j);
-                    tops[j * N + i] = !upper(k) || c.base[k] <= c.ground[k] + 1 ? 0 : face(c.base[k], shade(upperSide(k), 0.45));
+                    int k = at(i, j), n = pass;
+                    long[] l = c.layers[k];
+                    int all = l == null ? 0 : l.length, m = all - 1;
+                    // skip what has the next layer right on it
+                    for (; m >= 0; m--) if ((m == all - 1 || FarCells.low(l[m + 1]) > FarCells.high(l[m]) + 1) && n-- == 0) break;
+                    faces[j * N + i] = 0;
+                    if (m >= 0) {
+                        int y = FarCells.high(l[m]) + 1;
+                        faces[j * N + i] = face(y, shade(layerTop(k, m), open(k, y, m + 1)));
+                        left++;
+                    } else if (n == 0 && (all == 0 || FarCells.low(l[0]) > c.ground[k] + 1)) {
+                        int y = c.ground[k] + 1;
+                        faces[j * N + i] = face(y, c.depth[k] > 0 ? floorTop(k) : shade(floorTop(k), open(k, y, 0)));
+                        left++;
+                    }
                 }
             }
-            lay(tops, true);
+            if (left > 0) lay(faces, false);
         }
-        for (int d = 0; d < 4; d++) sides(d, any);
-        for (int j = 0; any && j < N; j++) for (int i = 0; i < N; i++) if (has(FarCells.TRUNK, at(i, j))) trunk(i, j, at(i, j));
-    }
-
-    /** One block wide, however wide the column. */
-    private void trunk(int i, int j, int k) {
-        float x = i * step + (step - 1) / 2, z = j * step + (step - 1) / 2, y0 = c.ground[k] + 1, y1 = c.base[k];
-        if (y0 >= y1) return;
-        int bark = colors.side(c.side[k], c.biome[k]);
-        for (int d = 0; d < 4; d++) upright(d, d < 2 ? z + d : x + d - 2, d < 2 ? x : z, (d < 2 ? x : z) + 1, y0, y1, y0, y1, shade(bark, LIGHT[d]));
-    }
-
-    private static final Block[] LAYER = {Blocks.DEEPSLATE, Blocks.ANDESITE, Blocks.STONE, Blocks.TUFF, Blocks.ANDESITE, Blocks.CALCITE, Blocks.STONE};
-
-    /** The side of a rock tower: bands as SeaStackFeature lays them, turf on top, and the crown of a small tree over that. */
-    private void layers(int d, int row, int i, int k, int from, int to) {
-        boolean tuft = has(FarCells.TUFT, k), bands = has(FarCells.LAYERS, k);
-        int rock = tuft ? to - 4 : to;
-        for (int y = from, next; y < to; y = next) {
-            int block;
-            if (y >= rock) {
-                next = to;
-                block = c.topBlock[k];
-            } else if (!bands) {
-                next = Math.min(rock, to);
-                block = c.side[k];
-            } else {
-                int turf = tuft || has(FarCells.GREEN, k) ? rock - 1 : rock;
-                if (y >= turf) {
-                    next = rock;
-                    block = Block.getId(Blocks.GRASS_BLOCK.defaultBlockState());
-                } else {
-                    int layer = Math.floorMod(Math.floorDiv(y, 3) + (y * 7 >> 4), 7);
-                    next = y + 1;
-                    while (next < turf && Math.floorMod(Math.floorDiv(next, 3) + (next * 7 >> 4), 7) == layer) next++;
-                    next = Math.min(next, Math.max(turf, y + 1));
-                    block = Block.getId(LAYER[layer].defaultBlockState());
+        ends[0] = corners;
+        for (int pass = 0, left = 1; left > 0; pass++) {
+            left = 0;
+            for (int j = 0; j < N; j++) {
+                for (int i = 0; i < N; i++) {
+                    int k = at(i, j), n = pass, m = 0;
+                    long[] l = c.layers[k];
+                    int all = l == null ? 0 : l.length;
+                    for (; m < all; m++) if (FarCells.low(l[m]) > (m == 0 ? c.ground[k] : FarCells.high(l[m - 1])) + 1 && n-- == 0) break;
+                    // the underside of a low crown is never seen from so far off
+                    boolean seen = m < all && !(colors.leaves(FarCells.block(l[m])) && FarCells.low(l[m]) - c.ground[k] < LOFTY);
+                    faces[j * N + i] = !seen ? 0 : face(FarCells.low(l[m]), shade(layerSide(k, m), 0.45));
+                    if (m < all) left++;
                 }
             }
-            wall(d, row, i, 1, y, next, y, next, shade(colors.side(block, c.biome[k]), LIGHT[d]));
+            if (left > 0) lay(faces, true);
+        }
+        ends[1] = corners;
+        for (int d = 0; d < 4; d++) {
+            sides(d);
+            ends[2 + d] = corners;
         }
     }
 
@@ -222,14 +251,14 @@ final class FarMesher {
         return 1L << 62 | (long) (y + 1024) << 32 | color & 0xFFFFFFFFL;
     }
 
-    /** How open to the sky a top is: less beside things that stand higher. */
-    private double open(int k, int y) {
+    /** How much light a top gets: less beside things that stand higher, and less under a crown or a bridge, the closer the darker. */
+    private double open(int k, int y, int over) {
         int walls = 0;
-        for (int n : new int[]{k - 1, k + 1, k - W, k + W}) {
-            int over = c.peak(n) + 1 - y;
-            walls += over > step * 2 ? 2 : over > step / 2 ? 1 : 0;
-        }
-        return 1 - Math.min(walls, 5) * 0.055;
+        for (int n : new int[]{k - 1, k + 1, k - W, k + W}) walls += (solid(n, y + step / 2) ? 1 : 0) + (solid(n, y + step * 2) ? 1 : 0);
+        double light = 1 - Math.min(walls, 5) * 0.055;
+        long[] l = c.layers[k];
+        if (l != null && over < l.length) light *= FarCells.low(l[over]) - y < 6 ? 0.6 : 0.74;
+        return light;
     }
 
     /** Flat faces, joined into the largest squares of one height and colour. */
@@ -273,72 +302,95 @@ final class FarMesher {
     // directions: 0 to -z, 1 to +z, 2 to -x, 3 to +x
     private static final double[] LIGHT = {0.8, 0.8, 0.6, 0.6};
 
-    private void sides(int d, boolean any) {
+    private void sides(int d) {
         int next = d == 0 ? -W : d == 1 ? W : d == 2 ? -1 : 1;
-        Run ground = new Run(d), up = new Run(d), more = new Run(d);
+        Runs runs = new Runs(d);
         for (int row = 0; row < N; row++) {
             boolean edge = row == (d == 0 || d == 2 ? 0 : N - 1);
             for (int i = 0; i < N; i++) {
                 int k = d < 2 ? at(i, row) : at(row, i), n = k + next;
-                int own = c.ground[k] + 1, beside = c.ground[n] + 1, solidN = stands(n) ? c.top[n] + 1 : beside;
+                int own = c.ground[k] + 1, beside = c.ground[n] + 1;
                 // water lies a little lower than its block, and so must what holds it
-                int brim = c.depth[k] > 0 ? own - 1 : own, bottom = Math.min(solidN, brim);
-                // the neighbouring tile may be a coarser one: reach under its edge
-                boolean drop = bottom < brim - 2;
-                if (edge) bottom -= step * 2 + 3;
+                int brim = c.depth[k] > 0 ? own - 1 : own, bottom = Math.min(beside, brim);
                 // a pond on a cliff is held by rock, not by a wall of water
-                if (drop && wet(k) != 0) ground.add(row, i, bottom, brim, shade(PLAIN | 0x7C7C7A, LIGHT[d]));
-                else if (bottom < brim) ground.add(row, i, bottom, brim, wet(k) != 0 ? floorTop(k) : shade(floorSide(k), LIGHT[d]));
-                else ground.end();
-                if (!any) continue;
-                if (!upper(k)) {
-                    up.end();
-                    more.end();
-                    continue;
+                boolean drop = bottom < brim - 2, water = wet(k) != 0;
+                int col = water && drop ? shade(PLAIN | 0x7C7C7A, LIGHT[d]) : water ? floorTop(k) : shade(floorSide(k), LIGHT[d]);
+                // the neighbouring tile may be a coarser one: reach under its edge
+                if (edge) runs.add(row, i, bottom - step * 2 - 3, bottom, col);
+                free(runs, row, i, n, bottom, brim, col);
+                long[] l = c.layers[k];
+                for (int m = 0; l != null && m < l.length; m++) {
+                    int low = FarCells.low(l[m]);
+                    // a crown of mixed leaves is one wall
+                    if (colors.leaves(FarCells.block(l[m]))) {
+                        while (m + 1 < l.length && FarCells.low(l[m + 1]) == FarCells.high(l[m]) + 1 && colors.leaves(FarCells.block(l[m + 1]))) m++;
+                    }
+                    int high = FarCells.high(l[m]) + 1;
+                    if (high > beside) free(runs, row, i, n, Math.max(low, beside), high, shade(layerSide(k, m), LIGHT[d]));
                 }
-                int from = stands(k) ? own : c.base[k], to = c.top[k] + 1;
-                int nt = upper(n) ? c.top[n] + 1 : beside, nb = upper(n) && !stands(n) ? c.base[n] : Integer.MIN_VALUE;
-                int col = shade(upperSide(k), LIGHT[d]);
-                int f1 = Math.max(from, nb > from && nb < to ? nt : Math.max(nt, from));
-                if (f1 < to && step <= 4 && (has(FarCells.LAYERS, k) || has(FarCells.TUFT, k))) {
-                    up.end();
-                    layers(d, row, i, k, f1, to);
-                } else if (f1 < to) up.add(row, i, f1, to, col);
-                else up.end();
-                int t2 = Math.min(nb, to), f2 = Math.max(from, beside);
-                if (nb != Integer.MIN_VALUE && f2 < t2) more.add(row, i, f2, t2, shade(col, 0.85));
-                else more.end();
+                runs.next();
             }
-            ground.end();
-            up.end();
-            more.end();
+            runs.end();
         }
     }
 
-    /** Upright faces side by side with the same height and colour, drawn as one. */
-    private final class Run {
-        final int d;
-        int row, start, length, y0, y1, col;
+    /** Adds the parts of a face that the neighbour's layers leave open. */
+    private void free(Runs runs, int row, int i, int n, int from, int to, int col) {
+        long[] l = c.layers[n];
+        if (l != null) for (long v : l) {
+            int low = FarCells.low(v), high = FarCells.high(v) + 1;
+            if (high <= from) continue;
+            if (low >= to) break;
+            // in the shade of what hangs over it there
+            if (low > from) runs.add(row, i, from, low, water(col) ? col : shade(col, 0.68));
+            from = high;
+        }
+        if (from < to) runs.add(row, i, from, to, col);
+    }
 
-        Run(int d) { this.d = d; }
+    /** Upright faces side by side with the same height and colour, drawn as one. */
+    private final class Runs {
+        /** Bottom, top, colour, start. */
+        private int[] last = new int[64], now = new int[64];
+        private final int d;
+        private int lasts, nows, row, at;
+
+        Runs(int d) { this.d = d; }
 
         void add(int row, int i, int y0, int y1, int col) {
-            if (length > 0 && this.y0 == y0 && this.y1 == y1 && this.col == col) {
-                length++;
-                return;
-            }
-            end();
             this.row = row;
-            start = i;
-            length = 1;
-            this.y0 = y0;
-            this.y1 = y1;
-            this.col = col;
+            at = i;
+            if (nows + 4 > now.length) now = java.util.Arrays.copyOf(now, now.length * 2);
+            int start = i;
+            for (int k = 0; k < lasts; k += 4) {
+                if (last[k + 3] >= 0 && last[k] == y0 && last[k + 1] == y1 && last[k + 2] == col) {
+                    start = last[k + 3];
+                    last[k + 3] = -1;
+                    break;
+                }
+            }
+            now[nows++] = y0;
+            now[nows++] = y1;
+            now[nows++] = col;
+            now[nows++] = start;
         }
 
+        /** The column is done: what doesn't go on from the one before ends there. */
+        void next() {
+            for (int k = 0; k < lasts; k += 4) if (last[k + 3] >= 0) wall(d, row, last[k + 3], ends - last[k + 3], last[k], last[k + 1], last[k], last[k + 1], last[k + 2]);
+            int[] t = last;
+            last = now;
+            now = t;
+            lasts = nows;
+            nows = 0;
+            ends = at + 1;
+        }
+
+        private int ends;
+
         void end() {
-            if (length > 0) wall(d, row, start, length, y0, y1, y0, y1, col);
-            length = 0;
+            next();
+            lasts = 0;
         }
     }
 
@@ -383,14 +435,17 @@ final class FarMesher {
 
     // ---------------------------------------------------------------- coarse levels
 
-    /** What stands there is one of many trees, and part of the slope. */
+    /** What stands there is one of many trees or houses, and part of the slope; not so a bridge. */
     private boolean cover(int k) {
-        return has(FarCells.WOODS, k) || has(FarCells.REAL, k) && stands(k) && c.top[k] - c.ground[k] < 24;
+        long[] l = c.layers[k];
+        if (l == null) return false;
+        return has(FarCells.WOODS, k) || has(FarCells.REAL, k) && c.peak(k) - c.ground[k] < 24
+                && (FarCells.low(l[0]) <= c.ground[k] + 2 || colors.leaves(FarCells.block(l[l.length - 1])));
     }
 
     private void slopes() {
         float[] h = new float[W * W];
-        for (int k = 0; k < h.length; k++) h[k] = c.depth[k] > 0 ? c.ground[k] + WATER_LINE : (cover(k) ? c.top[k] : c.ground[k]) + 1;
+        for (int k = 0; k < h.length; k++) h[k] = c.depth[k] > 0 ? c.ground[k] + WATER_LINE : (cover(k) ? c.peak(k) : c.ground[k]) + 1;
         int m = N + 1;
         float[] corner = new float[m * m];
         for (int j = 0; j < m; j++) {
@@ -424,7 +479,7 @@ final class FarMesher {
                 vertex(i * step, b, (j + 1) * step, col);
                 vertex((i + 1) * step, e, (j + 1) * step, col);
                 vertex((i + 1) * step, f, j * step, col);
-                if (upper(k) && !trees) box(i, j, k);
+                if (upper(k) && !trees) for (int n = 0; n < c.layers[k].length; n++) box(i, j, k, n);
             }
         }
         lay(sea, false);
@@ -449,25 +504,29 @@ final class FarMesher {
         return out;
     }
 
-    /** A tower or a floating island among the slopes. */
-    private void box(int i, int j, int k) {
-        float y0 = stands(k) ? c.ground[k] - step / 2F : c.base[k], y1 = c.top[k] + 1;
-        int roof = upperTop(k);
-        vertex(i * step, y1, j * step, roof);
-        vertex(i * step, y1, (j + 1) * step, roof);
-        vertex((i + 1) * step, y1, (j + 1) * step, roof);
-        vertex((i + 1) * step, y1, j * step, roof);
+    /** A layer of a tower or a floating island among the slopes. */
+    private void box(int i, int j, int k, int n) {
+        long[] l = c.layers[k];
+        float y0 = FarCells.low(l[n]), y1 = FarCells.high(l[n]) + 1;
+        if (n == 0 && y0 <= c.ground[k] + 1) y0 -= step / 2F;
+        if (n == l.length - 1 || FarCells.low(l[n + 1]) > y1) {
+            int roof = layerTop(k, n);
+            vertex(i * step, y1, j * step, roof);
+            vertex(i * step, y1, (j + 1) * step, roof);
+            vertex((i + 1) * step, y1, (j + 1) * step, roof);
+            vertex((i + 1) * step, y1, j * step, roof);
+        }
         for (int d = 0; d < 4; d++) {
-            int next = d == 0 ? -W : d == 1 ? W : d == 2 ? -1 : 1;
-            float from = y0;
-            if (upper(k + next) && !cover(k + next) && c.base[k + next] <= c.base[k]) from = Math.max(from, c.top[k + next] + 1);
-            if (from < y1) wall(d, d < 2 ? j : i, d < 2 ? i : j, 1, from, y1, from, y1, shade(upperSide(k), LIGHT[d]));
+            int next = k + (d == 0 ? -W : d == 1 ? W : d == 2 ? -1 : 1);
+            if (solid(next, (int) y0) && solid(next, (int) y1 - 1)) continue;
+            wall(d, d < 2 ? j : i, d < 2 ? i : j, 1, y0, y1, y0, y1, shade(layerSide(k, n), LIGHT[d]));
         }
     }
 
     private void vertex(float x, float y, float z, int col) {
         low = Math.min(low, y);
         high = Math.max(high, y);
+        corners++;
         out.addVertex(x, y, z).setColor(col >> 16 & 255, col >> 8 & 255, col & 255, col >>> 24);
     }
 }

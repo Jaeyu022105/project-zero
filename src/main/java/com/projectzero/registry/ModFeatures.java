@@ -129,6 +129,8 @@ public final class ModFeatures {
             FEATURES.register("travertine_terrace", com.projectzero.worldgen.TravertineTerraceFeature::new);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FROZEN_POND =
             FEATURES.register("frozen_pond", com.projectzero.worldgen.FrozenPondFeature::new);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> KOI_POND =
+            FEATURES.register("koi_pond", com.projectzero.koi.KoiPondFeature::new);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> MANA_CRATER =
             FEATURES.register("mana_crater", com.projectzero.worldgen.ManaCraterFeature::new);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FAIRY_RING =

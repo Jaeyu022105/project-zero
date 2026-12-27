@@ -100,12 +100,39 @@ public final class FarGround extends SurfaceRules {
 
     /** One above the ground at x, z (multiples of 4). */
     public int height(int x, int z) {
-        int h = GroundHeights.corner(gen, x, z, level, rs);
-        return h != Integer.MIN_VALUE ? h : GroundHeights.base(gen, x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
+        long k = ChunkPos.asLong(x, z);
+        int i = slot(x >> 2, z >> 2, 0);
+        if (heightKeys[i] == k) return heights[i];
+        int near = Math.abs(x - lastX) + Math.abs(z - lastZ) <= 64 ? lastHeight : Integer.MIN_VALUE;
+        int h = GroundHeights.corner(gen, x, z, level, rs, near);
+        if (h == Integer.MIN_VALUE) h = GroundHeights.base(gen, x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
+        lastX = x;
+        lastZ = z;
+        heightKeys[i] = k;
+        return heights[i] = lastHeight = h;
     }
 
+    // what neighbouring pieces of land ask for again
+    private static final int REMEMBER = 1 << 16;
+    private final long[] heightKeys = never(), biomeKeys = never();
+    private final int[] heights = new int[REMEMBER];
+    @SuppressWarnings("unchecked") private final Holder<Biome>[] biomesAt = new Holder[REMEMBER];
+    private int lastX = Integer.MAX_VALUE / 2, lastZ, lastHeight;
+
+    private static long[] never() {
+        long[] k = new long[REMEMBER];
+        Arrays.fill(k, Long.MIN_VALUE + 1);
+        return k;
+    }
+
+    private static int slot(int x, int z, int y) { return (x * 0x9E3779B1 ^ z * 0x85EBCA6B ^ y * 0xC2B2AE35) * 0x27D4EB2F >>> 16; }
+
     public Holder<Biome> biome(int x, int y, int z) {
-        return source.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), rs.sampler());
+        long k = BlockPos.asLong(x >> 2, y >> 2, z >> 2);
+        int i = slot(x >> 2, z >> 2, y >> 2);
+        if (biomeKeys[i] == k) return biomesAt[i];
+        biomeKeys[i] = k;
+        return biomesAt[i] = source.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), rs.sampler());
     }
 
     /** The block on the ground, {@code y} being the ground's top block, {@code sx} and {@code sz} its rise per block. */

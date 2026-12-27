@@ -6,6 +6,7 @@ import com.projectzero.client.sky.SkyState;
 import com.projectzero.config.ClientConfig;
 import com.projectzero.farview.FarCells;
 import com.projectzero.farview.FarTile;
+import com.projectzero.network.FarMarksPacket;
 import com.projectzero.network.FarWantPacket;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.worldgen.continent.Continent;
@@ -41,11 +42,11 @@ import java.util.concurrent.Executors;
 public final class FarView {
     private FarView() {}
 
-    private static final int KEEP = 1400, ASK_EVERY = 8, MOST = 384;
+    private static final int KEEP = 1400, MOST_MEMORY = 700, ASK_EVERY = 8, MOST = 384;
     /** The land this near must be there in full before the far view is shown; else its coarse stand-in lies all round. */
     private static final double MUST = 2300;
     /** What stands in for that land first, so that it shows soon: these levels, the finer one only this near. */
-    private static final int STAND_IN = 4, STAND_IN_NEAR = 2;
+    private static final int STAND_IN = 4, STAND_IN_NEAR = 3;
     private static final double NEAR = 500;
     /** Once shown it stays, unless land as near as this has nothing better than this many levels too coarse. */
     private static final double CLOSE = 400;
@@ -56,6 +57,8 @@ public final class FarView {
         @Nullable VertexBuffer mesh;
         float low, high;
         int corners;
+        /** See {@link FarMesher.Mesh#ends}. */
+        int[] ends = new int[6];
         long used;
         /** The land has changed since; shown until the new one is here. */
         boolean stale;
@@ -188,7 +191,7 @@ public final class FarView {
         asked = keys;
         askedAt = ticks;
         ModNetwork.sendToServer(new FarWantPacket(keys));
-        if (TILES.size() > KEEP) forgetOld();
+        if (TILES.size() > KEEP || megabytes() > MOST_MEMORY) forgetOld();
     }
 
     interface Node { void at(int level, int x, int z); }
@@ -209,8 +212,30 @@ public final class FarView {
         return Math.sqrt(dx * dx + dz * dz);
     }
 
-    private static boolean fineEnough(int lv, double distance) {
+    private static volatile List<FarMarksPacket.Mark> marks = List.of();
+
+    public static void marks(ResourceLocation dimension, List<FarMarksPacket.Mark> all) {
+        ClientLevel l = Minecraft.getInstance().level;
+        if (l != null && l.dimension().location().equals(dimension)) marks = List.copyOf(all);
+    }
+
+    /** Landmarks are shown in detail from much further off: finer the nearer, from as far as they stand out at all. */
+    private static final double MARK_SEEN = 75, MARK_CELL = 600;
+    private static final int MARK_LEVEL = 3;
+
+    private static boolean marked(int lv, int x, int z, Vec3 cam) {
+        double span = FarTile.span(lv), x0 = x * span, z0 = z * span;
+        for (FarMarksPacket.Mark m : marks) {
+            if (m.x1() < x0 || m.z1() < z0 || m.x0() > x0 + span || m.z0() > z0 + span) continue;
+            double dx = Math.max(0, Math.max(m.x0() - cam.x, cam.x - m.x1())), dz = Math.max(0, Math.max(m.z0() - cam.z, cam.z - m.z1())), d = Math.sqrt(dx * dx + dz * dz);
+            if (d < m.high() * MARK_SEEN && (lv > MARK_LEVEL || FarTile.cell(lv) * MARK_CELL > d)) return true;
+        }
+        return false;
+    }
+
+    private static boolean fineEnough(int lv, int x, int z, Vec3 cam, double distance) {
         if (lv == 0) return true;
+        if (!marks.isEmpty() && marked(lv, x, z, cam)) return false;
         return distance >= ClientConfig.FAR_VIEW_DETAIL.get().reach(lv) * FarTile.span(lv);
     }
 
@@ -220,7 +245,7 @@ public final class FarView {
         if (d > reach()) return;
         Tile t = TILES.get(FarTile.key(lv, x, z));
         boolean there = t != null && t.mesh != null;
-        if (!fineEnough(lv, d)) {
+        if (!fineEnough(lv, x, z, cam, d)) {
             if (!there && (lv == STAND_IN && d < MUST || lv == STAND_IN_NEAR && d < NEAR) && !finer(lv, x, z)
                     && !FarMask.hides((double) x * FarTile.span(lv), (double) z * FarTile.span(lv), FarTile.span(lv))) {
                 missing |= strength == 0;
@@ -235,7 +260,7 @@ public final class FarView {
         boolean behind = ((x * 2 + 1) * half - cam.x) * look.x + ((z * 2 + 1) * half - cam.z) * look.z < -half;
         boolean must = !there && d < MUST && covered > Math.max(lv, STAND_IN) && !finer(lv, x, z);
         missing |= must && (strength == 0 || d < CLOSE && covered > lv + TOO_COARSE);
-        WANTS.add(new Want(FarTile.key(lv, x, z), d * (behind ? 1.7 : 1) + (there ? 1500 : must ? -1e7 : 0)));
+        WANTS.add(new Want(FarTile.key(lv, x, z), d * (behind ? 1.7 : 1) + (there ? 700 : must ? -1e7 : 0)));
     }
 
     /** All four of the next finer tiles are here. */
@@ -263,7 +288,7 @@ public final class FarView {
         if (d > reach()) return false;
         Tile t = TILES.get(FarTile.key(lv, x, z));
         boolean there = t != null && t.mesh != null;
-        boolean leaf = fineEnough(lv, d);
+        boolean leaf = fineEnough(lv, x, z, cam, d);
         if (leaf && there) {
             out.add(Piece.whole(t));
             return false;
@@ -305,7 +330,10 @@ public final class FarView {
             t.mesh = new VertexBuffer(VertexBuffer.Usage.STATIC);
             t.low = b.mesh.low;
             t.high = b.mesh.high;
+            memory -= t.corners * 16L;
             t.corners = b.mesh.data == null ? 0 : b.mesh.data.drawState().vertexCount();
+            memory += t.corners * 16L;
+            t.ends = b.mesh.ends;
             t.stale = false;
             t.used = ticks;
             if (b.mesh.data != null) {
@@ -319,12 +347,17 @@ public final class FarView {
 
     static void touch(Tile t) { t.used = ticks; }
 
+    private static long memory;
+
+    private static long megabytes() { return memory >> 20; }
+
     private static void forgetOld() {
         List<Tile> old = new ArrayList<>(TILES.values());
         old.sort(Comparator.comparingLong(t -> t.used));
         for (Tile t : old) {
-            if (TILES.size() <= KEEP * 3 / 4 || ticks - t.used < 200) return;
+            if (TILES.size() <= KEEP * 3 / 4 && megabytes() <= MOST_MEMORY * 3 / 4 || ticks - t.used < 200) return;
             if (t.mesh != null) t.mesh.close();
+            memory -= t.corners * 16L;
             TILES.remove(t.key);
         }
     }
@@ -335,11 +368,13 @@ public final class FarView {
             if (t.mesh != null) t.mesh.close();
         });
         TILES.clear();
+        memory = 0;
         COMING.clear();
         for (Built b; (b = BUILT.poll()) != null; ) if (b.mesh != FAILED) b.mesh.close();
         level = null;
         asked = new long[0];
         missing = true;
+        marks = List.of();
         strength = strengthO = 0F;
         FarMask.clear();
     }
@@ -359,7 +394,7 @@ public final class FarView {
     /** For the debug screen. */
     static String report() {
         return "Far view: " + TILES.size() + " tiles, " + WANTS.size() + " to come, " + FarRenderer.drawn + " drawn ("
-                + FarRenderer.corners / 4000 + "k faces), " + TILES.values().stream().mapToLong(t -> t.corners).sum() * 16 / 1048576 + " MB, "
+                + FarRenderer.corners / 4000 + "k faces), " + megabytes() + " MB, "
                 + String.format("%.1f ms", FarRenderer.nanos / 1e6);
     }
 }
