@@ -2759,7 +2759,54 @@ GEN = {"thirdperson_righthand": {"rotation": [70, 180, 0], "translation": [0, 3,
        "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1] * 3}}
 # Owner 2026-12-24: the ring and the crown looked "too 3d to be minecraft", the other items are fine as they are.
 BLOCKY = {"copper_ring", "silver_ring", "gold_ring", "pyre_crown"}
-ICONLESS = {n for n in ITEMS if n.endswith("_egg")} | {"drake_scale", "serpent_scale"}
+# ================================================================ koi ponds (§46)
+
+@item
+def koi_feed(n):
+    """A twist of paper tied with red thread, torn open at the front on a heap of pellets, two of them spilled."""
+    k = Kit(n, p=(0xE6D6AE, "paper"), l=(0xF6ECD0, "paper"), s=(0xBCA278, "paper"), r=(0xC43628, "wrap"), b=(0xB06A32, "stone"), d=(0x7C4622, "stone"))
+    k.box(4, 1, 4.5, 12, 2, 11.5, "s").box(3.5, 2, 4, 12.5, 6, 12, "p").box(4.5, 6, 5, 11.5, 8, 11, "p").box(5.75, 8, 6.25, 10.25, 9.5, 9.75, "l")
+    k.box(6.5, 9.5, 7, 9.5, 10.5, 9, "r").box(6, 10.5, 6.5, 10, 11.5, 9.5, "l")
+    k.box(4.8, 11.5, 7, 7.4, 13.5, 9, "l", ("z", 22.5, (6.1, 11.5, 8))).box(8.6, 11.5, 7, 11.2, 14, 9, "p", ("z", -22.5, (9.9, 11.5, 8)))
+    k.box(5, 3, 3.4, 11, 6.5, 4.4, "d")
+    for x, y, m in ((5.2, 3, "b"), (6.8, 3.2, "d"), (8.4, 3, "b"), (9.6, 3.4, "b"), (6, 4.6, "b"), (7.6, 4.8, "b"), (9, 4.7, "d"), (6.9, 5.9, "d"), (8.3, 6, "b")):
+        k.box(x, y, 2.9, x + 1.3, y + 1.2, 4, m)
+    k.box(4.2, 1, 1.4, 5.4, 2.1, 2.6, "b").box(10, 1, 0.8, 11.2, 2.1, 2, "d")
+    mid = (8, 1, 8)                                     # drawn large, held small
+    for e in k.els:
+        for spot in (e["from"], e["to"], e.get("rotation", {}).get("origin", [])):
+            spot[:] = [round(m + (v - m) * 0.72, 3) for v, m in zip(spot, mid)]
+    return k
+
+
+@item
+def koi_pellet(n):
+    """A pinch of pellets afloat."""
+    k = Kit(n, b=(0xB06A32, "stone"), d=(0x7C4622, "stone"), l=(0xCC8A48, "stone"))
+    for x, z, m, q in ((3, 5, "b", 2), (7, 3, "d", 2), (11, 6, "b", 2), (6, 8, "l", 2.25), (9.5, 10.5, "b", 2), (4, 11.5, "d", 2), (12.5, 12, "l", 1.75)):
+        k.box(x - q / 2, 7, z - q / 2, x + q / 2, 7 + q * 0.8, z + q / 2, m)
+    return k
+
+
+@item
+def koi_bucket(n):
+    """An iron pail, water to the brim, a red and white koi arching out of it with its tail still under."""
+    k = Kit(n, m=(0xB4B8C0, "steel"), d=(0x7E828C, "worn"), i=(0x54575F, "steel"), w=(0x3E7CC8, "gem"), f=(0xF0ECE2, "scale"), r=(0xD64A1E, "scale"),
+            e=(0x16141C, "ink"), n=(0xFFF6E8, "paper"))
+    for y, q in ((0.5, 3.2), (3, 3.8), (5.5, 4.4)):
+        for a, b, c, g in ((8 - q, 8 - q, 8 + q, 9 - q), (8 - q, 7 + q, 8 + q, 8 + q), (8 - q, 9 - q, 9 - q, 7 + q), (7 + q, 9 - q, 8 + q, 7 + q)):
+            k.box(a, y, b, c, y + 2.5, g, "m" if y != 3 else "d")
+    k.box(5, 0.4, 5, 11, 1, 11, "d").box(4.6, 6.6, 4.6, 11.4, 7.2, 11.4, "w")
+    for a, b, c, g in ((3.1, 3.1, 12.9, 4), (3.1, 12, 12.9, 12.9), (3.1, 4, 4, 12), (12, 4, 12.9, 12)):
+        k.box(a, 7.6, b, c, 8.6, g, "i")
+    k.box(10, 7, 7, 11.2, 9, 9, "f").box(9.6, 8.6, 6.8, 11.2, 10.6, 9.2, "f").box(8.2, 9.8, 6.6, 10.8, 12, 9.4, "r").box(6.2, 10.2, 6.6, 8.6, 12.4, 9.4, "f")
+    k.box(4.6, 9.4, 6.8, 6.6, 11.8, 9.2, "r").box(3.6, 9.2, 7.2, 4.8, 10.8, 8.8, "f")
+    k.box(5, 10.6, 6.5, 5.8, 11.4, 6.9, "e").box(5, 10.6, 9.1, 5.8, 11.4, 9.5, "e")
+    k.box(7, 12.2, 7.8, 10, 13.8, 8.2, "n").box(6.4, 9.4, 4.6, 8, 9.8, 6.8, "n").box(6.4, 9.4, 9.2, 8, 9.8, 11.4, "n")
+    return k
+
+
+ICONLESS = {n for n in ITEMS if n.endswith("_egg")} | {"drake_scale", "serpent_scale", "koi_pellet"}
 
 
 def write(path, data):

@@ -10,6 +10,8 @@ Last updated: **2026-12-26**
 
 ## Done
 
+- **Koi ponds (2026-12-27, §46):** twelve kinds of koi you can feed, breed and carry, seen through the water; wild ponds and old gardens, a koi garden in towns on continents two and three, pond lantern, river pebbles and a bamboo tipper that fills and knocks. Ponds need new land. Waiting for the owner's look.
+- **Clouds without layers (2026-12-27, §15c):** real 3D lumps, uneven bases, no terraces, stripes or streaks. Waiting for the owner's look.
 - **Mountains at a realistic scale (2026-12-26, §45):** gullies cut the way water does it, broken crests, snow and loose rock lying in the gullies, trees climbing the ribs, summits no longer cut flat at the build ceiling. New worlds only. Waiting for the owner's look.
 - **Clouds that react (2026-12-26, §44):** fire, blasts and flyers open holes and trails that drift and close, lightning lights clouds from inside with shadows, frost brings snow, sunbeams fall through holes. Existing worlds too. Waiting for the owner's look.
 - **Nine great builds from the owner's references (2026-12-26, §42):** palace, castle, causeway, arena, snow palace, ruined isle, canal town, ruined hall with light beams, cliff house. New worlds only. Waiting for the owner's look.
@@ -392,3 +394,5 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-26 (Jaime): clouds should react, "if you shoot fire through a cloud it leaves a hole", lightning seen from outside with shadows, and "add more to cloud physics based on what you can think of" (§44). Built; not looked at by the owner yet.
 - 2026-12-26 (Jaime): "we also want the far seeing view to be detailed". Built (§43): single blocks near by, the blocks' own textures, trunks, layered sea stacks, windows that light up at night. The same day, on a picture of the sea: "why do these water differ". Fixed: one moving sea up to the shore (§36l). Not looked at by the owner yet.
 - 2026-12-26 (Jaime): mountains and small details "realistic to scale", and "study the logic behind it. the why and implement it only if it fits our mod because we might be copying too much". Built (§45) from the causes in nature; nothing taken from the video's maps.
+- 2026-12-27 (Jaime): "the clouds are buggy too i can see its layers" (§15c). Fixed; not looked at by the owner yet.
+- 2026-12-26 (Jaime): "we can also implement underwater railways koi ponds". Koi ponds built (§46) 2026-12-27; kinds, places and fish keeping are Claude's choice. Not looked at by the owner yet.

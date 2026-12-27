@@ -66,7 +66,9 @@ public enum BuildingType {
     GRAND_HQ("grand_hq", "high_town", 27, 27, 0, false, '&'),
     CATHEDRAL("cathedral", "temple_rise", 27, 47, 1, false, 't'),
     RESEARCH_INSTITUTE("research_institute", "high_town", 25, 21, 0, false, 'i'),
-    LOTUS_PARK("lotus_park", "park", 27, 23, 0, false, 'l');
+    LOTUS_PARK("lotus_park", "park", 27, 23, 0, false, 'l'),
+    /** Towns and cities of the second and third continents (§46): a koi pond with its bridge, and a pavilion behind it. */
+    KOI_GARDEN("koi_garden", "park", 25, 25, 0, false, 'x');
 
     private final String id;
     private final String defaultDistrict;

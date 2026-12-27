@@ -722,6 +722,11 @@ public final class SettlementBuilder {
                 }
                 case CATHEDRAL -> m.workSpot = lot.toWorld(w / 2, 2, d - 6);
                 case RESEARCH_INSTITUTE -> m.workSpot = lot.toWorld(w / 2, 1, d / 2 + 1);
+                case KOI_GARDEN -> {
+                    m.workSpot = lot.toWorld(w / 2, 2, d - 4);
+                    m.commonRoomSpot = lot.toWorld(w / 2 - 1, 2, d - 5);
+                    m.porchSpot = lot.toWorld(w / 2 + 1, 2, d - 5);
+                }
                 case LOTUS_PARK -> {
                     m.commonRoomSpot = lot.toWorld(w / 2 - 1, 2, 8);
                     m.porchSpot = lot.toWorld(w / 2 + 1, 2, 8);
@@ -767,6 +772,7 @@ public final class SettlementBuilder {
             case FERRY_DOCK -> "Harbour";
             case CABLE_STATION -> "Cable Car";
             case CLOCK_TOWER -> "Clock Tower";
+            case KOI_GARDEN -> "Koi Garden";
             case ROW_HOUSE -> "Row House";
             case ALCHEMIST_SHOP -> "Alchemist";
             case CITY_HALL -> "City Hall";

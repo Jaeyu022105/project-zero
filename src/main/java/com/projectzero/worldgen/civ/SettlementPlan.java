@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -426,7 +427,7 @@ public final class SettlementPlan {
         return false;
     }
 
-    /** True where the town's own leaves may grow: hedges, orchards, the crowns of planted trees and the lotus park. */
+    /** True where the town's own leaves may grow: hedges, orchards, the crowns of planted trees and the parks. */
     public boolean isTownGreenery(int wx, int wz) {
         for (int dz = -2; dz <= 2; dz++) {
             for (int dx = -2; dx <= 2; dx++) {
@@ -437,21 +438,24 @@ public final class SettlementPlan {
         for (PlantedTree t : plantedTrees) {
             if (Math.abs(t.x() - wx) <= 3 && Math.abs(t.z() - wz) <= 3) return true;
         }
-        BoundingBox park = lotusPark();
-        return park != null && wx >= park.minX() - 2 && wx <= park.maxX() + 2 && wz >= park.minZ() - 2 && wz <= park.maxZ() + 2;
+        for (BoundingBox park : parks()) {
+            if (wx >= park.minX() - 2 && wx <= park.maxX() + 2 && wz >= park.minZ() - 2 && wz <= park.maxZ() + 2) return true;
+        }
+        return false;
     }
 
-    private boolean parkLooked;
-    private @Nullable BoundingBox park;
+    private @Nullable List<BoundingBox> parks;
 
-    /** The lotus park's ground, or null: its trees are part of the building, so the plan lists none of them. */
-    private @Nullable BoundingBox lotusPark() {
-        if (!parkLooked) {
-            BuildingLot lot = firstLotOf(BuildingType.LOTUS_PARK);
-            park = lot == null ? null : lot.worldBounds();
-            parkLooked = true;
+    /** Ground of the lotus park and the koi gardens: their trees are part of the building, so the plan lists none of them. */
+    private List<BoundingBox> parks() {
+        if (parks == null) {
+            List<BoundingBox> found = new ArrayList<>();
+            for (BuildingLot lot : lots) {
+                if (lot.type() == BuildingType.LOTUS_PARK || lot.type() == BuildingType.KOI_GARDEN) found.add(lot.worldBounds());
+            }
+            parks = found;
         }
-        return park;
+        return parks;
     }
 
     /**

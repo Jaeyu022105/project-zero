@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/bamboo_tipper"
+    },
+    "facing=east": {
+      "model": "projectzero:block/bamboo_tipper",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/bamboo_tipper",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/bamboo_tipper",
+      "y": 270
+    }
+  }
+}

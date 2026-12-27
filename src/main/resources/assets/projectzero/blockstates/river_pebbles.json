@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/river_pebbles_0"
+      },
+      {
+        "model": "projectzero:block/river_pebbles_0",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/river_pebbles_0",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/river_pebbles_0",
+        "y": 270
+      },
+      {
+        "model": "projectzero:block/river_pebbles_1"
+      },
+      {
+        "model": "projectzero:block/river_pebbles_1",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/river_pebbles_1",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/river_pebbles_1",
+        "y": 270
+      },
+      {
+        "model": "projectzero:block/river_pebbles_2"
+      },
+      {
+        "model": "projectzero:block/river_pebbles_2",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/river_pebbles_2",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/river_pebbles_2",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -106,7 +106,7 @@ final class FarTowns {
         int w = along ? lot.width() : lot.depth(), d = along ? lot.depth() : lot.width();
         int minX = lot.centerX() - w / 2, minZ = lot.centerZ() - d / 2, floor = lot.floorY();
         BuildingType t = lot.type();
-        if (t == BuildingType.SUBWAY_ENTRANCE || t == BuildingType.LOTUS_PARK) return;
+        if (t == BuildingType.SUBWAY_ENTRANCE || t == BuildingType.LOTUS_PARK || t == BuildingType.KOI_GARDEN) return;
         // outside the modern cities the capital's seat is a great hall, not a tower
         boolean hall = t == BuildingType.GRAND_HQ && !p.modern;
         int walls = hall ? 20 : walls(t, lot.variantSeed()), roof = !hall && t.isModern() || p.modern ? 0 : Math.min(w, d) / 2;

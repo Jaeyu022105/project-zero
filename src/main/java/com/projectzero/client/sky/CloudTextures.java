@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL30;
 
 import java.nio.FloatBuffer;
 
-/** The two float textures the cloud shader reads for {@link CloudMarks}: the marks themselves, and the ground that shades lightning. */
+/** The float textures the cloud shader reads: the noise, the marks of {@link CloudMarks}, and the ground that shades lightning. */
 final class CloudTextures {
     private CloudTextures() {}
 
@@ -68,6 +68,15 @@ final class CloudTextures {
     static float groundZ(Vec3 cam) { return (float) (groundZ - cam.z); }
 
     static float groundScale() { return 1F / (CELLS * CELL); }
+
+    /** The repeating noise the cloud layers are laid out with. */
+    static int noise(int size, FloatBuffer pixels) {
+        int id = create(true);
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
+        upload(id, true, GL30.GL_RGBA32F, size, size, GL11.GL_RGBA, pixels);
+        return id;
+    }
 
     private static int create(boolean smooth) {
         int id = TextureUtil.generateTextureId();
