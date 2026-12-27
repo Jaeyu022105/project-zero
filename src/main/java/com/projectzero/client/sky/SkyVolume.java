@@ -3,7 +3,6 @@ package com.projectzero.client.sky;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -18,7 +17,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -26,8 +24,10 @@ import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
+import org.lwjgl.BufferUtils;
 
 import java.io.IOException;
+import java.nio.FloatBuffer;
 
 /**
  * Volumetric overworld clouds (Russell's playtest, 2026-12-19: the sprite clouds and the sun "feel like 2D
@@ -35,8 +35,8 @@ import java.io.IOException;
  * through real 3D space, so a cloud keeps its shape and place as you move round it, mountains go into and
  * behind clouds, and each cloud is lit through its depth by the sun or moon. The same pass draws the sun's
  * glow (hidden by cloud) and light shafts through cloud gaps. Drawn at the cloud stage, after the terrain,
- * reading a copy of the depth buffer. The march runs at half resolution and a soft 3x3 blit spreads it over
- * the screen, which also hides the march dither.
+ * reading a copy of the depth buffer. The march runs at half resolution and a blit spreads it over the
+ * screen and averages the march dither away. The heaps are carved with {@link CloudBillows}.
  *
  * <p>Falls back to {@link SkyClouds} sprites if the shader fails to load or {@code ambience.volumetricClouds}
  * is off. FAST clouds halve the steps.
@@ -48,15 +48,18 @@ public final class SkyVolume {
     private static ShaderInstance shader, blit;
     private static RenderTarget half;
     private static boolean failed;
-    private static DynamicTexture noise;
+    private static int noise;
     /** CPU copy of the noise texture (r, g, b, a planes, 0..1) so the white-out test matches the shader. */
     private static float[][] planes;
-    private static final int N = 256;
+    private static final int N = 512;
+    /** How far cloud bases sway up and down; the same as in the shader. */
+    private static final float BASE_SWAY = 90F;
     private static final Matrix4f INV_PROJ = new Matrix4f(), INV_VIEW = new Matrix4f();
 
     @SubscribeEvent
     public static void onRegisterShaders(RegisterShadersEvent event) {
         try {
+            CloudBillows.prepare();
             event.registerShader(new ShaderInstance(event.getResourceProvider(), ProjectZero.id("sky_volume"),
                     DefaultVertexFormat.POSITION), s -> shader = s);
             event.registerShader(new ShaderInstance(event.getResourceProvider(), ProjectZero.id("sky_volume_blit"),
@@ -109,7 +112,7 @@ public final class SkyVolume {
         shader.setSampler("FarSampler", land != 0 ? land : main.getDepthTextureId());
         shader.safeGetUniform("Far").set(land != 0 ? FarRenderer.depthA() : 0F, FarRenderer.depthB());
         shader.setSampler("DepthSampler", main.getDepthTextureId());
-        shader.setSampler("NoiseSampler", noise.getId());
+        shader.setSampler("NoiseSampler", noise);
         int marks = CloudTextures.marks(level, cam, partial), ground = CloudTextures.ground(level, cam);
         shader.setSampler("StirSampler", marks);
         shader.setSampler("GroundSampler", ground);
@@ -136,6 +139,7 @@ public final class SkyVolume {
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         RenderSystem.disableBlend();
+        CloudBillows.bind(shader.getId());
         fullScreen();
 
         main.bindWrite(true);
@@ -170,27 +174,24 @@ public final class SkyVolume {
     // ---- tileable noise texture ----
 
     private static void ensureNoise() {
-        if (noise != null) return;
+        if (noise != 0) return;
         int n = N;
-        NativeImage img = new NativeImage(n, n, false);
+        // Floats, not bytes: a tall cloud is a small difference in this noise times 200 blocks, and 256 steps showed as terraces.
+        FloatBuffer img = BufferUtils.createFloatBuffer(n * n * 4);
         float[][] pl = new float[4][n * n];
         for (int y = 0; y < n; y++) {
             for (int x = 0; x < n; x++) {
                 float u = x / (float) n, v = y / (float) n;
-                int r = byteOf(fbm(u, v, 8, 5, 11));
-                int g = byteOf(fbm(u, v, 16, 4, 23));
-                int b = byteOf(fbm(u, v, 16, 2, 37));
-                int a = byteOf(fbm(u, v, 4, 4, 51));
-                img.setPixelRGBA(x, y, (a << 24) | (b << 16) | (g << 8) | r);
-                pl[0][y * n + x] = r / 255F; pl[1][y * n + x] = g / 255F; pl[2][y * n + x] = b / 255F; pl[3][y * n + x] = a / 255F;
+                pl[0][y * n + x] = fbm(u, v, 8, 5, 11);
+                pl[1][y * n + x] = fbm(u, v, 16, 4, 23);
+                pl[2][y * n + x] = fbm(u, v, 16, 2, 37);
+                pl[3][y * n + x] = fbm(u, v, 4, 4, 51);
+                for (int c = 0; c < 4; c++) img.put(pl[c][y * n + x]);
             }
         }
         planes = pl;
-        noise = new DynamicTexture(img);
-        noise.setFilter(true, false);
-        noise.bind();
-        GlStateManager._texParameter(3553, 10242, 10497); // GL_TEXTURE_WRAP_S = GL_REPEAT
-        GlStateManager._texParameter(3553, 10243, 10497); // GL_TEXTURE_WRAP_T = GL_REPEAT
+        noise = CloudTextures.noise(n, img.flip());
+        CloudBillows.upload();
     }
 
     /** Bilinear, repeating lookup in one noise plane, matching the GPU's linear filter (texel centres at +0.5). */
@@ -229,7 +230,9 @@ public final class SkyVolume {
         float d = Mth.clamp((n - cover) / 0.11F, 0F, 1F);
         if (d > 0.01F) {
             float tall = sstep(0.33F, 0.72F, sample(3, x / 8192F + dx * 0.5F, z / 8192F + dz * 0.5F));
-            float top = base + SkyState.cloudThickness * d * (0.22F + 1.15F * tall) + 8F;
+            base += (sample(0, x / 8192F + dx * 0.5F, z / 8192F + dz * 0.5F) - 0.5F) * BASE_SWAY;
+            float heave = 0.45F + 0.7F * sstep(0.32F, 0.68F, sample(1, x / 1400F + 0.23F, z / 1400F + 0.23F));
+            float top = base + SkyState.cloudThickness * d * heave * (0.22F + 1.15F * tall) + 8F;
             float h = (y - base) / (top - base);
             if (h > 0F && h < 1F) {
                 float env = sstep(0F, 0.08F, h) * sstep(1F, 0.5F - 0.3F * d, h);
@@ -251,10 +254,6 @@ public final class SkyVolume {
             best = Math.max(best, sd * sstep(top + 1F, top - 5F, y) * 1.2F);
         }
         return Mth.clamp(best, 0F, 1F);
-    }
-
-    private static int byteOf(float f) {
-        return Mth.clamp((int) (f * 255F), 0, 255);
     }
 
     /** Periodic fractal value noise: {@code period} cells across the tile at the first octave. */
