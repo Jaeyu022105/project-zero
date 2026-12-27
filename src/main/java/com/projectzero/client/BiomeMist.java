@@ -20,7 +20,8 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Biome mist. Cloud Forest: thick fog all the time. Shattered Sky Plateau: light haze on the table,
  * thick cloud down in the chasms (with drifting cloud puffs). Karst Tower Bay: light sea haze. Sky Pillars: fog thickens near the valley floor so the pillars fade into haze
- * row behind row, and thins out as you climb above the pillar tops. Fades in and out over a few
+ * row behind row, and thins out as you climb above the pillar tops. All of it stays below: flying high over the trees
+ * you look out above it. Fades in and out over a few
  * seconds when you cross the biome edge.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
@@ -57,6 +58,11 @@ public final class BiomeMist {
             target = 0.45F;   // steam hangs over the basin
         } else if (biome.is(ModBiomes.KARST_BAY)) {
             target = 0.55F;   // sea haze between the towers
+        }
+        // it lies on the land: from high over the treetops one looks out above it, as far as the far view goes
+        if (target > 0F && !biome.is(ModBiomes.SKY_PILLARS) && mc.level.hasChunkAt(at)) {
+            int top = mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ());
+            target *= 1F - Mth.clamp((at.getY() - top - 12F) / 36F, 0F, 1F);
         }
         mist += (target - mist) * 0.02F;
     }

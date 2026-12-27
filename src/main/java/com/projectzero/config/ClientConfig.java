@@ -58,7 +58,7 @@ public final class ClientConfig {
      * for the fine levels close by, falling evenly to the seventh and all after it.
      */
     public enum FarDetail {
-        LOW(1.1F, 1.1F), MEDIUM(2.2F, 1.6F), HIGH(4F, 2.2F), ULTRA(6F, 3.2F);
+        LOW(1.1F, 1.1F), MEDIUM(2.2F, 1.6F), HIGH(3F, 3F), ULTRA(5.5F, 4.2F);
         private final float near, far;
         FarDetail(float near, float far) {
             this.near = near;

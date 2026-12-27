@@ -53,7 +53,7 @@ public final class SeaSheet {
 
     private static ShaderInstance shader;
     private static VertexBuffer mesh;
-    private static DynamicTexture cover, lace;
+    private static DynamicTexture cover, lace, tint;
     private static boolean any;
     private static int readAt;
     static final float[] DEEP = {0.03F, 0.12F, 0.2F}, SHALLOW = {0.2F, 0.6F, 0.65F};
@@ -78,6 +78,9 @@ public final class SeaSheet {
             cover = new DynamicTexture(new NativeImage(NativeImage.Format.RGBA, COVER, COVER, true));
             cover.setFilter(true, false);
             repeat(cover);
+            tint = new DynamicTexture(new NativeImage(NativeImage.Format.RGBA, COVER / 4, COVER / 4, true));
+            tint.setFilter(true, false);
+            repeat(tint);
         }
         NativeImage img = cover.getPixels();
         if (img == null) return;
@@ -89,6 +92,7 @@ public final class SeaSheet {
             readAt = (readAt + 1) % rows;
             int cz = mz + Math.floorMod(readAt - mz + rows / 2, rows) - rows / 2;
             for (int cx = mx - rows / 2; cx < mx + rows / 2; cx++) {
+                tint(cx, cz, mx, mz, far);
                 SeaCover.Tile t = beyond(cx - mx, cz - mz, far) ? null : sea.cover.tile(cx, cz);
                 for (int i = 0; i < 16; i++) {
                     int px = Math.floorMod(cx * 4 + (i & 3), COVER), pz = Math.floorMod(cz * 4 + (i >> 2), COVER);
@@ -116,6 +120,17 @@ public final class SeaSheet {
         }
         if (seen) any = true;
         cover.upload();
+        tint.upload();
+    }
+
+    /** The biome's water in the middle of a chunk; beyond the loaded land it goes on as at its edge. */
+    private static void tint(int cx, int cz, int mx, int mz, int far) {
+        ClientLevel level = Minecraft.getInstance().level;
+        NativeImage img = tint.getPixels();
+        int x = Mth.clamp(cx, mx - far, mx + far), z = Mth.clamp(cz, mz - far, mz + far);
+        if (level == null || img == null || !level.hasChunk(x, z)) return;
+        int c = level.getBiome(new BlockPos(x * 16 + 8, level.getSeaLevel(), z * 16 + 8)).value().getWaterColor();
+        img.setPixelRGBA(Math.floorMod(cx, COVER / 4), Math.floorMod(cz, COVER / 4), 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16 & 255);
     }
 
     private static boolean beyond(int dx, int dz, int far) { return Math.abs(dx) > far || Math.abs(dz) > far; }
@@ -137,14 +152,12 @@ public final class SeaSheet {
         return Mth.lerp(day, 0.09F + 0.05F * level.getMoonBrightness(), 1F);
     }
 
-    static void render(SeaService.Sea sea, RenderLevelStageEvent event) {
-        Minecraft mc = Minecraft.getInstance();
-        ClientLevel level = mc.level;
-        Vec3 cam = event.getCamera().getPosition();
-        if (level == null || cover == null || !any || !wanted(sea, cam)) return;
-        if (mesh == null) build();
+    /**
+     * Hands a shader what the sea looks like: its waves, colours and light. The far land's shader draws the same sea on where
+     * this sheet ends (client/farview).
+     */
+    public static void look(ShaderInstance shader, SeaService.Sea sea, ClientLevel level, Vec3 cam, float partial) {
         if (lace == null) lace();
-        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
         double ox = Math.floor(cam.x / SNAP) * SNAP, oz = Math.floor(cam.z / SNAP) * SNAP;
 
         double was = sea.swell.time;
@@ -173,8 +186,6 @@ public final class SeaSheet {
         shine *= 1F - level.getRainLevel(partial) * 0.85F;
         float flash = level.getSkyFlashTime() > 0 ? 1F : 0F;
 
-        shader.setSampler("Cover", cover.getId());
-        shader.setSampler("Foam", FoamMap.id());
         shader.setSampler("Lace", lace.getId());
         shader.safeGetUniform("WaveA").set(waves[0]);
         shader.safeGetUniform("WaveB").set(waves[1]);
@@ -182,12 +193,26 @@ public final class SeaSheet {
         shader.safeGetUniform("Origin").set((float) Mth.positiveModulo(ox, COVER_BLOCKS), (float) Mth.positiveModulo(oz, COVER_BLOCKS),
                 (float) COVER_BLOCKS, FoamMap.BLOCKS);
         shader.safeGetUniform("Eye").set((float) (cam.x - ox), (float) (cam.y - sea.cover.still()), (float) (cam.z - oz));
-        shader.safeGetUniform("DeepCol").set(DEEP[0], DEEP[1], DEEP[2]);
         shader.safeGetUniform("ShallowCol").set(SHALLOW[0], SHALLOW[1], SHALLOW[2]);
         shader.safeGetUniform("SkyCol").set((float) sky.x, (float) sky.y, (float) sky.z);
         shader.safeGetUniform("LightDir").set(moon ? -sx : sx, moon ? -sy : sy, 0.12F);
         shader.safeGetUniform("Light").set(day, shine, flash, (float) (ClientSwell.clock(partial) % 24000.0));
+    }
 
+    static void render(SeaService.Sea sea, RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        Vec3 cam = event.getCamera().getPosition();
+        if (level == null || cover == null || !any || !wanted(sea, cam)) return;
+        if (mesh == null) build();
+        if (lace == null) lace();
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        double ox = Math.floor(cam.x / SNAP) * SNAP, oz = Math.floor(cam.z / SNAP) * SNAP;
+
+        look(shader, sea, level, cam, partial);
+        shader.setSampler("Cover", cover.getId());
+        shader.setSampler("Tint", tint.getId());
+        shader.setSampler("Foam", FoamMap.id());
         com.projectzero.sea.swell.Whirl w = sea.swell.whirl;
         shader.safeGetUniform("Whirl").set((float) (w.x - ox), (float) (w.z - oz), (float) w.radius, Mth.lerp(partial, w.openBefore, w.open));
         shader.safeGetUniform("Spin").set((float) w.depth, (float) (w.turned + (partial - 1) * (0.02 + 0.05 * w.open)), w.hole);

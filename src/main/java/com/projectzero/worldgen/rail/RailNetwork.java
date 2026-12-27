@@ -67,7 +67,7 @@ public final class RailNetwork {
         };
     }
 
-    private static final int REGION_CHUNKS = 64;
+    public static final int REGION_CHUNKS = 64;
 
     /** Everything worked out for one continent: each has its own towns and lines, on its own grid. */
     private static final class Net {

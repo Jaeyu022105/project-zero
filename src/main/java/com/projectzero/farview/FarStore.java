@@ -40,12 +40,12 @@ import java.util.concurrent.TimeUnit;
  * Chunks are written in when they load and unload. Reads come from worker threads.
  */
 final class FarStore {
-    static final int BLOCKS = 512, SIDE = BLOCKS / FarColumns.STEP, CHUNKS = BLOCKS / 16;
-    private static final int KEEP = 16, FORMAT = 2;
+    static final int BLOCKS = 512, SIDE = BLOCKS, CHUNKS = BLOCKS / 16;
+    private static final int KEEP = 12, FORMAT = 3;
 
     static final class Region {
         final int x, z;
-        final FarCells cells = new FarCells(SIDE * SIDE);
+        final FarCells[] cells = new FarCells[CHUNKS * CHUNKS];
         /** Chunks that are in here, and chunks known to have nothing to give. */
         final BitSet there = new BitSet(CHUNKS * CHUNKS), nothing = new BitSet(CHUNKS * CHUNKS);
         /** Chunks the game has saved; read from its own file once. */
@@ -103,23 +103,18 @@ final class FarStore {
 
     /** The chunk's look, read on the server's own thread. */
     FarCells look(LevelChunk chunk) {
-        return FarColumns.read(new FarColumns.Loaded(chunk, biomes, new BlockPos.MutableBlockPos()));
+        return FarColumns.read(new FarColumns.Loaded(chunk, biomes, new BlockPos.MutableBlockPos()), FarColumns.SIDE);
     }
 
     /** Takes a chunk's look over, or only where nothing is known yet. True if it differs from what was known. */
     boolean put(ChunkPos p, FarCells from, boolean onlyNew) {
         Region r = region(p.getRegionX(), p.getRegionZ());
-        int cx = p.getRegionLocalX(), cz = p.getRegionLocalZ(), n = FarColumns.SIDE;
+        int at = p.getRegionLocalZ() * CHUNKS + p.getRegionLocalX();
         synchronized (r) {
-            boolean changed = !r.there.get(cz * CHUNKS + cx);
-            if (onlyNew && !changed) return false;
-            for (int i = 0; i < n * n; i++) {
-                int to = (cz * n + i / n) * SIDE + cx * n + i % n;
-                if (!changed && r.cells.same(to, from, i)) continue;
-                changed = true;
-                r.cells.copy(to, from, i);
-            }
-            r.there.set(cz * CHUNKS + cx);
+            if (onlyNew && r.there.get(at)) return false;
+            boolean changed = !from.same(r.cells[at]);
+            if (changed) r.cells[at] = from;
+            r.there.set(at);
             r.dirty |= changed;
             return changed;
         }
@@ -149,12 +144,57 @@ final class FarStore {
                         for (int i = Math.max(0, Math.ceilDiv(bx - x0 - middle, step)); i < side; i++) {
                             int x = x0 + i * step + middle - bx;
                             if (x >= BLOCKS) break;
-                            if (r.there.get((z >> 4) * CHUNKS + (x >> 4))) out.copy(j * side + i, r.cells, z / FarColumns.STEP * SIDE + x / FarColumns.STEP);
+                            FarCells chunk = r.cells[(z >> 4) * CHUNKS + (x >> 4)];
+                            if (chunk == null) continue;
+                            int k = j * side + i, from = (z & 15) << 4 | x & 15;
+                            out.copy(k, chunk, from);
+                            out.flags[k] |= FarCells.REAL;
+                            if (step >= 4) thin(out, k, chunk, from, step);
                         }
                     }
                 }
             }
         }
+    }
+
+    /** A trunk or a post that happens to stand in the middle of a wide cell would be drawn as wide as that. */
+    static void thin(FarCells out, int to, FarCells from, int i, int step) {
+        long[] l = out.layers[to];
+        if (l == null) return;
+        int side = (int) Math.sqrt(from.size), x = i % side, z = i / side, n = 0, reach = Math.min(step / 2, 4);
+        long[] keep = new long[l.length];
+        for (long k : l) {
+            int low = FarCells.low(k), high = FarCells.high(k), mid = low + high >> 1, wide = 0;
+            for (int d = 0; d < 4; d++) {
+                int nx = x + (d == 0 ? -reach : d == 1 ? reach : 0), nz = z + (d == 2 ? -reach : d == 3 ? reach : 0);
+                // over the edge: as on the other side
+                if (nx < 0 || nx >= side) nx = 2 * x - nx;
+                if (nz < 0 || nz >= side) nz = 2 * z - nz;
+                if (solid(from, nz * side + nx, mid)) wide++;
+            }
+            if (wide >= 2) keep[n++] = k;
+        }
+        out.layers[to] = n == 0 ? null : n == l.length ? l : java.util.Arrays.copyOf(keep, n);
+    }
+
+    private static boolean solid(FarCells c, int i, int y) {
+        if (y <= c.ground[i]) return true;
+        if (c.layers[i] != null) for (long l : c.layers[i]) if (y >= FarCells.low(l) && y <= FarCells.high(l)) return true;
+        return false;
+    }
+
+    /** Every one of the n x n chunks from cx, cz on has been seen. */
+    boolean explored(int cx, int cz, int n) {
+        int rx = Math.floorDiv(cx, CHUNKS), rz = Math.floorDiv(cz, CHUNKS);
+        if (!known(rx, rz)) return false;
+        Region r = region(rx, rz);
+        synchronized (r.reading) {
+            fetch(r, cx * 16, cz * 16, cx * 16 + n * 16 - 1, cz * 16 + n * 16 - 1);
+        }
+        synchronized (r) {
+            for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) if (!r.there.get((cz + z - rz * CHUNKS) * CHUNKS + cx + x - rx * CHUNKS)) return false;
+        }
+        return true;
     }
 
     private final Map<Long, Boolean> known = new HashMap<>();
@@ -188,7 +228,7 @@ final class FarStore {
                 CompoundTag tag = level.getChunkSource().chunkMap.read(p).get(20, TimeUnit.SECONDS).orElse(null);
                 FarColumns c = tag == null ? null : FarColumns.saved(tag, level.getMinBuildHeight(), level.getHeight(), blocks, biomes);
                 if (c != null) {
-                    put(p, FarColumns.read(c), true);
+                    put(p, FarColumns.read(c, FarColumns.SIDE), true);
                     good = true;
                 }
             } catch (InterruptedException e) {
@@ -232,7 +272,7 @@ final class FarStore {
         try {
             CompoundTag t = NbtIo.readCompressed(f, NbtAccounter.create(64L << 20));
             if (t.getInt("format") != FORMAT) return r;
-            FarCells c = FarTile.unpack(t.getByteArray("cells"), r.cells.size);
+            FarCells c = FarTile.unpack(t.getByteArray("cells"), SIDE * SIDE);
             if (c == null) return r;
             ListTag states = t.getList("blocks", Tag.TAG_COMPOUND), names = t.getList("biomes", Tag.TAG_STRING);
             int[] block = new int[states.size()], biome = new int[names.size()];
@@ -241,17 +281,23 @@ final class FarStore {
                 Biome b = biomes.get(ResourceLocation.tryParse(names.getString(i)));
                 biome[i] = b == null ? 0 : biomes.getId(b);
             }
-            for (int i = 0; i < c.size; i++) {
-                c.groundBlock[i] = block[c.groundBlock[i]];
-                c.topBlock[i] = block[c.topBlock[i]];
-                c.side[i] = block[c.side[i]];
-                c.biome[i] = biome[c.biome[i]];
-                r.cells.copy(i, c, i);
+            BitSet there = BitSet.valueOf(t.getLongArray("chunks"));
+            for (int n = there.nextSetBit(0); n >= 0 && n < CHUNKS * CHUNKS; n = there.nextSetBit(n + 1)) {
+                FarCells chunk = r.cells[n] = new FarCells(256);
+                for (int i = 0; i < 256; i++) {
+                    chunk.copy(i, c, n * 256 + i);
+                    chunk.groundBlock[i] = block[chunk.groundBlock[i]];
+                    chunk.side[i] = block[chunk.side[i]];
+                    chunk.biome[i] = biome[chunk.biome[i]];
+                    long[] l = chunk.layers[i];
+                    for (int k = 0; l != null && k < l.length; k++) l[k] = FarCells.layer(FarCells.low(l[k]), FarCells.high(l[k]), block[FarCells.block(l[k])]);
+                }
             }
-            r.there.or(BitSet.valueOf(t.getLongArray("chunks")));
+            r.there.or(there);
         } catch (IOException | RuntimeException e) {
             ProjectZero.LOGGER.warn("Far view: {} can't be read and starts again", f, e);
             r.there.clear();
+            java.util.Arrays.fill(r.cells, null);
         }
         return r;
     }
@@ -260,15 +306,19 @@ final class FarStore {
     private void write(Region r) {
         CompoundTag t = new CompoundTag();
         synchronized (r) {
-            FarCells c = new FarCells(r.cells.size);
+            FarCells c = new FarCells(SIDE * SIDE);
             Map<Integer, Integer> block = new LinkedHashMap<>(), biome = new LinkedHashMap<>();
             block.put(0, 0);
             for (int i = 0; i < c.size; i++) {
-                c.copy(i, r.cells, i);
+                FarCells chunk = r.cells[i >> 8];
+                if (chunk != null) c.copy(i, chunk, i & 255);
                 c.groundBlock[i] = block.computeIfAbsent(c.groundBlock[i], k -> block.size());
-                c.topBlock[i] = block.computeIfAbsent(c.topBlock[i], k -> block.size());
                 c.side[i] = block.computeIfAbsent(c.side[i], k -> block.size());
                 c.biome[i] = biome.computeIfAbsent(c.biome[i], k -> biome.size());
+                long[] l = c.layers[i];
+                if (l == null) continue;
+                long[] named = c.layers[i] = new long[l.length];
+                for (int k = 0; k < l.length; k++) named[k] = FarCells.layer(FarCells.low(l[k]), FarCells.high(l[k]), block.computeIfAbsent(FarCells.block(l[k]), q -> block.size()));
             }
             ListTag states = new ListTag(), names = new ListTag();
             for (int k : block.keySet()) states.add(NbtUtils.writeBlockState(Block.stateById(k)));

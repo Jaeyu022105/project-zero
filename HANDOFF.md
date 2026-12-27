@@ -9268,3 +9268,25 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 **Remaining Recommendations**
 - The ear wax and candle recipes share a grid; one of them needs another shape.
+
+---
+
+### Session Log — 2026-12-27 (Claude: the far view shows the real land)
+
+**Context & Direction Check**
+- Owner, with six screenshots: the far view is buggy and low in detail, the railway "looked like a warehouse", the World Tree only showed close by, stone pillars vanished when the land loaded, and it did not use our water. Causes: explored land kept one layer a column, plants and rocks were made up, landmarks were missing, the sea was a flat colour.
+
+**Changes Made**
+- New `FarCanvas`, `FarWild`, `FarBuilds`, `FarPatches`, `FarMarksPacket` (protocol 84). `FarCells`, `FarColumns`, `FarStore` (format 3, reads old worlds' saved chunks again), `FarBuilder` and `FarMesher` reworked for layers. `far_land` shaders share the moving sea's look. Design in §43.
+- `GroundHeights.corner` can start from a neighbour's height. `BiomeMist` thins out high over the trees. `SettlementStructurePieces.placeTerrainSlice` and `FloorTowerPiece` write no saved data for a `FarCanvas`.
+
+**Verification Executed** (cloud, real client, dedicated server, seed 3)
+- `/pz farview compare` in four patches: 96.8 to 99.2% as high as the real land within 2 blocks.
+- Looked at: Capwood mushrooms, World Trees, sea pillars, a town never visited and the same town loaded, a truss bridge, two viaducts, sea by day, sunset, night and storm.
+- A tile takes 150 to 300 ms on the two slow cloud threads (2,400 before the speed work), a chunk read 0.4 to 0.8 ms on the server's thread.
+- Continents three and four looked at too. The near sea was teal and the far sea blue on the fourth: fixed (`SeaSheet.tint`).
+- Not checked: a real graphics card's frame rate, several players, continent two with this version, quick flight on a dragon.
+
+**Remaining Recommendations**
+- If it lags: `farViewDetail` MEDIUM. If exploring stutters: read chunks (`FarService.take`) in slices.
+- Patches could be kept on disk, so that the horizon is there at once after a restart.

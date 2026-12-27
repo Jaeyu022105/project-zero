@@ -1,7 +1,6 @@
 package com.projectzero.farview;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
@@ -11,119 +10,205 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HugeMushroomBlock;
+import net.minecraft.world.level.block.BambooStalkBlock;
+import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.ChainBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.SignBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Turns a real chunk into the far view's columns (DESIGN-DOCUMENT §43), one for every block: from the chunk in memory, or
- * from its saved form where a world was explored before the far view existed.
+ * Turns blocks into the far view's columns (DESIGN-DOCUMENT §43), one for every block: from the chunk in memory, from its
+ * saved form where a world was explored before the far view existed, or from land nobody has been to ({@link FarCanvas}).
  */
 interface FarColumns {
-    int STEP = 1, SIDE = 16 / STEP;
+    int SIDE = 16;
+    /** Solid blocks without a gap after which there is only ground to come, and how much of a cliff's face is kept beyond a chunk's edge. */
+    int DEEP = 48, FACE = 8;
 
     int minY();
     BlockState at(int x, int y, int z);
-    /** y of the highest block counted by the height map, x and z 0..15. */
-    int height(Heightmap.Types type, int x, int z);
+    /** y of the highest block that isn't air. */
+    int top(int x, int z);
+    /** Whether daylight gets there: gaps without any are caves, which nobody sees from outside. */
+    boolean lit(int x, int y, int z);
     int biome(int x, int y, int z);
 
-    /** Reads the chunk into columns, z * SIDE + x. */
+    // ---------------------------------------------------------------- what a block is from afar
+
+    byte NOTHING = 1, SOLID = 2, TREE = 3, WATER = 4, LAVA = 5, SNOW = 6;
+    byte[] KINDS = new byte[1 << 17];
+
     @SuppressWarnings("deprecation")
-    static FarCells read(FarColumns c) {
-        FarCells out = new FarCells(SIDE * SIDE);
+    static byte kind(BlockState s) {
+        int id = Block.getId(s);
+        if (id < 0 || id >= KINDS.length) return s.blocksMotion() ? SOLID : NOTHING;
+        byte k = KINDS[id];
+        if (k != 0) return k;
+        Block b = s.getBlock();
+        if (b instanceof LeavesBlock || s.is(BlockTags.LOGS) || b instanceof HugeMushroomBlock || b instanceof VineBlock || b instanceof CaveVines) k = TREE;
+        // thin things would stand there as whole blocks
+        else if (b instanceof FenceBlock || b instanceof FenceGateBlock || b instanceof ChainBlock || b instanceof LanternBlock || b instanceof BambooStalkBlock
+                || b instanceof SignBlock || b == Blocks.IRON_BARS || b == Blocks.LIGHTNING_ROD || b == Blocks.POINTED_DRIPSTONE) k = NOTHING;
+        else if (s.blocksMotion()) k = SOLID;
+        else if (s.is(Blocks.SNOW)) k = SNOW;
+        else if (s.getFluidState().isEmpty()) k = NOTHING;
+        else k = s.getFluidState().is(FluidTags.WATER) ? WATER : LAVA;
+        return KINDS[id] = k;
+    }
+
+    private static int look(BlockState s) { return Block.getId(s.getBlock().defaultBlockState()); }
+
+    // ---------------------------------------------------------------- reading
+
+    /** Reads {@code side} x {@code side} columns, z * side + x. */
+    static FarCells read(FarColumns c, int side) {
+        FarCells out = new FarCells(side * side);
+        // what lies on top of each floor and may show at a cliff, highest first
+        long[][] face = new long[side * side][];
+        long[] layers = new long[256], mass = new long[DEEP + 1];
         int min = c.minY();
-        int[] tops = new int[SIDE * SIDE];
-        for (int i = 0; i < tops.length; i++) tops[i] = c.height(Heightmap.Types.WORLD_SURFACE, i % SIDE * STEP, i / SIDE * STEP);
-        for (int i = 0; i < tops.length; i++) {
-            int gx = i % SIDE, gz = i / SIDE, x = gx * STEP, z = gz * STEP, y = tops[i];
-            out.flags[i] = FarCells.REAL;
-            if (y < min) {
-                out.ground[i] = (short) min;
-                continue;
-            }
-            // grass, flowers, thin snow and the like are no surface of their own
-            BlockState s = c.at(x, y, z);
-            int stop = Math.max(min, y - 12);
-            while (y > stop && s.getFluidState().isEmpty() && !s.blocksMotion() && !tree(s)) {
-                if (s.is(Blocks.SNOW)) out.flags[i] |= FarCells.SNOW;
-                s = c.at(x, --y, z);
-            }
-            out.biome[i] = c.biome(x, y, z);
-            if (tree(s)) {
-                int base = y, gap = 0, g = y;
-                BlockState under = s;
-                for (int k = 0; k < 70 && g > min; k++) {
-                    under = c.at(x, --g, z);
-                    if (tree(under)) {
-                        if (gap < 3) base = g;
-                    } else if (under.blocksMotion() || !under.getFluidState().isEmpty()) break;
-                    else gap++;
+        for (int i = 0; i < out.size; i++) {
+            int x = i % side, z = i / side, y = c.top(x, z), n = 0, m = 0;
+            boolean seen = false;
+            int solid = 0, block = 0, low = 0, high = 0, massTop = min, massBlock = 0, massStart = 0;
+            byte was = NOTHING;
+            out.ground[i] = (short) min;
+            while (true) {
+                BlockState s = y < min ? null : c.at(x, y, z);
+                byte k = s == null ? NOTHING : kind(s);
+                boolean firm = k == SOLID || k == TREE;
+                if (firm && !seen) {
+                    seen = true;
+                    out.biome[i] = c.biome(x, y, z);
                 }
-                upper(out, i, c, x, z, y, gap < 3 ? g : base, s);
-                floor(out, i, c, x, z, g, under);
-                continue;
-            }
-            if (cliff(tops, gx, gz) && s.getFluidState().isEmpty()) {
-                // something may hang in the air here: a bridge, a balcony, a sky island
-                int g = y, gap = 0;
-                BlockState under = s;
-                for (int k = 0; k < 160 && g > min && gap < 5; k++) {
-                    under = c.at(x, --g, z);
-                    gap = under.isAir() ? gap + 1 : 0;
-                }
-                if (gap == 5) {
-                    int base = g + 5;
-                    while (g > min && !under.blocksMotion() && under.getFluidState().isEmpty()) under = c.at(x, --g, z);
-                    if (g > min) {
-                        upper(out, i, c, x, z, y, base, s);
-                        floor(out, i, c, x, z, g, under);
-                        continue;
+                if (k == SNOW && !seen) out.flags[i] |= FarCells.SNOW;
+                boolean on = firm && was != NOTHING && block == look(s);
+                if (was != NOTHING && !on) {
+                    // one layer ends here
+                    if (n < layers.length) layers[n++] = FarCells.layer(low, high, block);
+                    // below a tree comes its soil: that is the ground, however the tree stands on it
+                    if (k == SOLID && was == TREE) {
+                        solid = 0;
+                        massTop = y;
+                        massBlock = look(s);
+                        massStart = n;
                     }
                 }
+                if (firm) {
+                    if (was == NOTHING) {
+                        solid = 0;
+                        massTop = y;
+                        massBlock = look(s);
+                        massStart = n;
+                    }
+                    if (!on) {
+                        block = look(s);
+                        high = y;
+                    }
+                    low = y;
+                    was = k;
+                    if (++solid >= DEEP && k == SOLID) {
+                        if (n < layers.length) layers[n++] = FarCells.layer(low, high, block);
+                        break;
+                    }
+                    y--;
+                    continue;
+                }
+                was = NOTHING;
+                if (y < min) break;
+                if (k == WATER || k == LAVA) {
+                    // the floor is this surface
+                    if (!seen) out.biome[i] = c.biome(x, y, z);
+                    out.ground[i] = (short) y;
+                    out.groundBlock[i] = Block.getId((k == WATER ? Blocks.WATER : Blocks.LAVA).defaultBlockState());
+                    if (k == WATER) {
+                        int bed = y - 1;
+                        while (bed > min && y - bed < 100 && kind(c.at(x, bed, z)) != SOLID) bed--;
+                        out.depth[i] = (byte) (y - bed);
+                    }
+                    massStart = -1;
+                    break;
+                }
+                // a gap: does any light get in?
+                boolean light = !seen;
+                while (y >= min) {
+                    k = kind(c.at(x, y, z));
+                    if (k != NOTHING && k != SNOW) break;
+                    if (k == SNOW && !seen) out.flags[i] |= FarCells.SNOW;
+                    light = light || c.lit(x, y, z);
+                    y--;
+                }
+                if (!light) break;
+                // open to nothing at all: it hangs over the void
+                if (y < min) {
+                    massStart = -1;
+                    break;
+                }
             }
-            floor(out, i, c, x, z, y, s);
-            BlockState under = c.at(x, Math.max(min, y - 3), z);
-            if (out.depth[i] == 0 && under.blocksMotion()) out.side[i] = Block.getId(under);
+            if (massStart >= 0 && seen) {
+                out.ground[i] = (short) massTop;
+                out.groundBlock[i] = massBlock;
+                face[i] = java.util.Arrays.copyOfRange(layers, massStart, n);
+                n = massStart;
+            }
+            if (n > 0) {
+                long[] up = new long[n];
+                for (int k = 0; k < n; k++) up[k] = layers[n - 1 - k];
+                out.layers[i] = up;
+            }
         }
+        cliffs(out, face, side);
         return out;
     }
 
-    private static void upper(FarCells out, int i, FarColumns c, int x, int z, int y, int base, BlockState s) {
-        out.top[i] = (short) y;
-        out.base[i] = (short) base;
-        out.topBlock[i] = Block.getId(s);
-        BlockState side = c.at(x, Math.max(base, y - 3), z);
-        out.side[i] = Block.getId(side.blocksMotion() ? side : s);
-    }
-
-    private static void floor(FarCells out, int i, FarColumns c, int x, int z, int y, BlockState s) {
-        out.ground[i] = (short) y;
-        if (!s.getFluidState().isEmpty()) {
-            boolean water = s.getFluidState().is(net.minecraft.tags.FluidTags.WATER);
-            out.groundBlock[i] = Block.getId((water ? Blocks.WATER : Blocks.LAVA).defaultBlockState());
-            if (water) out.depth[i] = (byte) Mth.clamp(y - c.height(Heightmap.Types.OCEAN_FLOOR, x, z), 1, 100);
-        } else out.groundBlock[i] = Block.getId(s);
-    }
-
-    private static boolean tree(BlockState s) {
-        return s.getBlock() instanceof LeavesBlock || s.is(BlockTags.LOGS) || s.getBlock() instanceof HugeMushroomBlock || s.is(Blocks.VINE);
-    }
-
-    private static boolean cliff(int[] tops, int x, int z) {
-        int y = tops[z * SIDE + x] - 10;
-        for (int d = 1; d <= 2; d++) {
-            if (x >= d && tops[z * SIDE + x - d] < y || x < SIDE - d && tops[z * SIDE + x + d] < y
-                    || z >= d && tops[(z - d) * SIDE + x] < y || z < SIDE - d && tops[(z + d) * SIDE + x] < y) return true;
+    /** Where a neighbour's floor lies lower the face between is seen: its blocks become layers over a lower floor. */
+    private static void cliffs(FarCells out, long[][] face, int side) {
+        short[] floor = out.ground.clone();
+        for (int i = 0; i < out.size; i++) {
+            if (face[i] == null || face[i].length == 0) continue;
+            int x = i % side, z = i / side, top = floor[i], to = top;
+            for (int d = 0; d < 4; d++) {
+                int nx = x + (d == 0 ? -1 : d == 1 ? 1 : 0), nz = z + (d == 2 ? -1 : d == 3 ? 1 : 0);
+                to = Math.min(to, nx < 0 || nz < 0 || nx >= side || nz >= side ? top - FACE : floor[nz * side + nx]);
+            }
+            to = Math.max(to, FarCells.low(face[i][face[i].length - 1]));
+            if (top - to < 2) {
+                if (face[i].length > 1) out.side[i] = FarCells.block(face[i][1]);
+                continue;
+            }
+            int n = 0;
+            while (n < face[i].length && FarCells.high(face[i][n]) > to) n++;
+            // all of one kind: nothing gained
+            int last = 0;
+            for (int k = 0; k < face[i].length; k++) if (FarCells.low(face[i][k]) <= to) {
+                last = FarCells.block(face[i][k]);
+                break;
+            }
+            long[] old = out.layers[i], up = new long[n + (old == null ? 0 : old.length)];
+            for (int k = 0; k < n; k++) {
+                long l = face[i][n - 1 - k];
+                up[k] = FarCells.layer(Math.max(FarCells.low(l), to + 1), FarCells.high(l), FarCells.block(l));
+            }
+            if (old != null) System.arraycopy(old, 0, up, n, old.length);
+            out.layers[i] = up;
+            out.ground[i] = (short) to;
+            out.groundBlock[i] = last == 0 ? out.groundBlock[i] : last;
         }
-        return false;
     }
 
     // ---------------------------------------------------------------- a chunk in memory
@@ -131,7 +216,12 @@ interface FarColumns {
     record Loaded(LevelChunk chunk, Registry<Biome> biomes, BlockPos.MutableBlockPos pos) implements FarColumns {
         @Override public int minY() { return chunk.getMinBuildHeight(); }
         @Override public BlockState at(int x, int y, int z) { return chunk.getBlockState(pos.set(x, y, z)); }
-        @Override public int height(Heightmap.Types type, int x, int z) { return chunk.getHeight(type, x, z); }
+        @Override public int top(int x, int z) { return chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z); }
+
+        @Override
+        public boolean lit(int x, int y, int z) {
+            return chunk.getLevel().getBrightness(LightLayer.SKY, pos.set(chunk.getPos().getBlockX(x), y, chunk.getPos().getBlockZ(z))) > 3;
+        }
 
         @Override
         public int biome(int x, int y, int z) {
@@ -146,14 +236,13 @@ interface FarColumns {
     static @Nullable FarColumns saved(CompoundTag tag, int minY, int height, HolderGetter<Block> blocks, Registry<Biome> biomes) {
         if (!tag.getString("Status").endsWith("full")) return null;
         CompoundTag maps = tag.getCompound("Heightmaps");
-        long[] surface = maps.getLongArray("WORLD_SURFACE"), floor = maps.getLongArray("OCEAN_FLOOR");
-        if (surface.length == 0 || floor.length == 0) return null;
-        return new Saved(tag, minY, height, blocks, biomes, surface, floor);
+        long[] surface = maps.getLongArray("WORLD_SURFACE");
+        return surface.length == 0 ? null : new Saved(tag, minY, height, blocks, biomes, surface);
     }
 
     final class Saved implements FarColumns {
         private final int minY, bits;
-        private final long[] surface, floor;
+        private final long[] surface;
         private final Section[] sections;
         private final Registry<Biome> biomes;
 
@@ -162,13 +251,13 @@ interface FarColumns {
             int[] biomes;
             long[] blockData, biomeData;
             int blockBits, biomeBits;
+            byte[] sky;
         }
 
-        Saved(CompoundTag tag, int minY, int height, HolderGetter<Block> blocks, Registry<Biome> biomes, long[] surface, long[] floor) {
+        Saved(CompoundTag tag, int minY, int height, HolderGetter<Block> blocks, Registry<Biome> biomes, long[] surface) {
             this.minY = minY;
             this.bits = Mth.ceillog2(height + 1);
             this.surface = surface;
-            this.floor = floor;
             this.biomes = biomes;
             sections = new Section[height >> 4];
             for (Tag t : tag.getList("sections", Tag.TAG_COMPOUND)) {
@@ -191,6 +280,7 @@ interface FarColumns {
                 }
                 out.biomeData = m.getLongArray("data");
                 out.biomeBits = Mth.ceillog2(Math.max(1, out.biomes.length));
+                out.sky = s.getByteArray("SkyLight");
                 sections[i] = out;
             }
         }
@@ -216,8 +306,15 @@ interface FarColumns {
         }
 
         @Override
-        public int height(Heightmap.Types type, int x, int z) {
-            return minY - 1 + packed(type == Heightmap.Types.OCEAN_FLOOR ? floor : surface, bits, z << 4 | x);
+        public int top(int x, int z) { return minY - 1 + packed(surface, bits, z << 4 | x); }
+
+        @Override
+        public boolean lit(int x, int y, int z) {
+            Section s = section(y);
+            // sections all in the light aren't written down
+            if (s == null || s.sky.length < 2048) return true;
+            int k = (y & 15) << 8 | z << 4 | x;
+            return (s.sky[k >> 1] >> (k & 1) * 4 & 15) > 3;
         }
 
         @Override

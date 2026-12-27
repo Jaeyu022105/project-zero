@@ -7,8 +7,7 @@ uniform mat4 WaveB;
 uniform vec4 Shape;
 uniform vec2 Crest; // how steep the sea is on the whole, and how many times that breaks
 uniform vec4 Origin;
-uniform vec3 DeepCol;
-uniform vec3 ShallowCol;
+uniform sampler2D Tint; // the colour of the biome's water, chunk by chunk
 uniform vec3 SkyCol;
 uniform vec3 LightDir;
 uniform vec4 Light; // daylight, sun or moon on the water, lightning, time in ticks
@@ -50,6 +49,12 @@ in float height;
 out vec4 fragColor;
 
 void main() {
+    // near black far out, clear and bright over a near floor; a storm takes the blue out of it. FarColors.seaColor and
+    // far_land.fsh do the same for the sea further off
+    vec3 tint = texture(Tint, (rest + Origin.xy) / Origin.z).rgb;
+    float storm = Shape.w * 0.75;
+    vec3 DeepCol = mix(vec3(0.02, 0.09, 0.12) + tint * vec3(0.10, 0.42, 0.36), vec3(0.05, 0.19, 0.19), storm);
+    vec3 ShallowCol = mix(vec3(0.05, 0.42, 0.34) + tint * vec3(0.40, 0.68, 0.52), vec3(0.17, 0.52, 0.47), storm);
     float open = cover.r * calm(rest);
     if (cover.b < 0.02 || cover.a < 0.01) discard; // blue is 1 where a cell has water in it, alpha how much of that is sea
     if (length(rest - Whirl.xy) < Spin.z) discard; // the maw at the bottom

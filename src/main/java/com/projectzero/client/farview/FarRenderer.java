@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.projectzero.ProjectZero;
 import com.projectzero.client.sea.swell.ClientSwell;
+import com.projectzero.client.sea.swell.SeaSheet;
 import com.projectzero.client.sky.SkyState;
 import com.projectzero.config.ClientConfig;
 import com.projectzero.farview.FarTile;
@@ -37,6 +38,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -180,7 +182,7 @@ public final class FarRenderer {
                     || !frustum.isVisible(new AABB(t.x(), t.tile().low, t.z(), t.x() + t.span(), t.tile().high, t.z() + t.span()));
         });
         drawn = DRAW.size();
-        corners = DRAW.stream().mapToInt(t -> t.tile().corners).sum();
+        corners = 0;
         if (DRAW.isEmpty()) return;
         // nearest first, so that hills hide what is behind them before it costs anything
         DRAW.sort(java.util.Comparator.comparingDouble(p ->
@@ -221,9 +223,9 @@ public final class FarRenderer {
         sh.safeGetUniform("Sun").set((1F - 0.8F * SkyState.rain) * (0.35F + 0.65F * SkyState.day), SkyState.dusk);
         sh.safeGetUniform("Night").set(1F - SkyState.day);
         // lit like the moving sea near by
-        float turn = level.getSunAngle(partial), sx = -Mth.sin(turn), sy = Mth.cos(turn);
         var swell = ClientSwell.sea();
-        sh.safeGetUniform("SeaLight").set(sy < 0 ? -sx : sx, Math.abs(sy), 0.12F, swell == null ? 0F : swell.rough * 0.75F);
+        if (swell != null) SeaSheet.look(sh, swell, level, cam, partial);
+        sh.safeGetUniform("Waves").set(swell == null ? 0F : 1F);
         sh.apply();
         Uniform at = sh.getUniform("TileAt"), grain = sh.getUniform("TileGrain"), only = sh.getUniform("Only");
         for (FarView.Piece p : DRAW) {
@@ -243,7 +245,7 @@ public final class FarRenderer {
                 only.upload();
             }
             t.mesh.bind();
-            t.mesh.draw();
+            draw(t, cam);
         }
         VertexBuffer.unbind();
         sh.clear();
@@ -269,6 +271,33 @@ public final class FarRenderer {
         RenderSystem.enableDepthTest();
         shown = true;
         nanos += (System.nanoTime() - began - nanos) * 0.05;
+    }
+
+    /** Only the faces of a tile that can be turned this way: about half of them. */
+    private static void draw(FarView.Tile t, Vec3 cam) {
+        double x = t.x(), z = t.z(), span = FarTile.span(FarTile.level(t.key));
+        var index = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS).type();
+        int from = -1;
+        for (int g = 0; g <= 6; g++) {
+            boolean seen = switch (g) {
+                case 0 -> cam.y >= t.low || FarTile.level(t.key) >= FarMesher.SLOPES;
+                case 1 -> cam.y <= t.high;
+                case 2 -> cam.z <= z + span;
+                case 3 -> cam.z >= z;
+                case 4 -> cam.x <= x + span;
+                case 5 -> cam.x >= x;
+                default -> false;
+            };
+            int start = g == 0 ? 0 : t.ends[g - 1];
+            if (seen && from < 0) from = start;
+            if (seen || from < 0) continue;
+            if (start > from) {
+                // six numbers for every four corners
+                GL11.glDrawElements(GL11.GL_TRIANGLES, (start - from) / 4 * 6, index.asGLType, from / 4 * 6L * index.bytes);
+                corners += start - from;
+            }
+            from = -1;
+        }
     }
 
     @SubscribeEvent
