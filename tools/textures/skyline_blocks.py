@@ -64,6 +64,15 @@ def curtain_glass():
     return im
 
 
+def deep_glass():
+    """Thick clear glazing for tubes under water: two small studs and one speck of light, so the sea shows and not the glass."""
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    p = im.load()
+    p[0, 0] = p[15, 15] = px((112, 146, 150))
+    p[5, 5] = px((120, 154, 164))
+    return im
+
+
 def curtain_pane_edge():
     im = canvas((168, 174, 178))
     p = im.load()
@@ -292,7 +301,7 @@ def pane_models(name, tex, edge):
 
 def main():
     tex = {
-        "curtain_glass": curtain_glass(), "curtain_glass_pane_top": curtain_pane_edge(),
+        "deep_glass": deep_glass(), "curtain_glass": curtain_glass(), "curtain_glass_pane_top": curtain_pane_edge(),
         "brushed_steel": brushed_steel(), "steel_beam": steel_beam_side(), "steel_beam_end": steel_beam_end(),
         "led_screen": screen_casing(), "led_screen_front": screen_face(), "runway_marking": runway_marking(),
         "terrazzo": terrazzo(),
@@ -307,6 +316,10 @@ def main():
                              "textures": {"all": b("curtain_glass")}})
     item_model("curtain_glass")
     loot("curtain_glass", silk=True)
+    simple("deep_glass", {"parent": "minecraft:block/cube_all", "render_type": "minecraft:cutout",
+                          "textures": {"all": b("deep_glass")}})
+    item_model("deep_glass")
+    loot("deep_glass", silk=True)
     pane_models("curtain_glass_pane", "curtain_glass", "curtain_glass_pane_top")
     loot("curtain_glass_pane", silk=True)
 

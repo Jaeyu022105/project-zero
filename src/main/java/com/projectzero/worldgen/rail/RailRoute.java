@@ -336,11 +336,12 @@ final class RailRoute {
             double cost = at.cost + len + TURN;
             if (across > 0 && at.from == null && crowdedOut(x, z, alongX, step, len)) cost += CROWDED;
             if (found != null && found.cost <= cost) break;
-            if (!clear(spans, alongX ? x : z, alongX ? nx : nz) || !beside(x, z, nx, nz, -1)) break;
             int xi = alongX ? k : at.xi, zi = alongX ? at.zi : k, slot = zi * xs.length + xi;
             if (best[alongX ? 1 : 0][slot] <= cost) continue;
             double all = cost + HASTE * toGo(nx, nz);
             if (found != null && found.cost <= all) continue;
+            // the slowest question comes last; what shuts the way here shuts it for every place further on too
+            if (!clear(spans, alongX ? x : z, alongX ? nx : nz) || !beside(x, z, nx, nz, -1)) break;
             best[alongX ? 1 : 0][slot] = cost;
             open.add(new Node(xi, zi, alongX, cost, all, at, at.start));
         }

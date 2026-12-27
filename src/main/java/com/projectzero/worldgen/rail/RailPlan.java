@@ -18,10 +18,12 @@ import java.util.List;
  * <p>The level is worked out as an engineer would: it never climbs steeper than one block in {@link RailLine#GRADE},
  * so it passes under mountains instead of over them, bridges a narrow gorge at the height of its rims, stays well
  * clear of water, and in open country runs for long stretches on a viaduct ten blocks up (owner 2026-12-24: a view
- * from the train, and out of reach of mobs).
+ * from the train, and out of reach of mobs). Wide and deep water it goes under rather than over (owner 2026-12-26:
+ * "underwater railways"): down a walled ramp on the shore, through the sea bed and on through the open water in a
+ * tube of glass.
  */
 final class RailPlan {
-    static final byte FILL = 1, CUT = 2, TUNNEL = 3, BRIDGE = 4, PORTAL = 5;
+    static final byte FILL = 1, CUT = 2, TUNNEL = 3, BRIDGE = 4, PORTAL = 5, TUBE = 6;
     /** What a bridge section is built as. */
     static final byte ARCH = 1, TRUSS = 2, TRESTLE = 3, SUSPENSION = 4, CONCRETE = 5;
 
@@ -41,6 +43,15 @@ final class RailPlan {
     private static final int LONGEST_BURIED = 1200, LOOKOUT = 160;
     /** Stopovers: one about every so many cells, no nearer to a station or to where two lines meet than this. */
     private static final int HALT_EVERY = 2600, HALT_FROM_STATION = 1300, HALT_FROM_POINTS = 450;
+    /**
+     * Rails under the water's surface where the line dives, at most and at least: boats and the swell pass over the
+     * roof, and in deep water it keeps lower, near the bed. And the least that hides a tube, roof and all.
+     */
+    private static final int DIVE = 14, DIVE_DEEP = 26, SUNK = 10;
+    /** The narrowest water worth going under, the widest without coming up in between, and how deep half of it must be for a view. */
+    private static final int DIVE_FROM = 110, DIVE_TO = 2200, DIVE_VIEW = 10, DIVE_CLEAR = 260;
+    /** Cells it takes to come up out of deep water onto a bridge, by way of an island made for it. */
+    private static final int SURFACING = 400;
     /** Ground this far above the rails is bored through, not dug open. */
     static final int BORE = 11;
     /** Rails this far above the ground stand on a bridge, not a bank. */
@@ -56,6 +67,8 @@ final class RailPlan {
         boolean water;
         /** Land (not another bridge section) at either end: where animals and monsters could walk on. */
         boolean landStart, landEnd;
+        /** Open water at either end of a tunnel: it goes on there as a tube. */
+        boolean tubeStart, tubeEnd;
         RailStyle style;
 
         Section(int start, int end, byte kind) {
@@ -90,6 +103,22 @@ final class RailPlan {
         return out;
     }
 
+    /** Cells where the line meets water neither well over it nor well under it: there should be none by a dive. */
+    int awash() {
+        int out = 0;
+        for (int i = 0; i < n; i++) if (water[i] && ground[i] - y[i] > -2 && ground[i] - y[i] < SUNK && !isle(i) && !ramp[i]) out++;
+        return out;
+    }
+
+    /** The first of those cells, for the survey: where it is, the line's level and the water's. */
+    String awashAt() {
+        for (int i = 0; i < n; i++) {
+            if (water[i] && ground[i] - y[i] > -2 && ground[i] - y[i] < SUNK && !isle(i) && !ramp[i])
+                return line.cx[i] + " " + y[i] + " " + line.cz[i] + " (cell " + i + " of " + n + ", water " + (int) ground[i] + ")";
+        }
+        return "";
+    }
+
     // ------------------------------------------------------------------ working it out
 
     private final RailLine line;
@@ -98,6 +127,40 @@ final class RailPlan {
     private final RandomState rs;
     private final ServerLevel level;
     private final boolean[] water;
+    /** First free block over the bed of the water at each cell, or the ground where it is dry. */
+    private final double[] bed;
+    /** A stretch under water, first and last cell. Settled first, everything else keeps clear of it. */
+    private static final class Dive {
+        int a, b, tries;
+        /** Whether that end lies out in the water, where the line comes up through an island of its own. */
+        boolean isleA, isleB;
+
+        Dive(int a, int b, boolean isleA, boolean isleB) {
+            this.a = a;
+            this.b = b;
+            this.isleA = isleA;
+            this.isleB = isleB;
+        }
+    }
+
+    private final List<Dive> dives = new ArrayList<>();
+    /** Cells of the ramps down to a dive that lie open to the sky, below the level of the water beside them. */
+    private final boolean[] ramp;
+
+    /** From this cell on the line shares the island (or shore ramp) that the line it joins comes up through. */
+    private int joinIsle = Integer.MAX_VALUE;
+
+    /** Whether the line runs down to a dive (or up from one) between walls here. */
+    boolean ramp(int i) {
+        return ramp[i];
+    }
+
+    /** Whether the line may meet the water's surface here: on an island made for it. */
+    boolean isle(int i) {
+        if (i >= joinIsle) return true;
+        for (Dive d : dives) if (d.isleA && i < d.a && i >= d.a - SURFACING || d.isleB && i > d.b && i <= d.b + SURFACING) return true;
+        return false;
+    }
 
     RailPlan(RailLine line, ServerLevel level) {
         this.line = line;
@@ -107,13 +170,19 @@ final class RailPlan {
         this.rs = level.getChunkSource().randomState();
         this.ground = new double[n];
         this.water = new boolean[n];
+        this.bed = new double[n];
+        this.ramp = new boolean[n];
         this.y = new int[n];
         this.at = new Section[n];
         for (int i = 0; i < n; i += 8) sample(i);
         if (n > 1) sample(n - 1);
         for (int a = 0; a < n - 1; a = Math.min(n - 1, a + 8)) between(a, Math.min(n - 1, a + 8));
+        findDives();
+        joinBelow();
         haltPlaces();
         levels();
+        for (int k = 0; k < 60 && !dives.isEmpty() && amended(); k++) levels();
+        shareIsle();
         edges = com.projectzero.transport.track.TrackShape.edges(y);
         sections();
         List<RailHalt> built = new ArrayList<>();
@@ -124,6 +193,124 @@ final class RailPlan {
             if (ok) built.add(new RailHalt(line, h.cell(), h.half(), h.side(), level0, h.name()));
         }
         halts = List.copyOf(built);
+    }
+
+    /** Picks the water to go under: wide, deep enough for a view, clear of other lines, and most of it but not all. */
+    private void findDives() {
+        for (int a = 0; a < n; a++) {
+            if (!water[a]) continue;
+            int b = a, wet = 0, deep = 0;
+            for (int i = a, dry = 0; i < n && dry <= 40; i++) {     // spits and small islands are gone under as well
+                if (water[i]) {
+                    b = i;
+                    dry = 0;
+                    wet++;
+                    if (ground[i] - bed[i] >= DIVE_VIEW) deep++;
+                } else dry++;
+            }
+            int len = b - a + 1;
+            // the widest water is worth seeing from the other side too
+            int pick = (int) Math.floorMod((line.cx[a] * 341873128712L ^ line.cz[a] * 132897987541L) >> 5, 100L);
+            boolean ok = len >= DIVE_FROM && deep * 2 >= wet && pick < 78;
+            for (RailLine o : line.kept) {
+                if (!ok) break;
+                for (int[] m : line.meeting(o, 9)) {
+                    // under another line's bridge is well enough, over its tunnel there is no room
+                    ok &= m[0] < a - DIVE_CLEAR || m[0] > b + DIVE_CLEAR || o.heights(level)[m[1]] >= ground[a] - DIVE + RailLine.PASS;
+                }
+            }
+            // the widest water is crossed by turns: below, up on an island, on over a bridge and down again
+            int from = a;
+            boolean isle = false;
+            while (ok) {
+                if (b - from <= DIVE_TO) {
+                    if (b - from >= DIVE_FROM) dives.add(new Dive(from, b, isle, false));
+                    break;
+                }
+                int to = from + 1100 + pick * 7;
+                dives.add(new Dive(from, to, isle, true));
+                from = to + 2 * SURFACING + 260 + pick * 3;
+                isle = true;
+            }
+            a = b;
+        }
+    }
+
+    /** Where the line this one runs into is under water already, this one has to be as well by then. */
+    private void joinBelow() {
+        if (line.joins == null) return;
+        int w = n - 1;
+        while (w > n - 80 && w > 0 && !water[w]) w--;
+        if (!water[w] || line.joins.heights(level)[line.joinIndex] > ground[w] - SUNK) return;
+        for (Dive d : dives) {
+            if (d.b < w - 2 * SURFACING) continue;
+            d.b = n - 1;
+            d.isleB = false;
+            return;
+        }
+        int a = w;
+        while (a > 0 && water[a - 1] && w - a < 900) a--;
+        dives.add(new Dive(a, n - 1, water[Math.max(0, a - 1)], false));
+    }
+
+    /** Joins a line just where that one goes down into the water or comes up: the last stretch lies in the same works. */
+    private void shareIsle() {
+        if (line.joins == null || !water[n - 1] || y[n - 1] >= ground[n - 1] + 2 || y[n - 1] <= ground[n - 1] - SUNK) return;
+        int i = n - 1;
+        while (i > 0 && i > n - SURFACING && water[i - 1] && y[i - 1] < ground[i - 1] + OVER_WATER) i--;
+        joinIsle = i;
+    }
+
+    /** Whether any of the cells between comes within {@code m} of a dive. */
+    private boolean diving(int a, int b, int m) {
+        for (Dive d : dives) if (a <= d.b + m && b >= d.a - m) return true;
+        return false;
+    }
+
+    /**
+     * After the levels are worked out: where the line met water at its surface on the way down to a dive, that water is
+     * gone under as well; where it could not get down in time (a station or another line too near) it goes down farther
+     * out, through an island. A dive that leaves too little of is given up. True when the levels have to be worked out
+     * again.
+     */
+    private boolean amended() {
+        for (int i = 0; i < n; i++) {
+            double under = ground[i] - y[i];
+            if (!water[i] || under <= -2 || under >= SUNK || isle(i)) continue;
+            for (Dive d : dives) {
+                if (i < d.a - SURFACING - 20 || i > d.b + SURFACING + 20) continue;
+                boolean before = i - d.a < d.b - i;
+                int edge = before ? d.a : d.b, step = before ? -1 : 1, w = edge + step;
+                while (w >= 0 && w < n && !water[w] && Math.abs(w - edge) < SURFACING) w += step;
+                boolean more = !(before ? d.isleA : d.isleB) && w >= 0 && w < n && water[w] && Math.abs(ground[w] - ground[edge]) <= 3;
+                if (more && d.tries < 5) {
+                    while (w + step >= 0 && w + step < n && water[w + step]) w += step;
+                    edge = w;
+                } else {
+                    edge = before ? Math.max(i, d.a) + 60 : Math.min(i, d.b) - 60;
+                    while (edge > 0 && edge < n - 1 && !water[edge]) edge -= step;
+                    if (before) d.isleA = true;
+                    else d.isleB = true;
+                }
+                if (before) d.a = edge;
+                else d.b = edge;
+                if (++d.tries > 14 || d.b - d.a < 260 && (d.isleA || d.isleB)) dives.remove(d);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The most the rails may lie at on a dive. */
+    private void sink(double[] roof) {
+        if (dives.isEmpty()) return;
+        double[] low = window(bed, 24, false), top = window(ground, 40, false);
+        for (Dive d : dives) {
+            for (int i = d.a; i <= d.b; i++) {
+                double s = water[i] ? ground[i] : top[i];
+                roof[i] = Math.min(roof[i], Math.max(s - DIVE_DEEP, Math.min(s - DIVE, low[i] + 4)));
+            }
+        }
     }
 
     /**
@@ -139,6 +326,7 @@ final class RailPlan {
             for (int i = Math.max(0, m[0] - 280); i <= Math.min(n - 1, m[0] + 280); i++) shut[i] = true;
         }
         for (int[] u : line.under) for (int i = Math.max(0, u[0] - RAMP); i <= Math.min(n - 1, u[1] + RAMP); i++) shut[i] = true;
+        for (Dive d : dives) for (int i = Math.max(0, d.a - SURFACING); i <= Math.min(n - 1, d.b + SURFACING); i++) shut[i] = true;
         // about where the line will run anyway: never up a mountain it would bore through
         double[] step = new double[n];
         java.util.Arrays.fill(step, 1.0 / RailLine.GRADE);
@@ -219,6 +407,7 @@ final class RailPlan {
     private void sample(int i) {
         int[] g = RailNetwork.noiseGround(gen, level, rs, line.cx[i], line.cz[i]);
         ground[i] = g[0];
+        bed[i] = g[1];
         water[i] = g[0] > g[1] + 1;
     }
 
@@ -226,6 +415,7 @@ final class RailPlan {
         for (int i = a + 1; i < b; i++) {
             ground[i] = ground[a] + (ground[b] - ground[a]) * (i - a) / (double) (b - a);
             water[i] = i - a < b - i ? water[a] : water[b];
+            bed[i] = bed[a] + (bed[b] - bed[a]) * (i - a) / (double) (b - a);
         }
     }
 
@@ -273,12 +463,13 @@ final class RailPlan {
         for (int i = 0; i < n; i++) v[i] = Math.min((low[i] + high[i]) / 2, low[i] + VALLEY_MAX);
         double[] least = new double[n];
         java.util.Arrays.fill(least, -1000);
-        for (int i = 0; i < n; i++) if (water[i]) least[i] = ground[i] + OVER_WATER;
+        for (int i = 0; i < n; i++) if (water[i] && !diving(i, i, 0) && !isle(i)) least[i] = ground[i] + OVER_WATER;
         for (RailHalt h : halts) for (int i = h.cell() - h.half() - 8; i <= h.cell() + h.half() + 8; i++) least[i] = h.y();
         raised(land, least);
         lookouts(land, v, least, from, to);
         double[] roof = buried(least, from, to);
         for (RailHalt h : halts) for (int i = h.cell() - h.half() - 8; i <= h.cell() + h.half() + 8; i++) roof[i] = Math.min(roof[i], h.y());
+        sink(roof);
         double[] most = envelope(roof, step, false);
         for (int i = 0; i < n; i++) v[i] = Math.min(v[i], most[i]);
         least = envelope(least, step, true);
@@ -327,7 +518,7 @@ final class RailPlan {
                 hi = Math.max(hi, land[i]);
             }
             if (hi - lo > 26) continue;                    // hill country has its own bridges and tunnels
-            boolean shut = false;                          // nor over a village the line passes below
+            boolean shut = diving(a, a + RAISED_LEN, 2 * RAMP);   // nor over a village the line passes below
             for (int[] u : line.under) shut |= u[0] < a + RAISED_LEN + RAMP && u[1] > a - RAMP;
             for (int i = a - RAMP; i < a + RAISED_LEN + RAMP; i += 20) shut |= atHalt(i, 0);
             if (shut) continue;
@@ -354,7 +545,7 @@ final class RailPlan {
                         lo = Math.min(lo, land[i]);
                         hi = Math.max(hi, land[i]);
                     }
-                    boolean shut = hi - v[c + LOOKOUT / 2] > 24;       // up a mountain
+                    boolean shut = hi - v[c + LOOKOUT / 2] > 24 || diving(c, c + LOOKOUT, 2 * RAMP);       // up a mountain
                     for (int[] u : line.under) shut |= u[0] < c + LOOKOUT + RAMP && u[1] > c - RAMP;
                     if (!shut && hi + (hi - lo) < best) {
                         best = hi + (hi - lo);
@@ -404,7 +595,8 @@ final class RailPlan {
             double now = v[(first + last) / 2], under = lo - RailLine.PASS, over = hi + RailLine.PASS;
             boolean wet = false;
             for (int i = first; i <= last; i++) wet |= water[i];
-            double at = wet || over - now < now - under ? over : under;
+            boolean dive = diving(first, last, DIVE_CLEAR);
+            double at = !dive && (wet || over - now < now - under) ? over : under;
             if (at == over ? now >= over : now <= under) continue;
             toward(v, step, first, at);
             for (int i = first; i <= last; i++) v[i] = at;
@@ -458,6 +650,7 @@ final class RailPlan {
     private byte kind(int i) {
         if ((i < RailLine.PORTAL_LEN && !line.stationStart()) || (i >= n - RailLine.PORTAL_LEN && !line.joinsLine() && !line.terminus())) return PORTAL;
         double over = y[i] - ground[i];
+        if (water[i] && -over >= SUNK) return TUBE;
         if (water[i] && over >= 2) return BRIDGE;
         if (over >= BANK) return BRIDGE;
         if (-over >= BORE) return TUNNEL;
@@ -479,6 +672,15 @@ final class RailPlan {
 
         // bank and cutting meet and part freely; bridges and tunnels are made whole
         close(kinds, TUNNEL, 14);
+        // between the open water and the shore's own ramp it stays roofed as long as there is anything to roof it with
+        for (int i = 1; i < n; i++) if (kinds[i] == CUT && roofed(kinds[i - 1]) && ground[i] - y[i] >= SUNK - 1 && nearTube(kinds, i)) kinds[i] = TUNNEL;
+        for (int i = n - 2; i >= 0; i--) if (kinds[i] == CUT && roofed(kinds[i + 1]) && ground[i] - y[i] >= SUNK - 1 && nearTube(kinds, i)) kinds[i] = TUNNEL;
+        // a tube never opens to the air by itself: its last cells are a tunnel with a portal
+        byte[] was = kinds.clone();
+        for (int i = 0; i < n; i++) {
+            if (was[i] != TUBE) continue;
+            for (int k = Math.max(0, i - 10); k <= Math.min(n - 1, i + 10); k++) if (!roofed(was[k])) kinds[i] = TUNNEL;
+        }
         drop(kinds, TUNNEL, 18, CUT);
         close(kinds, BRIDGE, 18);
         drop(kinds, BRIDGE, 7, FILL);
@@ -490,11 +692,29 @@ final class RailPlan {
             else add(new Section(a, b, kinds[a] == CUT ? FILL : kinds[a]));
             a = b + 1;
         }
+        for (Dive d : dives) {                             // the ramps, out to where the rails are clear of the water's level
+            double s = ground[d.a];
+            for (int i = d.a; i >= 0 && y[i] <= s + 1; i--) ramp[i] = kinds[i] == CUT || kinds[i] == FILL && water[i];
+            for (int i = d.b; i < n && y[i] <= s + 1; i++) ramp[i] = kinds[i] == CUT || kinds[i] == FILL && water[i];
+        }
+        for (int i = Math.max(0, joinIsle); i < n; i++) if (y[i] <= ground[i] + 1) ramp[i] = kinds[i] == CUT || kinds[i] == FILL && water[i];
         for (int s = 0; s < sections.size(); s++) {
             Section e = sections.get(s);
+            // a tunnel that comes out in open water has no portal there
+            e.tubeStart = s > 0 && sections.get(s - 1).kind == TUBE;
+            e.tubeEnd = s < sections.size() - 1 && sections.get(s + 1).kind == TUBE;
             e.landStart = e.start > 0 && (s == 0 || sections.get(s - 1).kind != BRIDGE);
             e.landEnd = e.end < n - 1 && (s == sections.size() - 1 || sections.get(s + 1).kind != BRIDGE);
         }
+    }
+
+    private static boolean roofed(byte kind) {
+        return kind == TUNNEL || kind == TUBE;
+    }
+
+    private static boolean nearTube(byte[] kinds, int i) {
+        for (int k = Math.max(0, i - 60); k <= Math.min(kinds.length - 1, i + 60); k++) if (kinds[k] == TUBE) return true;
+        return false;
     }
 
     private static boolean same(byte a, byte b) {
@@ -522,7 +742,8 @@ final class RailPlan {
         for (int a = 0; a < n; ) {
             int b = a;
             while (b + 1 < n && kinds[b + 1] == kinds[a]) b++;
-            if (kinds[a] == kind && b - a + 1 < shortest) {
+            boolean leads = a > 0 && kinds[a - 1] == TUBE || b < n - 1 && kinds[b + 1] == TUBE;   // in and out of the water
+            if (kinds[a] == kind && b - a + 1 < shortest && !leads) {
                 boolean wet = false;
                 for (int i = a; i <= b; i++) wet |= water[i];
                 if (!wet) for (int i = a; i <= b; i++) kinds[i] = into;

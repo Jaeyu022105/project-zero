@@ -1077,7 +1077,7 @@ public final class RailNetwork {
         }
         List<String> out = new ArrayList<>();
         List<RailLine> all = List.copyOf(lines);
-        int unbuilt = 0, stops = 0, noStation = 0, portals = 0, crossings = 0, inTowns = 0, inStructures = 0, blocks = 0, hidden = 0, water = 0;
+        int unbuilt = 0, stops = 0, noStation = 0, portals = 0, crossings = 0, inTowns = 0, inStructures = 0, blocks = 0, hidden = 0, water = 0, tube = 0, awash = 0;
         for (int i = 0; i < all.size(); i++) {
             RailLine l = all.get(i);
             StringBuilder b = new StringBuilder(l.from.key() + " (" + l.from.x() + ", " + l.from.z() + ") to "
@@ -1109,17 +1109,22 @@ public final class RailNetwork {
             for (RailPlan.Section s : l.plan(level).sections) {
                 blocks += s.length();
                 if (s.kind == RailPlan.TUNNEL) hidden += s.length();
+                if (s.kind == RailPlan.TUBE) tube += s.length();
             }
             water += l.plan(level).overWater();
+            int low = l.plan(level).awash();
+            if (low > 0) b.append(", AWASH for ").append(low).append(" from ").append(l.plan(level).awashAt());
+            awash += low;
             for (RailHalt h : l.halts(level)) {
                 stops++;
                 b.append(", halt ").append(h.name()).append(" at ").append(h.at(0, 5, h.y() + 2).toShortString());
             }
             out.add(b.toString());
         }
-        out.add(all.size() + " lines, " + blocks + " blocks (" + hidden + " underground, " + water + " over water), " + stops + " halts; from towns never built " + unbuilt
+        out.add(all.size() + " lines, " + blocks + " blocks (" + hidden + " underground, " + (water - tube) + " over water, " + tube + " under water), " + stops + " halts; from towns never built " + unbuilt
                 + ", without a station " + noStation + ", ending at a portal " + portals + ", through towns " + inTowns + ", through structures " + inStructures
-                + ", meeting each other " + crossings);
+                + ", meeting each other " + crossings
+                + ", at the water's surface " + awash);
         return out;
     }
 

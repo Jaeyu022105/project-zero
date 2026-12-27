@@ -100,6 +100,7 @@ public class AirshipRenderer extends EntityRenderer<SkyCraftEntity> {
         List<LineTrainRenderer.Cell> mesh = LineTrainRenderer.mesh(c, 0);
         Set<RenderType> types = new LinkedHashSet<>();
         for (LineTrainRenderer.Cell cell : mesh) types.addAll(cell.quads.keySet());
+        LineTrainRenderer.glassLast(types);
         // in the open sky one light does for the whole ship; its own lamps burn on
         int light = TrainWalker.lamplight(LevelRenderer.getLightColor(e.level(), BlockPos.containing(e.getX(), e.getY() + 3, e.getZ())));
         int lamp = LightTexture.pack(15, LightTexture.sky(light));
