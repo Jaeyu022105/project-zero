@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#projectzero:has_koi_ponds",
+  "features": "projectzero:koi_pond",
+  "step": "local_modifications"
+}

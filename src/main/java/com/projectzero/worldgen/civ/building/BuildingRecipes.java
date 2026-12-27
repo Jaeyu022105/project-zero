@@ -118,6 +118,7 @@ public final class BuildingRecipes {
                 else CapitalBuildings.researchInstitute(ctx);
             }
             case LOTUS_PARK -> ModernBuildings.lotusPark(ctx);
+            case KOI_GARDEN -> KoiGarden.build(ctx);
         }
         ctx.finish();
         return ctx.markers;

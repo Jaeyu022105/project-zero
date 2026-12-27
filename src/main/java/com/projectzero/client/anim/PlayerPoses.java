@@ -45,6 +45,12 @@ public final class PlayerPoses {
             k(0.30F, -2.8F, 0.2F, 0.3F, -0.8F, 0F, -0.2F, 0.35F, -4F, 0.05F, 0.30F, 0.15F, 40, 0, 0),
             k(0.45F, -1.1F, -0.3F, 0F, 0.2F, 0F, -0.2F, -0.35F, 6F, -0.05F, 0F, -0.40F, -30, 0, 0),
             k(0.70F, -1.0F, -0.3F, 0F, 0.2F, 0F, -0.2F, -0.35F, 5F, -0.05F, 0F, -0.40F, -30, 0, 0)};
+    /** Koi feed: the hand dips into the paper twist, swings low past the hip and opens over the water. */
+    private static final Key[] SCATTER_FEED = {
+            k(0.25F, -0.7F, -0.5F, 0.1F, -0.9F, 0.4F, 0F, 0.12F, 6F, -0.05F, 0.05F, 0F, 20, 10, 0),
+            k(0.45F, 0.5F, 0.1F, 0.25F, -0.7F, 0.3F, 0F, 0.40F, 4F, 0.05F, -0.10F, 0.15F, 35, 0, -15),
+            k(0.68F, -1.5F, -0.25F, 0.2F, -0.4F, 0.2F, 0F, -0.30F, 9F, -0.05F, 0.10F, -0.35F, -45, 0, 25),
+            k(0.85F, -1.4F, 0.15F, 0.3F, -0.3F, 0.1F, 0F, -0.25F, 7F, 0F, 0.05F, -0.30F, -40, 0, 45)};
     private static final Key[] GUARD = {
             k(0.20F, -1.3F, -0.6F, 0F, -1.5F, 0.6F, 0F, 0F, 2F, -0.25F, 0.10F, 0F, 0, -40, 20),
             k(0.80F, -1.3F, -0.6F, 0F, -1.5F, 0.6F, 0F, 0F, 2F, -0.25F, 0.10F, 0F, 0, -40, 20)};
@@ -324,6 +330,7 @@ public final class PlayerPoses {
         if (item instanceof net.minecraft.world.item.TridentItem) return STAB;
         if (item instanceof net.minecraft.world.item.MaceItem) return SLAM;
         if (item instanceof net.minecraft.world.item.FishingRodItem) return FLICK;
+        if (item instanceof com.projectzero.koi.KoiFeedItem) return SCATTER_FEED;
         if (item instanceof net.minecraft.world.item.SnowballItem || item instanceof net.minecraft.world.item.EggItem
                 || item instanceof net.minecraft.world.item.EnderpearlItem || item instanceof net.minecraft.world.item.ThrowablePotionItem
                 || item instanceof net.minecraft.world.item.ExperienceBottleItem) return THROW;
@@ -833,6 +840,7 @@ public final class PlayerPoses {
         joints(SLASH, 1.0F, 0.6F, 0.15F, 0.15F, 0.6F, 0.3F, 0.2F, 0.6F, 0.25F);
         joints(SLAM, 1.2F, 1.2F, 0.1F, 0.1F, 0.1F, 0.6F, 0.2F, 0.2F, 0.5F);
         joints(PUNCH, 1.8F, 1.2F, 0.3F, 0F, 1.0F, 0.3F, 0.05F, 1.0F, 0.25F);
+        joints(SCATTER_FEED, 0.9F, 0.7F, 0.2F, 0.35F, 0.6F, 0.15F, 0.15F, 0.3F, 0.2F, 0.1F, 0.3F, 0.2F);
         joints(THROW, 1.4F, 0.5F, 0.15F, 0.1F, 0.5F, 0.2F, 0.15F, 0.5F, 0.2F);
         joints(GUARD, 1.1F, 1.3F, 0.2F, 1.1F, 1.3F, 0.2F);
         joints(CAST_UP, 0.2F, 0.5F, 0.1F, 0.2F, 0.5F, 0.1F);

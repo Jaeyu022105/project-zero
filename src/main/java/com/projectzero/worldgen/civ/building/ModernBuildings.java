@@ -590,6 +590,17 @@ public final class ModernBuildings {
             }
         }
 
+        // Koi in the open water (§46), each put in by the one piece of the park that holds its spot.
+        if (ctx.level instanceof net.minecraft.world.level.ServerLevelAccessor level) {
+            for (int i = 0; i < 6; i++) {
+                int side = pick(ctx, 611 + i * 17, 2) == 0 ? pondX0 + 1 : px1 + 1, room = px0 - pondX0 - 1;
+                net.minecraft.core.BlockPos p = ctx.world(side + pick(ctx, 823 + i * 29, room), 0, pondZ0 + 1 + pick(ctx, 941 + i * 31, pondZ1 - pondZ0 - 1));
+                if (ctx.clip == null || ctx.clip.isInside(p)) {
+                    com.projectzero.koi.KoiPondFeature.stock(level, p, net.minecraft.util.RandomSource.create(ctx.lot.variantSeed() + i));
+                }
+            }
+        }
+
         // Keep the two existing leisure perches on the boardwalk (center column cx stays clear to walk through).
         cafeChair(ctx, cx - 1, 2, 8, Direction.NORTH);
         cafeChair(ctx, cx + 1, 2, 8, Direction.NORTH);
