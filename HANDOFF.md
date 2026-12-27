@@ -9284,7 +9284,8 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - `/pz farview compare` in four patches: 96.8 to 99.2% as high as the real land within 2 blocks.
 - Looked at: Capwood mushrooms, World Trees, sea pillars, a town never visited and the same town loaded, a truss bridge, two viaducts, sea by day, sunset, night and storm.
 - A tile takes 150 to 300 ms on the two slow cloud threads (2,400 before the speed work), a chunk read 0.4 to 0.8 ms on the server's thread.
-- Not checked: a real graphics card's frame rate, several players, continents two to four with this version, quick flight on a dragon.
+- Continents three and four looked at too. The near sea was teal and the far sea blue on the fourth: fixed (`SeaSheet.tint`).
+- Not checked: a real graphics card's frame rate, several players, continent two with this version, quick flight on a dragon.
 
 **Remaining Recommendations**
 - If it lags: `farViewDetail` MEDIUM. If exploring stutters: read chunks (`FarService.take`) in slices.
