@@ -149,6 +149,9 @@ public final class RailLineBuilder {
             if (sec.kind == RailPlan.PORTAL || i == 0 || i == n - 1 || line.terminus() && i == n - 2) continue;
             st = sec.style;
             y = ys[i];
+            // under water, in a chunk that has not had its turn yet: that is the sea, not something spilt on the track
+            if ((sec.kind == RailPlan.TUBE || sec.kind == RailPlan.TUNNEL || plan.ramp(i))
+                    && !level.getFluidState(new BlockPos(x, y, z)).isEmpty()) continue;
             if (gone(y - 1) || gone(y - 2)) {
                 g = ground(level, x, z, false);
                 for (int yy = y - 3; yy > g && ((i & 7) == 0 && k != 1 || yy == y - 3); yy--) body(yy);
@@ -221,7 +224,7 @@ public final class RailLineBuilder {
                 default -> bed();
             }
             if (line.terminus() && i >= n - 2) buffers();
-            if (live) seal();
+            if (live || level instanceof net.minecraft.server.level.WorldGenRegion) seal();
         }
         placeTrack(townCut);
         lineside(lo, hi);
@@ -234,9 +237,9 @@ public final class RailLineBuilder {
     }
 
     /**
-     * A line laid chunk by chunk through land that is there already: where the next chunk still has the sea standing in
-     * the line's way, panes hold it back until that chunk has its turn (it clears them away). Without them the water ran
-     * in at the open end and washed the rails up.
+     * A line is laid chunk by chunk, sometimes through land that was there before it was worked out. Where the next chunk
+     * still has the sea standing in the line's way, panes hold it back until that chunk has its turn (it clears them
+     * away). Without them the water ran in at the open end and washed the rails up.
      */
     private void seal() {
         if (k > 3 || sec.kind != RailPlan.TUBE && sec.kind != RailPlan.TUNNEL && !plan.ramp(i)) return;
@@ -605,6 +608,7 @@ public final class RailLineBuilder {
             island(g + 1);
             return;
         }
+        if (plan.ramp(i)) return;                           // walled up to the grass: no slope to cut beside it
         if (wet > g) {
             // below water level the line runs in a walled trough
             if (k == 4 && wet >= y - 1) mass(Math.max(g + 1, y - 3), wet + 1);
