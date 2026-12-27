@@ -457,6 +457,7 @@ public final class RailLine {
                 case RailPlan.TUNNEL -> "tunnel";
                 case RailPlan.BRIDGE -> new String[]{"", "stone arches", "steel truss", "timber trestle", "suspension bridge", "concrete viaduct"}[s.type]
                         + (s.water ? " over water" : "");
+                case RailPlan.TUBE -> "undersea tube";
                 case RailPlan.PORTAL -> "town portal";
                 default -> "open line";
             };

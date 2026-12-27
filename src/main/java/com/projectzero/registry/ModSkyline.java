@@ -46,6 +46,9 @@ public final class ModSkyline {
             () -> new TransparentBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS).mapColor(MapColor.COLOR_LIGHT_BLUE)));
     public static final RegistryObject<Block> CURTAIN_GLASS_PANE = block("curtain_glass_pane",
             () -> new IronBarsBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS_PANE).mapColor(MapColor.COLOR_LIGHT_BLUE)));
+    /** Thick clear glazing of the railway's undersea tubes: hardly a line on it, and slower to break than a window. */
+    public static final RegistryObject<Block> DEEP_GLASS = block("deep_glass",
+            () -> new TransparentBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS).strength(1.5F, 6.0F)));
     public static final RegistryObject<Block> BRUSHED_STEEL = block("brushed_steel",
             () -> new Block(metal(MapColor.METAL)));
     public static final RegistryObject<Block> STEEL_BEAM = block("steel_beam",
@@ -82,7 +85,7 @@ public final class ModSkyline {
 
     /** Creative tab order. */
     public static List<RegistryObject<Block>> all() {
-        List<RegistryObject<Block>> all = new ArrayList<>(List.of(CURTAIN_GLASS, CURTAIN_GLASS_PANE, BRUSHED_STEEL,
+        List<RegistryObject<Block>> all = new ArrayList<>(List.of(CURTAIN_GLASS, CURTAIN_GLASS_PANE, DEEP_GLASS, BRUSHED_STEEL,
                 STEEL_BEAM, LED_SCREEN, RUNWAY_MARKING, TERRAZZO, TERRAZZO_SLAB));
         all.addAll(NEON);
         return all;
