@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    " T ",
+    "S S"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:andesite"
+    },
+    "T": {
+      "item": "minecraft:torch"
+    }
+  },
+  "result": {
+    "id": "projectzero:pond_lantern",
+    "count": 1
+  }
+}

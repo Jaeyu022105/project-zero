@@ -2741,6 +2741,18 @@ public final class SettlementPlanner {
                                            int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights,
                                            boolean[] water, byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize,
                                            RandomSource rng) {
+        if (tierNum >= 2 && (tier.modern() || tier.continent() == 3)) {
+            // A koi garden a short walk from the square (§46). Its own dice, so the rest of the town stays as it was.
+            RandomSource dice = RandomSource.create(sqX * 341873128712L ^ sqZ * 132897987541L ^ 0x401F15L);
+            SettlementPlan.BuildingLot garden = null;
+            for (int k = 0; garden == null && k < 8; k++) {
+                double a = Math.atan2(mainDirZ, mainDirX) + Math.PI * (0.75 + k * 0.25), out = squareR + 26 + k / 4 * 16;
+                int gx = sqX + (int) Math.round(Math.cos(a) * out), gz = sqZ + (int) Math.round(Math.sin(a) * out);
+                garden = tryPlaceLotNear(lots, occupied, BuildingType.KOI_GARDEN, "park", gx, gz, 25, 25, facingToward(gx, gz, sqX, sqZ),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, dice, 20, true);
+            }
+            if (garden == null) ProjectZero.LOGGER.info("Tier {} koi garden skipped near ({}, {}): no level 25x25 lot", tierNum, sqX, sqZ);
+        }
         if (tierNum == 2 && tier.modern()) {
             // A modern borough's landmark is its hall on the square; the alchemist keeps a shop by the craft square.
             tryPlaceAlongRoad(lots, occupied, BuildingType.ALCHEMIST_SHOP, "craft_square", roadAnchors,

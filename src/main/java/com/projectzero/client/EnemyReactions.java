@@ -86,6 +86,7 @@ public final class EnemyReactions {
         // TODO(claude-art): optional wispy mist reaction for Mist Wraith (currently SNOW).
         if (e instanceof com.projectzero.sect.MistWraithEntity) return Blood.SNOW;
         if (e instanceof com.projectzero.mobs.hydra.MireHydraEntity) return Blood.ROT;
+        if (e instanceof com.projectzero.koi.KoiEntity) return Blood.RED;
         if (e instanceof com.projectzero.wave.base.WaveSwimmer) return Blood.ICHOR;
         if (e instanceof com.projectzero.den.mob.AmberjawEntity || e instanceof com.projectzero.den.mob.AmberjawDroneEntity
                 || e instanceof com.projectzero.den.mob.OssaraEntity || e instanceof com.projectzero.den.mob.VeyraxEntity
