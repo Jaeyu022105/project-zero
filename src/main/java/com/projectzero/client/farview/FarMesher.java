@@ -373,7 +373,7 @@ final class FarMesher {
                 int brim = c.depth[k] > 0 ? own - 1 : own, bottom = Math.min(beside, brim);
                 // a pond on a cliff is held by rock, not by a wall of water
                 boolean drop = bottom < brim - 2, water = wet(k) != 0;
-                int col = water && drop ? shade(PLAIN | 0x7C7C7A, LIGHT[d]) : water ? floorTop(k) : shade(floorSide(k), LIGHT[d]);
+                int col = water && drop ? shade(PLAIN | 0x7C7C7A, LIGHT[d]) : water ? floorTop(k) : shade(floorSide(k), LIGHT[d] * nook(n, next, edge, bottom, brim));
                 // the neighbouring tile may be a coarser one: reach under its edge
                 if (edge) runs.add(row, i, bottom - step * 2 - 3, bottom, col);
                 free(runs, row, i, n, bottom, brim, col);
@@ -393,12 +393,25 @@ final class FarMesher {
                         best = m;
                     }
                     int high = FarCells.high(l[m]) + 1;
-                    if (high > beside) free(runs, row, i, n, Math.max(low, beside), high, shade(layerSide(k, best), LIGHT[d]));
+                    if (high > beside) free(runs, row, i, n, Math.max(low, beside), high, shade(layerSide(k, best), crown ? LIGHT[d] : LIGHT[d] * nook(n, next, edge, Math.max(low, beside), high)));
                 }
                 runs.next();
             }
             runs.end();
         }
+    }
+
+    /**
+     * How much light reaches a cliff's face from the column {@code n} before it: less in a corner, less still in a crack
+     * or a slot. Without it a cliff of one kind of rock is a flat grey curtain.
+     */
+    private double nook(int n, int next, boolean edge, int from, int to) {
+        if (to - from < 3) return 1;
+        int y = (from + to) / 2, along = Math.abs(next) == 1 ? W : 1, walls = 0;
+        if (solid(n - along, y)) walls++;
+        if (solid(n + along, y)) walls++;
+        if (!edge && solid(n + next, y)) walls++;
+        return 1 - 0.13 * walls;
     }
 
     /** Adds the parts of a face that the neighbour's layers leave open. */
