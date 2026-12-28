@@ -10,6 +10,7 @@ Last updated: **2026-12-28**
 
 ## Done
 
+- **New water (2026-12-28, §36l):** clear water after the owner's video (turquoise shallows, navy depths, mirror images, light on the floor), ponds and lakes with wind only, nine kinds of water from warm sea to swamp, no foam over grass, no water over train windows. Existing worlds too. Waiting for the owner's look; frame rate on the owner's PC not measured yet.
 - **Fewer freezes (2026-12-28):** the game no longer stands still while a town or railway is planned (trains near branch lines, dragons and gates appearing in new land), and no longer writes 37 MB of warnings. Low frame rate is still being measured on the owner's PC.
 - **Underwater railways and a finer railway (2026-12-27, §16f):** glass tubes with copper hoops under wide water, islands and ramps where they come up; arch bridges, tunnels, cuttings and the line side in more detail. New worlds or land nobody has visited. Waiting for the owner's look.
 - **Koi ponds (2026-12-27, §46):** twelve kinds of koi you can feed, breed and carry, seen through the water; wild ponds and old gardens, a koi garden in towns on continents two and three, pond lantern, river pebbles and a bamboo tipper that fills and knocks. Ponds need new land. Waiting for the owner's look.

@@ -49,7 +49,7 @@ vec4 mirrored(vec3 from, vec3 dir) {
     float t = 0.5 + length(from) * 0.02, before = 0.0;
     vec4 c;
     vec2 uv = vec2(0.0);
-    for (int i = 0; i < 14; i++) {
+    for (int i = 0; i < 9; i++) {
         c = ToScreen * vec4(from + dir * t, 1.0);
         if (c.w <= 0.05) return vec4(0.0);
         uv = c.xy / c.w * 0.5 + 0.5;
@@ -58,7 +58,7 @@ vec4 mirrored(vec3 from, vec3 dir) {
         if (behind > 0.0 && behind < (t - before) * 1.5 + 0.5) {
             // between the last two steps
             float lo = before, hi = t;
-            for (int k = 0; k < 4; k++) {
+            for (int k = 0; k < 5; k++) {
                 float mid = 0.5 * (lo + hi);
                 vec4 m = ToScreen * vec4(from + dir * mid, 1.0);
                 vec2 at = m.xy / m.w * 0.5 + 0.5;
@@ -71,7 +71,7 @@ vec4 mirrored(vec3 from, vec3 dir) {
             return vec4(textureLod(Scene, uv, 0.0).rgb, smoothstep(0.0, 0.10, min(rim.x, rim.y)));
         }
         before = t;
-        t = t * 1.55 + 0.3;
+        t = t * 1.95 + 0.4;
     }
     // nothing in the way: the sky, clouds and far land, which are only a picture
     c = ToScreen * vec4(dir, 0.0);
@@ -118,7 +118,7 @@ vec4 water(vec3 p, vec3 n, vec3 tint, vec3 lit, float open, vec3 kind, float foa
         float through = max(there - here, 0.0) * far / here;
         vec3 floor_ = p * (there / here);
         float down = max(p.y - floor_.y, 0.0);
-        if (Look.x > 1.5 && down < 14.0 && here < 90.0) {
+        if (Look.x > 1.5 && down < 14.0 && here < 80.0) {
             // the ripples gather the sun into bright patches on the floor
             vec2 f = floor_.xz + Cam.xz + sun.xz * down * 0.5;
             float a = texture(Ripples, (f - Drift.xy) / 8.0 + 0.13).b, b = texture(Ripples, (f.yx + Drift.yx) / 8.0 + 0.57).b;
@@ -145,14 +145,14 @@ vec4 water(vec3 p, vec3 n, vec3 tint, vec3 lit, float open, vec3 kind, float foa
     vec3 bounce = reflect(-toEye, n);
     bounce.y = abs(bounce.y) + 0.01;
     vec3 seen = mix(deep, skyIn(bounce, fogCol), open);
-    if (Look.x > 1.5 && glance > 0.03) {
+    if (Look.x > 1.5 && glance > 0.045 && far < 260.0) {
         // the picture is steadier in calmer water
         vec3 calm = normalize(vec3(n.x * 0.55, n.y, n.z * 0.55));
         vec3 dir = reflect(-toEye, calm);
         dir.y = max(dir.y, 0.015);
         vec4 m = mirrored(p, normalize(dir));
         // from far the steps along the ray are too wide to hit thin things cleanly
-        seen = mix(seen, m.rgb, m.a * (1.0 - 0.75 * smoothstep(60.0, 180.0, far)));
+        seen = mix(seen, m.rgb, m.a * smoothstep(260.0, 60.0, far));
     }
     vec3 c = mix(body, seen, glance);
     float toSun = clamp(dot(normalize(bounce), sun), 0.0, 1.0);

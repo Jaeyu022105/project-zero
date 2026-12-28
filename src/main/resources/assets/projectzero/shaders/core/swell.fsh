@@ -73,7 +73,9 @@ void main() {
     if (hidden()) discard;
     // blue is 1 where a cell has water in it, alpha how much of that is sea; and never over a block of land
     if (cover.b < 0.02 || cover.a < 0.01) discard;
-    if (texelFetch(Shore, ivec2(floor(place.xz + Eye.xz + Origin.xy)) & 1023, 0).r < 0.5) discard;
+    // but where the game hasn't drawn that land yet there would be a hole with the sky in it
+    if (texelFetch(Shore, ivec2(floor(place.xz + Eye.xz + Origin.xy)) & 1023, 0).r < 0.5
+            && (Look.x < 0.5 || texelFetch(SceneDepth, ivec2(gl_FragCoord.xy), 0).r < 1.0)) discard;
     if (length(rest - Whirl.xy) < Spin.z) discard; // the maw at the bottom
     for (int i = 0; i < 4; i++) {
         vec2 d = place.xz - Hulls[i].xy, ahead = Hulls[i].zw;
