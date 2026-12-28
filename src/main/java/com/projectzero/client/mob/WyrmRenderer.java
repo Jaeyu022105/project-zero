@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.drake.AbstractWyrmEntity;
@@ -22,7 +23,7 @@ public class WyrmRenderer extends MobRenderer<AbstractWyrmEntity, WyrmModel> {
         super(ctx, new WyrmModel(ctx.bakeLayer(rig.layer()), rig), rig.drake() ? 1.3F : 1.0F);
         this.rig = rig;
         this.texture = ProjectZero.id("textures/entity/wyrm/" + rig.id() + ".png");
-        RenderType glow = RenderType.eyes(ProjectZero.id("textures/entity/wyrm/" + rig.id() + "_glow.png"));
+        RenderType glow = GlowType.of(ProjectZero.id("textures/entity/wyrm/" + rig.id() + "_glow.png"));
         // Measures the animated body each frame so the rider moves with it (client/mount/RiderSync).
         this.addLayer(new net.minecraft.client.renderer.entity.layers.RenderLayer<>(this) {
             @Override

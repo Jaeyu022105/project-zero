@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.ProjectZero;
@@ -57,7 +58,7 @@ public final class BreathStreamRenderer {
     private static final int FLASH = 5;
 
     private static final Map<BreathStream.Element, RenderType> BODY = new EnumMap<>(BreathStream.Element.class);
-    private static final RenderType GLOW = RenderType.eyes(ProjectZero.id("textures/entity/breath/glow.png"));
+    private static final RenderType GLOW = GlowType.of(ProjectZero.id("textures/entity/breath/glow.png"));
     static {
         for (BreathStream.Element e : BreathStream.Element.values()) {
             BODY.put(e, RenderType.entityTranslucentEmissive(

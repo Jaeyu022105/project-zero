@@ -4,9 +4,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.projectzero.client.anim.Joints;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.world.entity.PathfinderMob;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Shared base renderer for all Project Zero humanoid NPCs using the jointed {@link NpcHumanoidModel}
@@ -42,6 +44,12 @@ public abstract class NpcHumanoidRenderer<T extends PathfinderMob>
                        MultiBufferSource buffers, int light) {
         this.model = isSlim(entity) ? slimModel : wideModel;
         super.render(entity, yaw, partialTicks, pose, buffers, light);
+    }
+
+    /** The player model asks for see-through skins, whose faces are sorted for every person and frame. None of these is. */
+    @Override
+    protected @Nullable RenderType getRenderType(T entity, boolean visible, boolean ghost, boolean glowing) {
+        return visible ? RenderType.entityCutoutNoCull(getTextureLocation(entity)) : super.getRenderType(entity, false, ghost, glowing);
     }
 
     @Override

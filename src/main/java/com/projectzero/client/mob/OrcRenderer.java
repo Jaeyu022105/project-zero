@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.orc.AbstractOrcEntity;
@@ -26,7 +27,7 @@ public class OrcRenderer<T extends AbstractOrcEntity> extends MobRenderer<T, Orc
     public OrcRenderer(EntityRendererProvider.Context ctx, ModelLayerLocation layer, String name, float shadow, float scale) {
         super(ctx, new OrcModel<>(ctx.bakeLayer(layer)), shadow * scale);
         this.texture = ProjectZero.id("textures/entity/" + name + ".png");
-        this.eyes = RenderType.eyes(ProjectZero.id("textures/entity/" + name + "_eyes.png"));
+        this.eyes = GlowType.of(ProjectZero.id("textures/entity/" + name + "_eyes.png"));
         this.renderScale = scale;
         this.addLayer(new EyesLayer<>(this) {
             @Override

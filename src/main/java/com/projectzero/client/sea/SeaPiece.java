@@ -1,5 +1,6 @@
 package com.projectzero.client.sea;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.projectzero.ProjectZero;
@@ -38,7 +39,7 @@ public final class SeaPiece {
     /** Draws the piece at the current pose; the glow layer (full bright) only when {@code glowOn}. */
     public void draw(PoseStack pose, MultiBufferSource buffers, int light, int overlay, boolean glowOn) {
         root.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(tex)), light, overlay);
-        if (glowOn) root.render(pose, buffers.getBuffer(RenderType.eyes(glow)), 0xF00000, OverlayTexture.NO_OVERLAY);
+        if (glowOn) root.render(pose, buffers.getBuffer(GlowType.of(glow)), 0xF00000, OverlayTexture.NO_OVERLAY);
     }
 
     /**

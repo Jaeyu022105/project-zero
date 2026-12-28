@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.client.life.CreatureLife;
@@ -74,7 +75,7 @@ public class NithrakRenderer extends EntityRenderer<NithrakEntity> {
             boolean flare = e.syncedAttackPhase() == EnemyAttackPhase.SIGNAL || e.syncedAttackPhase() == EnemyAttackPhase.TRANSITION;
             float beat = flare ? 1F : 0.55F + 0.30F * Mth.sin(age * (0.06F + 0.05F * e.bossPhase()));
             int v = Mth.clamp((int) (beat * 255), 0, 255);
-            drawAll(e, partial, pose, buffers.getBuffer(RenderType.eyes(GLOW)), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | v << 16 | v << 8 | v, true);
+            drawAll(e, partial, pose, buffers.getBuffer(GlowType.of(GLOW)), light, OverlayTexture.NO_OVERLAY, 0xFF000000 | v << 16 | v << 8 | v, true);
         }
         super.render(e, yaw, partial, pose, buffers, light);
     }

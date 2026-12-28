@@ -90,7 +90,10 @@ public final class FrameTimer {
 
     private static long gc(boolean millis) {
         long sum = 0;
-        for (GarbageCollectorMXBean b : ManagementFactory.getGarbageCollectorMXBeans()) sum += millis ? b.getCollectionTime() : b.getCollectionCount();
+        for (GarbageCollectorMXBean b : ManagementFactory.getGarbageCollectorMXBeans()) {
+            if (b.getName().endsWith("Cycles")) continue;   // ZGC works beside the game; only its "Pauses" stop it
+            sum += millis ? b.getCollectionTime() : b.getCollectionCount();
+        }
         return sum;
     }
 
@@ -181,11 +184,11 @@ public final class FrameTimer {
         if (mc.level != null) for (Entity ignored : mc.level.entitiesForRendering()) mobs++;
         Runtime rt = Runtime.getRuntime();
         StringBuilder b = new StringBuilder(String.format(Locale.ROOT,
-                "[Perf] %s: %.1f fps, frame %.2f ms (median %.2f, worst 1%% %.1f, longest %.1f), processor %.2f ms, graphics card %.2f ms; client tick %.2f ms; server tick median %.1f ms, worst %.1f ms; garbage collection %d times, %d ms, heap %d of %d MB; %d frames, %dx%d, %d entities",
+                "[Perf] %s: %.1f fps, frame %.2f ms (median %.2f, worst 1%% %.1f, longest %.1f), processor %.2f ms, graphics card %.2f ms; client tick %.2f ms; server tick median %.1f ms, worst %.1f ms; garbage collection %d times, %d ms, heap %d of %d MB; %d frames, %dx%d, %d entities, %d of them behind walls",
                 name, 1000 / mean, mean, f[f.length / 2], low, f[f.length - 1], cpu, gpu, tickNanos / 1e6 / Math.max(1, ticks),
                 s.length == 0 ? 0 : s[s.length / 2], s.length == 0 ? 0 : s[s.length - 1],
                 gc(false) - gcCount, gc(true) - gcBefore, (rt.totalMemory() - rt.freeMemory()) >> 20, rt.maxMemory() >> 20, f.length,
-                mc.getWindow().getWidth(), mc.getWindow().getHeight(), mobs));
+                mc.getWindow().getWidth(), mc.getWindow().getHeight(), mobs, BehindWalls.hidden()));
         SUMS.forEach((part, p) -> {
             if (p.cpu / read > 0.02 || p.gpu / read > 0.02)
                 b.append(String.format(Locale.ROOT, "%n[Perf]    %-34s processor %6.2f ms   card %6.2f ms", part, p.cpu / read, p.gpu / read));

@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.projectzero.ProjectZero;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -22,7 +23,7 @@ import net.minecraft.util.FastColor;
  */
 public class ProvingShadeRenderer extends HumanoidMobRenderer<ProvingShadeEntity, PlayerModel<ProvingShadeEntity>> {
     private static final ResourceLocation BASE = ProjectZero.id("textures/entity/proving_shade.png");
-    private static final RenderType GLOW = RenderType.eyes(ProjectZero.id("textures/entity/proving_shade_glow.png"));
+    private static final RenderType GLOW = GlowType.of(ProjectZero.id("textures/entity/proving_shade_glow.png"));
 
     public ProvingShadeRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false), 0.55F);

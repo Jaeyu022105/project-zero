@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.ProjectZero;
@@ -24,7 +25,7 @@ import net.minecraft.util.Mth;
  */
 public class BriarholdRenderer extends MobRenderer<BriarholdEntity, BriarholdRenderer.BriarholdPlaceholderModel> {
     public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/briarhold.png");
-    private static final RenderType GLOW = RenderType.eyes(ProjectZero.id("textures/entity/briarhold_eyes.png"));
+    private static final RenderType GLOW = GlowType.of(ProjectZero.id("textures/entity/briarhold_eyes.png"));
 
     public BriarholdRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new BriarholdPlaceholderModel(ctx.bakeLayer(BriarholdModel.LAYER)),

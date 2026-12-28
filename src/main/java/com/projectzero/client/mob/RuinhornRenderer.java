@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.ruinhorn.RuinhornEntity;
@@ -13,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Ruinhorn, the Gatebreaker, drawn at {@link RuinhornRules#SCALE} with its rift seams, spines and eyes lit. */
 public class RuinhornRenderer extends MobRenderer<RuinhornEntity, RuinhornModel> {
     private static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/ruinhorn.png");
-    private static final RenderType GLOW = RenderType.eyes(ProjectZero.id("textures/entity/ruinhorn_glow.png"));
+    private static final RenderType GLOW = GlowType.of(ProjectZero.id("textures/entity/ruinhorn_glow.png"));
 
     public RuinhornRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new RuinhornModel(ctx.bakeLayer(RuinhornModel.LAYER)), 0.8F * RuinhornRules.SCALE);

@@ -23,6 +23,10 @@
 40 !perf street, no minimap
 100 !perf
 1 !set minimap true
+1 !set hideBehindWalls false
+40 !perf street, people behind walls too
+100 !perf
+1 !set hideBehindWalls true
 1 !shot perf_street
 1 tp @s -600 190 -654 40 25
 300 !perf from above, all on
@@ -34,6 +38,7 @@
 1 !set farView false
 40 !perf from above, no far view
 100 !perf
+1 !shot perf_above_no_far_view
 1 !set farView true
 1 !set movingSea false
 40 !perf from above, no moving sea
