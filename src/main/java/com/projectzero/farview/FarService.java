@@ -5,6 +5,7 @@ import com.projectzero.config.ServerConfig;
 import com.projectzero.network.FarMarksPacket;
 import com.projectzero.network.FarStalePacket;
 import com.projectzero.network.FarTilePacket;
+import com.projectzero.network.FarWantPacket;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.worldgen.continent.Continent;
 import com.projectzero.worldgen.rail.RailLine;
@@ -202,6 +203,10 @@ public final class FarService {
     public static void want(ServerPlayer player, long[] keys) {
         Land land = land(player.level());
         if (land == null) return;
+        if (java.util.Arrays.equals(keys, FarWantPacket.NO_MORE)) {
+            VIEWERS.remove(player.getUUID());
+            return;
+        }
         Viewer v = VIEWERS.computeIfAbsent(player.getUUID(), k -> new Viewer());
         int now = player.server.getTickCount();
         if (now - v.askedAt < 3 && now >= v.askedAt) return;

@@ -157,6 +157,8 @@ public final class FarView {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != level) clear();
         if (!on(mc.level)) {
+            // switched off: no more land is to be made
+            if (level != null && mc.player != null) ModNetwork.sendToServer(new FarWantPacket(FarWantPacket.NO_MORE));
             if (!TILES.isEmpty()) clear();
             level = null;
             return;
