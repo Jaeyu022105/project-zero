@@ -9372,3 +9372,26 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 **Remaining Recommendations**
 - Measure on the owner's RX 6650 XT, then the clouds, the background threads during play, `FarService.take` on the server thread (19% of its busy samples in new land) and the sea's client tick.
 - `/pz train linetest` still works its route out on the server thread (a test command).
+
+---
+
+### Session Log — 2026-12-28 (Claude: rare builds, well apart)
+
+**Context & Direction Check**
+- Owner: "some structures are too common when in fact should be rare. some are out of place and some even spawn right next to each other". Counted first: 1,142 builds in 16,000 x 16,000 blocks over four continents, some 16 blocks from the next. Terrain and structure ideas were to come from the owner's clip; only stills of it could be seen.
+
+**Changes Made** (rules and numbers in DESIGN §47)
+- `worldgen/WildBuild`, `WildSpacing`: every wild structure of ours extends `WildBuild`; the `avoid` lists in structure files and the `exclusion_zone`s in our structure sets are gone.
+- `LoneSiteFilter` (`projectzero:lone_site`), counted by `FarPlants.share`. `SkyFragmentFeature` removed. `SeaStackFeature` rewritten. `GodHalls` looks further for a hall.
+- `data/minecraft/worldgen/structure_set/`: ten sets, written by `tools/worldgen/vanilla_sets.py`.
+- New landmark `tethered_stacks` in `tools/worldgen/grand_builds.py`. A landmark in water has to fill the space over its submerged feet with water itself, or `LandmarkPiece` clears it to air.
+- `/pz wild census [radius]`.
+
+**Verification Executed** (cloud, dedicated server, seed 3)
+- Census on all four continents: 134 builds, closest two 1,201 blocks. One world creation takes 22 s, as before.
+- `/pz farview compare` at the Tethered Stacks: 99.8% the same as the real land. Its ways were walked offline: every top, the hut, the chest and the fire deck can be reached.
+- Looked at drawn pictures of real chunks: the stacks, sea stacks, skerries, Skyfall Isles, Sky Pillars.
+- Not checked: the game client, the owner's PC, seeds other than 3.
+
+**Remaining Recommendations**
+- Lairs of one kind are now some 4,000 blocks apart or more; `/locate` and the god hall search still find them, but quests that send players there on foot may feel long.

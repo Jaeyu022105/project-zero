@@ -94,6 +94,7 @@ public final class FarPlants {
         int lineFrom = Integer.MAX_VALUE, lineTo = Integer.MAX_VALUE;
         for (PlacementModifier m : f.placement()) {
             if (m instanceof RepeatingPlacement || m instanceof RarityFilter) many *= average(m);
+            else if (m instanceof com.projectzero.worldgen.LoneSiteFilter l) many *= l.share();
             else if (m instanceof TreeLinePlacementFilter t) {
                 if (t.onlyAbove()) many = 0;           // the low scrub near the tree line
                 lineFrom = t.startY();

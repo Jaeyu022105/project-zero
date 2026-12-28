@@ -15,7 +15,7 @@ import java.util.Optional;
  * {@link ChainpitPiece#DEPTH} blocks into the plain, its floor ringed by the three chain anchors and the ribs of
  * something huge. Built as a structure (not a feature) so it spans many chunks safely (AGENTS.md worldgen rules).
  */
-public class ChainpitStructure extends Structure {
+public class ChainpitStructure extends WildBuild {
     public static final MapCodec<ChainpitStructure> CODEC = simpleCodec(ChainpitStructure::new);
 
     public ChainpitStructure(StructureSettings settings) {
@@ -23,7 +23,7 @@ public class ChainpitStructure extends Structure {
     }
 
     @Override
-    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+    protected Optional<GenerationStub> findSite(GenerationContext ctx) {
         ChunkPos cp = ctx.chunkPos();
         int x = cp.getMiddleBlockX();
         int z = cp.getMiddleBlockZ();
@@ -33,6 +33,9 @@ public class ChainpitStructure extends Structure {
         BlockPos origin = new BlockPos(x, surfaceY - ChainpitPiece.DEPTH, z);
         return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new ChainpitPiece(origin))));
     }
+
+    @Override
+    public int halfWidth() { return ChainpitPiece.RIM_RADIUS; }
 
     @Override
     public StructureType<?> type() {

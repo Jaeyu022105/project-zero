@@ -14,7 +14,7 @@ import java.util.Optional;
  * The Drowned Temple: Vashra, the Mire Hydra's lair in the Sunken Ruins Marsh (DESIGN-DOCUMENT.md §33d).
  * Placed into existing marsh terrain as a structure (never touches terrain generators).
  */
-public class MireHydraTempleStructure extends Structure {
+public class MireHydraTempleStructure extends WildBuild {
     public static final MapCodec<MireHydraTempleStructure> CODEC = simpleCodec(MireHydraTempleStructure::new);
 
     public MireHydraTempleStructure(StructureSettings settings) {
@@ -22,7 +22,7 @@ public class MireHydraTempleStructure extends Structure {
     }
 
     @Override
-    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+    protected Optional<GenerationStub> findSite(GenerationContext ctx) {
         ChunkPos cp = ctx.chunkPos();
         int x = cp.getMiddleBlockX();
         int z = cp.getMiddleBlockZ();
@@ -32,6 +32,9 @@ public class MireHydraTempleStructure extends Structure {
         BlockPos origin = new BlockPos(x, floorY, z);
         return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new MireHydraTemplePiece(origin))));
     }
+
+    @Override
+    public int halfWidth() { return 32; }
 
     @Override
     public StructureType<?> type() {

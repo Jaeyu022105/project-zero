@@ -2,8 +2,11 @@
   "feature": "projectzero:sunken_ruin",
   "placement": [
     {
-      "type": "minecraft:rarity_filter",
-      "chance": 2
+      "type": "projectzero:lone_site",
+      "spacing": 7,
+      "separation": 4,
+      "from": 300,
+      "to": 1000
     },
     {
       "type": "minecraft:in_square"

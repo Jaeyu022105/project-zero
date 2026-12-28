@@ -2,6 +2,8 @@ package com.projectzero.worldgen;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -12,13 +14,17 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * Sea stacks on cool coasts (DESIGN-DOCUMENT §15b, from the owner's 2026-12-18 terrain references): a cluster of
- * one tall stack and a few small ones, cut from layered dark rock in flat ledges (not the round limestone domes of
- * the Karst Bay), with a grassy cap, a wind-bent spruce or two and a sea-cut notch at the waterline.
- * Stays inside 3x3 chunks: every stack reaches at most 12 blocks from the origin.
+ * What the waves have left of a cool coast (DESIGN-DOCUMENT §15b, §47). The shore decides what stands off it, as it does in
+ * nature: a stack is a piece of the cliff behind it that the sea has cut off, so stacks only stand close under high
+ * land, are never higher than it, and go down in size away from it; now and then the last bridge of rock between two still
+ * holds. Off a low shore lie skerries instead: long, bald backs of rock hardly out of the water, on a shelf of the same
+ * rock. Far from any shore there is nothing.
+ * Stays inside 3x3 chunks: everything reaches at most 13 blocks from the origin; the shore is asked of the generator.
  */
 public class SeaStackFeature extends Feature<NoneFeatureConfiguration> {
     private static final int REACH = 12;
+    /** Deeper than this a low skerry would stand on the bottom like a plug. */
+    private static final int SHALLOW = 9;
 
     public SeaStackFeature() { super(NoneFeatureConfiguration.CODEC); }
 
@@ -33,16 +39,107 @@ public class SeaStackFeature extends Feature<NoneFeatureConfiguration> {
         int sea = level.getSeaLevel();
         int floor = o.getY() - 1;
         if (sea - floor < 2 || sea - floor > 24) return false;   // only in shallow to middling water
-        // the main stack, then up to three small ones around it
-        stack(level, r, o.getX(), o.getZ(), floor, sea, 3.5 + r.nextDouble() * 2.5, sea + 14 + r.nextInt(22), true);
-        int extra = r.nextInt(4);
-        for (int i = 0; i < extra; i++) {
-            double a = r.nextDouble() * Math.PI * 2;
-            double d = 5 + r.nextDouble() * 2;   // small stacks reach <= 5 more: all within 12 of the origin
-            int sx = o.getX() + (int) Math.round(Math.cos(a) * d), sz = o.getZ() + (int) Math.round(Math.sin(a) * d);
-            stack(level, r, sx, sz, floor - 1, sea, 1.4 + r.nextDouble() * 1.6, sea + 3 + r.nextInt(12), r.nextBoolean());
+        Shore shore = shore(ctx, o, sea);
+        if (shore == null) return false;
+        if (shore.high < CLIFF) {
+            if (sea - floor <= SHALLOW) skerry(level, r, o, shore.away, sea);
+            return sea - floor <= SHALLOW;
+        }
+        // the main stack, then smaller ones in line with it, away from the land
+        int high = Mth.clamp((int) (shore.high * (0.95 - shore.far / 180.0)) - r.nextInt(5), 9, 40);
+        double cos = Math.cos(shore.away), sin = Math.sin(shore.away);
+        int mx = o.getX() - (int) Math.round(cos * 5), mz = o.getZ() - (int) Math.round(sin * 5);
+        stack(level, r, mx, mz, floor, sea, 3.2 + r.nextDouble() * 2.2, sea + high, true);
+        if (r.nextFloat() < 0.75F) {
+            boolean arch = high >= 16 && r.nextFloat() < 0.35F;
+            double a = shore.away + (r.nextDouble() - 0.5) * 0.7;
+            int sx = o.getX() + (int) Math.round(Math.cos(a) * 6), sz = o.getZ() + (int) Math.round(Math.sin(a) * 6);
+            int top = sea + (arch ? high - 2 - r.nextInt(3) : 3 + r.nextInt(Math.max(1, high / 2)));
+            stack(level, r, sx, sz, floor - 1, sea, arch ? 2.6 : 1.5 + r.nextDouble() * 1.3, top, arch || r.nextBoolean());
+            if (arch) lintel(level, r, mx, mz, sx, sz, top - 2, floor);
         }
         return true;
+    }
+
+    /** The land behind: how high it rises over the sea, how far off it begins and which way leads away from it. */
+    private record Shore(int high, int far, double away) {}
+
+    /** A shore this high over the sea is a cliff for the waves to cut. */
+    private static final int CLIFF = 12;
+
+    private static @org.jetbrains.annotations.Nullable Shore shore(FeaturePlaceContext<?> ctx, BlockPos o, int sea) {
+        var rs = ctx.level().getLevel().getChunkSource().randomState();
+        for (int far = 20; far <= 68; far += 16) {
+            int best = 0;
+            double toward = 0;
+            for (int i = 0; i < 8; i++) {
+                double a = i * Math.PI / 4;
+                int h = 0;
+                for (int back = 0; back <= 20 && (back == 0 || h > 0); back += 20) {
+                    h = Math.max(h, GroundHeights.top(ctx.chunkGenerator(), o.getX() + (int) (Math.cos(a) * (far + back)), o.getZ() + (int) (Math.sin(a) * (far + back)),
+                            Heightmap.Types.OCEAN_FLOOR_WG, ctx.level(), rs) - sea);
+                }
+                if (h > best) {
+                    best = h;
+                    toward = a;
+                }
+            }
+            if (best > 0) return new Shore(best, far, toward + Math.PI);
+        }
+        return null;
+    }
+
+    /** The bridge of rock left between two stacks, thinnest in the middle. */
+    private static void lintel(WorldGenLevel level, RandomSource r, int ax, int az, int bx, int bz, int top, int floor) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int steps = (int) Math.ceil(Math.hypot(bx - ax, bz - az) * 2);
+        for (int i = 0; i <= steps; i++) {
+            double t = i / (double) steps, mid = 1 - Math.abs(t - 0.5) * 2;
+            int x = (int) Math.round(Mth.lerp(t, ax, bx)), z = (int) Math.round(Mth.lerp(t, az, bz));
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                for (int y = top - (int) Math.round(5 - 2.5 * mid); y <= top; y++) {
+                    p.set(x + dx, y, z + dz);
+                    if (level.getBlockState(p).isAir()) level.setBlock(p, band(y, floor, r), 2);
+                }
+            }
+        }
+    }
+
+    /** A long low back of rock pointing out to sea, with turf along its spine and its shelf showing pale under the water. */
+    private static void skerry(WorldGenLevel level, RandomSource r, BlockPos o, double away, int sea) {
+        double turn = away + (r.nextDouble() - 0.5) * 0.6, cos = Math.cos(turn), sin = Math.sin(turn);
+        double half = 7 + r.nextDouble() * 4, wide = 3 + r.nextDouble() * 2.2, phase = r.nextDouble() * 6;
+        int top = 1 + r.nextInt(3);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -13; dx <= 13; dx++) for (int dz = -13; dz <= 13; dz++) {
+            double along = dx * cos + dz * sin, across = -dx * sin + dz * cos;
+            // blunt toward the land, drawn out to a tail where the current has carried its stones
+            double u = along / (along < 0 ? half * 0.75 : half), v = across / (wide * (1 - 0.35 * Math.max(0, u)));
+            double d = Math.sqrt(u * u + v * v) + 0.1 * Math.sin(Math.atan2(across, along) * 5 + phase);
+            if (d > 1.75) continue;
+            int x = o.getX() + dx, z = o.getZ() + dz;
+            int y0 = sea - 1 + (int) Math.round(d < 1 ? top * (1 - d * d) + 0.3 : -(d - 1) * 7);
+            for (int y = y0; y > sea - 26; y--) {
+                p.set(x, y, z);
+                BlockState cur = level.getBlockState(p);
+                if (!cur.isAir() && cur.getFluidState().isEmpty() && !cur.canBeReplaced()) break;
+                boolean turf = y == y0 && y >= sea && d < 0.62;
+                level.setBlock(p, turf ? Blocks.GRASS_BLOCK.defaultBlockState() : skerryRock(x, y, z), 2);
+            }
+            if (y0 >= sea && d < 0.62 && r.nextFloat() < 0.3F && level.getBlockState(p.set(x, y0 + 1, z)).isAir() && level.getBlockState(p.below()).is(Blocks.GRASS_BLOCK)) {
+                level.setBlock(p, Blocks.SHORT_GRASS.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    /** In slanting beds, so that it reads as worn rock and not as a heap; cobble keeps the ore step from turning it into dirt. */
+    private static BlockState skerryRock(int x, int y, int z) {
+        return switch (Math.floorMod(x + 2 * y + (z >> 1), 7)) {
+            case 0, 1 -> Blocks.COBBLESTONE.defaultBlockState();
+            case 2 -> Blocks.CALCITE.defaultBlockState();
+            case 3, 4 -> Blocks.ANDESITE.defaultBlockState();
+            default -> Blocks.STONE.defaultBlockState();
+        };
     }
 
     /** One stack: stepped ledges every few blocks, banded rock, a notch at the waterline, a green cap on top. */

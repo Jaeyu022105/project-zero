@@ -1,9 +1,22 @@
 {
   "feature": "projectzero:ancient_gate",
   "placement": [
-    { "type": "minecraft:rarity_filter", "chance": 700 },
-    { "type": "minecraft:in_square" },
-    { "type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG" },
-    { "type": "minecraft:biome" }
+    {
+      "type": "projectzero:lone_site",
+      "spacing": 12,
+      "separation": 6,
+      "from": 0,
+      "to": 200
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "WORLD_SURFACE_WG"
+    },
+    {
+      "type": "minecraft:biome"
+    }
   ]
 }

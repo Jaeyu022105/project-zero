@@ -16,7 +16,7 @@ import java.util.Optional;
  * drained; a ramp winds down its throat to a gate, and behind the gate lies the vent cavern the heat comes from.
  * {@link ScaldingGatePiece} builds it. A structure, not a feature, because it spans about ten chunks.
  */
-public class ScaldingGateStructure extends Structure {
+public class ScaldingGateStructure extends WildBuild {
     public static final MapCodec<ScaldingGateStructure> CODEC = simpleCodec(ScaldingGateStructure::new);
 
     /** The ground over the cavern may rise or fall this much from the spring's rim. */
@@ -27,7 +27,7 @@ public class ScaldingGateStructure extends Structure {
     }
 
     @Override
-    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+    protected Optional<GenerationStub> findSite(GenerationContext ctx) {
         ChunkPos cp = ctx.chunkPos();
         BlockPos middle = new BlockPos(cp.getMiddleBlockX(), 0, cp.getMiddleBlockZ());
         // whichever way round fits this ground, starting from a random one
@@ -63,6 +63,9 @@ public class ScaldingGateStructure extends Structure {
         return GroundHeights.top(ctx.chunkGenerator(), p.getX(), p.getZ(), Heightmap.Types.WORLD_SURFACE_WG,
                 ctx.heightAccessor(), ctx.randomState());
     }
+
+    @Override
+    public int halfWidth() { return 70; }
 
     @Override
     public StructureType<?> type() {

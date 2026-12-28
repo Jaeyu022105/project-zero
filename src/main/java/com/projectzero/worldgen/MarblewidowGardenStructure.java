@@ -13,7 +13,7 @@ import java.util.Optional;
 /**
  * Marblewidow's ruined sculpture garden in Salt Mirror Flats (40 blocks across, DESIGN-DOCUMENT.md §33e).
  */
-public class MarblewidowGardenStructure extends Structure {
+public class MarblewidowGardenStructure extends WildBuild {
     public static final MapCodec<MarblewidowGardenStructure> CODEC = simpleCodec(MarblewidowGardenStructure::new);
 
     public MarblewidowGardenStructure(StructureSettings settings) {
@@ -21,7 +21,7 @@ public class MarblewidowGardenStructure extends Structure {
     }
 
     @Override
-    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+    protected Optional<GenerationStub> findSite(GenerationContext ctx) {
         ChunkPos cp = ctx.chunkPos();
         int x = cp.getMiddleBlockX();
         int z = cp.getMiddleBlockZ();
@@ -30,6 +30,9 @@ public class MarblewidowGardenStructure extends Structure {
         BlockPos origin = new BlockPos(x, floorY, z);
         return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new MarblewidowGardenPiece(origin))));
     }
+
+    @Override
+    public int halfWidth() { return 28; }
 
     @Override
     public StructureType<?> type() {

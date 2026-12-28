@@ -4,20 +4,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.projectzero.registry.ModStructures;
-import com.projectzero.worldgen.civ.SettlementPlanner;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureSet;
-import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
 import java.util.ArrayList;
@@ -37,8 +28,6 @@ import java.util.Optional;
  *   quarter, so a sunken build cuts into the higher side of a slope instead of standing on a plinth.</li>
  *   <li>{@code max_relief}: the biggest height difference allowed under the footprint.</li>
  *   <li>{@code blend}: how many columns around the footprint ease the ground toward the build (0 to 12).</li>
- *   <li>{@code avoid}: structure sets (random spread) whose starts must not fall near the footprint, such as the
- *   World Trees, whose roots and crown would reach into it.</li>
  *   <li>{@code water_share}: the percentage of the footprint that may be river or pond, for a build that replaces all
  *   of its ground (a pit with a solid rim). The water must lie below the build's ground, so none spills in over the
  *   rim. Default 0: no water at all.</li>
@@ -49,14 +38,13 @@ import java.util.Optional;
  *   <li>{@code hang}: how far over the highest ground in front of a cliff the build hangs (default 6).</li>
  * </ul>
  */
-public class LandmarkStructure extends Structure {
+public class LandmarkStructure extends com.projectzero.worldgen.WildBuild {
     public static final MapCodec<LandmarkStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             settingsCodec(i),
             Codec.STRING.listOf().fieldOf("templates").forGetter(s -> s.templates),
             Codec.STRING.optionalFieldOf("base", "median").forGetter(s -> s.baseMode),
             Codec.INT.optionalFieldOf("max_relief", 6).forGetter(s -> s.maxRelief),
             Codec.INT.optionalFieldOf("blend", 8).forGetter(s -> s.blend),
-            Codec.STRING.listOf().optionalFieldOf("avoid", List.of()).forGetter(s -> s.avoid),
             Codec.INT.optionalFieldOf("water_share", 0).forGetter(s -> s.waterShare),
             Codec.STRING.optionalFieldOf("site", "ground").forGetter(s -> s.site),
             Codec.INT.optionalFieldOf("min_y", 0).forGetter(s -> s.minY),
@@ -67,20 +55,18 @@ public class LandmarkStructure extends Structure {
     private final String baseMode;
     private final int maxRelief;
     private final int blend;
-    private final List<String> avoid;
     private final int waterShare;
     private final String site;
     private final int minY;
     private final int hang;
 
     public LandmarkStructure(StructureSettings settings, List<String> templates, String baseMode, int maxRelief, int blend,
-                             List<String> avoid, int waterShare, String site, int minY, int hang) {
+                             int waterShare, String site, int minY, int hang) {
         super(settings);
         this.templates = templates;
         this.baseMode = baseMode;
         this.maxRelief = maxRelief;
         this.blend = Math.max(0, Math.min(LandmarkTemplate.BLEND_MAX, blend));
-        this.avoid = avoid;
         this.waterShare = Math.max(0, Math.min(site.equals("water") ? 80 : 50, waterShare));
         this.site = site;
         this.minY = minY;
@@ -88,7 +74,7 @@ public class LandmarkStructure extends Structure {
     }
 
     @Override
-    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+    protected Optional<GenerationStub> findSite(GenerationContext ctx) {
         if (templates.isEmpty()) return Optional.empty();
         String id = templates.get(ctx.random().nextInt(templates.size()));
         LandmarkTemplate t = LandmarkTemplate.get(id);
@@ -98,16 +84,6 @@ public class LandmarkStructure extends Structure {
         int cx = cp.getMiddleBlockX(), cz = cp.getMiddleBlockZ();
         int[] o = LandmarkPiece.originFor(cx, cz, t, rot);
 
-        // Never in or beside a town: the spawn town is planned before its chunks exist, so ask the planner too.
-        int reach = Math.max(t.width, t.depth) / 2 + blend + 16;
-        for (int dx = -reach; dx <= reach; dx += reach) for (int dz = -reach; dz <= reach; dz += reach) {
-            if (SettlementPlanner.findCachedPlanCovering(com.projectzero.worldgen.continent.Continent.of(ctx.chunkGenerator()), cx + dx, cz + dz) != null) return Optional.empty();
-        }
-
-        // Never where a huge build of another set could start close enough to reach in (a World Tree's roots and crown
-        // spread about four chunks; a village over the rim is just as bad). Placement grids and biomes only, so a
-        // skipped site is cautious rather than exact.
-        if (nearAvoided(ctx, (reach + 64) / 16)) return Optional.empty();
         if (site.equals("cliff")) return onCliff(ctx, id, t, cx, cz);
         if (site.equals("summit")) return onSummit(ctx, id, t, cx, cz);
         if (site.equals("water")) return inWater(ctx, id, t, cx, cz);
@@ -147,7 +123,6 @@ public class LandmarkStructure extends Structure {
         if (hs[hs.length - 1] - baseY > t.yMin + t.height + 24) return Optional.empty();
         for (int w : wet) if (w >= baseY - 1) return Optional.empty();   // would spill in
         if (baseY + t.yMin + t.height + 24 >= ctx.heightAccessor().getMaxBuildHeight()) return Optional.empty();
-        if (!roomForTowns(ctx, t, cx, cz)) return Optional.empty();
         BlockPos origin = new BlockPos(o[0], baseY, o[1]);
         return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new LandmarkPiece(id, origin, rot, blend, false))));
     }
@@ -160,16 +135,6 @@ public class LandmarkStructure extends Structure {
             if (t != null) half = Math.max(half, Math.max(t.width, t.depth) / 2 + 8);
         }
         return half;
-    }
-
-    /** Footprint width from which a build also asks where towns will settle, not only where one is planned already. */
-    private static final int BIG = 60;
-
-    /** Big builds keep clear of every town that will ever settle here. Asked last: finding a town's place is slow the first time. */
-    private boolean roomForTowns(GenerationContext ctx, LandmarkTemplate t, int cx, int cz) {
-        int half = Math.max(t.width, t.depth) / 2;
-        return half * 2 < BIG || com.projectzero.worldgen.civ.TownPrecedence.roomForBuild(cx, cz, half + blend, ctx.seed(),
-                ctx.chunkGenerator(), ctx.heightAccessor(), ctx.randomState());
     }
 
     /**
@@ -206,7 +171,7 @@ public class LandmarkStructure extends Structure {
                 best = rot;
             }
         }
-        if (best == null || !roomForTowns(ctx, t, cx, cz)) return Optional.empty();
+        if (best == null) return Optional.empty();
         int[] o = LandmarkPiece.originFor(cx, cz, t, best);
         BlockPos origin = new BlockPos(o[0], sea, o[1]);
         Rotation rot = best;
@@ -315,36 +280,8 @@ public class LandmarkStructure extends Structure {
         return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new LandmarkPiece(id, origin, rot, blend, false))));
     }
 
-    private boolean nearAvoided(GenerationContext ctx, int range) {
-        if (avoid.isEmpty()) return false;
-        Registry<StructureSet> sets = ctx.registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
-        ChunkPos cp = ctx.chunkPos();
-        for (String id : avoid) {
-            StructureSet set = sets.get(ResourceLocation.parse(id));
-            if (set == null || !(set.placement() instanceof RandomSpreadStructurePlacement p)) continue;
-            int sp = p.spacing();
-            for (int gx = Math.floorDiv(cp.x - range, sp); gx <= Math.floorDiv(cp.x + range, sp); gx++) {
-                for (int gz = Math.floorDiv(cp.z - range, sp); gz <= Math.floorDiv(cp.z + range, sp); gz++) {
-                    ChunkPos s = p.getPotentialStructureChunk(ctx.seed(), gx * sp, gz * sp);
-                    if (Math.abs(s.x - cp.x) > range || Math.abs(s.z - cp.z) > range) continue;
-                    if (couldStartAt(ctx, set, s)) return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** The other set's start counts only if its biome allows one of its structures there (a World Tree is elderwood only). */
-    private static boolean couldStartAt(GenerationContext ctx, StructureSet set, ChunkPos s) {
-        int x = s.getMiddleBlockX(), z = s.getMiddleBlockZ();
-        int y = com.projectzero.worldgen.GroundHeights.base(ctx.chunkGenerator(), x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
-        Holder<Biome> biome = ctx.biomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y),
-                QuartPos.fromBlock(z), ctx.randomState().sampler());
-        for (StructureSet.StructureSelectionEntry e : set.structures()) {
-            if (e.structure().value().biomes().contains(biome)) return true;
-        }
-        return false;
-    }
+    @Override
+    public int halfWidth() { return room(); }
 
     @Override
     public StructureType<?> type() {

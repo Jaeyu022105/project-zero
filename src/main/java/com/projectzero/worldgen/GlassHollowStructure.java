@@ -15,7 +15,7 @@ import java.util.Optional;
  * The Glass Hollow: Glasswing's lair, a frozen crystal cavern under the Crystal Tundra with its roof fallen in
  * (DESIGN-DOCUMENT §22e). {@link GlassHollowPiece} builds it. {@code /locate structure projectzero:glass_hollow}.
  */
-public class GlassHollowStructure extends Structure {
+public class GlassHollowStructure extends WildBuild {
     public static final MapCodec<GlassHollowStructure> CODEC = simpleCodec(GlassHollowStructure::new);
 
     /** The ground beside the crown may rise or fall this much from the middle. */
@@ -26,7 +26,7 @@ public class GlassHollowStructure extends Structure {
     }
 
     @Override
-    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+    protected Optional<GenerationStub> findSite(GenerationContext ctx) {
         ChunkPos cp = ctx.chunkPos();
         BlockPos middle = new BlockPos(cp.getMiddleBlockX(), 0, cp.getMiddleBlockZ());
         int sea = ctx.chunkGenerator().getSeaLevel(), surface = height(ctx, middle, 0, 0), bottom = surface - GlassHollowPiece.DEPTH;
@@ -58,6 +58,9 @@ public class GlassHollowStructure extends Structure {
         return GroundHeights.top(ctx.chunkGenerator(), Mth.floor(middle.getX() + Math.cos(angle) * r), Mth.floor(middle.getZ() + Math.sin(angle) * r),
                 Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
     }
+
+    @Override
+    public int halfWidth() { return 70; }
 
     @Override
     public StructureType<?> type() {
