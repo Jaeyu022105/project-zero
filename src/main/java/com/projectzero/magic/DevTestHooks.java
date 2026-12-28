@@ -117,6 +117,17 @@ public final class DevTestHooks {
                             () -> () -> com.projectzero.client.DevAutoJoin.shot(cmd.substring(6).strip()));
                     return;
                 }
+                if (cmd.startsWith("!perf")) {
+                    net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                            () -> () -> com.projectzero.client.FrameTimer.run(cmd.substring(5)));
+                    return;
+                }
+                if (cmd.startsWith("!set ")) {
+                    String[] set = cmd.split(" ");
+                    net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                            () -> () -> com.projectzero.client.FrameTimer.set(set[1], set[2]));
+                    return;
+                }
                 var source = p.createCommandSourceStack().withPermission(4).withSuppressedOutput();
                 p.getServer().getCommands().performPrefixedCommand(source, cmd);
             });

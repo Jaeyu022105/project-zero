@@ -1161,9 +1161,10 @@ public final class GateService {
 
         // 2. Check deterministic Tier 2–4 worldgen towns covering this spot (works even after reload)
         var cp = new net.minecraft.world.level.ChunkPos(basePos);
-        for (var site : com.projectzero.worldgen.civ.CivilizationSiteIndex.findSitesCoveringBeyondReach(
-                level, cp, level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState())) {
-            if (overlapsPlanFeature(site.plan(), minX, maxX, minZ, maxZ)) {
+        var plans = com.projectzero.worldgen.civ.CivilizationSiteIndex.plansCoveringNow(level, cp);
+        if (plans == null) return true;     // a town may stand here: no gate until that is known
+        for (var plan : plans) {
+            if (overlapsPlanFeature(plan, minX, maxX, minZ, maxZ)) {
                 return true;
             }
         }
