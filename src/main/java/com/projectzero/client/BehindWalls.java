@@ -2,10 +2,13 @@ package com.projectzero.client;
 
 import com.projectzero.ProjectZero;
 import com.projectzero.config.ClientConfig;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -42,7 +45,18 @@ public final class BehindWalls {
     /** Room round the box for arms, weapons and the way it walks before the next look. */
     private static final double SIDE = 0.7, ABOVE = 0.5;
     private static final double STEP = 0.45;
+    /** What a tick may spend. Whoever is not looked at in that time is drawn. */
+    private static final long BUDGET = 700_000L;
+    /** Somebody who stands still, seen from an eye that stands still, is looked at again this many ticks later. */
+    private static final int REST = 10;
 
+    private record Look(Vec3 eye, Vec3 at, int tick, boolean hidden) {}
+
+    private static final Int2ObjectMap<Look> LOOKS = new Int2ObjectOpenHashMap<>();
+    /** The blocks asked for in this tick, by a hash of their place: the lines to one creature share most of theirs. */
+    private static final long[] ASKED = new long[1 << 13];
+    private static final boolean[] SOLID = new boolean[ASKED.length];
+    private static int ticks;
     private static final IntSet HIDDEN = new IntOpenHashSet();
     private static final BlockPos.MutableBlockPos AT = new BlockPos.MutableBlockPos();
     private static @Nullable Vec3 lastEye;
@@ -56,6 +70,7 @@ public final class BehindWalls {
         ClientLevel level = mc.level;
         if (level == null || mc.player == null || !mc.gameRenderer.getMainCamera().isInitialized() || !ClientConfig.HIDE_BEHIND_WALLS.get()) {
             lastEye = null;
+            LOOKS.clear();
             return;
         }
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
@@ -63,6 +78,11 @@ public final class BehindWalls {
         Vec3 next = lastEye == null || lastEye.distanceToSqr(eye) > 16.0 ? eye : eye.add(eye.subtract(lastEye).scale(1.5));
         lastEye = eye;
         chunk = null;
+        java.util.Arrays.fill(ASKED, Long.MIN_VALUE);
+        ticks++;
+        if (ticks % 200 == 0) LOOKS.values().removeIf(l -> ticks - l.tick > REST);
+        long started = System.nanoTime();
+        Frustum view = mc.levelRenderer.getFrustum();
         // from inside a wall nothing is certain
         if (solid(level, Mth.floor(eye.x), Mth.floor(eye.y), Mth.floor(eye.z))) return;
         boolean moving = next.distanceToSqr(eye) > 0.0025 && !solid(level, Mth.floor(next.x), Mth.floor(next.y), Mth.floor(next.z));
@@ -73,7 +93,18 @@ public final class BehindWalls {
             Vec3 walk = e.position().subtract(e.xOld, e.yOld, e.zOld);
             box = box.inflate(Math.max(SIDE, box.getXsize() * 0.5), ABOVE, Math.max(SIDE, box.getZsize() * 0.5)).expandTowards(walk);
             if (box.distanceToSqr(eye) > REACH * REACH || box.contains(eye)) continue;
-            if (unseen(level, eye, box) && (!moving || unseen(level, next, box))) HIDDEN.add(e.getId());
+            if (!view.isVisible(box)) continue;     // not drawn anyway
+            Look last = LOOKS.get(e.getId());
+            boolean hidden;
+            if (last != null && ticks - last.tick < REST && last.eye.distanceToSqr(eye) < 1.0E-4 && last.at.distanceToSqr(e.position()) < 1.0E-4) {
+                hidden = last.hidden;
+            } else {
+                if (System.nanoTime() - started > BUDGET) continue;
+                hidden = unseen(level, eye, box) && (!moving || unseen(level, next, box));
+                // not all of them in the same tick again
+                LOOKS.put(e.getId(), new Look(eye, e.position(), ticks - Math.floorMod(e.getId(), 4), hidden));
+            }
+            if (hidden) HIDDEN.add(e.getId());
         }
         chunk = null;
     }
@@ -90,7 +121,8 @@ public final class BehindWalls {
         double half = Math.sqrt(box.getXsize() * box.getXsize() + box.getZsize() * box.getZsize()) / 2;
         if (flat < half) return false;      // right over or under it: a sheet standing up would be seen edge on
         double sx = -dz / flat, sz = dx / flat;
-        int across = Mth.ceil(2 * half / STEP), up = Mth.ceil(box.getYsize() / STEP);
+        double step = Math.max(STEP, flat * 0.012);     // farther off, a gap that wide is a few pixels
+        int across = Mth.ceil(2 * half / step), up = Mth.ceil(box.getYsize() / step);
         for (int j = 0; j <= up; j++) {
             double y = Mth.lerp((double) j / up, box.minY, box.maxY);
             for (int i = 0; i <= across; i++) {
@@ -130,10 +162,14 @@ public final class BehindWalls {
 
     private static boolean solid(ClientLevel level, int x, int y, int z) {
         if (level.isOutsideBuildHeight(y)) return false;
+        long key = BlockPos.asLong(x, y, z);
+        int slot = (int) (key * 0x9E3779B97F4A7C15L >>> 51);
+        if (ASKED[slot] == key) return SOLID[slot];
         LevelChunk c = chunk;
         if (c == null || c.getPos().x != x >> 4 || c.getPos().z != z >> 4) chunk = c = level.getChunk(x >> 4, z >> 4);
         BlockState state = c.getBlockState(AT.set(x, y, z));
-        return state.canOcclude() && state.isSolidRender(level, AT);
+        ASKED[slot] = key;
+        return SOLID[slot] = state.canOcclude() && state.isSolidRender(level, AT);
     }
 
     /** The same creatures are also drawn in windows and portraits, where walls do not matter. */
