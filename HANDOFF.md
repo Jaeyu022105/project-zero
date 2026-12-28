@@ -9472,3 +9472,19 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 **Remaining Recommendations**
 - Measure on the PC with everything in, with the default collector and with generational ZGC (`-XX:+UseZGC -XX:+ZGenerational`), at 1920x1080.
+
+---
+
+### Session Log — 2026-12-28 (Claude: Village templates read by several threads)
+
+**Context & Direction Check**
+- Seen in the logs on the owner's PC, once per run: "Far view: could not look at the site of a build", a ConcurrentModificationException in `StructureTemplate.Palette.blocks`. The game keeps a plain HashMap there, and the far view's workers read the same templates at once. It could have hit the server's own world generation too.
+
+**Changes Made**
+- `worldgen/SharedTemplates`: when the server starts, every template gets a concurrent map before anyone else sees it.
+
+**Verification Executed**
+- Cloud server, all 483 village templates, four threads each: 1,162 of 1,932 threads failed with the game's map, none with ours. `gradlew build` passes.
+
+**Remaining Recommendations**
+- Frame rate on the owner's PC with the new far view: see the frame rate log.
