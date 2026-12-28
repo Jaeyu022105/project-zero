@@ -1,0 +1,59 @@
+# Frame times in and over the first town of today's world (Millreach). Delays are in ticks.
+100 gamemode spectator
+1 time set 3000
+1 weather clear
+1 gamerule doDaylightCycle false
+1 !set renderDistance 22
+1 tp @s -600 76 -654 40 5
+1200 !perf street, all on
+120 !perf
+1 !set volumetricClouds false
+40 !perf street, no volumetric clouds
+100 !perf
+1 !set volumetricClouds true
+1 !set farView false
+40 !perf street, no far view
+100 !perf
+1 !set farView true
+1 !set movingSea false
+40 !perf street, no moving sea
+100 !perf
+1 !set movingSea true
+1 !set minimap false
+40 !perf street, no minimap
+100 !perf
+1 !set minimap true
+1 !shot perf_street
+1 tp @s -600 190 -654 40 25
+300 !perf from above, all on
+120 !perf
+1 !set volumetricClouds false
+40 !perf from above, no volumetric clouds
+100 !perf
+1 !set volumetricClouds true
+1 !set farView false
+40 !perf from above, no far view
+100 !perf
+1 !set farView true
+1 !set movingSea false
+40 !perf from above, no moving sea
+100 !perf
+1 !set movingSea true
+1 !shot perf_above
+1 !set renderDistance 12
+200 !perf from above, view distance 12
+100 !perf
+1 !set renderDistance 22
+200 !perf flying, all on
+1 tp @s -580 190 -634
+20 tp @s -560 190 -614
+20 tp @s -540 190 -594
+20 tp @s -520 190 -574
+20 tp @s -500 190 -554
+20 tp @s -480 190 -534
+20 tp @s -460 190 -514
+20 tp @s -440 190 -494
+20 tp @s -420 190 -474
+20 tp @s -400 190 -454
+20 !perf
+60 !quit
