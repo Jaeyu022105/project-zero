@@ -226,7 +226,7 @@ public final class FarView {
     private static boolean marked(int lv, int x, int z, Vec3 cam) {
         double span = FarTile.span(lv), x0 = x * span, z0 = z * span;
         for (FarMarksPacket.Mark m : marks) {
-            if (m.x1() < x0 || m.z1() < z0 || m.x0() > x0 + span || m.z0() > z0 + span) continue;
+            if (lv <= m.finest() || m.x1() < x0 || m.z1() < z0 || m.x0() > x0 + span || m.z0() > z0 + span) continue;
             double dx = Math.max(0, Math.max(m.x0() - cam.x, cam.x - m.x1())), dz = Math.max(0, Math.max(m.z0() - cam.z, cam.z - m.z1())), d = Math.sqrt(dx * dx + dz * dz);
             if (d < m.high() * MARK_SEEN && (lv > MARK_LEVEL || FarTile.cell(lv) * MARK_CELL > d)) return true;
         }

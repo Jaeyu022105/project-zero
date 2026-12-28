@@ -36,6 +36,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.function.Function;
+import java.util.function.IntBinaryOperator;
 
 /**
  * Reads the land from the world seed, column by column, without making a chunk (DESIGN-DOCUMENT §43): how high the
@@ -70,6 +71,8 @@ public final class FarGround extends SurfaceRules {
     private @Nullable SurfaceRule rule;
     /** The slope round the column being asked about, for the rules that lay bare rock on steep ground. */
     private double slopeX, slopeZ;
+    /** Or the land itself, where every column of it is known. */
+    private @Nullable IntBinaryOperator columns;
     private int hereX, hereZ, hereY;
     private Holder<Biome> hereBiome;
 
@@ -112,6 +115,9 @@ public final class FarGround extends SurfaceRules {
         return heights[i] = lastHeight = h;
     }
 
+    /** One above the ground at any x, z whose noise cell has its highest corner at {@code high} and its lowest at {@code low}. */
+    int between(int x, int z, int high, int low) { return GroundHeights.between(gen, x, z, level, rs, high, low); }
+
     // what neighbouring pieces of land ask for again
     private static final int REMEMBER = 1 << 16;
     private final long[] heightKeys = never(), biomeKeys = never();
@@ -133,6 +139,16 @@ public final class FarGround extends SurfaceRules {
         if (biomeKeys[i] == k) return biomesAt[i];
         biomeKeys[i] = k;
         return biomesAt[i] = source.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), rs.sampler());
+    }
+
+    /** The block on the ground, {@code y} being the ground's top block, in land whose top blocks {@code columns} tells. */
+    BlockState surface(int x, int y, int z, Holder<Biome> biome, IntBinaryOperator columns) {
+        this.columns = columns;
+        try {
+            return surface(x, y, z, biome, 0, 0);
+        } finally {
+            this.columns = null;
+        }
     }
 
     /** The block on the ground, {@code y} being the ground's top block, {@code sx} and {@code sz} its rise per block. */
@@ -164,6 +180,7 @@ public final class FarGround extends SurfaceRules {
 
         @Override
         public int getHeight(Heightmap.Types type, int x, int z) {
+            if (columns != null) return Math.max(columns.applyAsInt((hereX & ~15) + (x & 15), (hereZ & ~15) + (z & 15)), sea - 1);
             return (int) Math.round(hereY + ((x & 15) - (hereX & 15)) * slopeX + ((z & 15) - (hereZ & 15)) * slopeZ);
         }
     }

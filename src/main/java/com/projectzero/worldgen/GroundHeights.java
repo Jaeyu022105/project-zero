@@ -83,6 +83,15 @@ public final class GroundHeights {
         return c == null ? Integer.MIN_VALUE : c.corner(x, z, near);
     }
 
+    /**
+     * The ground anywhere in a noise cell, as the game blends it: one above the highest solid block below {@code high},
+     * or {@code low} if there is none over that. Knows the small caves too, where they open to the sky.
+     */
+    public static int between(ChunkGenerator gen, int x, int z, LevelHeightAccessor h, RandomState rs, int high, int low) {
+        Column c = column(gen, h, rs);
+        return c == null ? Integer.MIN_VALUE : c.between(x, z, high, low);
+    }
+
     private static @Nullable Column column(ChunkGenerator gen, LevelHeightAccessor h, RandomState rs) {
         if (broken || gen.getClass() != NoiseBasedChunkGenerator.class) return null;
         SoftReference<Column>[] slots = PER_THREAD.get();
@@ -275,6 +284,23 @@ public final class GroundHeights {
                 above = d;
             }
             return minHeight;
+        }
+
+        int between(int x, int z, int high, int low) {
+            Point p = point;
+            p.x = x;
+            p.z = z;
+            p.qx = Math.floorDiv(x, cellW);
+            p.qz = Math.floorDiv(z, cellW);
+            p.fx = Math.floorMod(x, cellW) / (double) cellW;
+            p.fz = Math.floorMod(z, cellW) / (double) cellW;
+            for (int y = Math.min(high, maxCellTop() + 1) - 1; y >= low; y--) {
+                p.y = y;
+                p.cell = Math.floorDiv(y, cellH) - minCell;
+                p.fy = Math.floorMod(y, cellH) / (double) cellH;
+                if (cap.compute(p) > 0.0 && (cap == density || density.compute(p) > 0.0)) return y + 1;
+            }
+            return low;
         }
 
         /** True when no corner of the column's cell can hold ground, whatever the noise there. */

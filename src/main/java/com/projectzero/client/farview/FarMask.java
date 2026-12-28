@@ -6,6 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -52,14 +53,21 @@ final class FarMask {
 
     private static boolean drawn(ClientLevel level, LevelRenderer r, int cx, int cz) {
         if (!(level.getChunkSource().getChunk(cx, cz, ChunkStatus.FULL, false) instanceof LevelChunk c)) return false;
+        int top = Integer.MIN_VALUE;
         for (int i = 0; i < 5; i++) {
             int x = i == 4 ? 8 : (i & 1) * 15, z = i == 4 ? 8 : (i >> 1) * 15;
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(cx * 16 + x, c.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), cz * 16 + z);
+            top = Math.max(top, p.getY());
             if (!r.isSectionCompiled(p)) return false;
             // through water the bed shows: until that is there too, the far land's own water has to close it
             if (i % 4 != 0 || c.getFluidState(p).isEmpty()) continue;
             for (int n = 0; n < 48 && !c.getFluidState(p).isEmpty(); n++) p.move(0, -1, 0);
             if (!r.isSectionCompiled(p)) return false;
+        }
+        // and all that stands over them: a narrow bridge or a tower runs between those five places, often a section higher.
+        // Not what lies lower: the game never draws the inside of a hill, and the far land would stay there for good
+        for (int n = Math.max(0, c.getSectionIndex(top)); n < c.getSectionsCount(); n++) {
+            if (!c.getSection(n).hasOnlyAir() && !r.isSectionCompiled(new BlockPos(cx * 16 + 8, SectionPos.sectionToBlockCoord(c.getSectionYFromSectionIndex(n)) + 8, cz * 16 + 8))) return false;
         }
         return true;
     }

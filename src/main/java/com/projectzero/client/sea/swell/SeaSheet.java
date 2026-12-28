@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.projectzero.ProjectZero;
 import com.projectzero.sea.ship.ShipEntity;
+import com.projectzero.client.farview.FarRenderer;
 import com.projectzero.sea.swell.SeaCover;
 import com.projectzero.sea.swell.SeaService;
 import com.projectzero.sea.swell.SwellRules;
@@ -212,6 +213,9 @@ public final class SeaSheet {
         look(shader, sea, level, cam, partial);
         shader.setSampler("Cover", cover.getId());
         shader.setSampler("Tint", tint.getId());
+        int land = FarRenderer.depth();
+        shader.setSampler("Land", land != 0 ? land : tint.getId());
+        shader.safeGetUniform("Far").set(land != 0 ? FarRenderer.depthA() : 0F, FarRenderer.depthB());
         shader.setSampler("Foam", FoamMap.id());
         com.projectzero.sea.swell.Whirl w = sea.swell.whirl;
         shader.safeGetUniform("Whirl").set((float) (w.x - ox), (float) (w.z - oz), (float) w.radius, Mth.lerp(partial, w.openBefore, w.open));

@@ -57,6 +57,7 @@ public final class FarCanvas extends WorldGenRegion implements FarColumns {
     /** Ground at every fourth block, worked out when asked for. */
     private final float[] corner;
     private final int corners;
+    private final int[] grounds;
     private final BlockState[] surface;
     private final Holder<Biome>[] biomes;
     private final int[] biomeY;
@@ -83,6 +84,7 @@ public final class FarCanvas extends WorldGenRegion implements FarColumns {
         sections = new BlockState[chunks * chunks][][];
         top = new int[side * side];
         Arrays.fill(top, NEVER);
+        grounds = top.clone();
         corners = side / 4 + 1;
         corner = new float[corners * corners];
         Arrays.fill(corner, Float.NaN);
@@ -100,7 +102,10 @@ public final class FarCanvas extends WorldGenRegion implements FarColumns {
         return h == h ? h : (corner[j * corners + i] = land.height(x0 + i * 4, z0 + j * 4));
     }
 
-    private double height(int x, int z) {
+    /** So far below the corners of its noise cell the ground is looked for, where a cave opens. */
+    private static final int MOUTH = 16;
+
+    private int height(int x, int z) {
         int i = x - x0 >> 2, j = z - z0 >> 2;
         float a = (x & 3) / 4F, b = (z & 3) / 4F;
         float h = corner(i, j);
@@ -110,29 +115,37 @@ public final class FarCanvas extends WorldGenRegion implements FarColumns {
             if (a > 0) k = Mth.lerp(a, k, corner(i + 1, j + 1));
             h = Mth.lerp(b, h, k);
         }
-        return h;
+        float p = corner(i, j), q = corner(i + 1, j), r = corner(i, j + 1), s = corner(i + 1, j + 1);
+        float high = Math.max(Math.max(p, q), Math.max(r, s)), low = Math.min(Math.min(p, q), Math.min(r, s));
+        int exact = land.between(x, z, (int) high, (int) low - MOUTH);
+        return exact == Integer.MIN_VALUE ? Mth.floor(h) : exact;
     }
 
     /** y of the ground's top block as the seed has it. */
-    int ground(int x, int z) { return Mth.floor(height(x, z)) - 1; }
+    int ground(int x, int z) {
+        if (!inside(x, z)) return height(x, z) - 1;
+        int k = (z - z0) * side + x - x0;
+        return grounds[k] != NEVER ? grounds[k] : (grounds[k] = height(x, z) - 1);
+    }
 
     BlockState surface(int x, int z) {
         int k = inside(x, z) ? (z - z0) * side + x - x0 : -1;
         if (k >= 0 && surface[k] != null) return surface[k];
         int y = ground(x, z);
-        int i = x - x0 >> 2, j = z - z0 >> 2;
-        double sx = ((corner(i + 1, j) - corner(i, j)) + (corner(i + 1, j + 1) - corner(i, j + 1))) / 8;
-        double sz = ((corner(i, j + 1) - corner(i, j)) + (corner(i + 1, j + 1) - corner(i + 1, j))) / 8;
-        BlockState s = land.surface(x, y, z, quart(x >> 2, y >> 2, z >> 2), sx, sz);
+        BlockState s = land.surface(x, y, z, getBiomeManager().getBiome(new BlockPos(x, y, z)), this::ground);
         if (k >= 0) surface[k] = s;
         return s;
     }
+
+    private static final int SHORE = 8;
 
     private Holder<Biome> quart(int qx, int qy, int qz) {
         int i = qx - (x0 >> 2), j = qz - (z0 >> 2), n = side / 4;
         // the sky over the land has the land's biome
         int g = ground(qx << 2, qz << 2);
         if ((qy << 2) + 8 > g) {
+            // a beach is too narrow for the short cut below
+            if (Math.abs(g - sea) <= SHORE) return onLand(qx, qz);
             // where it is the same all round it is taken to be so in between; asking costs a lot
             int ax = qx & ~3, az = qz & ~3;
             Holder<Biome> b = onLand(ax, az);
@@ -154,8 +167,8 @@ public final class FarCanvas extends WorldGenRegion implements FarColumns {
         return land.biome(x, Math.max(ground(x, z), sea - 1), z);
     }
 
-    /** The biome on the ground there. */
-    Holder<Biome> biomeOn(int x, int z) { return quart(x >> 2, Math.max(ground(x & ~3, z & ~3), sea - 1) >> 2, z >> 2); }
+    /** The biome on the ground there, with borders as ragged as the game makes them. */
+    Holder<Biome> biomeOn(int x, int z) { return getBiomeManager().getBiome(new BlockPos(x, Math.max(ground(x, z), sea - 1), z)); }
 
     private boolean inside(int x, int z) { return x >= x0 && z >= z0 && x < x0 + side && z < z0 + side; }
 

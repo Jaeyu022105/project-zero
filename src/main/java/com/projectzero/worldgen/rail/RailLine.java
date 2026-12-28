@@ -445,6 +445,23 @@ public final class RailLine {
         }
     }
 
+    /** The bridges as {first cell, last cell, deepest drop under the rails}, for the far view. Works the line out if need be. */
+    public List<int[]> bridges(ServerLevel level) {
+        return bridges(plan(level));
+    }
+
+    /** The same as far as they are worked out: none before that. */
+    public List<int[]> bridgesIfReady() {
+        RailPlan p = plan;
+        return p == null ? List.of() : bridges(p);
+    }
+
+    private static List<int[]> bridges(RailPlan p) {
+        List<int[]> out = new ArrayList<>();
+        for (RailPlan.Section s : p.sections) if (s.kind == RailPlan.BRIDGE) out.add(new int[]{s.start, s.end, s.drop});
+        return out;
+    }
+
     /** One bridge, tunnel or stretch of open line, for the survey command. */
     public record Works(String kind, int x, int y, int z, int endX, int endZ, int length, int drop) {}
 

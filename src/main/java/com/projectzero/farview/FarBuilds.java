@@ -128,8 +128,16 @@ final class FarBuilds {
 
     // ---------------------------------------------------------------- landmarks
 
-    /** A build to be seen from far away. {@code high} is how much of it stands over its ground. */
-    record Mark(BoundingBox box, int high, String name) {}
+    /** A build to be seen from far away. {@code high} is how much of it stands over its ground, {@code finest} the finest level it is owed. */
+    record Mark(BoundingBox box, int high, int finest, String name) {}
+
+    /** Legs and rails are 2 or 3 blocks wide: on wider cells than this level's a bridge falls apart into loose beams. */
+    private static final int BRIDGE_LEVEL = 2;
+
+    /** Part of a railway bridge. */
+    void bridge(BoundingBox box, int drop) {
+        marks.add(new Mark(box, Mth.clamp(drop + 12, 24, 40), BRIDGE_LEVEL, "railway bridge"));
+    }
 
     private final java.util.Set<Site> asked = ConcurrentHashMap.newKeySet();
     private final List<Mark> marks = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -163,7 +171,7 @@ final class FarBuilds {
                     net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState());
             if (b.maxY() - ground >= TALL && b.getXSpan() < 400 && b.getZSpan() < 400) {
                 ResourceLocation id = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(s.getStructure());
-                marks.add(new Mark(b, b.maxY() - ground, id == null ? "?" : id.getPath()));
+                marks.add(new Mark(b, b.maxY() - ground, 0, id == null ? "?" : id.getPath()));
             }
         });
         return true;

@@ -238,7 +238,7 @@ public final class FarService {
             if (v.marks != land.builds.marks().size()) {
                 v.marks = land.builds.marks().size();
                 ModNetwork.sendToPlayer(p, new FarMarksPacket(v.dimension.location(), land.builds.marks().stream()
-                        .map(m -> new FarMarksPacket.Mark(m.box().minX(), m.box().minZ(), m.box().maxX(), m.box().maxZ(), m.high())).toList()));
+                        .map(m -> new FarMarksPacket.Mark(m.box().minX(), m.box().minZ(), m.box().maxX(), m.box().maxZ(), m.high(), m.finest())).toList()));
             }
             // one job at a time beside the tiles, once the first rough land is there
             if ((v.wants.isEmpty() || v.has.size() > ROUGH) && !land.planning && server.getTickCount() >= land.planAgain) plan(land, p.getBlockX(), p.getBlockZ());
@@ -333,14 +333,19 @@ public final class FarService {
             try {
                 // the railways are worked out elsewhere; a site takes a few milliseconds, a town seconds
                 boolean railway = rails(land, x, z);
-                more = look(land, x, z, LANDMARKS / 3);
-                if (!more && ServerConfig.FAR_VIEW_TOWNS.get()) more = land.towns.planNext(x, z, reach, b -> land.found(b.minX(), b.minZ(), b.maxX(), b.maxZ()));
+                // a town close by comes before all else: its houses are what is looked at
+                more = town(land, x, z, Math.min(reach, TOWN_FIRST)) || look(land, x, z, LANDMARKS / 3) || town(land, x, z, reach);
                 if (!more) more = look(land, x, z, LANDMARKS) || railway || land.railing;
             } finally {
                 if (!more) land.planAgain = land.level.getServer().getTickCount() + 200;
                 land.planning = false;
             }
         })) land.planning = false;
+    }
+
+    /** Plans one more town. */
+    private static boolean town(Land land, int x, int z, int reach) {
+        return ServerConfig.FAR_VIEW_TOWNS.get() && land.towns.planNext(x, z, reach, b -> land.found(b.minX(), b.minZ(), b.maxX(), b.maxZ()));
     }
 
     private static boolean look(Land land, int x, int z, int reach) {
@@ -350,7 +355,8 @@ public final class FarService {
     }
 
     /** How far off landmarks are looked for, and railways worked out. */
-    private static final int LANDMARKS = 12000, RAILS = 2600;
+    private static final int LANDMARKS = 12000, RAILS = 2600, TOWN_FIRST = 1500;
+    private static final int BRIDGE_PIECE = 96;
 
     /** Has the network's own threads work out the railways of one more square of land near by, one at a time. */
     private static boolean rails(Land land, int x, int z) {
@@ -374,6 +380,12 @@ public final class FarService {
         CompletableFuture.runAsync(() -> {
             for (RailLine l : RailNetwork.linesNear(land.level, new ChunkPos(rx * RailNetwork.REGION_CHUNKS, rz * RailNetwork.REGION_CHUNKS))) {
                 l.heights(land.level);
+                for (int[] b : l.bridges(land.level)) {
+                    for (int i = b[0]; i <= b[1]; i += BRIDGE_PIECE) {
+                        int j = Math.min(b[1], i + BRIDGE_PIECE - 1);
+                        if (Math.floorDiv(l.cx[i], n) == rx && Math.floorDiv(l.cz[i], n) == rz) land.builds.bridge(BoundingBox.fromCorners(new net.minecraft.core.Vec3i(l.cx[i], 0, l.cz[i]), new net.minecraft.core.Vec3i(l.cx[j], 0, l.cz[j])), b[2]);
+                    }
+                }
                 // the stretch of it that runs through this square, a piece at a time
                 for (int i = 0; i < l.length(); i += 48) {
                     int cx = l.cx[i], cz = l.cz[i];
@@ -515,30 +527,76 @@ public final class FarService {
         land.settle();
         int px = Math.floorDiv(x, FarWild.PATCH), pz = Math.floorDiv(z, FarWild.PATCH), n = FarWild.PATCH, e = FarWild.EDGE;
         long t = System.nanoTime();
-        FarCells guess = land.builder.get().patch(px, pz), real = new FarCells(n * n);
+        FarCells made = land.builder.get().patch(px, pz, false);
         double ms = (System.nanoTime() - t) / 1e6;
         if (!land.patches.explored(px, pz)) return List.of("not all of this patch has been seen");
+        FarCells real = new FarCells(n * n), guess = new FarCells(n * n), other = new FarCells(n * n), again = land.builder.get().patch(px, pz, true);
         land.store.fill(real, px * n, pz * n, n, 1, 0);
-        Map<String, Integer> differ = new HashMap<>();
-        int both = 0, only = 0, missing = 0, close = 0;
         for (int i = 0; i < real.size; i++) {
-            int k = (i / n + e) * FarWild.SIDE + i % n + e, a = guess.peak(k), b = real.peak(i);
-            if (Math.abs(a - b) <= 2) close++;
-            boolean ga = guess.layers[k] != null, gb = real.layers[i] != null;
-            if (ga && gb) both++;
-            else if (ga) {
-                only++;
-                for (long l : guess.layers[k]) differ.merge("too much " + net.minecraft.world.level.block.Block.stateById(FarCells.block(l)).getBlock().getDescriptionId(), 1, Integer::sum);
-            } else if (gb) {
-                missing++;
-                for (long l : real.layers[i]) differ.merge("missing " + net.minecraft.world.level.block.Block.stateById(FarCells.block(l)).getBlock().getDescriptionId(), 1, Integer::sum);
-            }
+            guess.copy(i, made, (i / n + e) * FarWild.SIDE + i % n + e);
+            other.copy(i, again, (i / n + e) * FarWild.SIDE + i % n + e);
         }
-        double all = real.size / 100.0;
-        return List.of(String.format("made in %.0f ms; %.1f%% as high as the real land within 2 blocks", ms, close / all),
-                String.format("something stands on %.1f%% in both, on %.1f%% only from afar, on %.1f%% only when there", both / all, only / all, missing / all),
-                differ.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(8).map(e2 -> e2.getValue() + " " + e2.getKey()).toList().toString());
+        List<String> out = new ArrayList<>();
+        out.add(String.format("made in %.0f ms", ms));
+        out.addAll(differences("against the real land", guess, real));
+        // trees depend on which chunk the game happens to grow first: no guess can be closer than two orders are to each other
+        out.add(differences("with the chunks grown the other way round", guess, other).get(0));
+        return out;
     }
+
+    private static List<String> differences(String what, FarCells guess, FarCells real) {
+        Map<String, Integer> tops = new HashMap<>(), floors = new HashMap<>();
+        int close = 0, alike = 0, level = 0, same = 0, trees = 0, both = 0, wooded = 0;
+        for (int i = 0; i < real.size; i++) {
+            if (Math.abs(guess.peak(i) - real.peak(i)) <= 2) close++;
+            count(tops, name(top(guess, i, true)), name(top(real, i, true)));
+            boolean a = top(guess, i, true) != top(guess, i, false), b = top(real, i, true) != top(real, i, false);
+            if (a) trees++;
+            if (b) wooded++;
+            if (a && b) both++;
+            long f = top(guess, i, false), g = top(real, i, false);
+            if (Math.abs(FarCells.high(f) - FarCells.high(g)) <= 1) level++;
+            count(floors, name(f), name(g));
+        }
+        for (int v : tops.values()) alike += v;
+        for (int v : floors.values()) same += v;
+        double all = real.size / 100.0;
+        return List.of(String.format("%s: as high %.1f%%, same block on top %.1f%%; without trees: as high %.1f%%, same block %.1f%%; trees over %.1f%%, really %.1f%%, both %.1f%%",
+                what, close / all, 100 - alike / all, level / all, 100 - same / all, trees / all, wooded / all, both / all), "on top " + most(tops), "ground " + most(floors));
+    }
+
+    private static void count(Map<String, Integer> to, String a, String b) {
+        if (!a.equals(b)) to.merge(a + " for " + b, 1, Integer::sum);
+    }
+
+    private static String most(Map<String, Integer> counts) {
+        return counts.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(8).map(e -> e.getValue() + " " + e.getKey()).toList().toString();
+    }
+
+    /** The highest layer of a column, with or without what grows there. */
+    private static long top(FarCells c, int i, boolean trees) {
+        long[] l = c.layers[i];
+        for (int k = l == null ? -1 : l.length - 1; k >= 0; k--) {
+            if (trees || FarColumns.kind(net.minecraft.world.level.block.Block.stateById(FarCells.block(l[k]))) != FarColumns.TREE) return l[k];
+        }
+        return FarCells.layer(c.ground[i], c.ground[i], c.groundBlock[i]);
+    }
+
+    private static String name(long layer) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(net.minecraft.world.level.block.Block.stateById(FarCells.block(layer)).getBlock()).getPath();
+    }
+
+    /** Looks for every landmark within a few thousand blocks of a place and lists them, nearest first. Takes a while. */
+    static void landmarks(ServerLevel level, int x, int z, java.util.function.Consumer<String> say) {
+        Land land = land(level);
+        if (land != null) run(() -> {
+            while (look(land, x, z, LANDMARKS / 2)) { }
+            land.builds.marks().stream().filter(m -> m.finest() == 0).sorted(java.util.Comparator.comparingDouble(m -> Math.hypot(m.box().getCenter().getX() - x, m.box().getCenter().getZ() - z)))
+                    .forEach(m -> say.accept("landmark " + m.name() + " at " + m.box().getCenter().toShortString() + ", " + m.high() + " high"));
+            say.accept("landmarks done");
+        });
+    }
+
 
     static List<String> report(ServerLevel level) {
         List<String> out = new ArrayList<>();
@@ -549,7 +607,7 @@ public final class FarService {
         Land land = LANDS.get(level.dimension());
         if (land != null) out.add(String.format("%d landmarks known, %d patches kept, %.1f MB", land.builds.marks().size(), land.patches.kept(), land.patches.bytes() / 1048576.0));
         if (land != null) out.add(land.towns.known() + " towns planned here, " + land.tiles.size() + " tiles kept");
-        if (land != null) level.players().stream().findFirst().ifPresent(p -> land.builds.marks().stream()
+        if (land != null) level.players().stream().findFirst().ifPresent(p -> land.builds.marks().stream().filter(m -> m.finest() == 0)
                 .sorted(java.util.Comparator.comparingDouble(m -> m.box().getCenter().distSqr(p.blockPosition()))).limit(6)
                 .forEach(m -> out.add(m.name() + " at " + m.box().getCenter().toShortString() + ", " + m.high() + " high")));
         VIEWERS.forEach((id, v) -> out.add("a player wants " + v.wants.size() + ", " + v.busy.size() + " being made, has " + v.has.size()));
