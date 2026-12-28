@@ -121,7 +121,7 @@ public final class GroundHeights {
 
     /** The terrain formula linked for one thread. */
     private static final class Column {
-        private static final int COLUMNS = 512;
+        private static final int COLUMNS = 4096;
 
         private final RandomState rs;
         private final NoiseSettings noise;
@@ -395,8 +395,8 @@ public final class GroundHeights {
 
         /** Stands in for the chunk the aquifer asks for the rough surface; it never holds any noise of its own. */
         private final class Probe extends NoiseChunk {
-            private final long[] keys = new long[1024];
-            private final int[] levels = new int[1024];
+            private final long[] keys = new long[COLUMNS];
+            private final int[] levels = new int[COLUMNS];
             private final Corner at = new Corner();
 
             Probe(NoiseGeneratorSettings plain) {
@@ -597,8 +597,8 @@ public final class GroundHeights {
 
         /** A value that only depends on x and z, kept per 4 x 4 blocks. */
         private final class Flat extends Wrapped {
-            private final long[] keys = new long[1024];
-            private final double[] values = new double[1024];
+            private final long[] keys = new long[COLUMNS];
+            private final double[] values = new double[COLUMNS];
             private final Corner at = new Corner();
 
             Flat(DensityFunction inner) {
@@ -650,8 +650,10 @@ public final class GroundHeights {
         }
     }
 
+    /** Places in a square whose side is the root of {@code size}, a power of 4, never take each other's slot. */
     private static int slot(int x, int z, int size) {
-        return (x * 31 + z) & (size - 1);
+        int half = Integer.numberOfTrailingZeros(size) / 2, side = (1 << half) - 1;
+        return (x & side) << half | z & side;
     }
 
     /** Reads a record part of one of the game's density functions; those classes are not public to other packages. */
