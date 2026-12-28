@@ -31,6 +31,10 @@ public final class TerrainScaleCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("pz").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("wild").then(Commands.literal("census")
+                        .executes(c -> census(c, 8000))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1000, 30000))
+                                .executes(c -> census(c, IntegerArgumentType.getInteger(c, "radius"))))))
                 .then(Commands.literal("terrain").then(Commands.literal("probe").executes(TerrainScaleCommands::probe))
                         .then(Commands.literal("verify").executes(TerrainScaleCommands::verify))
                         .then(Commands.literal("scale")
@@ -40,6 +44,32 @@ public final class TerrainScaleCommands {
                                 .then(Commands.argument("step", IntegerArgumentType.integer(2, 64))
                                         .executes(c -> run(c, IntegerArgumentType.getInteger(c, "radius"),
                                                 IntegerArgumentType.getInteger(c, "step"))))))));
+    }
+
+    /** Counts the builds of the wild and the towns around the origin, without making any chunk: {@code <world>/pz_terrain/wild_<dimension>.csv}. */
+    private static int census(CommandContext<CommandSourceStack> c, int radius) {
+        CommandSourceStack src = c.getSource();
+        ServerLevel level = src.getLevel();
+        long t0 = System.currentTimeMillis();
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> WildSpacing.census(level, radius), net.minecraft.Util.backgroundExecutor())
+                .whenCompleteAsync((lines, error) -> {
+                    if (error != null) {
+                        ProjectZero.LOGGER.warn("[pz wild census] failed", error);
+                        return;
+                    }
+                    Path file = level.getServer().getWorldPath(LevelResource.ROOT).resolve("pz_terrain").resolve("wild_" + level.dimension().location().getPath() + ".csv");
+                    try {
+                        Files.createDirectories(file.getParent());
+                        Files.write(file, lines);
+                    } catch (IOException e) {
+                        ProjectZero.LOGGER.warn("[pz wild census] could not write {}", file, e);
+                    }
+                    long stand = lines.stream().filter(l -> l.startsWith(ProjectZero.MOD_ID) && l.endsWith(",1")).count();
+                    String line = String.format("census: %d of our sites hold something within %d blocks, %d ms, %s", stand, radius, System.currentTimeMillis() - t0, file.getFileName());
+                    ProjectZero.LOGGER.info("[pz wild census] {}", line);
+                    src.sendSuccess(() -> Component.literal(line), false);
+                }, level.getServer());
+        return 1;
     }
 
     /**

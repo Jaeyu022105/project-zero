@@ -2,12 +2,11 @@
   "feature": "projectzero:floating_island",
   "placement": [
     {
-      "type": "minecraft:count",
-      "count": {
-        "type": "minecraft:uniform",
-        "min_inclusive": 1,
-        "max_inclusive": 3
-      }
+      "type": "projectzero:lone_site",
+      "spacing": 3,
+      "separation": 1,
+      "from": 0,
+      "to": 850
     },
     {
       "type": "minecraft:in_square"

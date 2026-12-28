@@ -43,9 +43,6 @@ public final class ModFeatures {
     /** Floating islands with hanging vines and waterfalls (Skyfall Isles). */
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FLOATING_ISLAND =
             FEATURES.register("floating_island", com.projectzero.worldgen.FloatingIslandFeature::new);
-    /** Loose floating stone fragments above the Skyfall Isles. */
-    public static final RegistryObject<Feature<NoneFeatureConfiguration>> SKY_FRAGMENT =
-            FEATURES.register("sky_fragment", com.projectzero.worldgen.SkyFragmentFeature::new);
     /** Banded natural arches with mossy valley-floor boulder heaps (Sky Pillars). */
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> SKY_ARCH =
             FEATURES.register("sky_arch", com.projectzero.worldgen.SkyArchFeature::new);
@@ -185,4 +182,7 @@ public final class ModFeatures {
     /** Alpine tree line filter (thinning y 200..230, stopping at 230). */
     public static final RegistryObject<net.minecraft.world.level.levelgen.placement.PlacementModifierType<com.projectzero.worldgen.TreeLinePlacementFilter>> TREE_LINE =
             PLACEMENT_MODIFIERS.register("tree_line", () -> () -> com.projectzero.worldgen.TreeLinePlacementFilter.CODEC);
+    /** One site in each square of the land, for small builds that must be rare. */
+    public static final RegistryObject<net.minecraft.world.level.levelgen.placement.PlacementModifierType<com.projectzero.worldgen.LoneSiteFilter>> LONE_SITE =
+            PLACEMENT_MODIFIERS.register("lone_site", () -> () -> com.projectzero.worldgen.LoneSiteFilter.CODEC);
 }

@@ -40,7 +40,7 @@ stationkit.COLORS.update({
     "tuff": (108, 109, 102), "tuff_bricks": (98, 102, 95), "polished_tuff": (96, 100, 94),
     "chiseled_tuff": (90, 94, 86), "chiseled_tuff_bricks": (88, 92, 86), "deepslate": (80, 80, 82),
     "cobbled_deepslate": (77, 77, 80), "cracked_deepslate_bricks": (64, 64, 65), "chiseled_deepslate": (54, 54, 55),
-    "water": (52, 88, 170), "short_grass": (96, 150, 60), "fern": (80, 130, 55), "moss_carpet": (89, 109, 45),
+    "water": (52, 88, 170), "smooth_basalt": (72, 72, 78), "short_grass": (96, 150, 60), "fern": (80, 130, 55), "moss_carpet": (89, 109, 45),
     "oak_log": (109, 85, 50), "birch_log": (216, 215, 210), "spruce_leaves": (55, 85, 55), "birch_leaves": (110, 150, 70),
     "dark_oak_leaves": (60, 100, 40), "snow_block": (246, 250, 250), "snow": (246, 250, 250), "powder_snow": (246, 250, 250),
     "packed_ice": (140, 180, 230), "ice": (150, 190, 240), "calcite": (223, 224, 220), "cracked_stone_bricks": (118, 117, 118),

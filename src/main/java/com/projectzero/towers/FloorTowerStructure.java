@@ -17,7 +17,7 @@ import java.util.Optional;
  * Data-driven by its {@code "tower"} JSON field (e.g. {@code "thornkeep"}) so future
  * towers only need a new {@code data/projectzero/towers/<id>.json} and worldgen JSON.
  */
-public class FloorTowerStructure extends Structure {
+public class FloorTowerStructure extends com.projectzero.worldgen.WildBuild {
     public static final MapCodec<FloorTowerStructure> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
             settingsCodec(inst),
             Codec.STRING.optionalFieldOf("tower", "thornkeep").forGetter(s -> s.towerId)
@@ -31,7 +31,7 @@ public class FloorTowerStructure extends Structure {
     }
 
     @Override
-    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+    protected Optional<GenerationStub> findSite(GenerationContext ctx) {
         ChunkPos cp = ctx.chunkPos();
         int x = cp.getMiddleBlockX();
         int z = cp.getMiddleBlockZ();
@@ -59,6 +59,9 @@ public class FloorTowerStructure extends Structure {
         return Optional.of(new GenerationStub(origin, builder ->
                 builder.addPiece(new FloorTowerPiece(origin, towerId, seed))));
     }
+
+    @Override
+    public int halfWidth() { return 32; }
 
     @Override
     public StructureType<?> type() {
