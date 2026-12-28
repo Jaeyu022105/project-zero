@@ -64,7 +64,7 @@ final class FarPatches {
         try {
             int before = changes.getOrDefault(k, 0);
             long t = System.nanoTime();
-            FarCells c = by.patch(px, pz);
+            FarCells c = by.patch(px, pz, false);
             NANOS.addAndGet(System.nanoTime() - t);
             MADE.incrementAndGet();
             byte[] small = FarTile.pack(c);

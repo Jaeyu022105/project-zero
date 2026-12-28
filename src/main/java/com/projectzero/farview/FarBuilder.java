@@ -36,7 +36,7 @@ final class FarBuilder {
         this.lift = Continent.of(level) == Continent.THIRD ? 62 : 0;
     }
 
-    FarCells patch(int px, int pz) { return wild.patch(px, pz); }
+    FarCells patch(int px, int pz, boolean backwards) { return wild.patch(px, pz, backwards); }
 
     FarCells build(int lv, int tx, int tz, FarStore store, FarTowns towns, FarPatches patches) {
         int step = FarTile.cell(lv), middle = step >= 8 ? step / 2 : 0;

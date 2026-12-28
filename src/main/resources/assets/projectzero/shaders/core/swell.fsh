@@ -7,6 +7,9 @@ uniform mat4 WaveB;
 uniform vec4 Shape;
 uniform vec2 Crest; // how steep the sea is on the whole, and how many times that breaks
 uniform vec4 Origin;
+uniform sampler2D Land; // depth of the far land, which the game's own depth knows nothing of
+uniform vec2 Far;       // turns that into blocks (FarRenderer.depthA and B), 0 without far land
+uniform vec3 Eye;
 uniform sampler2D Tint; // the colour of the biome's water, chunk by chunk
 uniform vec3 SkyCol;
 uniform vec3 LightDir;
@@ -48,7 +51,18 @@ in float height;
 
 out vec4 fragColor;
 
+// A bridge or a rock of the far land stands before this bit of sea, because the game hasn't drawn its own there yet.
+// Only what rises clearly out of the water counts: the far land's own sea lies in the same place as this one
+bool hidden() {
+    if (Far.x <= 0.0) return false;
+    float d = texelFetch(Land, ivec2(gl_FragCoord.xy), 0).r;
+    if (d >= 1.0) return false;
+    float share = Far.y / (Far.x - (2.0 * d - 1.0)) * gl_FragCoord.w;
+    return share < 0.995 && place.y * share + Eye.y > 1.5;
+}
+
 void main() {
+    if (hidden()) discard;
     // near black far out, clear and bright over a near floor; a storm takes the blue out of it. FarColors.seaColor and
     // far_land.fsh do the same for the sea further off
     vec3 tint = texture(Tint, (rest + Origin.xy) / Origin.z).rgb;

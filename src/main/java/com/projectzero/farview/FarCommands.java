@@ -37,6 +37,12 @@ public final class FarCommands {
                     FarService.compare(c.getSource().getLevel(), (int) Math.floor(at.x), (int) Math.floor(at.z)).forEach(l -> say(c.getSource(), l));
                     return 1;
                 }))
+                .then(Commands.literal("landmarks").executes(c -> {
+                    var at = c.getSource().getPosition();
+                    say(c.getSource(), "looking, the list goes to the log");
+                    FarService.landmarks(c.getSource().getLevel(), (int) at.x, (int) at.z, l -> ProjectZero.LOGGER.info("[pz farview] {}", l));
+                    return 1;
+                }))
                 .then(Commands.literal("check").executes(c -> check(c.getSource())))));
     }
 

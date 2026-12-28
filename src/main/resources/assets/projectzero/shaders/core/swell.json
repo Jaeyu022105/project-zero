@@ -4,6 +4,7 @@
     "samplers": [
         { "name": "Cover" },
         { "name": "Tint" },
+        { "name": "Land" },
         { "name": "Foam" },
         { "name": "Lace" }
     ],
@@ -18,6 +19,7 @@
         { "name": "Shape", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
         { "name": "Crest", "type": "float", "count": 2, "values": [0.1, 2.0] },
         { "name": "Origin", "type": "float", "count": 4, "values": [0.0, 0.0, 1024.0, 256.0] },
+        { "name": "Far", "type": "float", "count": 2, "values": [0.0, 0.0] },
         { "name": "Eye", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
         { "name": "SkyCol", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
         { "name": "LightDir", "type": "float", "count": 3, "values": [0.0, 1.0, 0.0] },

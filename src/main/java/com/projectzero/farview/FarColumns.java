@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BambooLeaves;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
@@ -61,8 +62,10 @@ interface FarColumns {
         if (k != 0) return k;
         Block b = s.getBlock();
         if (b instanceof LeavesBlock || s.is(BlockTags.LOGS) || b instanceof HugeMushroomBlock || b instanceof VineBlock || b instanceof CaveVines) k = TREE;
+        // the leafy top of a stalk is as wide as a block
+        else if (b instanceof BambooStalkBlock && s.getValue(BambooStalkBlock.LEAVES) != BambooLeaves.NONE) k = TREE;
         // thin things would stand there as whole blocks
-        else if (b instanceof FenceBlock || b instanceof FenceGateBlock || b instanceof ChainBlock || b instanceof LanternBlock || b instanceof BambooStalkBlock
+        else if (b instanceof FenceBlock || b instanceof FenceGateBlock || b instanceof ChainBlock || b instanceof LanternBlock || b instanceof BambooStalkBlock && s.getValue(BambooStalkBlock.LEAVES) == BambooLeaves.NONE
                 || b instanceof SignBlock || b == Blocks.IRON_BARS || b == Blocks.LIGHTNING_ROD || b == Blocks.POINTED_DRIPSTONE) k = NOTHING;
         else if (s.blocksMotion()) k = SOLID;
         else if (s.is(Blocks.SNOW)) k = SNOW;
@@ -129,6 +132,7 @@ interface FarColumns {
                     y--;
                     continue;
                 }
+                boolean crown = was == TREE;
                 was = NOTHING;
                 if (y < min) break;
                 if (k == WATER || k == LAVA) {
@@ -145,7 +149,8 @@ interface FarColumns {
                     break;
                 }
                 // a gap: does any light get in?
-                boolean light = !seen;
+                // under a great crown it is as dark as in a cave, and yet there is land below
+                boolean light = !seen || crown;
                 while (y >= min) {
                     k = kind(c.at(x, y, z));
                     if (k != NOTHING && k != SNOW) break;
