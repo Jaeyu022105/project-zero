@@ -83,6 +83,14 @@ final class FarMask {
         return true;
     }
 
+    /** None of the square, nor of the {@code over} blocks round it, is drawn by the game. */
+    static boolean clearOf(double x, double z, int span, int over) {
+        int ax = Math.max(0, (Mth.floor(x - over) >> 4) - x0), az = Math.max(0, (Mth.floor(z - over) >> 4) - z0);
+        int bx = Math.min(SIZE - 1, (Mth.floor(x + span + over) >> 4) - x0), bz = Math.min(SIZE - 1, (Mth.floor(z + span + over) >> 4) - z0);
+        for (int j = az; j <= bz; j++) for (int i = ax; i <= bx; i++) if (hidden[j * SIZE + i]) return false;
+        return true;
+    }
+
     static void clear() {
         java.util.Arrays.fill(hidden, false);
         java.util.Arrays.fill(ready, false);

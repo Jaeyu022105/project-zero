@@ -116,7 +116,7 @@ public final class FarGround extends SurfaceRules {
     }
 
     /** One above the ground at any x, z whose noise cell has its highest corner at {@code high} and its lowest at {@code low}. */
-    int between(int x, int z, int high, int low) { return GroundHeights.between(gen, x, z, level, rs, high, low); }
+    int between(int x, int z, int high, int low, @Nullable DensityFunction more) { return GroundHeights.between(gen, x, z, level, rs, high, low, more); }
 
     // what neighbouring pieces of land ask for again
     private static final int REMEMBER = 1 << 16;

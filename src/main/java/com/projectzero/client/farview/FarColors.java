@@ -76,6 +76,11 @@ final class FarColors {
         return leaves[block] == 1;
     }
 
+    boolean vines(int block) {
+        var b = Block.stateById(block).getBlock();
+        return b instanceof net.minecraft.world.level.block.VineBlock || b instanceof net.minecraft.world.level.block.CaveVines;
+    }
+
     int grass(int biome) {
         return top(Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()), biome);
     }
@@ -85,7 +90,7 @@ final class FarColors {
         return biomes.getHolder(biome).map(h -> h.is(SeaCover.SEA)).orElse(false);
     }
 
-    /** What shows of water this deep over sand, looked at from above and not yet lit: include/water.glsl in Java. */
+    /** What shows of water this deep over sand, looked at from as low as far water is and not yet lit: include/water.glsl in Java. */
     int seaColor(int biome, int depth) {
         // a few steps of depth, so that the open sea stays one large face
         double down = Math.min(depth, 40);
@@ -99,15 +104,19 @@ final class FarColors {
         int c = h == null ? 0x3F76E4 : h.value().getWaterColor();
         double murk = h == null ? 1 : SeaKind.of(h).murk, peat = Mth.clamp((murk - 2) * 0.5, 0, 1);
         double[] tint = {(c >> 16 & 255) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0}, out = new double[3];
+        // the game's daylight loses a step with every block of water, and the floor goes dark
+        double light = Math.max(0, 15 - down) / 15, bed = Math.max(0.05, light / (4 - 3 * light));
         for (int i = 0; i < 3; i++) {
             double swallow = (THIRST[i] * (1.15 - tint[i]) + 0.012) * murk;
             double deep = Mth.lerp(peat, FLOOR[i] + tint[i] * BACK[i], tint[i] * PEAT[i]);
-            out[i] = Mth.lerp(Math.exp(-swallow * down * 1.7), deep, SAND[i])
-                    + tint[i] * 0.42 * (1 - Math.exp(-down * 0.55)) * Math.exp(-swallow * down * 2.2);
+            out[i] = Mth.lerp(Math.exp(-swallow * down * (SLANT + 0.7)), deep, SAND[i] * bed)
+                    + tint[i] * 0.42 * (1 - Math.exp(-down * 0.55)) * Math.exp(-swallow * down * (SLANT + 1) * 1.1);
         }
         return rgb(255 * Math.min(1, out[0]), 255 * Math.min(1, out[1]), 255 * Math.min(1, out[2]));
     }
 
+    /** So much longer than the water is deep is the way through it to the eye. */
+    private static final double SLANT = 1.45;
     private static final double[] THIRST = {0.34, 0.17, 0.12}, FLOOR = {0.008, 0.028, 0.050}, BACK = {0.06, 0.135, 0.165}, PEAT = {0.42, 0.36, 0.22},
             SAND = {0.62, 0.58, 0.46};
 

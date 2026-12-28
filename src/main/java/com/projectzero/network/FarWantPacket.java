@@ -8,6 +8,8 @@ import net.minecraftforge.event.network.CustomPayloadEvent;
 /** Client to server: the far land tiles the player still wants, best first (§43). */
 public record FarWantPacket(long[] keys) {
     private static final int MOST = 512;
+    /** Sent once when the far view is switched off. */
+    public static final long[] NO_MORE = {-1};
 
     public static void encode(FarWantPacket msg, FriendlyByteBuf buf) {
         buf.writeLongArray(msg.keys);

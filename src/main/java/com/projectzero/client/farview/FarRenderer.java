@@ -15,6 +15,7 @@ import com.projectzero.ProjectZero;
 import com.projectzero.client.sea.swell.ClientSwell;
 import com.projectzero.client.sea.swell.SeaSheet;
 import com.projectzero.client.sky.SkyState;
+import com.projectzero.client.water.WaterLook;
 import com.projectzero.config.ClientConfig;
 import com.projectzero.farview.FarTile;
 import net.minecraft.client.Camera;
@@ -23,6 +24,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.AABB;
@@ -40,14 +43,16 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Draws the far land (DESIGN-DOCUMENT §43), right after the sky and before the game's own terrain. It has a picture and
- * a depth of its own, because the game's depth ends at four times the view distance; the picture is then laid over the
- * sky, and the real chunks are drawn over that. The clouds ask {@link #depth()} for how far the land behind them is.
+ * Draws the far land (DESIGN-DOCUMENT §43), right after the solid blocks of the real chunks and only where the sky is
+ * still open between them. It has a picture and a depth of its own, because the game's depth ends at four times the view
+ * distance; the picture is then laid over the sky. The clouds ask {@link #depth()} for how far the land behind them is.
  * With it on, the game's fog moves out to where the land ends, and the haze grows evenly over both.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
@@ -57,7 +62,9 @@ public final class FarRenderer {
     private static final float NEAR = 6F;
     private static final double WRAP = 4096;
 
-    private static @Nullable ShaderInstance land, lay;
+    /** For tiles in one piece, and for those with a part missing. */
+    private static @Nullable ShaderInstance land, cut;
+    private static @Nullable ShaderInstance lay, cover;
     private static @Nullable RenderTarget target;
     private static final List<FarView.Piece> DRAW = new ArrayList<>();
     static int drawn, corners;
@@ -73,13 +80,31 @@ public final class FarRenderer {
         @SubscribeEvent
         public static void onShaders(RegisterShadersEvent event) {
             try {
-                event.registerShader(new ShaderInstance(event.getResourceProvider(), ProjectZero.id("far_land"),
-                        DefaultVertexFormat.POSITION_COLOR), s -> land = s);
+                event.registerShader(new ShaderInstance(event.getResourceProvider(), ProjectZero.id("far_land"), FarMesher.FORMAT), s -> cut = s);
+                event.registerShader(new ShaderInstance(whole(event.getResourceProvider()), ProjectZero.id("far_land_whole"), FarMesher.FORMAT), s -> land = s);
+                event.registerShader(new ShaderInstance(event.getResourceProvider(), ProjectZero.id("far_cover"),
+                        DefaultVertexFormat.POSITION), s -> cover = s);
+                event.registerShader(new ShaderInstance(event.getResourceProvider(), ProjectZero.id("far_box"),
+                        DefaultVertexFormat.POSITION), s -> FarHidden.shader = s);
                 event.registerShader(new ShaderInstance(event.getResourceProvider(), ProjectZero.id("far_lay"),
                         DefaultVertexFormat.POSITION), s -> lay = s);
             } catch (IOException | RuntimeException e) {
                 ProjectZero.LOGGER.warn("Far view: its shaders did not load, far land stays off", e);
             }
+        }
+
+        /** Answers for far_land_whole with far_land, less the lines that cut parts of it away. */
+        private static ResourceProvider whole(ResourceProvider from) {
+            return at -> {
+                if (!at.getPath().contains("far_land_whole")) return from.getResource(at);
+                return from.getResource(at.withPath(p -> p.replace("far_land_whole", "far_land"))).map(r -> new Resource(r.source(), () -> {
+                    try (var in = r.open()) {
+                        String s = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                        s = s.replaceAll("(?s)// CUT>.*?// <CUT", "").replace("projectzero:far_land\"", "projectzero:far_land_whole\"");
+                        return new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8));
+                    }
+                }));
+            };
         }
 
         @SubscribeEvent
@@ -143,15 +168,15 @@ public final class FarRenderer {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRender(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) shown = false;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) return;
         long began = System.nanoTime();
-        shown = false;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         FarView.upload();
         float partial = mc.getTimer().getGameTimeDeltaPartialTick(false), s = FarView.strength(partial);
         Camera camera = event.getCamera();
-        if (level == null || s <= 0 || land == null || lay == null || FarMask.texture() == 0 || camera.getFluidInCamera() != FogType.NONE) return;
+        if (level == null || s <= 0 || land == null || cut == null || lay == null || cover == null || FarMask.texture() == 0 || camera.getFluidInCamera() != FogType.NONE) return;
         // the terrain's fog comes only after this stage; the far land must fade by the same one
         float view = Math.max(mc.gameRenderer.getRenderDistance(), 32F);
         Vec3 cam = camera.getPosition();
@@ -194,9 +219,11 @@ public final class FarRenderer {
             target = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
             target.setClearColor(0F, 0F, 0F, 0F);
             target.setFilterMode(9728); // GL_NEAREST
+            target.enableStencil();
         }
         target.clear(Minecraft.ON_OSX);
         target.bindWrite(true);
+        cover(main);
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(515);
         RenderSystem.depthMask(true);
@@ -208,31 +235,96 @@ public final class FarRenderer {
         mc.gameRenderer.lightTexture().turnOffLightLayer();
         float[] fog = RenderSystem.getShaderFogColor();
         Vec3 sky = level.getSkyColor(cam, partial);
-        ShaderInstance sh = land;
-        sh.setSampler("LightMap", light);
-        sh.setSampler("Mask", FarMask.texture());
-        sh.setSampler("Pictures", FarPictures.texture());
-        sh.safeGetUniform("ModelViewMat").set(view4);
-        sh.safeGetUniform("ProjMat").set(proj);
-        sh.safeGetUniform("FogCol").set(fog[0], fog[1], fog[2]);
-        sh.safeGetUniform("SkyCol").set((float) sky.x, (float) sky.y, (float) sky.z);
-        sh.safeGetUniform("Fog").set(fogStart, fogEnd, view, haze());
-        sh.safeGetUniform("Edge").set(reach * 0.82F, reach);
-        sh.safeGetUniform("MaskAt").set((float) (FarMask.x0 * 16.0 - cam.x), (float) (FarMask.z0 * 16.0 - cam.z), FarMask.SIZE * 16F);
-        sh.safeGetUniform("LightDir").set(SkyState.LIGHT_DIR.x, SkyState.LIGHT_DIR.y, SkyState.LIGHT_DIR.z);
-        sh.safeGetUniform("Sun").set((1F - 0.8F * SkyState.rain) * (0.35F + 0.65F * SkyState.day), SkyState.dusk);
-        sh.safeGetUniform("Night").set(1F - SkyState.day);
-        // lit like the moving sea near by
-        var swell = ClientSwell.sea();
-        com.projectzero.client.water.WaterLook.light(sh, level, cam, partial);
-        if (swell != null) SeaSheet.look(sh, swell, level, cam, partial);
-        sh.safeGetUniform("Waves").set(swell == null ? 0F : 1F);
-        sh.apply();
+        List<FarView.Piece> whole = new ArrayList<>(DRAW.size()), parts = new ArrayList<>();
+        FarHidden.nextFrame();
+        for (FarView.Piece p : DRAW) if (!FarHidden.is(p.tile())) (p.span() == FarTile.span(FarTile.level(p.tile().key)) && FarMask.clearOf(p.x(), p.z(), p.span(), 1) ? whole : parts).add(p);
+        // the cut ones are the nearest, and hide the most
+        for (int k = 0; k < 2; k++) {
+            ShaderInstance sh = k == 0 ? cut : land;
+            List<FarView.Piece> pieces = k == 0 ? parts : whole;
+            if (pieces.isEmpty()) continue;
+            sh.setSampler("LightMap", light);
+            sh.setSampler("Mask", FarMask.texture());
+            sh.setSampler("Pictures", FarPictures.texture());
+            sh.safeGetUniform("ModelViewMat").set(view4);
+            sh.safeGetUniform("ProjMat").set(proj);
+            sh.safeGetUniform("FogCol").set(fog[0], fog[1], fog[2]);
+            sh.safeGetUniform("SkyCol").set((float) sky.x, (float) sky.y, (float) sky.z);
+            sh.safeGetUniform("Fog").set(fogStart, fogEnd, view, haze());
+            sh.safeGetUniform("Edge").set(reach * 0.82F, reach);
+            sh.safeGetUniform("MaskAt").set((float) (FarMask.x0 * 16.0 - cam.x), (float) (FarMask.z0 * 16.0 - cam.z), FarMask.SIZE * 16F);
+            sh.safeGetUniform("LightDir").set(SkyState.LIGHT_DIR.x, SkyState.LIGHT_DIR.y, SkyState.LIGHT_DIR.z);
+            sh.safeGetUniform("Sun").set((1F - 0.8F * SkyState.rain) * (0.35F + 0.65F * SkyState.day), SkyState.dusk);
+            sh.safeGetUniform("Night").set(1F - SkyState.day);
+            // lit like the moving sea near by
+            var swell = ClientSwell.sea();
+            WaterLook.light(sh, level, cam, partial);
+            if (swell != null) SeaSheet.look(sh, swell, level, cam, partial);
+            sh.safeGetUniform("Waves").set(swell == null ? 0F : 1F);
+            sh.apply();
+            draw(sh, pieces, cam);
+            sh.clear();
+        }
+        FarHidden.ask(DRAW, cam, view4, proj);
+        GL11.glDisable(GL11.GL_STENCIL_TEST);
+        RenderSystem.stencilMask(255);
+        VertexBuffer.unbind();
+
+        main.bindWrite(true);
+        lay.setSampler("Land", target.getColorTextureId());
+        lay.safeGetUniform("Strength").set(s);
+        // at the very back: only where nothing stands yet
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(515);
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+        everywhere(lay, 1F);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        shown = true;
+        nanos += (System.nanoTime() - began - nanos) * 0.05;
+    }
+
+    /** Marks in the stencil where the real chunks stand already: hidden land is then left out before it costs anything. */
+    private static void cover(RenderTarget main) {
+        GL11.glEnable(GL11.GL_STENCIL_TEST);
+        RenderSystem.stencilMask(255);
+        RenderSystem.clearStencil(0);
+        RenderSystem.clear(GL11.GL_STENCIL_BUFFER_BIT, Minecraft.ON_OSX);
+        RenderSystem.stencilFunc(GL11.GL_ALWAYS, 1, 255);
+        RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_REPLACE);
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.colorMask(false, false, false, false);
+        RenderSystem.disableBlend();
+        cover.setSampler("Near", main.getDepthTextureId());
+        everywhere(cover, 0F);
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.stencilFunc(GL11.GL_EQUAL, 0, 255);
+        RenderSystem.stencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
+        RenderSystem.stencilMask(0);
+    }
+
+    private static void everywhere(ShaderInstance with, float z) {
+        RenderSystem.setShader(() -> with);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        b.addVertex(-1F, -1F, z);
+        b.addVertex(1F, -1F, z);
+        b.addVertex(1F, 1F, z);
+        b.addVertex(-1F, 1F, z);
+        BufferUploader.drawWithShader(b.buildOrThrow());
+    }
+
+    private static void draw(ShaderInstance sh, List<FarView.Piece> pieces, Vec3 cam) {
         Uniform at = sh.getUniform("TileAt"), grain = sh.getUniform("TileGrain"), only = sh.getUniform("Only");
-        for (FarView.Piece p : DRAW) {
+        for (FarView.Piece p : pieces) {
             FarView.Tile t = p.tile();
             if (at != null) {
-                at.set((float) (t.x() - cam.x), (float) -cam.y, (float) (t.z() - cam.z));
+                at.set((float) (t.x() - cam.x), (float) -cam.y, (float) (t.z() - cam.z), FarTile.cell(FarTile.level(t.key)));
                 at.upload();
             }
             if (grain != null) {
@@ -248,30 +340,6 @@ public final class FarRenderer {
             t.mesh.bind();
             draw(t, cam);
         }
-        VertexBuffer.unbind();
-        sh.clear();
-
-        main.bindWrite(true);
-        lay.setSampler("Land", target.getColorTextureId());
-        lay.safeGetUniform("Strength").set(s);
-        RenderSystem.setShader(() -> lay);
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-        b.addVertex(-1F, -1F, 0F);
-        b.addVertex(1F, -1F, 0F);
-        b.addVertex(1F, 1F, 0F);
-        b.addVertex(-1F, 1F, 0F);
-        BufferUploader.drawWithShader(b.buildOrThrow());
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableBlend();
-        RenderSystem.depthMask(true);
-        RenderSystem.enableDepthTest();
-        shown = true;
-        nanos += (System.nanoTime() - began - nanos) * 0.05;
     }
 
     /** Only the faces of a tile that can be turned this way: about half of them. */
