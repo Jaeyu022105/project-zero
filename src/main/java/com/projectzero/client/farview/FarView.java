@@ -51,6 +51,8 @@ public final class FarView {
     /** Once shown it stays, unless land as near as this has nothing better than this many levels too coarse. */
     private static final double CLOSE = 400;
     private static final int TOO_COARSE = 4;
+    /** Tiles from this level on fill much of the horizon each, and come sooner than their distance alone would have it. */
+    private static final int WIDE = 5;
 
     static final class Tile {
         final long key;
@@ -255,8 +257,8 @@ public final class FarView {
         if (!fineEnough(lv, x, z, cam, d)) {
             if (!there && (lv == STAND_IN && d < MUST || lv == STAND_IN_NEAR && d < NEAR) && !finer(lv, x, z)
                     && !FarMask.hides((double) x * FarTile.span(lv), (double) z * FarTile.span(lv), FarTile.span(lv))) {
-                missing |= strength == 0;
-                WANTS.add(new Want(FarTile.key(lv, x, z), -1e8 + d));
+                missing |= lv == STAND_IN && strength == 0;
+                WANTS.add(new Want(FarTile.key(lv, x, z), (lv == STAND_IN ? -1e8 : -5e7) + d));
             }
             for (int i = 0; i < 4; i++) want(lv - 1, x * 2 + (i & 1), z * 2 + (i >> 1), cam, look, there ? lv : covered);
             return;
@@ -267,7 +269,7 @@ public final class FarView {
         boolean behind = ((x * 2 + 1) * half - cam.x) * look.x + ((z * 2 + 1) * half - cam.z) * look.z < -half;
         boolean must = !there && d < MUST && covered > Math.max(lv, STAND_IN) && !finer(lv, x, z);
         missing |= must && (strength == 0 || d < CLOSE && covered > lv + TOO_COARSE);
-        WANTS.add(new Want(FarTile.key(lv, x, z), d * (behind ? 2.5 : 1) + (there ? 700 : must ? -1e7 : 0)));
+        WANTS.add(new Want(FarTile.key(lv, x, z), d * (behind ? 2.5 : 1) * (lv >= WIDE ? 0.4 : 1) + (there ? 700 : must ? -1e7 : 0)));
     }
 
     /** All four of the next finer tiles are here. */

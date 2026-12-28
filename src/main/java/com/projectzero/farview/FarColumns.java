@@ -44,6 +44,11 @@ interface FarColumns {
     int SIDE = 16;
     /** Solid blocks without a gap after which there is only ground to come, and how much of a cliff's face is kept beyond a chunk's edge. */
     int DEEP = 48, FACE = 8;
+    /** So much dark air over ground at least this high belongs to a floating island, not to a cave. */
+    int AIRY = 10, HIGH = 56;
+    /** Water falling so far is a waterfall, and water deeper than this lies in the ground. */
+    int FALL = 4, POND = 16;
+    int WATER_ID = Block.getId(Blocks.WATER.defaultBlockState()), LAVA_ID = Block.getId(Blocks.LAVA.defaultBlockState());
 
     int minY();
     BlockState at(int x, int y, int z);
@@ -93,6 +98,10 @@ interface FarColumns {
             int x = i % side, z = i / side, y = c.top(x, z), n = 0, m = 0;
             boolean seen = false;
             int solid = 0, block = 0, low = 0, high = 0, massTop = min, massBlock = 0, massStart = 0;
+            // the first dark gap or the first {@link #DEEP} solid blocks, kept until it is known whether open air follows below it
+            int caveN = -1, caveTop = 0, caveBlock = 0, caveStart = 0;
+            long deep = 0;
+            int pond = 0;
             byte was = NOTHING;
             out.ground[i] = (short) min;
             while (true) {
@@ -130,8 +139,16 @@ interface FarColumns {
                     low = y;
                     was = k;
                     if (++solid >= DEEP && k == SOLID) {
-                        if (n < layers.length) layers[n++] = FarCells.layer(low, high, block);
-                        break;
+                        if (caveN < 0) {
+                            // ground, unless it is a floating island thicker than that
+                            if (n < layers.length) layers[n] = FarCells.layer(low, high, block);
+                            caveN = Math.min(n + 1, layers.length);
+                            caveTop = massTop;
+                            caveBlock = massBlock;
+                            caveStart = massStart;
+                            deep = layers[caveN - 1];
+                        }
+                        if (y < HIGH) break;
                     }
                     y--;
                     continue;
@@ -139,22 +156,56 @@ interface FarColumns {
                 boolean crown = was == TREE;
                 was = NOTHING;
                 if (y < min) break;
+                if (k == WATER && !s.getFluidState().isSource()) {
+                    // a waterfall is no floor, and what it comes down from may hang in the air
+                    int to = y;
+                    boolean light = false;
+                    for (BlockState f = s; to >= min && kind(f) == WATER && !f.getFluidState().isSource(); f = --to < min ? null : c.at(x, to, z)) {
+                        light = light || c.lit(x, to, z);
+                    }
+                    if (y - to >= FALL) {
+                        if (!seen) {
+                            seen = true;
+                            out.biome[i] = c.biome(x, y, z);
+                        }
+                        if (caveN >= 0 && !light && y - to < AIRY) break;
+                        caveN = -1;
+                        pond = 0;
+                        deep = 0;
+                        if (n < layers.length) layers[n++] = FarCells.layer(to + 1, y, WATER_ID);
+                        massStart = -1;
+                        y = to;
+                        continue;
+                    }
+                }
                 if (k == WATER || k == LAVA) {
+                    if (caveN >= 0) break;
                     // the floor is this surface
                     if (!seen) out.biome[i] = c.biome(x, y, z);
-                    out.ground[i] = (short) y;
-                    out.groundBlock[i] = Block.getId((k == WATER ? Blocks.WATER : Blocks.LAVA).defaultBlockState());
-                    if (k == WATER) {
-                        int bed = y - 1;
-                        while (bed > min && y - bed < 100 && kind(c.at(x, bed, z)) != SOLID) bed--;
-                        out.depth[i] = (byte) (y - bed);
+                    int bed = y - 1;
+                    while (k == WATER && bed > min && y - bed < 100 && kind(c.at(x, bed, z)) != SOLID) bed--;
+                    int still = y - 1;
+                    while (y - still <= POND && still >= min && kind(c.at(x, still, z)) == WATER && c.at(x, still, z).getFluidState().isSource()) still--;
+                    if (k == LAVA || y < HIGH || y - still > POND || n >= layers.length) {
+                        out.ground[i] = (short) y;
+                        out.groundBlock[i] = k == WATER ? WATER_ID : LAVA_ID;
+                        if (k == WATER) out.depth[i] = (byte) (y - bed);
+                        massStart = -1;
+                        break;
                     }
-                    massStart = -1;
-                    break;
+                    // unless it is a pond on a floating island
+                    seen = true;
+                    caveN = n;
+                    pond = y - still;
+                    caveTop = y;
+                    layers[n++] = FarCells.layer(still + 1, y, WATER_ID);
+                    y = still;
+                    continue;
                 }
                 // a gap: does any light get in?
                 // under a great crown it is as dark as in a cave, and yet there is land below
                 boolean light = !seen || crown;
+                int under = y;
                 while (y >= min) {
                     k = kind(c.at(x, y, z));
                     if (k != NOTHING && k != SNOW) break;
@@ -162,12 +213,41 @@ interface FarColumns {
                     light = light || c.lit(x, y, z);
                     y--;
                 }
-                if (!light) break;
+                // the middle of a floating island's shadow is just as dark: high up, a thin roof with much air under it is no cave
+                if (light || under - y >= (solid < DEEP ? AIRY : 2 * AIRY) && y >= HIGH) {
+                    caveN = -1;
+                    deep = 0;
+                    pond = 0;
+                }
+                else {
+                    // a small hollow may lie inside such an island: look on below it, there may be open air yet
+                    if (caveN < 0) {
+                        caveN = n;
+                        caveTop = massTop;
+                        caveBlock = massBlock;
+                        caveStart = massStart;
+                    }
+                    if (y < HIGH) break;
+                }
                 // open to nothing at all: it hangs over the void
                 if (y < min) {
                     massStart = -1;
                     break;
                 }
+            }
+            if (caveN >= 0 && pond > 0) {
+                n = caveN;
+                out.ground[i] = (short) caveTop;
+                out.groundBlock[i] = WATER_ID;
+                out.depth[i] = (byte) pond;
+                massStart = -1;
+            } else if (caveN >= 0) {
+                // only a cave after all: the ground is above it
+                n = caveN;
+                if (deep != 0) layers[n - 1] = deep;
+                massTop = caveTop;
+                massBlock = caveBlock;
+                massStart = caveStart;
             }
             if (massStart >= 0 && seen) {
                 out.ground[i] = (short) massTop;
