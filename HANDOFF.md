@@ -9513,3 +9513,18 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 **Remaining Recommendations**
 - View distance 22 costs half the frame rate of 12: the game draws every 16-block section by itself in three passes. Only another terrain renderer would change that.
 - Flying: light updates, building sections and the minimap's new strips.
+
+---
+
+### Session Log — 2026-12-28 (Claude: Far view, saving when a world closes, cheaper mask)
+
+**Context & Direction Check**
+- From the frame rate runs on the owner's PC: closing the world logged "the land kept on disk can't be used" (ClosedByInterruptException in `FarDisk.write`), and `FarMask.drawn` took 4% of the drawing thread on a street, 8% in flight.
+
+**Changes Made**
+- `FarService.stop`: the workers get no new jobs but are not interrupted, since an interrupt closes a FileChannel. Up to 10 seconds are waited for running ones, as before. A half-written record was already cut off at the next start; land thrown away after the file had closed could have come back.
+- `FarMask`: chunks drawn a moment ago get a quick look, a quarter of them the full one each time; the picture is only made anew when something changed.
+
+**Verification Executed** (cloud)
+- World closed three times while far land was being made: no warning, the file kept what it had and grew. Twice 2 to 3 seconds, once 16 (a job was still running).
+- Flight at 30 blocks a second without gaps. `gradlew build` passes. The saving in `FarMask` was not measured.

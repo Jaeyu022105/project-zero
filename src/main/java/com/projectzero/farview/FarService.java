@@ -42,6 +42,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -298,7 +299,7 @@ public final class FarService {
     private static @Nullable ExecutorService reader;
 
     private static ExecutorService reader() {
-        if (reader == null) reader = Executors.newSingleThreadExecutor(r -> {
+        if (reader == null) reader = Executors.newFixedThreadPool(1, r -> {
             Thread t = new Thread(r, "Far view reader");
             t.setDaemon(true);
             return t;
@@ -532,14 +533,21 @@ public final class FarService {
 
     @SubscribeEvent
     public static void onStopping(ServerStoppingEvent event) {
-        if (reader != null) reader.shutdownNow();
+        stop(reader);
         if (workers == null) return;
-        workers.shutdownNow();
+        stop(workers);
         try {
             workers.awaitTermination(10, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    /** No new jobs, but the running ones end by themselves: an interrupt in the middle of a write closes the file of {@link FarDisk}. */
+    private static void stop(@Nullable ExecutorService pool) {
+        if (pool == null) return;
+        pool.shutdown();
+        if (pool instanceof ThreadPoolExecutor p) p.getQueue().clear();
     }
 
     @SubscribeEvent
