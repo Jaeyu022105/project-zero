@@ -61,6 +61,46 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
 
     private static final Map<String, List<CellMesh>> MESHES = new HashMap<>();
 
+    /** The body on the graphics card, numbered by {@code along} from {@code first}, and what is still drawn each frame. */
+    private record Body(TrainBatch.Model model, int first, List<CellMesh> rest) {}
+
+    private static final Map<String, Body> BODIES = new HashMap<>();
+
+    /** Windows wait for the water and the clouds, and wheels turn. */
+    private static boolean streamed(CellMesh c, RenderType rt) {
+        return c.wheel || rt == WindowPanes.PANE;
+    }
+
+    /** How far to the clockwise side the middle of the train lies in the mesh. */
+    private static double middle(Direction f) {
+        Direction side = f.getClockWise();
+        int[] mid = TrainConsist.offset(f, 0, 0, 2);
+        return mid[0] * side.getStepX() + mid[2] * side.getStepZ();
+    }
+
+    /** The middle of a column's floor in the mesh: its x or z. */
+    private static double columnAt(int forward, int side, int along, double midLat) {
+        return forward * along + side * midLat + 0.5;
+    }
+
+    private static Body body(TrainConsist c, Direction f) {
+        return BODIES.computeIfAbsent(c.id + "/" + f.getName(), k -> {
+            List<CellMesh> mesh = mesh(c, f);
+            int lo = mesh.stream().mapToInt(m -> m.along).min().orElse(0), hi = mesh.stream().mapToInt(m -> m.along).max().orElse(0);
+            TrainBatch.Model model = new TrainBatch.Model(Math.max(1, hi - lo + 1), 1);
+            Direction side = f.getClockWise();
+            double midLat = middle(f);
+            for (CellMesh m : mesh) {
+                model.at((float) (m.dx - columnAt(f.getStepX(), side.getStepX(), m.along, midLat)), m.dy,
+                        (float) (m.dz - columnAt(f.getStepZ(), side.getStepZ(), m.along, midLat)));
+                m.quads.forEach((rt, qs) -> {
+                    if (!streamed(m, rt)) for (Q q : qs) model.quad(rt, q.quad(), q.r(), q.g(), q.b(), m.along - lo, 0);
+                });
+            }
+            return new Body(model.done(), lo, mesh.stream().filter(m -> m.quads.keySet().stream().anyMatch(rt -> streamed(m, rt))).toList());
+        });
+    }
+
     public TrainEntityRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         this.shadowRadius = 0.0F;
@@ -79,6 +119,9 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
     /** Resource reloads re-bake the models, so the cached quads go with them. */
     public static void clearCache() {
         MESHES.clear();
+        List<Body> old = List.copyOf(BODIES.values());
+        BODIES.clear();
+        com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(() -> old.forEach(b -> b.model().close()));
     }
 
     private static List<CellMesh> mesh(TrainConsist c, Direction f) {
@@ -154,6 +197,8 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
         return new Q(q, ((c >> 16) & 255) / 255.0F, ((c >> 8) & 255) / 255.0F, (c & 255) / 255.0F);
     }
 
+    private static final double[] STRAIGHT = {0.0, 0.0, 0.0};
+
     @Override
     public void render(TrainEntity e, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int packedLight) {
         TrainConsist c = e.consist();
@@ -173,6 +218,38 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
         pose.pushPose();
         // the stop is anchor + 0.5, 1, 0.5; the train is drawn o blocks along from there
         pose.translate(-0.5 + f.getStepX() * o, -1.0, -0.5 + f.getStepZ() * o);
+        // a train on a station's side track bends over onto the line's track past the platforms: each column of
+        // the train follows the bend, each car in one piece on its two bogies
+        boolean merges = e.merges();
+        double front = anchorAlong + o + 0.5;
+        Map<Integer, double[]> leans = new HashMap<>();
+        Direction side = f.getClockWise();
+        double midLat = middle(f);
+        boolean batch = TrainBatch.usable(pose);
+        if (batch) {
+            Body body = body(c, f);
+            TrainBatch.Live live = TrainBatch.live(e, body.model());
+            org.joml.Matrix4f from = pose.last().pose();
+            boolean relight = live.relight(e.tickCount);
+            for (int i = 0; i < body.model().columns; i++) {
+                int k = body.first() + i;
+                double along = anchorAlong + k + o;
+                if (along < lo || along > hi + 0.999) {
+                    live.hide(i);
+                    continue;
+                }
+                double[] lean = merges ? leans.computeIfAbsent(k, n -> e.lean(front, 0.5 - n, 2.5)) : STRAIGHT;
+                double x = columnAt(f.getStepX(), side.getStepX(), k, midLat), z = columnAt(f.getStepZ(), side.getStepZ(), k, midLat);
+                live.place(i, from.m30() + x + f.getStepX() * lean[0] + side.getStepX() * lean[1], from.m31(),
+                        from.m32() + z + f.getStepZ() * lean[0] + side.getStepZ() * lean[1], -lean[2], 0.0F);
+                if (relight || !live.lit(i)) {
+                    live.light(i, 0, TrainWalker.lamplight(LevelRenderer.getLightColor(e.level(), a.offset(
+                            Mth.floor(x) + f.getStepX() * shift, 1, Mth.floor(z) + f.getStepZ() * shift))));
+                }
+            }
+            TrainBatch.draw(live);
+            mesh = body.rest();
+        }
         // one render type at a time: a buffer source may close the previous type's buffer when asked for another
         List<CellMesh> visible = new ArrayList<>();
         java.util.Set<RenderType> types = new java.util.LinkedHashSet<>();
@@ -189,19 +266,11 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
         // the wheels roll: one block of travel turns a wheel of radius one block by one radian
         org.joml.Quaternionf spin = new org.joml.Quaternionf().rotateAxis((float) o,
                 f.getStepZ(), 0.0F, -f.getStepX());
-        // a train on a station's side track bends over onto the line's track past the platforms: each column of
-        // the train follows the bend, each car in one piece on its two bogies
-        boolean merges = e.merges();
-        double front = anchorAlong + o + 0.5;
-        Map<Integer, double[]> leans = new HashMap<>();
-        Direction side = f.getClockWise();
-        int[] mid = TrainConsist.offset(f, 0, 0, 2);
-        double midLat = mid[0] * side.getStepX() + mid[2] * side.getStepZ();
         for (RenderType rt : types) {
             VertexConsumer vc = WindowPanes.buffer(rt, buffers);
             for (CellMesh cm : visible) {
                 List<Q> qs = cm.quads.get(rt);
-                if (qs == null) continue;
+                if (qs == null || batch && !streamed(cm, rt)) continue;
                 int lc = light.get(cm.along);
                 pose.pushPose();
                 if (merges) {

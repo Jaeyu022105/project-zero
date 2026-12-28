@@ -57,8 +57,14 @@ public final class RailEvents {
     }
 
     @SubscribeEvent
+    public static void onLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        RailNetwork.playing(true);
+    }
+
+    @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         RailNetwork.clear();
+        RailNetwork.playing(false);
         PENDING.clear();
         LIVE.clear();
         LIVE_KEYS.clear();

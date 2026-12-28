@@ -1160,7 +1160,7 @@ public final class RailNetwork {
     private static volatile java.util.concurrent.ForkJoinPool pool;
 
     /**
-     * A pool of its own (worldgen workers are busy generating chunks), on half the cores at low priority: nothing
+     * A pool of its own (worldgen workers are busy generating chunks), on half the cores at low priority (fewer in play, see {@link #playing}): nothing
      * waits on it any more (chunks get their track laid live once a region is known), and running it on every core
      * but one starved chunk generation and, in single player, the client's own chunk building and frames.
      */
@@ -1170,7 +1170,7 @@ public final class RailNetwork {
             synchronized (RailNetwork.class) {
                 p = pool;
                 if (p == null) {
-                    int n = Math.max(1, (Runtime.getRuntime().availableProcessors() - 1) / 2);
+                    int n = threads();
                     java.util.concurrent.atomic.AtomicInteger id = new java.util.concurrent.atomic.AtomicInteger();
                     p = new java.util.concurrent.ForkJoinPool(n, fjp -> {
                         java.util.concurrent.ForkJoinWorkerThread t =
@@ -1185,6 +1185,24 @@ public final class RailNetwork {
             }
         }
         return p;
+    }
+
+    private static volatile boolean playing;
+
+    /**
+     * Fewer threads while somebody plays. They run at the lowest priority, but still share the cores and the memory
+     * with the picture, and on the owner's six cores the background work kept the processor full for minutes (2026-12-28).
+     * Making a new world, before anybody is in it, keeps them all.
+     */
+    static void playing(boolean now) {
+        playing = now;
+        java.util.concurrent.ForkJoinPool p = pool;
+        if (p != null) p.setParallelism(threads());
+    }
+
+    private static int threads() {
+        int cores = Runtime.getRuntime().availableProcessors();
+        return Math.max(1, playing ? Math.min(2, cores / 4) : (cores - 1) / 2);
     }
 
     /** Runs {@code job} for 0..n-1 on the site pool and waits; results in order. */
