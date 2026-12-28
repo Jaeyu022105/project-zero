@@ -20,20 +20,32 @@ final class FarMask {
 
     static final int SIZE = 128;
     private static @Nullable DynamicTexture texture;
-    private static boolean[] ready = new boolean[SIZE * SIZE];
+    private static boolean[] ready = new boolean[SIZE * SIZE], before = new boolean[SIZE * SIZE];
     private static boolean[] hidden = new boolean[SIZE * SIZE];
     /** Chunk of the mask's corner. */
     static int x0, z0;
+    /** Counts the updates: each time a quarter of the chunks already drawn is looked at in full again. */
+    private static int turn;
 
     static void update(ClientLevel level, Vec3 cam) {
         LevelRenderer r = Minecraft.getInstance().levelRenderer;
+        int wasX = x0, wasZ = z0;
         x0 = (Mth.floor(cam.x) >> 4) - SIZE / 2;
         z0 = (Mth.floor(cam.z) >> 4) - SIZE / 2;
         int reach = Math.min(SIZE / 2 - 1, Minecraft.getInstance().options.getEffectiveRenderDistance() + 1);
+        boolean[] last = ready;
+        ready = before;
+        before = last;
         java.util.Arrays.fill(ready, false);
+        turn++;
         for (int z = SIZE / 2 - reach; z <= SIZE / 2 + reach; z++) {
-            for (int x = SIZE / 2 - reach; x <= SIZE / 2 + reach; x++) ready[z * SIZE + x] = drawn(level, r, x0 + x, z0 + z);
+            for (int x = SIZE / 2 - reach; x <= SIZE / 2 + reach; x++) {
+                int ox = x0 + x - wasX, oz = z0 + z - wasZ;
+                boolean was = ox >= 0 && oz >= 0 && ox < SIZE && oz < SIZE && last[oz * SIZE + ox];
+                ready[z * SIZE + x] = was && (x0 + x + 2 * (z0 + z) + turn & 3) != 0 ? stillDrawn(level, r, x0 + x, z0 + z) : drawn(level, r, x0 + x, z0 + z);
+            }
         }
+        if (texture != null && wasX == x0 && wasZ == z0 && java.util.Arrays.equals(ready, last)) return;
         if (texture == null) {
             texture = new DynamicTexture(SIZE, SIZE, false);
             texture.setFilter(false, false);
@@ -49,6 +61,12 @@ final class FarMask {
             }
         }
         texture.upload();
+    }
+
+    /** The quick look at a chunk that was drawn a moment ago: is it loaded, and is the ground in its middle there. */
+    private static boolean stillDrawn(ClientLevel level, LevelRenderer r, int cx, int cz) {
+        return level.getChunkSource().getChunk(cx, cz, ChunkStatus.FULL, false) instanceof LevelChunk c
+                && r.isSectionCompiled(new BlockPos(cx * 16 + 8, c.getHeight(Heightmap.Types.WORLD_SURFACE, 8, 8), cz * 16 + 8));
     }
 
     private static boolean drawn(ClientLevel level, LevelRenderer r, int cx, int cz) {
@@ -94,5 +112,7 @@ final class FarMask {
     static void clear() {
         java.util.Arrays.fill(hidden, false);
         java.util.Arrays.fill(ready, false);
+        // so that the next update writes the picture whatever it finds
+        x0 = z0 = Integer.MIN_VALUE / 2;
     }
 }
