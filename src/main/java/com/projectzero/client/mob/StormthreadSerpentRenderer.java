@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -86,7 +87,7 @@ public class StormthreadSerpentRenderer extends EntityRenderer<AbstractWyrmEntit
         // skin buffer is still being filled ends the skin buffer ("Not building!" crash, owner 2026-12-14).
         for (int pass = 0; pass < 2; pass++) {
             final VertexConsumer vc = buffers.getBuffer(pass == 0
-                    ? RenderType.entityCutoutNoCull(TEXTURE) : RenderType.eyes(GLOW));
+                    ? RenderType.entityCutoutNoCull(TEXTURE) : GlowType.of(GLOW));
             final int passLight = pass == 0 ? lit : 0xF000F0;
             float age = serpent.tickCount + partial;
             float size = serpent.getScale();   // growth stage (SCALE attribute)

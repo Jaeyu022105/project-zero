@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
@@ -22,7 +23,7 @@ import net.minecraft.util.Mth;
  */
 public class GlasswingRenderer extends MobRenderer<GlasswingEntity, GlasswingModel> {
     private static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/glasswing.png");
-    private static final RenderType GLOW = RenderType.eyes(ProjectZero.id("textures/entity/glasswing_glow.png"));
+    private static final RenderType GLOW = GlowType.of(ProjectZero.id("textures/entity/glasswing_glow.png"));
 
     public GlasswingRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new GlasswingModel(ctx.bakeLayer(GlasswingModel.LAYER)), 0.7F * GlasswingRules.SCALE);

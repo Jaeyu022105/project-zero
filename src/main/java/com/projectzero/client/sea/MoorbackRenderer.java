@@ -1,5 +1,6 @@
 package com.projectzero.client.sea;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.client.life.CreatureLife;
@@ -94,7 +95,7 @@ public class MoorbackRenderer extends MobRenderer<MoorbackEntity, MoorbackRender
         public void render(PoseStack pose, MultiBufferSource buffers, int light, MoorbackEntity e, float limbSwing,
                            float limbAmount, float partial, float age, float yaw, float pitch) {
             if (e.isInvisible() || !e.hasGlowLayer()) return;
-            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(GLOW));
+            VertexConsumer vc = buffers.getBuffer(GlowType.of(GLOW));
             getParentModel().renderToBuffer(pose, vc, 0xF00000, OverlayTexture.NO_OVERLAY);
         }
     }

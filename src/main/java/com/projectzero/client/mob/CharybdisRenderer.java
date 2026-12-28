@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.ProjectZero;
@@ -70,7 +71,7 @@ public class CharybdisRenderer extends EntityRenderer<CharybdisEntity> {
         float anger = e.anger(partial);
         if (anger > 0.02F) {
             int b = (int) (255 * Mth.clamp(anger * (0.80F + 0.20F * Mth.sin(age * 0.13F)), 0F, 1F));
-            body(e, c, age, partial, pose, buffers.getBuffer(RenderType.eyes(GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+            body(e, c, age, partial, pose, buffers.getBuffer(GlowType.of(GLOW)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     FastColor.ARGB32.color(255, b, b, b), true);
         }
         depth(c.add(0, -9.6, 0), anger, age, pose, buffers.getBuffer(RenderType.debugQuads()));

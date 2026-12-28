@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -35,7 +36,7 @@ public class FlameBoltRenderer<T extends Entity> extends EntityRenderer<T> {
         super(ctx);
         this.texture = ProjectZero.id("textures/entity/" + sprite + ".png");
         this.body = RenderType.entityTranslucentEmissive(texture);
-        this.glow = RenderType.eyes(texture);
+        this.glow = GlowType.of(texture);
         this.size = size;
         this.tr = tr;
         this.tg = tg;

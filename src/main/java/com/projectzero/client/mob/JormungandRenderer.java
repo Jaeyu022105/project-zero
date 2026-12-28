@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.ProjectZero;
@@ -141,7 +142,7 @@ public class JormungandRenderer extends EntityRenderer<JormungandEntity> {
         // ---- eyes and runes
         float anger = e.anger(partial);
         if (anger > 0.02F && !e.isDeadOrDying()) {
-            VertexConsumer glow = buffers.getBuffer(RenderType.eyes(GLOW));
+            VertexConsumer glow = buffers.getBuffer(GlowType.of(GLOW));
             place(pose, headAt.subtract(origin), nose, headUp, 1.002F, 1.002F);
             headRoot.render(pose, glow, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             pose.popPose();

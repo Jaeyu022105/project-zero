@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.giant.GiantRules;
@@ -16,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class MonolithGiantRenderer extends MobRenderer<MonolithGiantEntity, MonolithGiantModel> {
     public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/monolith_giant.png");
-    private static final RenderType GLOW = RenderType.eyes(ProjectZero.id("textures/entity/monolith_giant_glow.png"));
+    private static final RenderType GLOW = GlowType.of(ProjectZero.id("textures/entity/monolith_giant_glow.png"));
 
     public MonolithGiantRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new MonolithGiantModel(ctx.bakeLayer(MonolithGiantModel.LAYER)),

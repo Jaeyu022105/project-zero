@@ -1,5 +1,6 @@
 package com.projectzero.client.koi;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.projectzero.ProjectZero;
@@ -24,7 +25,7 @@ public class KoiRenderer extends MobRenderer<KoiEntity, KoiModel> {
     static {
         for (KoiVariety v : KoiVariety.values()) for (int i = 0; i < KoiVariety.SHEETS; i++)
             SKINS[v.ordinal()][i] = ProjectZero.id("textures/entity/koi/" + v.id() + "_" + i + ".png");
-        for (int i = 0; i < KoiVariety.SHEETS; i++) GLOW[i] = RenderType.eyes(ProjectZero.id("textures/entity/koi/manakoi_glow_" + i + ".png"));
+        for (int i = 0; i < KoiVariety.SHEETS; i++) GLOW[i] = GlowType.of(ProjectZero.id("textures/entity/koi/manakoi_glow_" + i + ".png"));
     }
 
     /** Set while {@link KoiThroughWater} draws the fish over the water. */

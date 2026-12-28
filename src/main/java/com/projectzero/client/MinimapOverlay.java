@@ -90,6 +90,7 @@ public final class MinimapOverlay {
     private static boolean textureCave;
     private static int textureLayerY;
     private static int nextRow;
+    private static boolean filled;
 
     private static Level markerLevel;
     private static long lastMarkerScan = Long.MIN_VALUE;
@@ -195,11 +196,13 @@ public final class MinimapOverlay {
             hasOrigin = true;
             clear();
             nextRow = 0;
+            filled = false;
         } else {
             if (caveLayer && layerY != textureLayerY) {
                 // New cave floor: redraw in place, rows refresh over the next few ticks.
                 textureLayerY = layerY;
                 nextRow = 0;
+                filled = false;
             }
             int shiftX = Math.floorDiv(playerPos.getX() - (originX + half * zoom), zoom);
             int shiftZ = Math.floorDiv(playerPos.getZ() - (originZ + half * zoom), zoom);
@@ -208,9 +211,13 @@ public final class MinimapOverlay {
             }
         }
 
-        int rows = Math.min(12, textureSize);
+        // fill a new picture quickly, then only keep it fresh: every pixel looks a column of blocks up
+        int rows = Math.min(filled ? 3 : 12, textureSize);
         for (int i = 0; i < rows; i++) {
-            if (nextRow >= textureSize) nextRow = 0;
+            if (nextRow >= textureSize) {
+                nextRow = 0;
+                filled = true;
+            }
             renderRow(mc.level, nextRow++);
         }
         texture.upload();
@@ -283,6 +290,7 @@ public final class MinimapOverlay {
         if (Math.abs(dx) > n / 3 || Math.abs(dz) > n / 3) {
             // Teleport or long jump: let the rolling refresh fill it in instead of a big one-tick spike.
             nextRow = 0;
+            filled = false;
             return;
         }
         // Fill the freshly exposed rows and columns right away so no fog strip shows at the edge.

@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.projectzero.ProjectZero;
@@ -34,7 +35,7 @@ public class PoisonSeedRenderer extends EntityRenderer<PoisonSeedEntity> {
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), packedLight,
                 OverlayTexture.NO_OVERLAY, -1);
-        model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.eyes(GLOW)), 0xF000F0,
+        model.renderToBuffer(poseStack, buffer.getBuffer(GlowType.of(GLOW)), 0xF000F0,
                 OverlayTexture.NO_OVERLAY, -1);
         poseStack.popPose();
         super.render(entity, yaw, partialTick, poseStack, buffer, packedLight);

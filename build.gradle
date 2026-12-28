@@ -37,6 +37,10 @@ minecraft {
 
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
+            // The usual memory cleanup stopped the game 149 times in four minutes, for up to 321 ms (owner's PC, 2026-12-28).
+            // This one never stops it for a whole millisecond, but takes about 3 GB more, so it needs a PC with room.
+            def memory = java.lang.management.ManagementFactory.operatingSystemMXBean.totalMemorySize
+            if (memory > (20L << 30)) jvmArgs '-XX:+UseZGC', '-XX:+ZGenerational'
         }
 
         server {

@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.duskborn.AbstractDuskbornEntity;
@@ -26,7 +27,7 @@ public class DuskElfRenderer<T extends AbstractDuskbornEntity> extends MobRender
         super(ctx, new DuskElfModel<>(ctx.bakeLayer(layer)), shadow * scale);
         this.texture = ProjectZero.id("textures/entity/" + name + ".png");
         this.renderScale = scale;
-        RenderType glow = RenderType.eyes(ProjectZero.id("textures/entity/" + name + "_glow.png"));
+        RenderType glow = GlowType.of(ProjectZero.id("textures/entity/" + name + "_glow.png"));
         this.addLayer(new EyesLayer<>(this) {
             @Override
             public RenderType renderType() {

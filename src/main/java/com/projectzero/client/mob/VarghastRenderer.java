@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -30,7 +31,7 @@ import org.joml.Vector3f;
 public class VarghastRenderer extends MobRenderer<VarghastEntity, VarghastModel> {
     private static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/varghast.png");
     private static final ResourceLocation CHAIN = ProjectZero.id("textures/entity/varghast_chain.png");
-    private static final RenderType GLOW = RenderType.eyes(ProjectZero.id("textures/entity/varghast_glow.png"));
+    private static final RenderType GLOW = GlowType.of(ProjectZero.id("textures/entity/varghast_glow.png"));
 
     /** Chain half-width and the length of one texture tile (two links), in blocks. */
     private static final float HALF_WIDTH = 0.55F;

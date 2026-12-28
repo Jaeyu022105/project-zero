@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.ape.MistMacaqueEntity;
 import net.minecraft.client.renderer.RenderType;
@@ -14,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class MistMacaqueRenderer extends MobRenderer<MistMacaqueEntity, MistMacaqueModel> {
     public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/mist_macaque.png");
-    private static final RenderType EYES = RenderType.eyes(ProjectZero.id("textures/entity/mist_macaque_eyes.png"));
+    private static final RenderType EYES = GlowType.of(ProjectZero.id("textures/entity/mist_macaque_eyes.png"));
 
     public MistMacaqueRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new MistMacaqueModel(ctx.bakeLayer(MistMacaqueModel.LAYER)), 0.35F);
