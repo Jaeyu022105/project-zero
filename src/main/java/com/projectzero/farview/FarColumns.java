@@ -153,7 +153,7 @@ interface FarColumns {
                     y--;
                     continue;
                 }
-                boolean crown = was == TREE;
+                boolean crown = was == TREE, roofed = was == SOLID;
                 was = NOTHING;
                 if (y < min) break;
                 if (k == WATER && !s.getFluidState().isSource()) {
@@ -180,6 +180,16 @@ interface FarColumns {
                 }
                 if (k == WATER || k == LAVA) {
                     if (caveN >= 0) break;
+                    if (roofed) {
+                        // a lake inside the rock, which nobody sees
+                        if (y < HIGH) break;
+                        caveN = n;
+                        caveTop = massTop;
+                        caveBlock = massBlock;
+                        caveStart = massStart;
+                        while (y >= min && kind(c.at(x, y, z)) == k) y--;
+                        continue;
+                    }
                     // the floor is this surface
                     if (!seen) out.biome[i] = c.biome(x, y, z);
                     int bed = y - 1;
@@ -432,10 +442,14 @@ interface FarColumns {
 
         @Override
         public boolean lit(int x, int y, int z) {
-            Section s = section(y);
-            // sections all in the light aren't written down
-            if (s == null || s.sky.length < 2048) return true;
-            int k = (y & 15) << 8 | z << 4 | x;
+            // sections all in the light or all in the dark aren't written down: they are as what lies above them
+            Section s = null;
+            int i = y - minY >> 4, k = (y & 15) << 8 | z << 4 | x;
+            for (; i >= 0 && i < sections.length; i++, k &= 255) {
+                s = sections[i];
+                if (s != null && s.sky.length >= 2048) break;
+            }
+            if (i < 0 || i >= sections.length) return true;
             return (s.sky[k >> 1] >> (k & 1) * 4 & 15) > 3;
         }
 

@@ -40,7 +40,7 @@ import java.util.concurrent.TimeUnit;
  */
 final class FarStore {
     static final int BLOCKS = 512, SIDE = BLOCKS, CHUNKS = BLOCKS / 16;
-    private static final int KEEP = 12, FORMAT = 8;
+    private static final int KEEP = 12, FORMAT = 10;
 
     static final class Region {
         final int x, z;

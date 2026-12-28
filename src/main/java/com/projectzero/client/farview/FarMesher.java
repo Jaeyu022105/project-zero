@@ -188,9 +188,10 @@ final class FarMesher {
         for (int j = 0; j < W; j++) {
             for (int i = 0; i < W; i++) {
                 // a tree in wide cells is no more than a block of green
-                boolean all = step < 4 || roofed(j * W + i);
-                for (int z = Math.max(0, j - 1); step < 4 && all && z <= Math.min(W - 1, j + 1); z++) {
-                    for (int x = Math.max(0, i - 1); all && x <= Math.min(W - 1, i + 1); x++) all = roofed(z * W + x);
+                // what stands round the neighbouring tile's columns is not known here: a wrong guess would leave a hole as high as a tree
+                boolean edge = i == 0 || j == 0 || i == W - 1 || j == W - 1, all = step < 4 ? !edge : roofed(j * W + i);
+                for (int z = j - 1; step < 4 && all && z <= j + 1; z++) {
+                    for (int x = i - 1; all && x <= i + 1; x++) all = roofed(z * W + x);
                 }
                 deep[j * W + i] = all;
             }
