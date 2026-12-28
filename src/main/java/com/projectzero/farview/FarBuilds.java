@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +26,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The landmarks of our own that will stand on land nobody has been to (DESIGN-DOCUMENT §43): the World Trees, ruins,
+ * The landmarks of our own, and the game's villages, temples and portals, that will stand on land nobody has been to (DESIGN-DOCUMENT §43): the World Trees, ruins,
  * temples and the great builds. Where each may stand is settled by the grid of its set, and whether it does by the game's
  * own look at the site; both are asked here just as the game will ask. Towns are left to {@link FarTowns}.
  */
@@ -37,7 +38,15 @@ final class FarBuilds {
 
     private record Site(int set, long chunk) {}
 
-    private record Set(RandomSpreadStructurePlacement placement, List<StructureSet.StructureSelectionEntry> entries) {}
+    private record Set(RandomSpreadStructurePlacement placement, List<StructureSet.StructureSelectionEntry> entries, boolean ours) {}
+
+    /** The game's own that stand above the ground and the sea. */
+    private static boolean showsOfTheGame(@Nullable ResourceLocation id) {
+        return id != null && id.getNamespace().equals("minecraft") && (id.getPath().startsWith("village") || id.getPath().startsWith("ruined_portal")
+                || java.util.Set.of("pillager_outpost", "desert_pyramid", "igloo", "jungle_pyramid", "swamp_hut", "mansion", "shipwreck_beached").contains(id.getPath()));
+    }
+
+    private final java.util.Set<Structure> hidden = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
     private final ServerLevel level;
     private final List<Set> sets = new ArrayList<>();
@@ -54,7 +63,10 @@ final class FarBuilds {
                 ResourceLocation id = names.getKey(x);
                 return id != null && id.getNamespace().equals(ProjectZero.MOD_ID) && !(x instanceof CivilizationStructure) && !(x instanceof FrontierTownStructure);
             });
-            if (ours) sets.add(new Set(p, s.structures()));
+            if (!ours) s.structures().forEach(e -> {
+                if (!showsOfTheGame(names.getKey(e.structure().value()))) hidden.add(e.structure().value());
+            });
+            if (ours || s.structures().stream().anyMatch(e -> !hidden.contains(e.structure().value()))) sets.add(new Set(p, s.structures(), ours));
         }
     }
 
@@ -106,7 +118,7 @@ final class FarBuilds {
                 if (!mayStand(x, c)) continue;
                 StructureStart s = x.generate(level.registryAccess(), gen, gen.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(),
                         state.getLevelSeed(), c, 0, level, x.biomes()::contains);
-                if (s.isValid()) return Optional.of(s);
+                if (s.isValid()) return hidden.contains(x) ? Optional.empty() : Optional.of(s);
             }
         } catch (RuntimeException e) {
             ProjectZero.LOGGER.warn("Far view: could not look at the site of a build at {}", c, e);
@@ -149,6 +161,8 @@ final class FarBuilds {
         Site best = null;
         double near = reach;
         for (int n = 0; n < sets.size(); n++) {
+            // none of the game's own is tall enough to stand out from so far
+            if (!sets.get(n).ours) continue;
             RandomSpreadStructurePlacement p = sets.get(n).placement;
             int s = p.spacing();
             for (int gz = Math.floorDiv(z - reach >> 4, s); gz <= Math.floorDiv(z + reach >> 4, s); gz++) {

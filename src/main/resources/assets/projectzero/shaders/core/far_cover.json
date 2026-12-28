@@ -1,0 +1,8 @@
+{
+    "vertex": "projectzero:far_lay",
+    "fragment": "projectzero:far_cover",
+    "samplers": [
+        { "name": "Near" }
+    ],
+    "uniforms": []
+}

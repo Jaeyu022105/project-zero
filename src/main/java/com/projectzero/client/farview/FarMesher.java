@@ -1,14 +1,14 @@
 package com.projectzero.client.farview;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.projectzero.farview.FarCells;
 import com.projectzero.farview.FarTile;
 import com.projectzero.sea.swell.SeaCover;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.system.MemoryUtil;
 
 /**
  * Turns a tile of far land into quads, on a worker thread (§43). The fine levels stay blocks: flat tops, upright sides,
@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
  * as the many small steps they stand for would look from afar.
  */
 final class FarMesher {
-    static final int SLOPES = 4;
+    static final int SLOPES = 5;
     private static final int N = FarTile.N, W = FarTile.W;
     /**
      * The top byte of a colour, and the vertex's alpha: the open sea, lakes and rivers, walls with windows, or from
@@ -24,6 +24,13 @@ final class FarMesher {
      */
     private static final int WAVES = 1 << 24, STILL = 2 << 24, HOUSE = 3 << 24, PLAIN = 255 << 24;
     private static final float WATER_LINE = 0.89F;
+
+    /**
+     * A corner in 8 bytes, half of what the game's own formats need: x and z in cells of the tile (7 bits each), y in 64ths
+     * of a block from {@link #BOTTOM} on (18 bits), then the colour. far_land.vsh takes it apart.
+     */
+    static final VertexFormat FORMAT = VertexFormat.builder().add("Place", VertexFormatElement.UV1).add("Color", VertexFormatElement.COLOR).build();
+    private static final int BOTTOM = -1536;
 
     /** A finished tile, waiting to go to the graphics card. */
     static final class Mesh implements AutoCloseable {
@@ -51,14 +58,14 @@ final class FarMesher {
     private final FarCells c;
     private final FarColors colors;
     private final int level, step;
-    private final BufferBuilder out;
+    private final ByteBufferBuilder out;
     /** How much of the sea there is in a column's water, as SeaCover works it out near by: it runs on a little way up rivers. */
     private final float[] sea;
     private final int[] ends = new int[6];
     private int corners;
     private float low = Float.MAX_VALUE, high = -Float.MAX_VALUE;
 
-    private FarMesher(int level, FarCells cells, FarColors colors, BufferBuilder out) {
+    private FarMesher(int level, FarCells cells, FarColors colors, ByteBufferBuilder out) {
         this.level = level;
         this.step = FarTile.cell(level);
         this.c = cells;
@@ -72,13 +79,16 @@ final class FarMesher {
     static Mesh build(int level, FarCells cells, FarColors colors) {
         ByteBufferBuilder memory = new ByteBufferBuilder(1 << 18);
         try {
-            FarMesher m = new FarMesher(level, cells, colors, new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR));
+            FarMesher m = new FarMesher(level, cells, colors, memory);
             if (level < SLOPES) m.blocks();
             else {
                 m.slopes();
                 java.util.Arrays.fill(m.ends, m.corners);
             }
-            return new Mesh(memory, m.out.build(), m.low, m.high, m.ends);
+            ByteBufferBuilder.Result all = m.corners == 0 ? null : memory.build();
+            MeshData data = all == null ? null : new MeshData(all, new MeshData.DrawState(FORMAT, m.corners, VertexFormat.Mode.QUADS.indexCount(m.corners),
+                    VertexFormat.Mode.QUADS, VertexFormat.IndexType.least(m.corners)));
+            return new Mesh(memory, data, m.low, m.high, m.ends);
         } catch (RuntimeException e) {
             memory.close();
             throw e;
@@ -177,9 +187,11 @@ final class FarMesher {
         boolean[] deep = new boolean[W * W];
         for (int j = 0; j < W; j++) {
             for (int i = 0; i < W; i++) {
-                boolean all = true;
-                for (int z = Math.max(0, j - 1); all && z <= Math.min(W - 1, j + 1); z++) {
-                    for (int x = Math.max(0, i - 1); all && x <= Math.min(W - 1, i + 1); x++) all = roofed(z * W + x);
+                // a tree in wide cells is no more than a block of green
+                // what stands round the neighbouring tile's columns is not known here: a wrong guess would leave a hole as high as a tree
+                boolean edge = i == 0 || j == 0 || i == W - 1 || j == W - 1, all = step < 4 ? !edge : roofed(j * W + i);
+                for (int z = j - 1; step < 4 && all && z <= j + 1; z++) {
+                    for (int x = i - 1; all && x <= i + 1; x++) all = roofed(z * W + x);
                 }
                 deep[j * W + i] = all;
             }
@@ -187,14 +199,61 @@ final class FarMesher {
         for (int k = 0; k < deep.length; k++) {
             if (!deep[k]) continue;
             long[] l = c.layers[k];
-            // and from further off the roof they make is a little smoother
-            int high = FarCells.high(l[l.length - 1]), even = step >= 8 ? 4 : step >= 2 ? 2 : 1;
-            high = Math.max(c.ground[k] + 1, Math.floorDiv(high + even / 2, even) * even);
-            c.layers[k] = new long[]{FarCells.layer(c.ground[k] + 1, high, FarCells.block(l[l.length - 1]))};
+            c.layers[k] = new long[]{FarCells.layer(c.ground[k] + 1, Math.max(c.ground[k] + 1, FarCells.high(l[l.length - 1])), FarCells.block(l[l.length - 1]))};
         }
     }
 
+    /** Small gaps inside a crown only show the leaves behind them, and vines hang too thin for wide cells. */
+    private void close() {
+        int gap = step + 1;
+        for (int k = 0; k < W * W; k++) {
+            long[] l = c.layers[k];
+            if (l == null || l.length < 2) continue;
+            long[] out = new long[l.length];
+            int n = 0;
+            for (int m = 0; m < l.length; m++) {
+                int block = FarCells.block(l[m]);
+                if (step > 1 && m + 1 < l.length && colors.vines(block) && FarCells.low(l[m]) > (m == 0 ? c.ground[k] : FarCells.high(l[m - 1])) + 1) continue;
+                if (n > 0 && colors.leaves(block) && colors.leaves(FarCells.block(out[n - 1])) && FarCells.low(l[m]) - FarCells.high(out[n - 1]) <= gap + 1) {
+                    out[n - 1] = FarCells.layer(FarCells.low(out[n - 1]), FarCells.high(l[m]), block);
+                } else out[n++] = l[m];
+            }
+            if (n < l.length) c.layers[k] = java.util.Arrays.copyOf(out, n);
+        }
+    }
+
+    /**
+     * Wide cells stand in steps as wide or half as wide as they are: what is lost is less than a pixel from where they are seen, and
+     * gentle land falls into large even squares instead of thousands of small ones. Always up, so that lakes keep their banks.
+     */
+    private void steps() {
+        int u = step >= 8 ? step : step / 2;
+        for (int k = 0; step > 1 && k < W * W; k++) {
+            int g = c.ground[k], to = c.depth[k] > 0 ? g : up(g, u);
+            long[] l = c.layers[k];
+            if (l != null) {
+                long[] out = new long[l.length];
+                int n = 0, under = to;
+                for (int m = 0; m < l.length; m++) {
+                    boolean on = FarCells.low(l[m]) <= (m == 0 ? g : FarCells.high(l[m - 1])) + 1;
+                    int low = on ? under + 1 : Math.max(under + 1, Math.floorDiv(FarCells.low(l[m]), u) * u);
+                    int high = up(FarCells.high(l[m]), colors.leaves(FarCells.block(l[m])) ? step : u);
+                    if (high < low) continue;
+                    out[n++] = FarCells.layer(low, high, FarCells.block(l[m]));
+                    under = high;
+                }
+                c.layers[k] = n == 0 ? null : n < l.length ? java.util.Arrays.copyOf(out, n) : out;
+            }
+            c.ground[k] = (short) to;
+        }
+    }
+
+    /** The y of a top block raised to the next step. */
+    private static int up(int y, int u) { return -Math.floorDiv(-(y + 1), u) * u - 1; }
+
     private void blocks() {
+        close();
+        steps();
         thicken();
         long[] faces = new long[N * N];
         // from the sky down: the highest top of every column, then the ones under it
@@ -255,7 +314,7 @@ final class FarMesher {
     private double open(int k, int y, int over) {
         int walls = 0;
         for (int n : new int[]{k - 1, k + 1, k - W, k + W}) walls += (solid(n, y + step / 2) ? 1 : 0) + (solid(n, y + step * 2) ? 1 : 0);
-        double light = 1 - Math.min(walls, 5) * 0.055;
+        double light = 1 - (step < 4 ? Math.min(walls, 5) : walls > 2 ? 3.5 : 0) * 0.055;
         long[] l = c.layers[k];
         if (l != null && over < l.length) light *= FarCells.low(l[over]) - y < 6 ? 0.6 : 0.74;
         return light;
@@ -318,15 +377,23 @@ final class FarMesher {
                 // the neighbouring tile may be a coarser one: reach under its edge
                 if (edge) runs.add(row, i, bottom - step * 2 - 3, bottom, col);
                 free(runs, row, i, n, bottom, brim, col);
+                // the rim of water that stands over its bank
+                if (water && beside <= brim && (drop || bottom == brim)) runs.add(row, i, brim, brim, floorTop(k));
                 long[] l = c.layers[k];
                 for (int m = 0; l != null && m < l.length; m++) {
-                    int low = FarCells.low(l[m]);
-                    // a crown of mixed leaves is one wall
-                    if (colors.leaves(FarCells.block(l[m]))) {
-                        while (m + 1 < l.length && FarCells.low(l[m + 1]) == FarCells.high(l[m]) + 1 && colors.leaves(FarCells.block(l[m + 1]))) m++;
+                    int low = FarCells.low(l[m]), best = m, tall = FarCells.high(l[m]) - low;
+                    boolean crown = colors.leaves(FarCells.block(l[m]));
+                    // a crown of mixed leaves is one wall, and thin seams in rock take the colour of what is thicker beside them
+                    while (m + 1 < l.length && FarCells.low(l[m + 1]) == FarCells.high(l[m]) + 1 && colors.leaves(FarCells.block(l[m + 1])) == crown) {
+                        int more = FarCells.high(l[m + 1]) - FarCells.low(l[m + 1]);
+                        if (!crown && more >= step && tall >= step) break;
+                        m++;
+                        if (more <= tall && !crown) continue;
+                        tall = more;
+                        best = m;
                     }
                     int high = FarCells.high(l[m]) + 1;
-                    if (high > beside) free(runs, row, i, n, Math.max(low, beside), high, shade(layerSide(k, m), LIGHT[d]));
+                    if (high > beside) free(runs, row, i, n, Math.max(low, beside), high, shade(layerSide(k, best), LIGHT[d]));
                 }
                 runs.next();
             }
@@ -527,6 +594,13 @@ final class FarMesher {
         low = Math.min(low, y);
         high = Math.max(high, y);
         corners++;
-        out.addVertex(x, y, z).setColor(col >> 16 & 255, col >> 8 & 255, col & 255, col >>> 24);
+        int cx = Math.round(x / step), cz = Math.round(z / step), up = Math.clamp(Math.round((y - BOTTOM) * 64), 0, (1 << 18) - 1);
+        long at = out.reserve(8);
+        MemoryUtil.memPutShort(at, (short) (cx | cz << 7 | up >> 16 << 14));
+        MemoryUtil.memPutShort(at + 2, (short) up);
+        MemoryUtil.memPutByte(at + 4, (byte) (col >> 16));
+        MemoryUtil.memPutByte(at + 5, (byte) (col >> 8));
+        MemoryUtil.memPutByte(at + 6, (byte) col);
+        MemoryUtil.memPutByte(at + 7, (byte) (col >>> 24));
     }
 }

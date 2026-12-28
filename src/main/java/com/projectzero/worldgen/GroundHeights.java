@@ -85,11 +85,12 @@ public final class GroundHeights {
 
     /**
      * The ground anywhere in a noise cell, as the game blends it: one above the highest solid block below {@code high},
-     * or {@code low} if there is none over that. Knows the small caves too, where they open to the sky.
+     * or {@code low} if there is none over that. Knows the small caves too, where they open to the sky. {@code more} is
+     * what a build adds to the ground round it.
      */
-    public static int between(ChunkGenerator gen, int x, int z, LevelHeightAccessor h, RandomState rs, int high, int low) {
+    public static int between(ChunkGenerator gen, int x, int z, LevelHeightAccessor h, RandomState rs, int high, int low, @Nullable DensityFunction more) {
         Column c = column(gen, h, rs);
-        return c == null ? Integer.MIN_VALUE : c.between(x, z, high, low);
+        return c == null ? Integer.MIN_VALUE : c.between(x, z, high, low, more);
     }
 
     private static @Nullable Column column(ChunkGenerator gen, LevelHeightAccessor h, RandomState rs) {
@@ -121,7 +122,7 @@ public final class GroundHeights {
 
     /** The terrain formula linked for one thread. */
     private static final class Column {
-        private static final int COLUMNS = 512;
+        private static final int COLUMNS = 4096;
 
         private final RandomState rs;
         private final NoiseSettings noise;
@@ -286,7 +287,7 @@ public final class GroundHeights {
             return minHeight;
         }
 
-        int between(int x, int z, int high, int low) {
+        int between(int x, int z, int high, int low, @Nullable DensityFunction more) {
             Point p = point;
             p.x = x;
             p.z = z;
@@ -298,7 +299,9 @@ public final class GroundHeights {
                 p.y = y;
                 p.cell = Math.floorDiv(y, cellH) - minCell;
                 p.fy = Math.floorMod(y, cellH) / (double) cellH;
-                if (cap.compute(p) > 0.0 && (cap == density || density.compute(p) > 0.0)) return y + 1;
+                if (more != null) {
+                    if (density.compute(p) + more.compute(p) > 0.0) return y + 1;
+                } else if (cap.compute(p) > 0.0 && (cap == density || density.compute(p) > 0.0)) return y + 1;
             }
             return low;
         }
@@ -395,8 +398,8 @@ public final class GroundHeights {
 
         /** Stands in for the chunk the aquifer asks for the rough surface; it never holds any noise of its own. */
         private final class Probe extends NoiseChunk {
-            private final long[] keys = new long[1024];
-            private final int[] levels = new int[1024];
+            private final long[] keys = new long[COLUMNS];
+            private final int[] levels = new int[COLUMNS];
             private final Corner at = new Corner();
 
             Probe(NoiseGeneratorSettings plain) {
@@ -612,8 +615,8 @@ public final class GroundHeights {
 
         /** A value that only depends on x and z, kept per 4 x 4 blocks. */
         private final class Flat extends Wrapped {
-            private final long[] keys = new long[1024];
-            private final double[] values = new double[1024];
+            private final long[] keys = new long[COLUMNS];
+            private final double[] values = new double[COLUMNS];
             private final Corner at = new Corner();
 
             Flat(DensityFunction inner) {
@@ -665,8 +668,10 @@ public final class GroundHeights {
         }
     }
 
+    /** Places in a square whose side is the root of {@code size}, a power of 4, never take each other's slot. */
     private static int slot(int x, int z, int size) {
-        return (x * 31 + z) & (size - 1);
+        int half = Integer.numberOfTrailingZeros(size) / 2, side = (1 << half) - 1;
+        return (x & side) << half | z & side;
     }
 
     /** Reads a record part of one of the game's density functions; those classes are not public to other packages. */

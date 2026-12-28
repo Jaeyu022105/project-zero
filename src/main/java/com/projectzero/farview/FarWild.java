@@ -201,6 +201,7 @@ final class FarWild {
     private boolean decorate(FarCanvas c, boolean all, boolean backwards, BiFunction<Integer, Integer, Holder<Biome>> biome) {
         List<StructureStart> starts = plan.builds.near(c.x0, c.z0, c.x0 + c.side, c.z0 + c.side);
         List<SettlementPlan> towns = plan.towns.near(c.x0, c.z0, c.x0 + c.side, c.z0 + c.side);
+        c.builds(starts);
         c.references = (p, g) -> {
             for (StructureStart s : starts) if (s.getBoundingBox().intersects(p.getMinBlockX(), p.getMinBlockZ(), p.getMaxBlockX(), p.getMaxBlockZ())) g.touches(s.getStructure(), s.getChunkPos());
         };

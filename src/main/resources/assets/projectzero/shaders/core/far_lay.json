@@ -1,5 +1,5 @@
 {
-    "vertex": "projectzero:sky_volume",
+    "vertex": "projectzero:far_lay",
     "fragment": "projectzero:far_lay",
     "samplers": [
         { "name": "Land" }
