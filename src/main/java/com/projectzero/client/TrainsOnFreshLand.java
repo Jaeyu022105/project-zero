@@ -35,6 +35,9 @@ public final class TrainsOnFreshLand {
             if (!(e instanceof LineTrainEntity) && !(e instanceof TrainEntity)) continue;
             if (mc.level.isOutsideBuildHeight(e.blockPosition().getY())
                     || event.getLevelRenderer().isSectionCompiled(e.blockPosition())) continue;
+            // A train at a platform stands in a section that nobody has looked into, mostly because it is out of sight under
+            // the ground. Drawing those took a quarter of the time of a whole frame in town (2026-12-28).
+            if (e instanceof TrainEntity && !near(mc.player, e)) continue;
             Vec3 cam = event.getCamera().getPosition();
             EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
             if (!dispatcher.shouldRender(e, event.getFrustum(), cam.x, cam.y, cam.z)) continue;
@@ -52,5 +55,9 @@ public final class TrainsOnFreshLand {
                     dispatcher.getPackedLightCoords(e, pt));
         }
         if (buffers != null) buffers.endBatch();
+    }
+
+    private static boolean near(@org.jetbrains.annotations.Nullable Entity player, Entity train) {
+        return player != null && (player.getVehicle() == train || player.distanceToSqr(train) < 48 * 48 && Math.abs(player.getY() - train.getY()) < 12);
     }
 }

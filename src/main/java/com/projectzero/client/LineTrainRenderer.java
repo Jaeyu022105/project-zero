@@ -43,11 +43,11 @@ import java.util.Set;
  * turned to the line's direction there, so a long train follows a curve car by car instead of sticking out of it.
  */
 public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
-    private static void draw(RenderType rt, List<Cell> mesh, PoseStack.Pose[] poses, int[] lights, int n, MultiBufferSource buffers) {
+    private static void draw(RenderType rt, List<Cell> mesh, PoseStack.Pose[] poses, int[] lights, int n, int partly, MultiBufferSource buffers) {
         VertexConsumer vc = WindowPanes.buffer(rt, buffers);
         for (int k = 0; k < n; k++) {
             List<Q> qs = mesh.get(k).quads.get(rt);
-            if (qs == null) continue;
+            if (qs == null || k < partly && !streamed(mesh.get(k), rt)) continue;
             PoseStack.Pose pp = poses[k];
             int lc = lights[k];
             for (Q q : qs) vc.putBulkData(pp, q.quad(), q.r(), q.g(), q.b(), 1.0F, lc, OverlayTexture.NO_OVERLAY);
@@ -70,6 +70,45 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
     }
 
     private static final Map<String, List<Cell>> MESHES = new HashMap<>();
+    /** The body on the graphics card, without the cells that are still drawn each frame ({@link #streamed}). */
+    private static final Map<String, TrainBatch.Model> MODELS = new HashMap<>();
+    /** Lights are numbered by height and row; the running gear lies {@link #UNDER} the floor, below zero. */
+    private static final int ROWS = 5, UNDER = 1;
+
+    private static int lightOf(Cell c) {
+        return (c.y + UNDER) * ROWS + c.z;
+    }
+
+    /** Windows wait for the water and the clouds, and wheels turn. */
+    private static boolean streamed(Cell c, RenderType rt) {
+        return c.wheel || rt == WindowPanes.PANE;
+    }
+
+    private static TrainBatch.Model model(TrainConsist c, int open) {
+        return MODELS.computeIfAbsent(c.id + open, k -> {
+            List<Cell> mesh = mesh(c, open);
+            int columns = 0, high = 0;
+            for (Cell m : mesh) {
+                columns = Math.max(columns, m.x + 1);
+                high = Math.max(high, m.y + 1);
+            }
+            TrainBatch.Model out = new TrainBatch.Model(columns, (high + UNDER) * ROWS);
+            for (Cell m : mesh) {
+                out.at(-0.5F, m.y, m.z - 2.5F);
+                m.quads.forEach((rt, qs) -> {
+                    if (!streamed(m, rt)) for (Q q : qs) out.quad(rt, q.quad(), q.r(), q.g(), q.b(), m.x, lightOf(m));
+                });
+            }
+            return out.done();
+        });
+    }
+
+    /** The cells whose block stands by itself in the light: each is lit from where it is. */
+    private static int lightAt(LineTrainEntity e, Column col, Cell cm, BlockPos.MutableBlockPos at) {
+        double side = cm.z - 2.0;
+        at.set(Mth.floor(col.x + Math.sin(col.turn) * side), Mth.floor(col.y + cm.y + 0.5), Mth.floor(col.z + Math.cos(col.turn) * side));
+        return TrainWalker.lamplight(LevelRenderer.getLightColor(e.level(), at));
+    }
 
     public LineTrainRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -78,6 +117,10 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
 
     public static void clearCache() {
         MESHES.clear();
+        RESTS.clear();
+        List<TrainBatch.Model> old = List.copyOf(MODELS.values());
+        MODELS.clear();
+        com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(() -> old.forEach(TrainBatch.Model::close));
     }
 
     @Override
@@ -129,6 +172,14 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
         MESHES.put(c.id + open, m);
         return m;
     }
+
+    /** The cells with something left to draw each frame. */
+    private static List<Cell> rest(TrainConsist c, int open) {
+        return RESTS.computeIfAbsent(c.id + open, k -> mesh(c, open).stream()
+                .filter(m -> m.quads.keySet().stream().anyMatch(rt -> streamed(m, rt))).toList());
+    }
+
+    private static final Map<String, List<Cell>> RESTS = new HashMap<>();
 
     /** Driving wheels are 2x2 quarters: pair them into wheels with one centre (as TrainEntityRenderer does). */
     private static void groupWheels(List<Cell> m) {
@@ -209,6 +260,19 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
             });
             if (f.length > 0) folds.add(cm);
         }
+        boolean batch = TrainBatch.usable(pose);
+        if (batch) {
+            TrainBatch.Live live = TrainBatch.live(e, model(c, e.openDoors()));
+            org.joml.Matrix4f from = pose.last().pose();
+            cols.forEach((x, col) -> live.place(x, col.x - ex + from.m30(), col.y - ey + from.m31(), col.z - ez + from.m32(), col.turn,
+                    col.slant == null ? 0.0F : col.slant.m01()));
+            if (live.relight(e.tickCount)) {
+                BlockPos.MutableBlockPos spot = new BlockPos.MutableBlockPos();
+                for (Cell cm : mesh) live.light(cm.x, lightOf(cm), lightAt(e, cols.get(cm.x), cm, spot));
+            }
+            TrainBatch.draw(live);
+            mesh = rest(c, e.openDoors());
+        }
         int whole = mesh.size();
         if (!folds.isEmpty()) {
             mesh = new ArrayList<>(mesh);
@@ -254,7 +318,7 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
             poses[k] = pose.last().copy();
             pose.popPose();
         }
-        for (RenderType rt : types) draw(rt, mesh, poses, lights, n, buffers);
+        for (RenderType rt : types) draw(rt, mesh, poses, lights, n, batch ? whole : 0, buffers);
         TrainCrewRenderer.render(e, c, e.crew(), e.ticketSeats(), e.round(partialTick), (x, y, z) -> {
             double[] w = cars.at(x + 0.5, y, z + 0.5);
             w[3] = -Math.toDegrees(w[3]);

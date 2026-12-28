@@ -1,5 +1,7 @@
 // Runs the client in a folder of its own (PZ_RUN), with extra JVM arguments (PZJ): see tools/perf/README.md
-allprojects { afterEvaluate { tasks.withType(JavaExec).configureEach {
-    if (System.getenv('PZJ')) jvmArgs(System.getenv('PZJ').split(' '))
-    if (System.getenv('PZ_RUN')) workingDir = file(System.getenv('PZ_RUN'))
-} } }
+// The run folder has to be set on ForgeGradle's own run: its task overwrites the folder of the JavaExec when it starts.
+gradle.projectsEvaluated { g ->
+    def project = g.rootProject
+    if (System.getenv('PZJ')) project.tasks.withType(JavaExec).configureEach { jvmArgs(System.getenv('PZJ').split(' ')) }
+    if (System.getenv('PZ_RUN')) project.extensions.getByName('minecraft').runs.getByName('client').workingDirectory(System.getenv('PZ_RUN'))
+}
