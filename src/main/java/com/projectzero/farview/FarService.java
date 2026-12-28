@@ -60,7 +60,7 @@ public final class FarService {
     static final int REAL_LEVELS = 6;
 
     /** What a chunk looked like when it came or went. */
-    private record Seen(ChunkPos at, FarCells cells) {}
+    private record Seen(ChunkPos at, FarColumns look) {}
 
     private static final class Land {
         final ServerLevel level;
@@ -103,7 +103,7 @@ public final class FarService {
         void settle() {
             synchronized (seen) {
                 for (Seen s; (s = seen.poll()) != null; ) {
-                    if (store.put(s.at, s.cells, false)) changed(s.at.getMinBlockX(), s.at.getMinBlockZ(), s.at.getMaxBlockX(), s.at.getMaxBlockZ(), true);
+                    if (store.put(s.at, FarColumns.read(s.look, FarColumns.SIDE), false)) changed(s.at.getMinBlockX(), s.at.getMinBlockZ(), s.at.getMaxBlockX(), s.at.getMaxBlockZ(), true);
                 }
             }
         }
@@ -169,7 +169,7 @@ public final class FarService {
     private static ExecutorService workers() {
         if (workers == null) {
             int set = ServerConfig.FAR_VIEW_THREADS.get();
-            threads = set > 0 ? set : Math.clamp(Runtime.getRuntime().availableProcessors() / 2, 1, 6);
+            threads = set > 0 ? set : Math.clamp(Runtime.getRuntime().availableProcessors() / 4, 2, 4);
             AtomicInteger n = new AtomicInteger();
             workers = Executors.newFixedThreadPool(threads, r -> {
                 Thread t = new Thread(r, "Far view " + n.incrementAndGet());

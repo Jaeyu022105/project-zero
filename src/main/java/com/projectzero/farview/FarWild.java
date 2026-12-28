@@ -8,7 +8,6 @@ import com.projectzero.worldgen.KarstSeaArchFeature;
 import com.projectzero.worldgen.KarstTowerFeature;
 import com.projectzero.worldgen.SeaStackFeature;
 import com.projectzero.worldgen.SkyArchFeature;
-import com.projectzero.worldgen.SkyFragmentFeature;
 import com.projectzero.worldgen.StoneSpireFeature;
 import com.projectzero.worldgen.civ.CivilizationSliceFeature;
 import com.projectzero.worldgen.civ.SettlementPlan;
@@ -103,7 +102,7 @@ final class FarWild {
                     ResourceLocation id = BuiltInRegistries.FEATURE.getKey(x);
                     int s = x instanceof RailLineFeature ? 3 : x instanceof CivilizationSliceFeature ? 4 : x instanceof DiskFeature ? 5
                             : x instanceof StoneSpireFeature || x instanceof SeaStackFeature || x instanceof KarstTowerFeature || x instanceof KarstIsletFeature
-                            || x instanceof KarstSeaArchFeature || x instanceof SkyArchFeature || x instanceof FloatingIslandFeature || x instanceof SkyFragmentFeature ? 2
+                            || x instanceof KarstSeaArchFeature || x instanceof SkyArchFeature || x instanceof FloatingIslandFeature ? 2
                             // nests hold their beasts, and hardly show
                             : id == null || x instanceof WyrmNestFeature || (id.getNamespace().equals("minecraft") ? UNSEEN : OURS_UNSEEN).contains(id.getPath()) ? 0 : 1;
                     most = Math.max(most, s);
@@ -202,6 +201,7 @@ final class FarWild {
     private boolean decorate(FarCanvas c, boolean all, boolean backwards, BiFunction<Integer, Integer, Holder<Biome>> biome) {
         List<StructureStart> starts = plan.builds.near(c.x0, c.z0, c.x0 + c.side, c.z0 + c.side);
         List<SettlementPlan> towns = plan.towns.near(c.x0, c.z0, c.x0 + c.side, c.z0 + c.side);
+        c.builds(starts);
         c.references = (p, g) -> {
             for (StructureStart s : starts) if (s.getBoundingBox().intersects(p.getMinBlockX(), p.getMinBlockZ(), p.getMaxBlockX(), p.getMaxBlockZ())) g.touches(s.getStructure(), s.getChunkPos());
         };

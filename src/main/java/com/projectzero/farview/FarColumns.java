@@ -1,9 +1,9 @@
 package com.projectzero.farview;
 
-import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
+import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -28,7 +28,11 @@ import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BambooLeaves;
+import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.PalettedContainerRO;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
@@ -218,21 +222,54 @@ interface FarColumns {
 
     // ---------------------------------------------------------------- a chunk in memory
 
-    record Loaded(LevelChunk chunk, Registry<Biome> biomes, BlockPos.MutableBlockPos pos) implements FarColumns {
-        @Override public int minY() { return chunk.getMinBuildHeight(); }
-        @Override public BlockState at(int x, int y, int z) { return chunk.getBlockState(pos.set(x, y, z)); }
-        @Override public int top(int x, int z) { return chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z); }
+    /** What reading needs of a chunk, copied on the server's own thread in no time; the reading itself is done by a worker. */
+    final class Copied implements FarColumns {
+        private final int minY, cx, cz;
+        private final PalettedContainer<BlockState>[] blocks;
+        private final PalettedContainerRO<Holder<Biome>>[] biomesOf;
+        private final DataLayer[] sky;
+        private final int[] tops = new int[SIDE * SIDE];
+        private final Registry<Biome> biomes;
+
+        @SuppressWarnings("unchecked")
+        Copied(LevelChunk chunk, Registry<Biome> biomes) {
+            minY = chunk.getMinBuildHeight();
+            cx = chunk.getPos().x;
+            cz = chunk.getPos().z;
+            this.biomes = biomes;
+            LevelChunkSection[] s = chunk.getSections();
+            blocks = new PalettedContainer[s.length];
+            biomesOf = new PalettedContainerRO[s.length];
+            sky = new DataLayer[s.length];
+            var light = chunk.getLevel().getLightEngine().getLayerListener(LightLayer.SKY);
+            for (int i = 0; i < s.length; i++) {
+                if (!s[i].hasOnlyAir()) blocks[i] = s[i].getStates().copy();
+                biomesOf[i] = s[i].getBiomes();
+                sky[i] = light.getDataLayerData(SectionPos.of(cx, chunk.getSectionYFromSectionIndex(i), cz));
+            }
+            for (int k = 0; k < tops.length; k++) tops[k] = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, k & 15, k >> 4);
+        }
+
+        private int section(int y) { return Math.min(y - minY >> 4, blocks.length - 1); }
+
+        @Override public int minY() { return minY; }
+
+        @Override
+        public BlockState at(int x, int y, int z) {
+            PalettedContainer<BlockState> b = blocks[section(y)];
+            return b == null ? Blocks.AIR.defaultBlockState() : b.get(x, y & 15, z);
+        }
+
+        @Override public int top(int x, int z) { return tops[z << 4 | x]; }
 
         @Override
         public boolean lit(int x, int y, int z) {
-            return chunk.getLevel().getBrightness(LightLayer.SKY, pos.set(chunk.getPos().getBlockX(x), y, chunk.getPos().getBlockZ(z))) > 3;
+            DataLayer l = sky[section(y)];
+            // sections all in the light have none
+            return l == null || l.get(x, y & 15, z) > 3;
         }
 
-        @Override
-        public int biome(int x, int y, int z) {
-            return biomes.getId(chunk.getNoiseBiome(QuartPos.fromBlock(chunk.getPos().getBlockX(x)), QuartPos.fromBlock(y),
-                    QuartPos.fromBlock(chunk.getPos().getBlockZ(z))).value());
-        }
+        @Override public int biome(int x, int y, int z) { return biomes.getId(biomesOf[section(y)].get(x >> 2, (y & 15) >> 2, z >> 2).value()); }
     }
 
     // ---------------------------------------------------------------- a saved chunk

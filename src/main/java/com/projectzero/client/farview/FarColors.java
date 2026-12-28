@@ -77,6 +77,11 @@ final class FarColors {
         return leaves[block] == 1;
     }
 
+    boolean vines(int block) {
+        var b = Block.stateById(block).getBlock();
+        return b instanceof net.minecraft.world.level.block.VineBlock || b instanceof net.minecraft.world.level.block.CaveVines;
+    }
+
     int grass(int biome) {
         return top(Block.getId(Blocks.GRASS_BLOCK.defaultBlockState()), biome);
     }

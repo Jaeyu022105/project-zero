@@ -42,12 +42,12 @@ import java.util.concurrent.Executors;
 public final class FarView {
     private FarView() {}
 
-    private static final int KEEP = 1400, MOST_MEMORY = 700, ASK_EVERY = 8, MOST = 384;
+    private static final int KEEP = 3000, MOST_MEMORY = 700, ASK_EVERY = 8, MOST = 384;
     /** The land this near must be there in full before the far view is shown; else its coarse stand-in lies all round. */
     private static final double MUST = 2300;
     /** What stands in for that land first, so that it shows soon: these levels, the finer one only this near. */
     private static final int STAND_IN = 4, STAND_IN_NEAR = 3;
-    private static final double NEAR = 500;
+    private static final double NEAR = 1100;
     /** Once shown it stays, unless land as near as this has nothing better than this many levels too coarse. */
     private static final double CLOSE = 400;
     private static final int TOO_COARSE = 4;
@@ -60,10 +60,16 @@ public final class FarView {
         /** See {@link FarMesher.Mesh#ends}. */
         int[] ends = new int[6];
         long used;
+        final FarHidden.Test test = new FarHidden.Test();
         /** The land has changed since; shown until the new one is here. */
         boolean stale;
 
         Tile(long key) { this.key = key; }
+
+        void close() {
+            if (mesh != null) mesh.close();
+            test.close();
+        }
 
         double x() { return (double) FarTile.x(key) * FarTile.span(FarTile.level(key)); }
 
@@ -91,8 +97,6 @@ public final class FarView {
     /** Goes up when the world changes: what was made for the last one is thrown away. */
     private static volatile int run;
     private static int ticks;
-    /** What looking for drawn chunks and for missing tiles costs each time, evened out. */
-    private static double maskNanos, askNanos;
     private static float strength, strengthO;
     private static final List<Want> WANTS = new ArrayList<>();
     private static long[] asked = {};
@@ -162,16 +166,8 @@ public final class FarView {
         strengthO = strength;
         if (mc.isPaused() || mc.player == null) return;
         ticks++;
-        long began = System.nanoTime();
-        if (ticks % 4 == 0) {
-            FarMask.update(level, mc.gameRenderer.getMainCamera().getPosition());
-            maskNanos += (System.nanoTime() - began - maskNanos) * 0.1;
-        }
-        if (ticks % ASK_EVERY == 0) {
-            began = System.nanoTime();
-            ask(mc);
-            askNanos += (System.nanoTime() - began - askNanos) * 0.1;
-        }
+        if (ticks % 4 == 0) FarMask.update(level, mc.gameRenderer.getMainCamera().getPosition());
+        if (ticks % ASK_EVERY == 0) ask(mc);
         // where the land hasn't come yet, after a jump to elsewhere, the old fog closes in again meanwhile
         strength = Mth.clamp(strength + (missing || TILES.isEmpty() ? -0.05F : 0.025F), 0F, 1F);
     }
@@ -230,15 +226,16 @@ public final class FarView {
     }
 
     /** Landmarks are shown in detail from much further off: finer the nearer, from as far as they stand out at all. */
-    private static final double MARK_SEEN = 75, MARK_CELL = 600;
-    private static final int MARK_LEVEL = 3;
+    private static final double MARK_SEEN = 75, MARK_CELL = 200;
+    /** Cells no higher than such a part of it, however far. */
+    private static final int MARK_STEPS = 4;
 
     private static boolean marked(int lv, int x, int z, Vec3 cam) {
         double span = FarTile.span(lv), x0 = x * span, z0 = z * span;
         for (FarMarksPacket.Mark m : marks) {
             if (lv <= m.finest() || m.x1() < x0 || m.z1() < z0 || m.x0() > x0 + span || m.z0() > z0 + span) continue;
             double dx = Math.max(0, Math.max(m.x0() - cam.x, cam.x - m.x1())), dz = Math.max(0, Math.max(m.z0() - cam.z, cam.z - m.z1())), d = Math.sqrt(dx * dx + dz * dz);
-            if (d < m.high() * MARK_SEEN && (lv > MARK_LEVEL || FarTile.cell(lv) * MARK_CELL > d)) return true;
+            if (d < m.high() * MARK_SEEN && (FarTile.cell(lv) * MARK_STEPS > m.high() || FarTile.cell(lv) * MARK_CELL > d)) return true;
         }
         return false;
     }
@@ -270,7 +267,7 @@ public final class FarView {
         boolean behind = ((x * 2 + 1) * half - cam.x) * look.x + ((z * 2 + 1) * half - cam.z) * look.z < -half;
         boolean must = !there && d < MUST && covered > Math.max(lv, STAND_IN) && !finer(lv, x, z);
         missing |= must && (strength == 0 || d < CLOSE && covered > lv + TOO_COARSE);
-        WANTS.add(new Want(FarTile.key(lv, x, z), d * (behind ? 1.7 : 1) + (there ? 700 : must ? -1e7 : 0)));
+        WANTS.add(new Want(FarTile.key(lv, x, z), d * (behind ? 2.5 : 1) + (there ? 700 : must ? -1e7 : 0)));
     }
 
     /** All four of the next finer tiles are here. */
@@ -366,7 +363,7 @@ public final class FarView {
         old.sort(Comparator.comparingLong(t -> t.used));
         for (Tile t : old) {
             if (TILES.size() <= KEEP * 3 / 4 && megabytes() <= MOST_MEMORY * 3 / 4 || ticks - t.used < 200) return;
-            if (t.mesh != null) t.mesh.close();
+            t.close();
             memory -= t.corners * (long) FarMesher.FORMAT.getVertexSize();
             TILES.remove(t.key);
         }
@@ -374,9 +371,7 @@ public final class FarView {
 
     private static void clear() {
         run++;
-        TILES.values().forEach(t -> {
-            if (t.mesh != null) t.mesh.close();
-        });
+        TILES.values().forEach(Tile::close);
         TILES.clear();
         memory = 0;
         COMING.clear();
@@ -403,8 +398,7 @@ public final class FarView {
 
     /** For the debug screen. */
     static String report() {
-        return "Far view: " + TILES.size() + " tiles, " + WANTS.size() + " to come, " + FarRenderer.drawn + " drawn ("
-                + FarRenderer.corners / 4000 + "k faces), " + megabytes() + " MB, "
-                + String.format("%.1f ms, mask %.2f, search %.2f", FarRenderer.nanos / 1e6, maskNanos / 1e6, askNanos / 1e6);
+        return "Far view: " + FarRenderer.drawn + " of " + TILES.size() + " tiles drawn, " + FarHidden.hidden + " hidden, " + FarRenderer.corners / 4000 + "k faces, " + megabytes() + " MB, "
+                + WANTS.size() + " to come, " + String.format("%.1f ms", FarRenderer.nanos / 1e6);
     }
 }

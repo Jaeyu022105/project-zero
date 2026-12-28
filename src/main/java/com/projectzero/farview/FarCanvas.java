@@ -1,5 +1,6 @@
 package com.projectzero.farview;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -16,6 +17,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -26,13 +28,18 @@ import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkPyramid;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
+import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.function.Predicate;
 
 /**
@@ -65,6 +72,34 @@ public final class FarCanvas extends WorldGenRegion implements FarColumns {
     private @Nullable LevelChunkSection[] blank;
     /** The builds that reach into a chunk, for features that keep clear of them. */
     java.util.function.BiConsumer<ChunkPos, Ghost> references = (p, g) -> { };
+
+    /** Builds whose ground is raised or cut for them, as {@code StructureManager} would name them to the game's own {@link Beardifier}. */
+    private List<StructureStart> leveling = List.of();
+    private Beardifier[] beards;
+
+    /** To be told before any ground is asked for. */
+    void builds(List<StructureStart> all) {
+        leveling = all.stream().filter(s -> s.getStructure().terrainAdaptation() != TerrainAdjustment.NONE).toList();
+        beards = leveling.isEmpty() ? null : new Beardifier[chunks * chunks];
+    }
+
+    /** What the builds near by do to the ground of a column; null for nothing. */
+    private @Nullable Beardifier beard(int x, int z) {
+        if (beards == null || !inside(x, z)) return null;
+        int k = (z - z0 >> 4) * chunks + (x - x0 >> 4);
+        if (beards[k] == null) {
+            ChunkPos p = new ChunkPos(x >> 4, z >> 4);
+            List<StructureStart> here = leveling.stream().filter(s -> s.getBoundingBox().intersects(p.getMinBlockX(), p.getMinBlockZ(), p.getMaxBlockX(), p.getMaxBlockZ())).toList();
+            beards[k] = here.isEmpty() ? NO_BEARD : Beardifier.forStructuresInChunk(new StructureManager(this, real.getServer().getWorldData().worldGenOptions(), null) {
+                @Override public List<StructureStart> startsForStructure(ChunkPos at, Predicate<Structure> which) { return here.stream().filter(s -> which.test(s.getStructure())).toList(); }
+            }, p);
+        }
+        return beards[k] == NO_BEARD ? null : beards[k];
+    }
+
+    private static final Beardifier NO_BEARD = new Beardifier(new ObjectArrayList<Beardifier.Rigid>().iterator(), new ObjectArrayList<JigsawJunction>().iterator());
+    /** So much higher or lower than the bare ground a build can put it. */
+    private static final int BEARD = 24;
 
     @SuppressWarnings("unchecked")
     FarCanvas(ServerLevel level, FarGround land, int cx0, int cz0, int chunks) {
@@ -117,7 +152,8 @@ public final class FarCanvas extends WorldGenRegion implements FarColumns {
         }
         float p = corner(i, j), q = corner(i + 1, j), r = corner(i, j + 1), s = corner(i + 1, j + 1);
         float high = Math.max(Math.max(p, q), Math.max(r, s)), low = Math.min(Math.min(p, q), Math.min(r, s));
-        int exact = land.between(x, z, (int) high, (int) low - MOUTH);
+        Beardifier beard = beard(x, z);
+        int exact = beard != null ? land.between(x, z, (int) high + BEARD, (int) low - MOUTH - BEARD, beard) : land.between(x, z, (int) high, (int) low - MOUTH, null);
         return exact == Integer.MIN_VALUE ? Mth.floor(h) : exact;
     }
 

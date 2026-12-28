@@ -83,6 +83,8 @@ public final class FarRenderer {
                 event.registerShader(new ShaderInstance(whole(event.getResourceProvider()), ProjectZero.id("far_land_whole"), FarMesher.FORMAT), s -> land = s);
                 event.registerShader(new ShaderInstance(event.getResourceProvider(), ProjectZero.id("far_cover"),
                         DefaultVertexFormat.POSITION), s -> cover = s);
+                event.registerShader(new ShaderInstance(event.getResourceProvider(), ProjectZero.id("far_box"),
+                        DefaultVertexFormat.POSITION), s -> FarHidden.shader = s);
                 event.registerShader(new ShaderInstance(event.getResourceProvider(), ProjectZero.id("far_lay"),
                         DefaultVertexFormat.POSITION), s -> lay = s);
             } catch (IOException | RuntimeException e) {
@@ -233,7 +235,8 @@ public final class FarRenderer {
         float[] fog = RenderSystem.getShaderFogColor();
         Vec3 sky = level.getSkyColor(cam, partial);
         List<FarView.Piece> whole = new ArrayList<>(DRAW.size()), parts = new ArrayList<>();
-        for (FarView.Piece p : DRAW) (p.span() == FarTile.span(FarTile.level(p.tile().key)) && FarMask.clearOf(p.x(), p.z(), p.span(), 1) ? whole : parts).add(p);
+        FarHidden.nextFrame();
+        for (FarView.Piece p : DRAW) if (!FarHidden.is(p.tile())) (p.span() == FarTile.span(FarTile.level(p.tile().key)) && FarMask.clearOf(p.x(), p.z(), p.span(), 1) ? whole : parts).add(p);
         // the cut ones are the nearest, and hide the most
         for (int k = 0; k < 2; k++) {
             ShaderInstance sh = k == 0 ? cut : land;
@@ -260,6 +263,7 @@ public final class FarRenderer {
             draw(sh, pieces, cam);
             sh.clear();
         }
+        FarHidden.ask(DRAW, cam, view4, proj);
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         RenderSystem.stencilMask(255);
         VertexBuffer.unbind();

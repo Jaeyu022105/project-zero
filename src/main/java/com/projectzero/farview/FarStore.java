@@ -1,7 +1,6 @@
 package com.projectzero.farview;
 
 import com.projectzero.ProjectZero;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
@@ -101,10 +100,8 @@ final class FarStore {
 
     // ---------------------------------------------------------------- writing chunks in
 
-    /** The chunk's look, read on the server's own thread. */
-    FarCells look(LevelChunk chunk) {
-        return FarColumns.read(new FarColumns.Loaded(chunk, biomes, new BlockPos.MutableBlockPos()), FarColumns.SIDE);
-    }
+    /** What a chunk is now, for a worker to read; called on the server's own thread. */
+    FarColumns look(LevelChunk chunk) { return new FarColumns.Copied(chunk, biomes); }
 
     /** Takes a chunk's look over, or only where nothing is known yet. True if it differs from what was known. */
     boolean put(ChunkPos p, FarCells from, boolean onlyNew) {

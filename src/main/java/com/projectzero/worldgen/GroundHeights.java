@@ -85,11 +85,12 @@ public final class GroundHeights {
 
     /**
      * The ground anywhere in a noise cell, as the game blends it: one above the highest solid block below {@code high},
-     * or {@code low} if there is none over that. Knows the small caves too, where they open to the sky.
+     * or {@code low} if there is none over that. Knows the small caves too, where they open to the sky. {@code more} is
+     * what a build adds to the ground round it.
      */
-    public static int between(ChunkGenerator gen, int x, int z, LevelHeightAccessor h, RandomState rs, int high, int low) {
+    public static int between(ChunkGenerator gen, int x, int z, LevelHeightAccessor h, RandomState rs, int high, int low, @Nullable DensityFunction more) {
         Column c = column(gen, h, rs);
-        return c == null ? Integer.MIN_VALUE : c.between(x, z, high, low);
+        return c == null ? Integer.MIN_VALUE : c.between(x, z, high, low, more);
     }
 
     private static @Nullable Column column(ChunkGenerator gen, LevelHeightAccessor h, RandomState rs) {
@@ -286,7 +287,7 @@ public final class GroundHeights {
             return minHeight;
         }
 
-        int between(int x, int z, int high, int low) {
+        int between(int x, int z, int high, int low, @Nullable DensityFunction more) {
             Point p = point;
             p.x = x;
             p.z = z;
@@ -298,7 +299,9 @@ public final class GroundHeights {
                 p.y = y;
                 p.cell = Math.floorDiv(y, cellH) - minCell;
                 p.fy = Math.floorMod(y, cellH) / (double) cellH;
-                if (cap.compute(p) > 0.0 && (cap == density || density.compute(p) > 0.0)) return y + 1;
+                if (more != null) {
+                    if (density.compute(p) + more.compute(p) > 0.0) return y + 1;
+                } else if (cap.compute(p) > 0.0 && (cap == density || density.compute(p) > 0.0)) return y + 1;
             }
             return low;
         }
