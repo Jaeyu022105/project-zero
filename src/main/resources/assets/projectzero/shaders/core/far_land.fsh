@@ -100,9 +100,12 @@ vec3 swell(vec3 c) {
 }
 
 void main() {
+    // FarRenderer leaves the lines between these two marks out for tiles shown whole: without discard hidden land costs next to nothing
+    // CUT>
     if (place.x < Only.x || place.z < Only.y || place.x > Only.z || place.z > Only.w) discard;
     vec2 m = (place.xz - MaskAt.xy) / MaskAt.z;
     if (m.x > 0.0 && m.y > 0.0 && m.x < 1.0 && m.y < 1.0 && texture(Mask, m).r > 0.5) discard;
+    // <CUT
 
     float flat_ = length(place.xz);
     float d = max(flat_, abs(place.y));

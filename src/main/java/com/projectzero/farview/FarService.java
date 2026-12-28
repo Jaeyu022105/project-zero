@@ -65,6 +65,7 @@ public final class FarService {
     private static final class Land {
         final ServerLevel level;
         final FarStore store;
+        final FarDisk disk;
         final FarTowns towns;
         final FarBuilds builds;
         final FarPatches patches;
@@ -75,6 +76,8 @@ public final class FarService {
         /** Goes up when a tile is thrown away, so that one being worked out from older land isn't kept. */
         final Map<Long, Integer> changes = new HashMap<>();
         final LongOpenHashSet stale = new LongOpenHashSet();
+        /** Made in this run of the server, or being made. */
+        final LongOpenHashSet fresh = new LongOpenHashSet();
         /** Patches that a tile now being made will make. */
         final LongOpenHashSet claimed = new LongOpenHashSet();
         final Map<Long, long[]> claims = new HashMap<>();
@@ -90,7 +93,8 @@ public final class FarService {
             store = new FarStore(level);
             towns = new FarTowns(level);
             builds = new FarBuilds(level);
-            patches = new FarPatches(store);
+            disk = new FarDisk(level);
+            patches = new FarPatches(store, disk);
             FarWild.Plan plan = new FarWild.Plan(level, builds, towns);
             builder = ThreadLocal.withInitial(() -> new FarBuilder(level, plan));
         }
@@ -99,26 +103,31 @@ public final class FarService {
         void settle() {
             synchronized (seen) {
                 for (Seen s; (s = seen.poll()) != null; ) {
-                    if (store.put(s.at, s.cells, false)) changed(s.at.getMinBlockX(), s.at.getMinBlockZ(), s.at.getMaxBlockX(), s.at.getMaxBlockZ());
+                    if (store.put(s.at, s.cells, false)) changed(s.at.getMinBlockX(), s.at.getMinBlockZ(), s.at.getMaxBlockX(), s.at.getMaxBlockZ(), true);
                 }
             }
         }
 
         /** Something more is known to stand there: land made without it is made again. */
         void found(int x0, int z0, int x1, int z1) {
-            patches.forget(x0, z0, x1, z1);
-            changed(x0, z0, x1, z1);
+            // land from the disk may know of it since the last time
+            boolean all = disk.found(x0, z0, x1, z1);
+            patches.forget(x0, z0, x1, z1, all);
+            changed(x0, z0, x1, z1, all);
+            disk.remember(x0, z0, x1, z1);
         }
 
-        /** Throws away every tile the area lies in. */
-        void changed(int x0, int z0, int x1, int z1) {
+        /** Throws away every tile the area lies in, or only those made in this run. */
+        void changed(int x0, int z0, int x1, int z1, boolean all) {
             synchronized (tiles) {
                 for (int lv = 0; lv < REAL_LEVELS; lv++) {
                     int span = FarTile.span(lv), edge = FarTile.cell(lv);
                     for (int z = Math.floorDiv(z0 - edge, span); z <= Math.floorDiv(z1 + edge, span); z++) {
                         for (int x = Math.floorDiv(x0 - edge, span); x <= Math.floorDiv(x1 + edge, span); x++) {
                             long k = FarTile.key(lv, x, z);
+                            if (!all && !fresh.contains(k)) continue;
                             tiles.remove(k);
+                            disk.remove(k);
                             changes.merge(k, 1, Integer::sum);
                             stale.add(k);
                         }
@@ -135,6 +144,8 @@ public final class FarService {
         final LongOpenHashSet has = new LongOpenHashSet();
         /** Being made for this player right now. */
         final LongOpenHashSet busy = new LongOpenHashSet();
+        /** Being read from the disk for this player. */
+        final LongOpenHashSet reading = new LongOpenHashSet();
     }
 
     private record Ready(UUID player, ResourceKey<Level> dimension, long key, byte[] tile) {}
@@ -148,7 +159,11 @@ public final class FarService {
 
     private static @Nullable Land land(@Nullable Level level) {
         if (!(level instanceof ServerLevel s) || !ServerConfig.FAR_VIEW.get() || !Continent.isContinent(level)) return null;
-        return LANDS.computeIfAbsent(s.dimension(), k -> new Land(s));
+        return LANDS.computeIfAbsent(s.dimension(), k -> {
+            Land made = new Land(s);
+            reader().execute(made.disk::open);
+            return made;
+        });
     }
 
     private static ExecutorService workers() {
@@ -200,7 +215,7 @@ public final class FarService {
         double reach = ServerConfig.FAR_VIEW_CHUNKS.get() * 16.0;
         for (int i = 0; i < Math.min(keys.length, MOST_WANTED); i++) {
             int lv = FarTile.level(keys[i]);
-            if (lv >= FarTile.LEVELS || v.busy.contains(keys[i])) continue;
+            if (lv >= FarTile.LEVELS || v.busy.contains(keys[i]) || v.reading.contains(keys[i])) continue;
             double span = FarTile.span(lv);
             double dx = Math.max(0, Math.abs((FarTile.x(keys[i]) + 0.5) * span - player.getX()) - span / 2);
             double dz = Math.max(0, Math.abs((FarTile.z(keys[i]) + 0.5) * span - player.getZ()) - span / 2);
@@ -216,7 +231,10 @@ public final class FarService {
         for (Ready r; (r = READY.poll()) != null; ) {
             ServerPlayer p = server.getPlayerList().getPlayer(r.player);
             Viewer v = VIEWERS.get(r.player);
-            if (v != null) v.busy.remove(r.key);
+            if (v != null) {
+                v.busy.remove(r.key);
+                v.reading.remove(r.key);
+            }
             if (p == null || v == null || p.level().dimension() != r.dimension || v.dimension != r.dimension || r.tile.length == 0) continue;
             v.has.add(r.key);
             BYTES.addAndGet(r.tile.length);
@@ -228,8 +246,17 @@ public final class FarService {
             if (land == null || v.dimension != p.level().dimension()) continue;
             boolean host = server.isSingleplayerOwner(p.getGameProfile());
             int most = host ? threads * 3 + 3 : Math.min(8, threads * 2 + 2);
-            for (var it = v.wants.iterator(); v.busy.size() < most && it.hasNext(); ) {
+            int atOnce = host ? READ : 8;
+            for (var it = v.wants.iterator(); (v.busy.size() < most || v.reading.size() < atOnce) && it.hasNext(); ) {
                 long k = it.next();
+                if (land.disk.has(k)) {
+                    if (v.reading.size() >= atOnce) continue;
+                    it.remove();
+                    v.reading.add(k);
+                    read(land, p.getUUID(), k);
+                    continue;
+                }
+                if (v.busy.size() >= most) continue;
                 // two threads on one patch would only wait for each other
                 if (!claim(land, k)) continue;
                 it.remove();
@@ -244,6 +271,34 @@ public final class FarService {
             if ((v.wants.isEmpty() || v.has.size() > ROUGH) && !land.planning && server.getTickCount() >= land.planAgain) plan(land, p.getBlockX(), p.getBlockZ());
         }
         if (server.getTickCount() % STALE_EVERY == 0) LANDS.values().forEach(FarService::tellStale);
+    }
+
+    /** Tiles read from the disk at a time for the one whose world it is. */
+    private static final int READ = 48;
+
+    /** Off the workers' line: reading takes no time, and mustn't wait for land still to be made. */
+    private static void read(Land land, UUID player, long key) {
+        reader().execute(() -> {
+            byte[] tile = {};
+            try {
+                tile = make(land, key);
+            } catch (RuntimeException e) {
+                ProjectZero.LOGGER.error("Far view: a tile could not be read", e);
+            } finally {
+                READY.add(new Ready(player, land.level.dimension(), key, tile));
+            }
+        });
+    }
+
+    private static @Nullable ExecutorService reader;
+
+    private static ExecutorService reader() {
+        if (reader == null) reader = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "Far view reader");
+            t.setDaemon(true);
+            return t;
+        });
+        return reader;
     }
 
     private static void ask(Land land, UUID player, Viewer v, long key) {
@@ -311,12 +366,25 @@ public final class FarService {
             if (known != null) return known;
             before = land.changes.getOrDefault(key, 0);
         }
+        byte[] kept = land.disk.get(key);
+        synchronized (land.tiles) {
+            if (kept != null && land.changes.getOrDefault(key, 0) == before) {
+                land.tiles.put(key, kept);
+                return kept;
+            }
+            land.fresh.add(key);
+        }
         long t = System.nanoTime();
         byte[] tile = FarTile.pack(land.builder.get().build(FarTile.level(key), FarTile.x(key), FarTile.z(key), land.store, land.towns, land.patches));
         NANOS.addAndGet(System.nanoTime() - t);
         MADE.incrementAndGet();
         synchronized (land.tiles) {
-            if (land.changes.getOrDefault(key, 0) == before) land.tiles.put(key, tile);
+            if (land.changes.getOrDefault(key, 0) == before) {
+                land.tiles.put(key, tile);
+                int lv = FarTile.level(key), span = FarTile.span(lv), e = lv < REAL_LEVELS ? FarTile.cell(lv) : -span;
+                int x = FarTile.x(key) * span, z = FarTile.z(key) * span;
+                land.disk.put(key, tile, x - e, z - e, x + span + e, z + span + e);
+            }
         }
         return tile;
     }
@@ -459,6 +527,7 @@ public final class FarService {
 
     @SubscribeEvent
     public static void onStopping(ServerStoppingEvent event) {
+        if (reader != null) reader.shutdownNow();
         if (workers == null) return;
         workers.shutdownNow();
         try {
@@ -473,12 +542,14 @@ public final class FarService {
         LANDS.values().forEach(l -> {
             l.settle();
             l.store.save();
+            l.disk.close();
         });
         LANDS.clear();
         VIEWERS.clear();
         READY.clear();
         FarPlants.forget();
         workers = null;
+        reader = null;
         MADE.set(0);
         FarPatches.MADE.set(0);
         FarPatches.NANOS.set(0);
@@ -606,7 +677,7 @@ public final class FarService {
         out.add(String.format("%d patches of land made, %.0f ms each", FarPatches.MADE.get(), FarPatches.NANOS.get() / 1e6 / Math.max(1, FarPatches.MADE.get())));
         Land land = LANDS.get(level.dimension());
         if (land != null) out.add(String.format("%d landmarks known, %d patches kept, %.1f MB", land.builds.marks().size(), land.patches.kept(), land.patches.bytes() / 1048576.0));
-        if (land != null) out.add(land.towns.known() + " towns planned here, " + land.tiles.size() + " tiles kept");
+        if (land != null) out.add(land.towns.known() + " towns planned here, " + land.tiles.size() + " tiles kept, " + land.disk.report());
         if (land != null) level.players().stream().findFirst().ifPresent(p -> land.builds.marks().stream().filter(m -> m.finest() == 0)
                 .sorted(java.util.Comparator.comparingDouble(m -> m.box().getCenter().distSqr(p.blockPosition()))).limit(6)
                 .forEach(m -> out.add(m.name() + " at " + m.box().getCenter().toShortString() + ", " + m.high() + " high")));

@@ -1,14 +1,14 @@
 package com.projectzero.client.farview;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.projectzero.farview.FarCells;
 import com.projectzero.farview.FarTile;
 import com.projectzero.sea.swell.SeaCover;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.system.MemoryUtil;
 
 /**
  * Turns a tile of far land into quads, on a worker thread (§43). The fine levels stay blocks: flat tops, upright sides,
@@ -24,6 +24,13 @@ final class FarMesher {
      */
     private static final int WAVES = 1 << 24, STILL = 2 << 24, HOUSE = 3 << 24, PLAIN = 255 << 24;
     private static final float WATER_LINE = 0.89F;
+
+    /**
+     * A corner in 8 bytes, half of what the game's own formats need: x and z in cells of the tile (7 bits each), y in 64ths
+     * of a block from {@link #BOTTOM} on (18 bits), then the colour. far_land.vsh takes it apart.
+     */
+    static final VertexFormat FORMAT = VertexFormat.builder().add("Place", VertexFormatElement.UV1).add("Color", VertexFormatElement.COLOR).build();
+    private static final int BOTTOM = -1536;
 
     /** A finished tile, waiting to go to the graphics card. */
     static final class Mesh implements AutoCloseable {
@@ -51,14 +58,14 @@ final class FarMesher {
     private final FarCells c;
     private final FarColors colors;
     private final int level, step;
-    private final BufferBuilder out;
+    private final ByteBufferBuilder out;
     /** How much of the sea there is in a column's water, as SeaCover works it out near by: it runs on a little way up rivers. */
     private final float[] sea;
     private final int[] ends = new int[6];
     private int corners;
     private float low = Float.MAX_VALUE, high = -Float.MAX_VALUE;
 
-    private FarMesher(int level, FarCells cells, FarColors colors, BufferBuilder out) {
+    private FarMesher(int level, FarCells cells, FarColors colors, ByteBufferBuilder out) {
         this.level = level;
         this.step = FarTile.cell(level);
         this.c = cells;
@@ -72,13 +79,16 @@ final class FarMesher {
     static Mesh build(int level, FarCells cells, FarColors colors) {
         ByteBufferBuilder memory = new ByteBufferBuilder(1 << 18);
         try {
-            FarMesher m = new FarMesher(level, cells, colors, new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR));
+            FarMesher m = new FarMesher(level, cells, colors, memory);
             if (level < SLOPES) m.blocks();
             else {
                 m.slopes();
                 java.util.Arrays.fill(m.ends, m.corners);
             }
-            return new Mesh(memory, m.out.build(), m.low, m.high, m.ends);
+            ByteBufferBuilder.Result all = m.corners == 0 ? null : memory.build();
+            MeshData data = all == null ? null : new MeshData(all, new MeshData.DrawState(FORMAT, m.corners, VertexFormat.Mode.QUADS.indexCount(m.corners),
+                    VertexFormat.Mode.QUADS, VertexFormat.IndexType.least(m.corners)));
+            return new Mesh(memory, data, m.low, m.high, m.ends);
         } catch (RuntimeException e) {
             memory.close();
             throw e;
@@ -527,6 +537,13 @@ final class FarMesher {
         low = Math.min(low, y);
         high = Math.max(high, y);
         corners++;
-        out.addVertex(x, y, z).setColor(col >> 16 & 255, col >> 8 & 255, col & 255, col >>> 24);
+        int cx = Math.round(x / step), cz = Math.round(z / step), up = Math.clamp(Math.round((y - BOTTOM) * 64), 0, (1 << 18) - 1);
+        long at = out.reserve(8);
+        MemoryUtil.memPutShort(at, (short) (cx | cz << 7 | up >> 16 << 14));
+        MemoryUtil.memPutShort(at + 2, (short) up);
+        MemoryUtil.memPutByte(at + 4, (byte) (col >> 16));
+        MemoryUtil.memPutByte(at + 5, (byte) (col >> 8));
+        MemoryUtil.memPutByte(at + 6, (byte) col);
+        MemoryUtil.memPutByte(at + 7, (byte) (col >>> 24));
     }
 }

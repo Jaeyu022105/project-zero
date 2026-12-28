@@ -80,7 +80,7 @@ public final class FarView {
     /** Here, but still being turned into a mesh. */
     private static final LongOpenHashSet COMING = new LongOpenHashSet();
     private static final ConcurrentLinkedQueue<Built> BUILT = new ConcurrentLinkedQueue<>();
-    private static final ExecutorService MESHERS = Executors.newFixedThreadPool(2, r -> {
+    private static final ExecutorService MESHERS = Executors.newFixedThreadPool(Math.clamp(Runtime.getRuntime().availableProcessors() / 4, 2, 4), r -> {
         Thread t = new Thread(r, "Far view mesher");
         t.setDaemon(true);
         t.setPriority(Thread.MIN_PRIORITY);
@@ -91,6 +91,8 @@ public final class FarView {
     /** Goes up when the world changes: what was made for the last one is thrown away. */
     private static volatile int run;
     private static int ticks;
+    /** What looking for drawn chunks and for missing tiles costs each time, evened out. */
+    private static double maskNanos, askNanos;
     private static float strength, strengthO;
     private static final List<Want> WANTS = new ArrayList<>();
     private static long[] asked = {};
@@ -160,8 +162,16 @@ public final class FarView {
         strengthO = strength;
         if (mc.isPaused() || mc.player == null) return;
         ticks++;
-        if (ticks % 4 == 0) FarMask.update(level, mc.gameRenderer.getMainCamera().getPosition());
-        if (ticks % ASK_EVERY == 0) ask(mc);
+        long began = System.nanoTime();
+        if (ticks % 4 == 0) {
+            FarMask.update(level, mc.gameRenderer.getMainCamera().getPosition());
+            maskNanos += (System.nanoTime() - began - maskNanos) * 0.1;
+        }
+        if (ticks % ASK_EVERY == 0) {
+            began = System.nanoTime();
+            ask(mc);
+            askNanos += (System.nanoTime() - began - askNanos) * 0.1;
+        }
         // where the land hasn't come yet, after a jump to elsewhere, the old fog closes in again meanwhile
         strength = Mth.clamp(strength + (missing || TILES.isEmpty() ? -0.05F : 0.025F), 0F, 1F);
     }
@@ -330,9 +340,9 @@ public final class FarView {
             t.mesh = new VertexBuffer(VertexBuffer.Usage.STATIC);
             t.low = b.mesh.low;
             t.high = b.mesh.high;
-            memory -= t.corners * 16L;
+            memory -= t.corners * (long) FarMesher.FORMAT.getVertexSize();
             t.corners = b.mesh.data == null ? 0 : b.mesh.data.drawState().vertexCount();
-            memory += t.corners * 16L;
+            memory += t.corners * (long) FarMesher.FORMAT.getVertexSize();
             t.ends = b.mesh.ends;
             t.stale = false;
             t.used = ticks;
@@ -357,7 +367,7 @@ public final class FarView {
         for (Tile t : old) {
             if (TILES.size() <= KEEP * 3 / 4 && megabytes() <= MOST_MEMORY * 3 / 4 || ticks - t.used < 200) return;
             if (t.mesh != null) t.mesh.close();
-            memory -= t.corners * 16L;
+            memory -= t.corners * (long) FarMesher.FORMAT.getVertexSize();
             TILES.remove(t.key);
         }
     }
@@ -395,6 +405,6 @@ public final class FarView {
     static String report() {
         return "Far view: " + TILES.size() + " tiles, " + WANTS.size() + " to come, " + FarRenderer.drawn + " drawn ("
                 + FarRenderer.corners / 4000 + "k faces), " + megabytes() + " MB, "
-                + String.format("%.1f ms", FarRenderer.nanos / 1e6);
+                + String.format("%.1f ms, mask %.2f, search %.2f", FarRenderer.nanos / 1e6, maskNanos / 1e6, askNanos / 1e6);
     }
 }

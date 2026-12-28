@@ -23,8 +23,13 @@ final class FarPatches {
     /** Goes up when a patch is thrown away, so that one being made from less isn't kept. */
     private final Map<Long, Integer> changes = new ConcurrentHashMap<>();
 
-    FarPatches(FarStore store) {
+    private final FarDisk disk;
+    /** Made in this run of the server. */
+    private final Set<Long> fresh = ConcurrentHashMap.newKeySet();
+
+    FarPatches(FarStore store, FarDisk disk) {
         this.store = store;
+        this.disk = disk;
     }
 
     private static <T> Map<Long, T> lru(int most) {
@@ -38,7 +43,14 @@ final class FarPatches {
         return store.explored(px * n, pz * n, n);
     }
 
-    synchronized boolean has(int px, int pz) { return packed.containsKey(ChunkPos.asLong(px, pz)); }
+    boolean has(int px, int pz) {
+        synchronized (this) {
+            if (packed.containsKey(ChunkPos.asLong(px, pz))) return true;
+        }
+        return disk.has(kept(px, pz));
+    }
+
+    private static long kept(int px, int pz) { return FarTile.key(FarDisk.PATCH, px, pz); }
 
     Set<Long> making() { return making.keySet(); }
 
@@ -49,6 +61,11 @@ final class FarPatches {
             FarCells c = open.get(k);
             if (c != null) return c;
             p = packed.get(k);
+        }
+        if (p == null && (p = disk.get(kept(px, pz))) != null) {
+            synchronized (this) {
+                packed.put(k, p);
+            }
         }
         if (p != null) {
             FarCells c = FarTile.unpack(p, FarWild.SIDE * FarWild.SIDE);
@@ -72,6 +89,9 @@ final class FarPatches {
                 if (changes.getOrDefault(k, 0) == before) {
                     packed.put(k, small);
                     open.put(k, c);
+                    fresh.add(k);
+                    int x = px * FarWild.PATCH, z = pz * FarWild.PATCH, e = FarWild.EDGE + 16;
+                    disk.put(kept(px, pz), small, x - e, z - e, x + FarWild.PATCH + e, z + FarWild.PATCH + e);
                 }
             }
             mine.complete(c);
@@ -85,15 +105,18 @@ final class FarPatches {
         }
     }
 
-    /** Something more is known to stand there. */
-    void forget(int x0, int z0, int x1, int z1) {
+    /** Something more is known to stand there. {@code all} is false if what comes from the disk has it already. */
+    void forget(int x0, int z0, int x1, int z1, boolean all) {
         int e = FarWild.EDGE + 16, n = FarWild.PATCH;
         synchronized (this) {
             for (int pz = Math.floorDiv(z0 - e, n); pz <= Math.floorDiv(z1 + e, n); pz++) {
                 for (int px = Math.floorDiv(x0 - e, n); px <= Math.floorDiv(x1 + e, n); px++) {
                     long k = ChunkPos.asLong(px, pz);
+                    // one being made right now lacks it too
+                    if (!all && !fresh.contains(k) && !making.containsKey(k)) continue;
                     packed.remove(k);
                     open.remove(k);
+                    disk.remove(kept(px, pz));
                     changes.merge(k, 1, Integer::sum);
                 }
             }

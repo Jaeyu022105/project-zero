@@ -89,11 +89,12 @@ final class FarBuilder {
         // a wide step flattens the slopes between its points; the rock on them would go missing
         double steeper = (1 + 0.22 * (lv - 2)) / step;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        biomes(biome, h, x0, z0, step);
         for (int j = 0, k = 0; j < W; j++) {
             for (int i = 0; i < W; i++, k++) {
                 int x = x0 + i * step, z = z0 + j * step, y = Mth.floor(h[k]) - 1;
                 boolean wet = y < land.sea - 1;
-                Holder<Biome> b = biome[k] = land.biome(x, Math.max(y, land.sea - 1), z);
+                Holder<Biome> b = biome[k];
                 if (!wet && b.is(ModBiomes.SHATTERED_PLATEAU)) y = ShatteredPlateauFeature.farTop(level.getSeed(), x, z);
                 c.biome[k] = land.biomes.getId(b.value());
                 if (wet) {
@@ -111,6 +112,27 @@ final class FarBuilder {
             }
         }
     }
+
+    /** So near the sea there can be a beach, and with so much between two heights another belt of a mountain. */
+    private static final int SHORE = 8, BELT = 24;
+
+    /** Asking for a biome is what costs most: between two columns alike it is taken to be the same. */
+    private void biomes(Holder<Biome>[] biome, float[] h, int x0, int z0, int step) {
+        // first the even ones, then those between them
+        for (int pass = 0; pass < 2; pass++) {
+            for (int j = 0; j < W; j++) {
+                for (int i = 0; i < W; i++) {
+                    if (((i | j) & 1) != pass) continue;
+                    int k = j * W + i, a = k - (i & 1) - (j & 1) * W, b = k + (i & 1) + (j & 1) * W;
+                    if (pass == 1 && i < W - 1 && j < W - 1 && Math.abs(h[k] - land.sea) > SHORE && biome[a] == biome[b] && like(h, k, a) && like(h, k, b)
+                            && (i & j & 1) == 0 | biome[a + 2 * (i & 1)] == biome[a]) biome[k] = biome[a];
+                    else biome[k] = land.biome(x0 + i * step, Math.max(Mth.floor(h[k]) - 1, land.sea - 1), z0 + j * step);
+                }
+            }
+        }
+    }
+
+    private boolean like(float[] h, int a, int b) { return Math.abs(h[a] - h[b]) < BELT && h[a] > land.sea == h[b] > land.sea; }
 
     // ---------------------------------------------------------------- what stands on it
 
