@@ -9388,7 +9388,7 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - `/pz wild census [radius]`.
 
 **Verification Executed** (cloud, dedicated server, seed 3)
-- Census on all four continents: 125 builds, closest two 1,201 blocks. One world creation takes 22 s, as before.
+- Census on all four continents: 134 builds, closest two 1,201 blocks. One world creation takes 22 s, as before.
 - `/pz farview compare` at the Tethered Stacks: 99.8% the same as the real land. Its ways were walked offline: every top, the hut, the chest and the fire deck can be reached.
 - Looked at drawn pictures of real chunks: the stacks, sea stacks, skerries, Skyfall Isles, Sky Pillars.
 - Not checked: the game client, the owner's PC, seeds other than 3.

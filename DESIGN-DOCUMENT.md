@@ -3200,9 +3200,9 @@ The owner: *"some structures are too common when in fact should be rare. some ar
 | Continent | Builds before | after | Nearest neighbour, half are closer than: before | after | Closest two: before | after |
 |---|---|---|---|---|---|---|
 | one | 354 | 49 | 338 | 1,412 | 16 | 1,201 |
-| two | 170 | 23 | 443 | 1,754 | 58 | 1,268 |
-| three | 531 | 37 | 295 | 1,652 | 23 | 1,233 |
-| four | 87 | 16 | 577 | 2,298 | 101 | 1,314 |
+| two | 170 | 24 | 443 | 1,826 | 58 | 1,307 |
+| three | 531 | 42 | 295 | 1,453 | 23 | 1,204 |
+| four | 87 | 19 | 577 | 2,318 | 101 | 1,457 |
 
 - **The game's own structures** are rarer too (`tools/worldgen/vanilla_sets.py`): villages, outposts, desert and jungle temples, swamp huts, igloos, ruined portals, ocean ruins, shipwrecks, monuments. Ruined portals went from about 426 to 92 in the same square, ocean ruins from 315 to 70.
 - **Small features** (nests, elven ruins, ancient gates, koi ponds, stilt huts, arches, islands, stacks) no longer roll dice per chunk, which bunches them up, but share grids (`lone_site`: spacing, separation and a share of the grid's spots).
