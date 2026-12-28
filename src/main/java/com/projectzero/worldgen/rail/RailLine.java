@@ -424,6 +424,23 @@ public final class RailLine {
         return plan(level).y;
     }
 
+    private final java.util.concurrent.atomic.AtomicBoolean asked = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /**
+     * Whether the levels and stopovers are worked out; if not, a background thread starts on them. For the server
+     * thread: a long line takes seconds, and the game stood still for them when a train came near a branch.
+     */
+    public boolean readyOrAsk(ServerLevel level) {
+        if (plan != null) return true;
+        if (asked.compareAndSet(false, true)) {
+            java.util.concurrent.CompletableFuture.runAsync(() -> plan(level), RailNetwork.planner()).exceptionally(ex -> {
+                com.projectzero.ProjectZero.LOGGER.warn("The line from {}, {} could not be worked out", from.x(), from.z(), ex);
+                return null;
+            });
+        }
+        return false;
+    }
+
     /** The stopovers on this line, in order from its own town. */
     public List<RailHalt> halts(ServerLevel level) {
         return plan(level).halts;
