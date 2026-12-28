@@ -42,8 +42,11 @@ import org.jetbrains.annotations.Nullable;
  */
 interface FarColumns {
     int SIDE = 16;
-    /** Solid blocks without a gap after which there is only ground to come, and how much of a cliff's face is kept beyond a chunk's edge. */
-    int DEEP = 48, FACE = 8;
+    /**
+     * Solid blocks without a gap after which there is only ground to come, and how much of a cliff's face is kept beyond a
+     * chunk's edge, at least and where the chunk has lower land itself.
+     */
+    int DEEP = 48, FACE = 8, TALL = 200;
     /** So much dark air over ground at least this high belongs to a floating island, not to a cave. */
     int AIRY = 10, HIGH = 56;
     /** Water falling so far is a waterfall, and water deeper than this lies in the ground. */
@@ -101,6 +104,8 @@ interface FarColumns {
             // the first dark gap or the first {@link #DEEP} solid blocks, kept until it is known whether open air follows below it
             int caveN = -1, caveTop = 0, caveBlock = 0, caveStart = 0;
             long deep = 0;
+            // how many layers the thick rock itself has, down to the first gap in it
+            int deepN = -1;
             int pond = 0;
             byte was = NOTHING;
             out.ground[i] = (short) min;
@@ -147,12 +152,20 @@ interface FarColumns {
                             caveBlock = massBlock;
                             caveStart = massStart;
                             deep = layers[caveN - 1];
+                            deepN = -1;
                         }
-                        if (y < HIGH) break;
+                        if (y < HIGH) {
+                            if (deep != 0 && deepN < 0) {
+                                if (n < layers.length) layers[n++] = FarCells.layer(low, high, block);
+                                deepN = n;
+                            }
+                            break;
+                        }
                     }
                     y--;
                     continue;
                 }
+                if (deep != 0 && deepN < 0) deepN = n;
                 boolean crown = was == TREE, roofed = was == SOLID;
                 was = NOTHING;
                 if (y < min) break;
@@ -254,7 +267,11 @@ interface FarColumns {
             } else if (caveN >= 0) {
                 // only a cave after all: the ground is above it
                 n = caveN;
-                if (deep != 0) layers[n - 1] = deep;
+                if (deep != 0) {
+                    // all of a cliff's face is kept, with its bands
+                    if (deepN >= n) n = deepN;
+                    else layers[n - 1] = deep;
+                }
                 massTop = caveTop;
                 massBlock = caveBlock;
                 massStart = caveStart;
@@ -278,12 +295,14 @@ interface FarColumns {
     /** Where a neighbour's floor lies lower the face between is seen: its blocks become layers over a lower floor. */
     private static void cliffs(FarCells out, long[][] face, int side) {
         short[] floor = out.ground.clone();
+        int lowest = Integer.MAX_VALUE;
+        for (short f : floor) lowest = Math.min(lowest, f);
         for (int i = 0; i < out.size; i++) {
             if (face[i] == null || face[i].length == 0) continue;
             int x = i % side, z = i / side, top = floor[i], to = top;
             for (int d = 0; d < 4; d++) {
                 int nx = x + (d == 0 ? -1 : d == 1 ? 1 : 0), nz = z + (d == 2 ? -1 : d == 3 ? 1 : 0);
-                to = Math.min(to, nx < 0 || nz < 0 || nx >= side || nz >= side ? top - FACE : floor[nz * side + nx]);
+                to = Math.min(to, nx < 0 || nz < 0 || nx >= side || nz >= side ? Math.min(top - FACE, Math.max(lowest, top - TALL)) : floor[nz * side + nx]);
             }
             to = Math.max(to, FarCells.low(face[i][face[i].length - 1]));
             if (top - to < 2) {
