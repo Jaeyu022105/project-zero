@@ -4,12 +4,13 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-27**
+Last updated: **2026-12-28**
 
 ---
 
 ## Done
 
+- **Fewer freezes (2026-12-28):** the game no longer stands still while a town or railway is planned (trains near branch lines, dragons and gates appearing in new land), and no longer writes 37 MB of warnings. Low frame rate is still being measured on the owner's PC.
 - **Underwater railways and a finer railway (2026-12-27, §16f):** glass tubes with copper hoops under wide water, islands and ramps where they come up; arch bridges, tunnels, cuttings and the line side in more detail. New worlds or land nobody has visited. Waiting for the owner's look.
 - **Koi ponds (2026-12-27, §46):** twelve kinds of koi you can feed, breed and carry, seen through the water; wild ponds and old gardens, a koi garden in towns on continents two and three, pond lantern, river pebbles and a bamboo tipper that fills and knocks. Ponds need new land. Waiting for the owner's look.
 - **Clouds without layers (2026-12-27, §15c):** real 3D lumps, uneven bases, no terraces, stripes or streaks. Waiting for the owner's look.

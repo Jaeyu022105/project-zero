@@ -1,0 +1,5 @@
+// Runs the client in a folder of its own (PZ_RUN), with extra JVM arguments (PZJ): see tools/perf/README.md
+allprojects { afterEvaluate { tasks.withType(JavaExec).configureEach {
+    if (System.getenv('PZJ')) jvmArgs(System.getenv('PZJ').split(' '))
+    if (System.getenv('PZ_RUN')) workingDir = file(System.getenv('PZ_RUN'))
+} } }

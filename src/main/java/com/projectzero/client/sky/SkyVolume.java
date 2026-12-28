@@ -81,6 +81,7 @@ public final class SkyVolume {
         CloudStatus status = mc.options.getCloudsType();
         if (status == CloudStatus.OFF) return true;
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        com.projectzero.client.FrameTimer.mark("game: rest before the clouds");
         SkyState.update(level, partial, cam);
         ensureNoise();
         RenderTarget main = mc.getMainRenderTarget();
@@ -155,6 +156,7 @@ public final class SkyVolume {
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
+        com.projectzero.client.FrameTimer.mark("mod: clouds");
         return true;
     }
 
