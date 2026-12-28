@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:ocean",
+    "minecraft:cold_ocean",
+    "minecraft:river",
+    "minecraft:beach",
+    "minecraft:stony_shore",
+    {
+      "id": "projectzero:fjord",
+      "required": false
+    },
+    {
+      "id": "projectzero:black_strand",
+      "required": false
+    },
+    {
+      "id": "projectzero:basalt_shore",
+      "required": false
+    }
+  ]
+}

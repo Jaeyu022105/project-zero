@@ -4,12 +4,14 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-27**
+Last updated: **2026-12-28**
 
 ---
 
 ## Done
 
+- **New water (2026-12-28, §36l):** clear water after the owner's video (turquoise shallows, navy depths, mirror images, light on the floor), ponds and lakes with wind only, nine kinds of water from warm sea to swamp, no foam over grass, no water over train windows. Existing worlds too. Waiting for the owner's look; frame rate on the owner's PC not measured yet.
+- **Fewer freezes (2026-12-28):** the game no longer stands still while a town or railway is planned (trains near branch lines, dragons and gates appearing in new land), and no longer writes 37 MB of warnings. Low frame rate is still being measured on the owner's PC.
 - **Underwater railways and a finer railway (2026-12-27, §16f):** glass tubes with copper hoops under wide water, islands and ramps where they come up; arch bridges, tunnels, cuttings and the line side in more detail. New worlds or land nobody has visited. Waiting for the owner's look.
 - **Koi ponds (2026-12-27, §46):** twelve kinds of koi you can feed, breed and carry, seen through the water; wild ponds and old gardens, a koi garden in towns on continents two and three, pond lantern, river pebbles and a bamboo tipper that fills and knocks. Ponds need new land. Waiting for the owner's look.
 - **Clouds without layers (2026-12-27, §15c):** real 3D lumps, uneven bases, no terraces, stripes or streaks. Waiting for the owner's look.
@@ -398,3 +400,4 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-27 (Jaime): "the clouds are buggy too i can see its layers" (§15c). Fixed; not looked at by the owner yet.
 - 2026-12-26 (Jaime): "we can also implement underwater railways koi ponds". Koi ponds built (§46) 2026-12-27; kinds, places and fish keeping are Claude's choice. Not looked at by the owner yet.
 - 2026-12-27 (Jaime): "the railway literally looked like a warehouse. we should make it more detailed" and "we can also implement: underwater railways". Built (§16f). The warehouse was the far view filling in a bridge's arches, fixed in §43. Not looked at by the owner yet.
+- 2026-12-28 (Jaime): "some structures are too common when in fact should be rare. some are out of place and some even spawn right next to each other" and "theres also terrrain and structure inspiration for you in the video". Built (§47): one spacing rule for all wild builds, rarer vanilla structures, sea stacks and skerries by kind of shore, the Tethered Stacks. Distances are Claude's choice. Needs a new world or new land. Not looked at by the owner yet.

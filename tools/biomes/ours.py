@@ -57,7 +57,7 @@ def features():
     placed("termite_mound", "projectzero:termite_mound", rarity=3)
     # Sky Pillars arch and its valley-floor boulder detail.
     configured("sky_arch", {"type": "projectzero:sky_arch", "config": {}})
-    placed("sky_arch", "projectzero:sky_arch", rarity=6)
+    placed("sky_arch", "projectzero:sky_arch", lone=(6, 3, 0, 1000))
     # Tsingy.
     configured("tsingy", {"type": "projectzero:tsingy", "config": {}})
     placed("tsingy", "projectzero:tsingy", rarity=2)
@@ -67,15 +67,15 @@ def features():
     configured("karst_islet", {"type": "projectzero:karst_islet", "config": {}})
     placed("karst_islet", "projectzero:karst_islet", rarity=5, heightmap="OCEAN_FLOOR_WG", water=False)
     configured("karst_sea_arch", {"type": "projectzero:karst_sea_arch", "config": {}})
-    placed("karst_sea_arch", "projectzero:karst_sea_arch", rarity=10, heightmap="OCEAN_FLOOR_WG", water=False)
+    placed("karst_sea_arch", "projectzero:karst_sea_arch", lone=(6, 3, 0, 1000), heightmap="OCEAN_FLOOR_WG", water=False)
 
     # Round 4.
     for n in ["salt_pool", "geyser", "ice_arch", "crystal_outcrop"]:
         configured(n, {"type": "projectzero:" + n, "config": {}})
     placed("salt_pool", "projectzero:salt_pool", count=3)
     placed("geyser", "projectzero:geyser", rarity=2)
-    placed("ice_arch", "projectzero:ice_arch", rarity=2)
-    placed("crystal_outcrop", "projectzero:crystal_outcrop", rarity=2)
+    placed("ice_arch", "projectzero:ice_arch", lone=(4, 2, 0, 1000))
+    placed("crystal_outcrop", "projectzero:crystal_outcrop", rarity=4)
 
     # Round 5.
     for n in ["mana_waste", "dead_tree", "giant_bamboo", "sunken_ruin", "shattered_plateau", "shattered_sky"]:
@@ -83,7 +83,7 @@ def features():
     placed("mana_waste", "projectzero:mana_waste", count=2, water=False)
     placed("dead_tree", "projectzero:dead_tree", count=2)
     placed("giant_bamboo", "projectzero:giant_bamboo", count=1)
-    placed("sunken_ruin", "projectzero:sunken_ruin", rarity=2, water=False, heightmap="OCEAN_FLOOR_WG")
+    placed("sunken_ruin", "projectzero:sunken_ruin", lone=(7, 4, 300, 1000), water=False, heightmap="OCEAN_FLOOR_WG")
     # Whole-chunk passes from the chunk corner; they weigh the biome per column themselves.
     # shattered_plateau levels the table and cuts the chasms (raw generation, before anything grows);
     # shattered_sky floats slabs and arches over the chasms (last in vegetation).
@@ -116,13 +116,13 @@ def features():
         configured(n, {"type": "projectzero:" + n, "config": {}})
     placed("mana_crater", "projectzero:mana_crater", rarity=4)
     placed("fairy_ring", "projectzero:fairy_ring", rarity=5)
-    placed("elven_ruin", "projectzero:elven_ruin", rarity=14)
+    placed("elven_ruin", "projectzero:elven_ruin", lone=(12, 6, 600, 1000))
     # Polish round 4: tree ferns (Cloud Forest), ice shards (Ice Cathedral), stilt huts (Sunken Marsh).
     for n in ["tree_fern", "ice_shard", "stilt_hut"]:
         configured(n, {"type": "projectzero:" + n, "config": {}})
     placed("tree_fern", "projectzero:tree_fern", count=3)
     placed("ice_shard", "projectzero:ice_shard", rarity=3)
-    placed("stilt_hut", "projectzero:stilt_hut", rarity=12, water=False)
+    placed("stilt_hut", "projectzero:stilt_hut", lone=(7, 4, 0, 300), water=False)
     gen.plant_patch("bloodmoon_brush", [("minecraft:dead_bush", 3, {}), ("minecraft:short_grass", 2, {})], tries=24)
     placed("bloodmoon_brush", "projectzero:bloodmoon_brush", count=1, heightmap="MOTION_BLOCKING")
     gen.plant_patch("bamboo_shoots", [("minecraft:bamboo", 1, {"age": 0, "leaves": "small", "stage": 0})], tries=32, spread=5)

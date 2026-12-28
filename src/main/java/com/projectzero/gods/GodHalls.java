@@ -28,8 +28,8 @@ import java.util.function.Consumer;
 public final class GodHalls {
     private GodHalls() {}
 
-    /** Squares of the placement grid searched round a point, outward. */
-    private static final int RINGS = 7;
+    /** Squares of the placement grid searched round a point, outward: halls of one god stand 4,000 blocks apart and more (§47). */
+    private static final int RINGS = 16;
     private static final Map<Long, BlockPos> FOUND = new ConcurrentHashMap<>();
 
     public static ResourceKey<Structure> structure(God god) {

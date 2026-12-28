@@ -16,8 +16,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * A sheer stone pillar 40 to 170 blocks tall (Sky Pillars biome, after the sandstone pillars of
  * Zhangjiajie): banded rock with an uneven, weathered outline, mossy streaks, pines and shrubs
- * clinging to ledges on the cliff faces, a forested cap, and vines hanging from the rim. Placed
- * one to three per chunk so they stand as a crowded forest of pillars over a jungle valley.
+ * clinging to ledges on the cliff faces, a forested cap, and vines hanging from the rim. They stand
+ * in groves, two to a chunk, with open valley between (§47): where every chunk had its three, no pillar stood out.
  */
 public class StoneSpireFeature extends Feature<NoneFeatureConfiguration> {
     private static final int REACH = 14;

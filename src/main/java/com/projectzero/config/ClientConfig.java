@@ -26,6 +26,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue ATMOSPHERE;
     public static final ForgeConfigSpec.BooleanValue VOLUMETRIC_CLOUDS;
     public static final ForgeConfigSpec.BooleanValue MOVING_SEA;
+    public static final ForgeConfigSpec.EnumValue<com.projectzero.client.water.WaterQuality> WATER_QUALITY;
     public static final ForgeConfigSpec.BooleanValue SHADOW_AFTERIMAGE;
     public static final ForgeConfigSpec.BooleanValue NOTICE_CHAT_LINES;
     public static final ForgeConfigSpec.BooleanValue MINIMAP;
@@ -146,6 +147,9 @@ public final class ClientConfig {
                 .define("cloudReactions", true);
         MOVING_SEA = b.comment("Draw rolling waves, foam and wakes over the sea. Off: the sea lies flat.")
                 .define("movingSea", true);
+        WATER_QUALITY = b.comment("How water looks. FANCY: clear water that mirrors the land and sky, with light on its floor. FAST: the same without the mirror",
+                        "image and the light on the floor. OFF: the game's own water.")
+                .defineEnum("waterQuality", com.projectzero.client.water.WaterQuality.FANCY);
         ATMOSPHERE = b.comment("Aerial haze, golden-hour tint, sun halo and light shafts, and a white-out inside clouds.")
                 .define("atmosphere", true);
         b.pop();

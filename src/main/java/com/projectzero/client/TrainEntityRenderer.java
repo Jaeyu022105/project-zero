@@ -114,7 +114,7 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
                 }
                 rand.setSeed(42L);
                 for (BakedQuad q : model.getQuads(st, null, rand, ModelData.EMPTY, rt)) list.add(tinted(st, q));
-                if (!list.isEmpty()) cm.quads.put(RenderTypeHelper.getEntityRenderType(rt, false), list);
+                if (!list.isEmpty()) cm.quads.put(rt == RenderType.translucent() ? WindowPanes.PANE : RenderTypeHelper.getEntityRenderType(rt, false), list);
             }
             if (!cm.quads.isEmpty()) m.add(cm);
         }
@@ -198,7 +198,7 @@ public class TrainEntityRenderer extends EntityRenderer<TrainEntity> {
         int[] mid = TrainConsist.offset(f, 0, 0, 2);
         double midLat = mid[0] * side.getStepX() + mid[2] * side.getStepZ();
         for (RenderType rt : types) {
-            VertexConsumer vc = buffers.getBuffer(rt);
+            VertexConsumer vc = WindowPanes.buffer(rt, buffers);
             for (CellMesh cm : visible) {
                 List<Q> qs = cm.quads.get(rt);
                 if (qs == null) continue;

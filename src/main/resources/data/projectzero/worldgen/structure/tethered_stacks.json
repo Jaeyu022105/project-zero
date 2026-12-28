@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "tethered_stacks"
+  ],
+  "site": "water",
+  "max_relief": 30,
+  "water_share": 10,
+  "biomes": "#projectzero:has_structure/tethered_stacks",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

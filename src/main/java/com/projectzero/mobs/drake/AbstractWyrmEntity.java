@@ -1519,10 +1519,11 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
 
         // 2. Deterministic Tier 2-4 sites (check within town radius + 128).
         var cp = new net.minecraft.world.level.ChunkPos(pos);
-        for (var site : CivilizationSiteIndex.findSitesCoveringBeyondReach(
-                level, cp, level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState())) {
-            var center = site.plan().squareCenter;
-            double safeR = site.plan().plannedRadius + WyrmRules.TOWN_EXCLUSION_MARGIN;
+        var plans = CivilizationSiteIndex.plansCoveringNow(level, cp);
+        if (plans == null) return true;     // a town may stand here: no wyrm until that is known
+        for (var plan : plans) {
+            var center = plan.squareCenter;
+            double safeR = plan.plannedRadius + WyrmRules.TOWN_EXCLUSION_MARGIN;
             double dx = px - center.getX();
             double dz = pz - center.getZ();
             if (dx * dx + dz * dz <= safeR * safeR) return true;

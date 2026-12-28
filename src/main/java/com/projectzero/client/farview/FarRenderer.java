@@ -15,6 +15,7 @@ import com.projectzero.ProjectZero;
 import com.projectzero.client.sea.swell.ClientSwell;
 import com.projectzero.client.sea.swell.SeaSheet;
 import com.projectzero.client.sky.SkyState;
+import com.projectzero.client.water.WaterLook;
 import com.projectzero.config.ClientConfig;
 import com.projectzero.farview.FarTile;
 import net.minecraft.client.Camera;
@@ -257,6 +258,7 @@ public final class FarRenderer {
             sh.safeGetUniform("Night").set(1F - SkyState.day);
             // lit like the moving sea near by
             var swell = ClientSwell.sea();
+            WaterLook.light(sh, level, cam, partial);
             if (swell != null) SeaSheet.look(sh, swell, level, cam, partial);
             sh.safeGetUniform("Waves").set(swell == null ? 0F : 1F);
             sh.apply();

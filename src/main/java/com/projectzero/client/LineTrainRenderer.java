@@ -1,9 +1,7 @@
 package com.projectzero.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.projectzero.transport.LinePath;
 import com.projectzero.transport.LineTrainEntity;
 import com.projectzero.transport.TrainCars;
@@ -45,33 +43,8 @@ import java.util.Set;
  * turned to the line's direction there, so a long train follows a curve car by car instead of sticking out of it.
  */
 public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
-    /**
-     * The window panes. The game draws trains before it draws water, and a pane that filled the depth buffer kept the
-     * sea behind it from being drawn at all: from a seat in an undersea tube there was no water outside.
-     */
-    private static final class Glass extends RenderType {
-        private Glass() {
-            super("projectzero_train_glass", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, () -> {}, () -> {});
-        }
-
-        static final RenderType PANE = create("projectzero_train_glass", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
-                1 << 16, true, true, CompositeState.builder()
-                        .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
-                        .setTextureState(BLOCK_SHEET_MIPPED)
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setLightmapState(LIGHTMAP)
-                        .setOverlayState(OVERLAY)
-                        .setWriteMaskState(COLOR_WRITE)
-                        .createCompositeState(true));
-    }
-
-    /** Panes leave no depth behind, so whatever stands behind them has to be drawn first. */
-    static void glassLast(Set<RenderType> types) {
-        if (types.remove(Glass.PANE)) types.add(Glass.PANE);
-    }
-
     private static void draw(RenderType rt, List<Cell> mesh, PoseStack.Pose[] poses, int[] lights, int n, MultiBufferSource buffers) {
-        VertexConsumer vc = buffers.getBuffer(rt);
+        VertexConsumer vc = WindowPanes.buffer(rt, buffers);
         for (int k = 0; k < n; k++) {
             List<Q> qs = mesh.get(k).quads.get(rt);
             if (qs == null) continue;
@@ -148,7 +121,7 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
                 }
                 rand.setSeed(42L);
                 for (BakedQuad q : model.getQuads(st, null, rand, ModelData.EMPTY, rt)) list.add(tinted(st, q));
-                if (!list.isEmpty()) cm.quads.put(rt == RenderType.translucent() ? Glass.PANE : RenderTypeHelper.getEntityRenderType(rt, false), list);
+                if (!list.isEmpty()) cm.quads.put(rt == RenderType.translucent() ? WindowPanes.PANE : RenderTypeHelper.getEntityRenderType(rt, false), list);
             }
             if (!cm.quads.isEmpty()) m.add(cm);
         }
@@ -281,13 +254,12 @@ public class LineTrainRenderer extends EntityRenderer<LineTrainEntity> {
             poses[k] = pose.last().copy();
             pose.popPose();
         }
-        for (RenderType rt : types) if (rt != Glass.PANE) draw(rt, mesh, poses, lights, n, buffers);
+        for (RenderType rt : types) draw(rt, mesh, poses, lights, n, buffers);
         TrainCrewRenderer.render(e, c, e.crew(), e.ticketSeats(), e.round(partialTick), (x, y, z) -> {
             double[] w = cars.at(x + 0.5, y, z + 0.5);
             w[3] = -Math.toDegrees(w[3]);
             return w;
         }, ex, ey, ez, partialTick, pose, buffers);
-        if (types.contains(Glass.PANE)) draw(Glass.PANE, mesh, poses, lights, n, buffers);      // over the people behind it
         super.render(e, yaw, partialTick, pose, buffers, packedLight);
     }
 }

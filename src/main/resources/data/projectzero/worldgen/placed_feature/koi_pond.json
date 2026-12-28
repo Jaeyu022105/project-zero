@@ -2,8 +2,11 @@
   "feature": "projectzero:koi_pond",
   "placement": [
     {
-      "type": "minecraft:rarity_filter",
-      "chance": 14
+      "type": "projectzero:lone_site",
+      "spacing": 12,
+      "separation": 6,
+      "from": 200,
+      "to": 600
     },
     {
       "type": "minecraft:in_square"

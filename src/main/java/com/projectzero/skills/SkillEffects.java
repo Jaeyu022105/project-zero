@@ -139,8 +139,10 @@ public final class SkillEffects {
     public static void onServerTick(TickEvent.ServerTickEvent.Post event) {
         for (ServerLevel level : event.getServer().getAllLevels()) {
             long now = level.getGameTime();
+            // a walk over every loaded creature: four times a second is often enough for a summon to run out
+            if (now % 5 != 0) continue;
             for (Entity entity : level.getAllEntities()) {
-                if (entity != null && entity.getPersistentData().getBoolean(SUMMON_TAG)) {
+                if (entity instanceof LivingEntity && entity.getPersistentData().getBoolean(SUMMON_TAG)) {
                     long expire = entity.getPersistentData().getLong(SUMMON_EXPIRE_TAG);
                     if (now >= expire) {
                         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,

@@ -182,4 +182,7 @@ public final class ModFeatures {
     /** Alpine tree line filter (thinning y 200..230, stopping at 230). */
     public static final RegistryObject<net.minecraft.world.level.levelgen.placement.PlacementModifierType<com.projectzero.worldgen.TreeLinePlacementFilter>> TREE_LINE =
             PLACEMENT_MODIFIERS.register("tree_line", () -> () -> com.projectzero.worldgen.TreeLinePlacementFilter.CODEC);
+    /** One site in each square of the land, for small builds that must be rare. */
+    public static final RegistryObject<net.minecraft.world.level.levelgen.placement.PlacementModifierType<com.projectzero.worldgen.LoneSiteFilter>> LONE_SITE =
+            PLACEMENT_MODIFIERS.register("lone_site", () -> () -> com.projectzero.worldgen.LoneSiteFilter.CODEC);
 }

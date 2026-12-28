@@ -8,6 +8,7 @@
   lantern_eyrie      a timber house hung on a cliff, a cage on a chain, stairs winding up to an open pavilion (site "cliff")
   shattered_rose     a dark hall with giant broken round windows and a railed walk across the largest one
   gullwatch_isle     a crag in the water with three ruined towers and a broken viaduct to it (site "water")
+  tethered_stacks    three sea stacks off a headland, roped together, with a turf hut and a signal frame (site "water", §47)
   redleaf_locks      pale terraces, gatehouses under rounded tile roofs and bridges over green canals, in autumn trees
 
 Coordinates as in landmarks.py: y = 0 is the first block above the ground (above the water for site "water"), local north
@@ -2252,8 +2253,237 @@ def redleaf_locks(seed=181):
     return t
 
 
+# ------------------------------------------------------------------------ the tethered stacks
+def tethered_stacks(seed=191):
+    """Three stacks the sea has cut off a headland, roped together by whoever kept a signal burning on the last one.
+
+    From the owner's 2026-12-28 flying clip only the reason was taken: waves cut a cliff into a row of stacks that stands
+    in line with the land and wears away at the foot, and people span what the sea has cut. Worn feet, flat beds of dark
+    rock and heather tops, a stair in a cleft, a turf hut and an open bell frame are ours.
+    """
+    w, d, cx = 46, 112, 23
+    t = Template("tethered_stacks", w, d, -16, 44)
+    t.keep_all = True
+    rnd = random.Random(seed)
+    TOP = 18                                                  # feet on every top and at both ends of every bridge
+    beds = (st("cobbled_deepslate"), st("cobblestone"), st("cobblestone"), st("smooth_basalt"), st("cobblestone"), st("mossy_cobblestone"), st("cobbled_deepslate"))
+    turf = {}
+
+    def rock(x, y, z):
+        if hash3(x, y, z, seed) % 14 == 0:
+            return beds[hash3(z, x, y) % 5]
+        if (y * 2 + int(3 * noise2(x, z, seed + 1, 18)) + 40) % 35 == 12:
+            return st("calcite")                               # one thin pale seam
+        return beds[(y * 2 + int(3 * noise2(x, z, seed + 1, 18)) + 40) // 5 % len(beds)]
+
+    def stack(sx, sz, r, crag, side):
+        """crag: how high the shoulder on one side (-1 west, 1 east) stands over the flat top."""
+        for dx, dz, dd in disc(int(r * 1.35) + 2):
+            a = math.atan2(dz, dx)
+            x, z = sx + dx, sz + dz
+            if not (0 <= x < w and 0 <= z < d):
+                continue
+            rough = 1.5 * noise2(x * 1.3, z * 1.3, seed + 2, 6) - 0.75 + 0.7 * math.sin(a * 3 + sz)
+            for y in range(-16, TOP + crag):
+                foot = 1.28 - 0.028 * (y + 16) if y < -4 else 0.94 - 0.10 * max(0, 1 - abs(y - 0.5) / 4.5)
+                bed = 0.5 if (y + 16) // 4 % 2 else -0.4
+                if y >= TOP:
+                    over = (dx * side - r * 0.30) / (r * 0.7)   # the shoulder: steep inside, sheer outside
+                    if over <= 0 or y - TOP > crag * min(1, over * 2.4) * (0.75 + 0.5 * noise2(x, z, seed + 3, 4)) or abs(dz) > r * 0.8:
+                        continue
+                if dd <= r * foot + rough + bed:
+                    t.set(x, y, z, rock(x, y, z))
+                    if y >= TOP - 1:
+                        turf[(x, z)] = y
+        for (x, z), y in list(turf.items()):
+            if math.hypot(x - sx, z - sz) > r * 1.4:
+                continue
+            n = noise2(x, z, seed + 4, 6)
+            t.set(x, y, z, GRASS if n > 0.3 else st("moss_block") if n > 0.2 else rock(x, y, z))
+            if y > TOP - 1 or n <= 0.3:
+                continue
+            if rnd.random() < 0.3:
+                t.set(x, y + 1, z, st(rnd.choice(("short_grass", "short_grass", "fern", "allium", "oxeye_daisy"))))
+
+    stack(cx, 18, 13, 7, -1)
+    stack(cx, 56, 13, 9, 1)
+    stack(cx, 95, 12, 4, -1)
+
+    # ---- a landing of planks and a stair up a cleft in the first stack
+    for z in range(0, 8):
+        for x in range(cx - 2, cx + 3):
+            t.set(x, 0, z, st("spruce_planks") if hash3(x, z, seed) % 9 else st("oak_planks"))
+            for y in range(1, 6):
+                t.set(x, y, z, AIR)
+        if z % 3 == 0:
+            for x in (cx - 2, cx + 2):
+                for y in range(-16, 2):
+                    if t.get(x, y, z) in (None, AIR, WATER):
+                        t.set(x, y, z, log("spruce"))
+                t.set(x, 2, z, lantern() if z == 0 else st("spruce_fence"))
+    for k in range(TOP - 1):                                   # step k stands at height 1 + k
+        z = 7 + k
+        for x in range(cx - 1, cx + 2):
+            for y in range(1 + k, TOP + 8):
+                t.set(x, y, z, AIR)
+            t.set(x, 1 + k, z, stairs("cobblestone" if hash3(x, z) % 4 else "mossy_cobblestone", "south"))
+            for y in range(1 + k - 3, 1 + k):
+                t.set(x, y, z, rock(x, y, z))
+        turf.pop((cx, z), None)
+    for z in range(7 + TOP - 1, 18 + 13):
+        for x in range(cx - 1, cx + 2):
+            t.set(x, TOP - 1, z, st("dirt_path") if hash3(x, z, 3) % 5 else st("coarse_dirt"))
+            for y in range(TOP, TOP + 6):
+                t.set(x, y, z, AIR)
+
+    # ---- the rope bridges (they swing and sag in the game, see §35e)
+    def bridge(z0, z1):
+        def sag(z):
+            u = (2 * z - z0 - z1) / (z1 - z0)
+            return 2 * TOP - round(5 * (1 - u * u))
+
+        def rail_y(z):
+            return (sag(z) + 1) // 2 if sag(z) % 2 == 0 else (sag(z) - 1) // 2
+        for z in range(z0 - 1, z1 + 2):
+            for x in range(cx - 2, cx + 3):
+                for y in range(rail_y(min(max(z, z0), z1)), TOP + 6):
+                    t.set(x, y, z, AIR)
+        for z in range(z0, z1 + 1):
+            s = sag(z)
+            full = s % 2 == 0
+            y = s // 2 - 1 if full else (s - 1) // 2
+            for x in range(cx - 2, cx + 3):
+                if abs(x - cx) == 2 and not full:
+                    continue
+                t.set(x, y, z, st("projectzero:bridge_board", axis="z", tone=str(hash3(z, seed) % 3), top=full))
+            for x in (cx - 2, cx + 2):
+                t.set(x, rail_y(z), z, st("projectzero:rope_rail", axis="z", post=(z - z0) % 2 == 0 or z == z1))
+        for z in (z0 - 1, z1 + 1):
+            for x in range(cx - 2, cx + 3):
+                for y in range(TOP - 5, TOP):
+                    if t.get(x, y, z) in (None, AIR, WATER):
+                        t.set(x, y, z, rock(x, y, z))
+                t.set(x, TOP - 1, z, st("dirt_path") if abs(x - cx) < 2 else rock(x, TOP - 1, z))
+            for x in (cx - 2, cx + 2):
+                for y in range(TOP, TOP + 2):
+                    t.set(x, y, z, st("stripped_spruce_log", axis="y"))
+                t.set(x, TOP + 2, z, lantern() if x < cx else slab("spruce"))
+
+    def edge(z, step):
+        """The last row of a top along the middle where rock still carries the whole deck."""
+        while all(t.get(x, TOP - 1, z + step) not in (None, AIR, WATER) for x in (cx - 2, cx, cx + 2)):
+            z += step
+        return z
+    a0, a1 = edge(26, 1), edge(56, -1)
+    b0, b1 = edge(56, 1), edge(95, -1)
+    bridge(a0, a1)
+    bridge(b0, b1)
+    for z in list(range(a1 + 2, b0 - 1)) + list(range(b1 + 2, 95)):
+        for x in range(cx - 1, cx + 2):
+            t.set(x, TOP - 1, z, st("dirt_path") if hash3(x, z, 5) % 5 else st("coarse_dirt"))
+            for y in range(TOP, TOP + 5):
+                t.set(x, y, z, AIR)
+
+    # ---- the keeper's hut on the middle stack, its back to the weather
+    hx0, hz0, hx1, hz1 = cx - 10, 52, cx - 4, 60
+    for x in range(hx0 - 1, hx1 + 2):
+        for z in range(hz0 - 1, hz1 + 2):
+            for y in range(TOP, TOP + 11):
+                t.set(x, y, z, AIR)
+            for y in range(TOP - 6, TOP):
+                if t.get(x, y, z) in (None, AIR, WATER) and hx0 <= x <= hx1 and hz0 <= z <= hz1:
+                    t.set(x, y, z, rock(x, y, z))
+    for x in range(hx0, hx1 + 1):
+        for z in range(hz0, hz1 + 1):
+            t.set(x, TOP - 1, z, st("spruce_planks"))
+            corner = x in (hx0, hx1) and z in (hz0, hz1)
+            if x in (hx0, hx1) or z in (hz0, hz1):
+                for y in range(TOP, TOP + 4):
+                    t.set(x, y, z, log("spruce") if corner else st("cobblestone") if y == TOP else log("stripped_spruce", "z" if x in (hx0, hx1) else "x"))
+    mid = (hx0 + hx1) // 2
+    for k in range(5):                                         # a turf roof, a block a course, ridge along the hut
+        for z in range(hz0 - 1, hz1 + 2):
+            for x in (hx0 - 1 + k, hx1 + 1 - k):
+                y = TOP + 3 + k
+                if hx0 - 1 + k > hx1 + 1 - k:
+                    continue
+                t.set(x, y, z, GRASS if hash3(x, z, 9) % 4 else st("moss_block"))
+                if k and z in (hz0, hz1):
+                    for q in range(min(x, 2 * mid - x) + 1, max(x, 2 * mid - x)):
+                        t.set(q, y, z, st("spruce_planks"))
+    dz = (hz0 + hz1) // 2
+    for y in range(TOP, TOP + 2):
+        t.set(hx1, y, dz, st("spruce_door", facing="west", half="lower" if y == TOP else "upper", hinge="left", open="false", powered="false"))
+    for x in range(hx1 + 1, cx - 1):
+        t.set(x, TOP - 1, dz, st("dirt_path"))
+        for y in range(TOP, TOP + 3):
+            t.set(x, y, dz, AIR)
+    for z in (hz0 + 2, hz1 - 2):
+        t.set(hx0, TOP + 2, z, st("glass_pane", north="true", south="true", east="false", west="false", waterlogged="false"))
+    t.set(hx0 + 1, TOP, hz0 + 1, st("barrel", facing="up", open="false"))
+    t.set(hx0 + 1, TOP, hz1 - 1, st("smoker", facing="east", lit="false"))
+    t.set(mid, TOP + 5, dz, lantern(True))
+    t.set(mid, TOP + 6, dz, log("spruce", "x"))
+    for q in range(hx0 + 1, hx1):
+        if q != mid and t.get(q, TOP + 6, dz) in (None, AIR):
+            t.set(q, TOP + 6, dz, log("spruce", "x"))
+    chest(t, hx0 + 1, TOP, dz, "east", KEEP_LOOT)
+
+    # ---- the signal on the last stack: an open frame with a bell, a fire basket on top
+    fz = 97
+    for x in range(cx - 4, cx + 5):
+        for z in range(fz - 4, fz + 5):
+            for y in range(TOP, TOP + 24):
+                t.set(x, y, z, AIR)
+            for y in range(TOP - 5, TOP):
+                if t.get(x, y, z) in (None, AIR, WATER):
+                    t.set(x, y, z, rock(x, y, z))
+            t.set(x, TOP - 1, z, st("coarse_dirt") if hash3(x, z, 7) % 3 else GRASS)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            for y in range(TOP - 1, TOP + 15):
+                lean = 3 if y < TOP + 6 else 2                 # the legs lean together, in one step
+                t.set(cx + sx * lean, y, fz + sz * lean, log("spruce"))
+    for y, r in ((TOP + 5, 3), (TOP + 14, 2)):
+        for q in range(-r, r + 1):
+            for s in (-r, r):
+                if abs(q) < r:
+                    t.set(cx + q, y, fz + s, log("spruce", "x"))
+                    t.set(cx + s, y, fz + q, log("spruce", "z"))
+    for q in range(-1, 2):                                     # the bell's beam
+        t.set(cx + q, TOP + 5, fz, log("stripped_spruce", "x"))
+    for q in (-2, 2):
+        t.set(cx + q, TOP + 5, fz, log("stripped_spruce", "x"))
+    t.set(cx, TOP + 4, fz, st("bell", attachment="ceiling", facing="north", powered="false"))
+    for x in range(cx - 2, cx + 3):                            # the platform and its fire
+        for z in range(fz - 2, fz + 3):
+            if abs(x - cx) < 2 and abs(z - fz) < 2:
+                t.set(x, TOP + 14, z, st("spruce_planks"))
+            if abs(x - cx) == 2 or abs(z - fz) == 2:
+                t.set(x, TOP + 15, z, st("spruce_fence"))
+    t.set(cx, TOP + 15, fz, st("cobblestone"))
+    t.set(cx, TOP + 16, fz, st("campfire", facing="north", lit="true", signal_fire="false", waterlogged="false"))
+    for y in range(TOP, TOP + 15):                             # a post of its own for the ladder
+        t.set(cx + 1, y, fz + 2, log("spruce"))
+        t.set(cx + 1, y, fz + 1, st("ladder", facing="north", waterlogged="false"))
+
+    # ---- two bent spruces and what hangs from the edges
+    for a, b in ((cx + 7, 22), (cx - 8, 70)):
+        if (a, b) in turf:
+            y = turf[(a, b)]
+            t.set(a, y, b, DIRT)
+            small_tree(t, a, y + 1, b, rnd, "spruce", ("spruce",), 6, 2.3)
+    # what lies over a foot under water is sea: left open, it would be cleared to air and only fill up again bit by bit
+    for x in range(w):
+        for z in range(d):
+            solid = [y for y in range(-16, 44) if t.get(x, y, z) is not None]
+            for y in range(solid[-1] + 1 if solid else 0, 0):
+                t.set(x, y, z, WATER)
+    return t
+
+
 BUILDERS = {f.__name__: f for f in (verdigris_court, emberbrick_keep, candle_causeway, echo_ring, hoarglass_palace, lantern_eyrie, shattered_rose,
-                                    gullwatch_isle, redleaf_locks)}
+                                    gullwatch_isle, redleaf_locks, tethered_stacks)}
 
 
 # ======================================================================== where they stand
@@ -2275,19 +2505,17 @@ PLACES = {   # biomes, structure settings, spacing and separation in chunks
                        dict(base="low", max_relief=16, blend=10), 54, 24),
     "gullwatch_isle": ([V + b for b in ("ocean", "cold_ocean", "lukewarm_ocean", "river", "beach", "stony_shore")],
                        dict(site="water", max_relief=34, water_share=12), 30, 12),
+    "tethered_stacks": ([V + b for b in ("ocean", "cold_ocean", "river", "beach", "stony_shore")] + [P + b for b in ("fjord", "black_strand", "basalt_shore")],
+                        dict(site="water", max_relief=30, water_share=10), 34, 14),
     "redleaf_locks": ([P + "amberwood", P + "redmaple_woods"], dict(base="median", max_relief=16, blend=12), 30, 12),
 }
-KEEP_OFF = [V + "villages"] + [P + n for n in ("world_tree", "dead_world_tree", "tiered_hollow", "thornkeep", "glass_hollow", "fernfall_gorge", "broken_span",
-                                          "lantern_pagoda", "cloudcrown_temple", "hanging_cloister", "sky_river_court")]
 
 
 def write_places():
-    """The structure, its placement grid and its biome tag. Big builds also ask where towns will settle (LandmarkStructure)."""
+    """The structure, its placement grid and its biome tag. What keeps it off other builds and towns is WildSpacing."""
     data = OUT.parent
-    order = list(PLACES)
     for tid, (biomes, settings, spacing, separation) in PLACES.items():
-        earlier = [P + o for o in order[:order.index(tid)]]       # one way only, or two neighbours would cancel each other
-        struct = {"type": P + "landmark", "templates": [tid], "avoid": KEEP_OFF + earlier, **settings, "biomes": f"#{P}has_structure/{tid}",
+        struct = {"type": P + "landmark", "templates": [tid], **settings, "biomes": f"#{P}has_structure/{tid}",
                   "step": "surface_structures", "spawn_overrides": {}, "terrain_adaptation": "none"}
         grid = {"structures": [{"structure": P + tid, "weight": 1}],
                 "placement": {"type": "minecraft:random_spread", "spacing": spacing, "separation": separation,

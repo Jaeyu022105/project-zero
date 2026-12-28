@@ -15,7 +15,7 @@ import java.util.Optional;
  * paired with a static Pillar Way bridge to a neighbouring pillar top (DESIGN-DOCUMENT.md §22c).
  * Built as a structure (not a feature) so it spans multiple chunks safely per AGENTS.md worldgen rules.
  */
-public class MistfallCaveStructure extends Structure {
+public class MistfallCaveStructure extends WildBuild {
     public static final MapCodec<MistfallCaveStructure> CODEC = simpleCodec(MistfallCaveStructure::new);
 
     public MistfallCaveStructure(StructureSettings settings) {
@@ -23,7 +23,7 @@ public class MistfallCaveStructure extends Structure {
     }
 
     @Override
-    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+    protected Optional<GenerationStub> findSite(GenerationContext ctx) {
         ChunkPos cp = ctx.chunkPos();
         int x = cp.getMiddleBlockX();
         int z = cp.getMiddleBlockZ();
@@ -33,6 +33,9 @@ public class MistfallCaveStructure extends Structure {
         BlockPos origin = new BlockPos(x, caveFloorY, z);
         return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new MistfallCavePiece(origin))));
     }
+
+    @Override
+    public int halfWidth() { return 32; }
 
     @Override
     public StructureType<?> type() {

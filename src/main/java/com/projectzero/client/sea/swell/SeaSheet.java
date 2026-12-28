@@ -1,6 +1,5 @@
 package com.projectzero.client.sea.swell;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -11,6 +10,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.projectzero.ProjectZero;
 import com.projectzero.sea.ship.ShipEntity;
 import com.projectzero.client.farview.FarRenderer;
+import com.projectzero.client.water.WaterLook;
 import com.projectzero.sea.swell.SeaCover;
 import com.projectzero.sea.swell.SeaService;
 import com.projectzero.sea.swell.SwellRules;
@@ -32,13 +32,12 @@ import org.joml.Matrix4f;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Random;
 
 /**
  * Draws the moving sea (DESIGN-DOCUMENT §36l): one sheet of water round the camera, fine near it and coarse far away,
  * bent into waves on the graphics card ({@code shaders/core/swell}). It lies over the sea's blocks and fades into them
- * toward the shore and up the rivers, so no block changes and the edge doesn't show. Colours, light and foam are worked out per pixel of
- * an eighth of a block, to keep it Minecraft.
+ * toward the shore and up the rivers, so no block changes and the edge doesn't show. What water looks like is the same for both
+ * ({@code client/water/WaterLook}, {@code shaders/include/water.glsl}).
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class SeaSheet {
@@ -50,14 +49,18 @@ public final class SeaSheet {
     private static final int SNAP = 8;
     /** Cells of the cover texture; it wraps round, and holds as far as anyone sees. */
     private static final int COVER = 256, COVER_BLOCKS = COVER * SeaCover.CELL;
-    private static final int LACE = 256;
 
     private static ShaderInstance shader;
     private static VertexBuffer mesh;
-    private static DynamicTexture cover, lace, tint;
-    private static boolean any;
-    private static int readAt;
-    static final float[] DEEP = {0.03F, 0.12F, 0.2F}, SHALLOW = {0.2F, 0.6F, 0.65F};
+    private static DynamicTexture cover, shore;
+    /** Which chunk each part of {@link #shore} shows, and which of its versions. */
+    private static final long[] SHORE = new long[(COVER / 4) * (COVER / 4)];
+    private static final int[] SHORE_VERSION = new int[SHORE.length];
+    /** Rows of the cover with sea in them, and rows still to look at before all of them are known to be up to date. */
+    private static final java.util.BitSet SEA = new java.util.BitSet(COVER / 4);
+    private static int readAt, stale;
+    private static long middle;
+    static final float[] DEEP = {0.03F, 0.12F, 0.2F};
 
     @SubscribeEvent
     public static void onRegisterShaders(RegisterShadersEvent event) {
@@ -72,29 +75,39 @@ public final class SeaSheet {
         return shader != null && cam.y > sea.cover.still() - 24 - sea.swell.whirl.depth * sea.swell.whirl.open;
     }
 
+    /** Land came in or changed: look at every row again soon. */
+    static void stale() { stale = COVER / 4; }
+
     /** Copies the depth and openness of the loaded sea into a texture, a few rows of chunks a tick. */
     static void readCover(SeaService.Sea sea, Vec3 cam) {
         boolean first = cover == null;
         if (first) {
             cover = new DynamicTexture(new NativeImage(NativeImage.Format.RGBA, COVER, COVER, true));
-            cover.setFilter(true, false);
             repeat(cover);
-            tint = new DynamicTexture(new NativeImage(NativeImage.Format.RGBA, COVER / 4, COVER / 4, true));
-            tint.setFilter(true, false);
-            repeat(tint);
+            shore = new DynamicTexture(new NativeImage(NativeImage.Format.RGBA, COVER_BLOCKS, COVER_BLOCKS, false));
+            NativeImage all = shore.getPixels();
+            if (all != null) all.fillRect(0, 0, COVER_BLOCKS, COVER_BLOCKS, -1);
+            shore.upload();
+            java.util.Arrays.fill(SHORE, Long.MIN_VALUE);
         }
         NativeImage img = cover.getPixels();
         if (img == null) return;
         int far = Math.min(COVER / 8 - 1, Minecraft.getInstance().options.getEffectiveRenderDistance() + 1);
         int mx = Mth.floor(cam.x) >> 4, mz = Mth.floor(cam.z) >> 4, rows = COVER / 4;
-        boolean seen = false;
+        long here = net.minecraft.world.level.ChunkPos.asLong(mx, mz);
+        if (here != middle) {
+            middle = here;
+            stale = rows;
+        }
+        boolean changed = false;
         // rows by their place in the world, so every one comes round in turn however the camera moves
-        for (int n = 0; n < 8; n++) {
+        for (int n = stale > 0 ? 8 : 2; n > 0; n--) {
+            boolean seen = false, news = false;
             readAt = (readAt + 1) % rows;
             int cz = mz + Math.floorMod(readAt - mz + rows / 2, rows) - rows / 2;
             for (int cx = mx - rows / 2; cx < mx + rows / 2; cx++) {
-                tint(cx, cz, mx, mz, far);
                 SeaCover.Tile t = beyond(cx - mx, cz - mz, far) ? null : sea.cover.tile(cx, cz);
+                shore(cx, cz, t);
                 for (int i = 0; i < 16; i++) {
                     int px = Math.floorMod(cx * 4 + (i & 3), COVER), pz = Math.floorMod(cz * 4 + (i >> 2), COVER);
                     // no sea drawn, but deep and open: else the sheet's edge, where the far sea goes on, gets a shore's foam
@@ -115,23 +128,32 @@ public final class SeaSheet {
                             break;
                         }
                     }
+                    if (img.getPixelRGBA(px, pz) == rgba) continue;
                     img.setPixelRGBA(px, pz, rgba);
+                    news = true;
                 }
             }
+            SEA.set(readAt, seen);
+            changed |= news;
+            stale = news ? rows : Math.max(0, stale - 1);
         }
-        if (seen) any = true;
-        cover.upload();
-        tint.upload();
+        if (changed || first) WaterLook.upload(cover);
     }
 
-    /** The biome's water in the middle of a chunk; beyond the loaded land it goes on as at its edge. */
-    private static void tint(int cx, int cz, int mx, int mz, int far) {
-        ClientLevel level = Minecraft.getInstance().level;
-        NativeImage img = tint.getPixels();
-        int x = Mth.clamp(cx, mx - far, mx + far), z = Mth.clamp(cz, mz - far, mz + far);
-        if (level == null || img == null || !level.hasChunk(x, z)) return;
-        int c = level.getBiome(new BlockPos(x * 16 + 8, level.getSeaLevel(), z * 16 + 8)).value().getWaterColor();
-        img.setPixelRGBA(Math.floorMod(cx, COVER / 4), Math.floorMod(cz, COVER / 4), 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16 & 255);
+    /** Notes which blocks of a chunk have the sea's water; where nothing is known, all of them. */
+    private static void shore(int cx, int cz, SeaCover.Tile t) {
+        int side = COVER / 4, px = Math.floorMod(cx, side), pz = Math.floorMod(cz, side), slot = pz * side + px;
+        long at = t == null ? Long.MIN_VALUE : net.minecraft.world.level.ChunkPos.asLong(cx, cz);
+        int version = t == null ? 0 : t.version;
+        NativeImage img = shore.getPixels();
+        if (img == null || SHORE[slot] == at && SHORE_VERSION[slot] == version) return;
+        SHORE[slot] = at;
+        SHORE_VERSION[slot] = version;
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) img.setPixelRGBA(px * 16 + x, pz * 16 + z, t == null || (t.water[z] >> x & 1) != 0 ? -1 : 0);
+        }
+        shore.bind();
+        img.upload(0, px * 16, pz * 16, px * 16, pz * 16, 16, 16, false, false);
     }
 
     private static boolean beyond(int dx, int dz, int far) { return Math.abs(dx) > far || Math.abs(dz) > far; }
@@ -141,11 +163,7 @@ public final class SeaSheet {
         return (int) (t.sea[i] * 255F) << 24 | (t.wet[i] ? 0xFF0000 : 0) | (int) (t.depth[i] * 255F / SeaCover.DEEPEST) << 8 | (int) (t.open[i] * 255F + 0.5F);
     }
 
-    static void repeat(DynamicTexture t) {
-        t.bind();
-        GlStateManager._texParameter(3553, 10242, 10497); // GL_TEXTURE_WRAP_S = GL_REPEAT
-        GlStateManager._texParameter(3553, 10243, 10497); // GL_TEXTURE_WRAP_T = GL_REPEAT
-    }
+    static void repeat(DynamicTexture t) { WaterLook.repeat(t.getId()); }
 
     /** 0 dark to 1 day, never quite dark: the moon and stars leave something on the water. */
     static float daylight(ClientLevel level, float partial) {
@@ -158,7 +176,6 @@ public final class SeaSheet {
      * this sheet ends (client/farview).
      */
     public static void look(ShaderInstance shader, SeaService.Sea sea, ClientLevel level, Vec3 cam, float partial) {
-        if (lace == null) lace();
         double ox = Math.floor(cam.x / SNAP) * SNAP, oz = Math.floor(cam.z / SNAP) * SNAP;
 
         double was = sea.swell.time;
@@ -179,42 +196,43 @@ public final class SeaSheet {
         sea.swell.set(sea.rough, sea.share, was);
 
         colours(level, cam, sea.rough);
-        Vec3 sky = level.getSkyColor(cam, partial);
-        float a = level.getSunAngle(partial);
-        float sx = -Mth.sin(a), sy = Mth.cos(a), day = daylight(level, partial);
-        boolean moon = sy < -0.05F;
-        float shine = moon ? 0.35F * level.getMoonBrightness() * Mth.clamp((-sy - 0.05F) * 6F, 0F, 1F) : Mth.clamp((sy + 0.05F) * 6F, 0F, 1F);
-        shine *= 1F - level.getRainLevel(partial) * 0.85F;
-        float flash = level.getSkyFlashTime() > 0 ? 1F : 0F;
-
-        shader.setSampler("Lace", lace.getId());
+        WaterLook.light(shader, level, cam, partial);
         shader.safeGetUniform("WaveA").set(waves[0]);
         shader.safeGetUniform("WaveB").set(waves[1]);
         shader.safeGetUniform("Shape").set(lift, soft, (float) SwellRules.PINCH, sea.rough);
         shader.safeGetUniform("Origin").set((float) Mth.positiveModulo(ox, COVER_BLOCKS), (float) Mth.positiveModulo(oz, COVER_BLOCKS),
                 (float) COVER_BLOCKS, FoamMap.BLOCKS);
         shader.safeGetUniform("Eye").set((float) (cam.x - ox), (float) (cam.y - sea.cover.still()), (float) (cam.z - oz));
-        shader.safeGetUniform("ShallowCol").set(SHALLOW[0], SHALLOW[1], SHALLOW[2]);
-        shader.safeGetUniform("SkyCol").set((float) sky.x, (float) sky.y, (float) sky.z);
-        shader.safeGetUniform("LightDir").set(moon ? -sx : sx, moon ? -sy : sy, 0.12F);
-        shader.safeGetUniform("Light").set(day, shine, flash, (float) (ClientSwell.clock(partial) % 24000.0));
+    }
+
+    /** Tells the blocks' water where the sheet will lie, which is all the look of the sea there. */
+    public static void over(ShaderInstance blocks, RenderLevelStageEvent event) {
+        SeaService.Sea sea = ClientSwell.sea();
+        Vec3 cam = event.getCamera().getPosition();
+        boolean drawn = sea != null && cover != null && !SEA.isEmpty() && wanted(sea, cam);
+        blocks.setSampler("Cover", cover == null ? 0 : cover.getId());
+        blocks.safeGetUniform("Sheet").set(drawn ? (float) (sea.cover.still() - cam.y) : 0F, drawn ? REACH[REACH.length - 1] - SNAP : 0F, (float) COVER_BLOCKS);
     }
 
     static void render(SeaService.Sea sea, RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         Vec3 cam = event.getCamera().getPosition();
-        if (level == null || cover == null || !any || !wanted(sea, cam)) return;
+        if (level == null || cover == null || SEA.isEmpty() || !wanted(sea, cam)) return;
         if (mesh == null) build();
-        if (lace == null) lace();
         float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
         double ox = Math.floor(cam.x / SNAP) * SNAP, oz = Math.floor(cam.z / SNAP) * SNAP;
 
         look(shader, sea, level, cam, partial);
         shader.setSampler("Cover", cover.getId());
-        shader.setSampler("Tint", tint.getId());
+        shader.setSampler("Shore", shore.getId());
+        shader.setSampler("Tint", WaterLook.tints());
+        mc.gameRenderer.lightTexture().turnOnLightLayer();
+        shader.setSampler("LightMap", RenderSystem.getShaderTexture(2));
+        mc.gameRenderer.lightTexture().turnOffLightLayer();
+        WaterLook.apply(shader, event);
         int land = FarRenderer.depth();
-        shader.setSampler("Land", land != 0 ? land : tint.getId());
+        shader.setSampler("Land", land != 0 ? land : cover.getId());
         shader.safeGetUniform("Far").set(land != 0 ? FarRenderer.depthA() : 0F, FarRenderer.depthB());
         shader.setSampler("Foam", FoamMap.id());
         com.projectzero.sea.swell.Whirl w = sea.swell.whirl;
@@ -233,7 +251,7 @@ public final class SeaSheet {
         RenderSystem.disableCull();
         // where the sea lies still the sheet is on the very face of the blocks' water, and has to win
         RenderSystem.enablePolygonOffset();
-        RenderSystem.polygonOffset(-1F, -12F);
+        RenderSystem.polygonOffset(-1F, -4F);
         FogRenderer.levelFogColor();
         Matrix4f view = new Matrix4f(event.getPoseStack()).translate((float) (ox - cam.x), (float) (sea.cover.still() - cam.y), (float) (oz - cam.z));
         mesh.bind();
@@ -282,7 +300,6 @@ public final class SeaSheet {
         // a storm takes the blue out of it and leaves green and grey
         float q = rough * 0.75F;
         ease(DEEP, Mth.lerp(q, 0.02F + r * 0.10F, 0.05F), Mth.lerp(q, 0.09F + g * 0.42F, 0.19F), Mth.lerp(q, 0.12F + b * 0.36F, 0.19F));
-        ease(SHALLOW, Mth.lerp(q, 0.05F + r * 0.40F, 0.17F), Mth.lerp(q, 0.42F + g * 0.68F, 0.52F), Mth.lerp(q, 0.34F + b * 0.52F, 0.47F));
     }
 
     private static void ease(float[] c, float r, float g, float b) {
@@ -322,48 +339,5 @@ public final class SeaSheet {
         if (Math.abs(z) == out && Math.floorMod(x, 2 * s) != 0) y = s;
         else if (Math.abs(x) == out && Math.floorMod(z, 2 * s) != 0) y = -s;
         buf.addVertex(x, y, z);
-    }
-
-    /** Lace: thin bright walls between cells of all sizes (red) and a fine grain (green). Repeats. */
-    private static void lace() {
-        NativeImage img = new NativeImage(NativeImage.Format.RGBA, LACE, LACE, false);
-        Random rnd = new Random(41);
-        float[][] web = {cells(rnd, 9), cells(rnd, 19), cells(rnd, 37)};
-        for (int y = 0, i = 0; y < LACE; y++) {
-            for (int x = 0; x < LACE; x++, i++) {
-                float v = Math.max(web[0][i], Math.max(web[1][i] * 0.8F, web[2][i] * 0.55F));
-                int r = (int) (Mth.clamp(v, 0F, 1F) * 255), g = rnd.nextInt(256);
-                img.setPixelRGBA(x, y, 0xFF000000 | g << 8 | r);
-            }
-        }
-        lace = new DynamicTexture(img);
-        lace.setFilter(false, false);
-        repeat(lace);
-    }
-
-    private static float[] cells(Random rnd, int n) {
-        float[] px = new float[n * n], pz = new float[n * n], out = new float[LACE * LACE];
-        for (int i = 0; i < px.length; i++) {
-            px[i] = rnd.nextFloat();
-            pz[i] = rnd.nextFloat();
-        }
-        for (int y = 0; y < LACE; y++) {
-            for (int x = 0; x < LACE; x++) {
-                float u = (x + 0.5F) * n / LACE, v = (y + 0.5F) * n / LACE, a = 9, b = 9;
-                int iu = (int) u, iv = (int) v;
-                for (int dz = -1; dz <= 1; dz++) {
-                    for (int dx = -1; dx <= 1; dx++) {
-                        int k = Math.floorMod(iv + dz, n) * n + Math.floorMod(iu + dx, n);
-                        float d = (float) Math.hypot(iu + dx + px[k] - u, iv + dz + pz[k] - v);
-                        if (d < a) {
-                            b = a;
-                            a = d;
-                        } else if (d < b) b = d;
-                    }
-                }
-                out[y * LACE + x] = 1F - Math.min(1F, (b - a) * 2.2F);
-            }
-        }
-        return out;
     }
 }

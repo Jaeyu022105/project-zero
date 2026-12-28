@@ -100,6 +100,7 @@ final class LineRide {
             if (!here && !own && c.joinIndex >= line.joinIndex) continue;     // beyond where this one leaves it
             int j = c.joinIndex, x = c.joins.centreX(j), z = c.joins.centreZ(j);
             if (Math.abs(x - at.x) > reach || Math.abs(z - at.z) > reach) continue;
+            if (!c.joins.readyOrAsk(level)) continue;       // looked at again every tick, long before the train is there
             // lines run from their own town out; the branch parts from the parent's line in that direction
             out.add(new Fork(c, new BlockPos(x, c.joins.heights(level)[j], z), own ? 1 : 0,
                     here ? !leg.on.reversed() : leg.on.reversed()));

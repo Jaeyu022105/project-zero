@@ -70,7 +70,7 @@ public final class ClientSwell {
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         if (SeaSheet.wanted(sea, cam)) {
             SeaSheet.readCover(sea, cam);
-            FoamMap.tick(sea, cam.x, cam.z);
+            FoamMap.tick(cam.x, cam.z);
         }
     }
 
@@ -87,7 +87,9 @@ public final class ClientSwell {
     public static void onChunk(ChunkEvent.Load event) {
         if (!event.getLevel().isClientSide()) return;
         SeaService.Sea sea = sea();
-        if (sea != null) sea.cover.forget(event.getChunk().getPos().x, event.getChunk().getPos().z);
+        if (sea == null) return;
+        sea.cover.forget(event.getChunk().getPos().x, event.getChunk().getPos().z);
+        SeaSheet.stale();
     }
 
     @SubscribeEvent

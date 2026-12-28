@@ -446,6 +446,7 @@ public final class GroundHeights {
 
             @Override
             public DensityFunction apply(DensityFunction f) {
+                if (f instanceof Wide w) return w.inner;
                 String kind = f.getClass().getSimpleName();
                 if (!kind.equals("Marker") && !kind.equals("HolderHolder")) return f;
                 DensityFunction known = done.get(f);
@@ -507,9 +508,9 @@ public final class GroundHeights {
                         case "Ap2" -> {
                             if ("MIN".equals(String.valueOf(property(f, "type")))) out = (DensityFunction) property(f, "argument1");
                         }
-                        case "RangeChoice" -> out = DensityFunctions.rangeChoice((DensityFunction) property(f, "input"),
+                        case "RangeChoice" -> out = new Wide(DensityFunctions.rangeChoice((DensityFunction) property(f, "input"),
                                 (Double) property(f, "minInclusive"), (Double) property(f, "maxExclusive"),
-                                (DensityFunction) property(f, "whenInRange"), DensityFunctions.constant(1.0e6));
+                                (DensityFunction) property(f, "whenInRange"), DensityFunctions.constant(1.0e6)));
                         default -> { }
                     }
                 } catch (ReflectiveOperationException e) {
@@ -534,6 +535,20 @@ public final class GroundHeights {
             @Override public double minValue() { return inner.minValue(); }
             @Override public double maxValue() { return inner.maxValue(); }
             @Override public KeyDispatchDataCodec<? extends DensityFunction> codec() { return inner.codec(); }
+        }
+
+        /**
+         * Says it may be anything. The game compares the ranges of the two halves of a minimum as it is put together, and
+         * writes the whole formula to the log, half a megabyte for every thread, if they can't meet; with the caves'
+         * formula replaced by a constant they can't. Gone again once the formula is linked.
+         */
+        private static final class Wide extends Wrapped {
+            Wide(DensityFunction inner) { super(inner); }
+
+            @Override public double compute(FunctionContext at) { return inner.compute(at); }
+            @Override public DensityFunction mapAll(Visitor v) { return v.apply(new Wide(inner.mapAll(v))); }
+            @Override public double minValue() { return Double.NEGATIVE_INFINITY; }
+            @Override public double maxValue() { return Double.POSITIVE_INFINITY; }
         }
 
         /** Noise worked out at cell corners and blended between them, as the game's own chunk does. */
