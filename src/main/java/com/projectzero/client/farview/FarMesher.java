@@ -377,6 +377,8 @@ final class FarMesher {
                 // the neighbouring tile may be a coarser one: reach under its edge
                 if (edge) runs.add(row, i, bottom - step * 2 - 3, bottom, col);
                 free(runs, row, i, n, bottom, brim, col);
+                // the rim of water that stands over its bank
+                if (water && beside <= brim && (drop || bottom == brim)) runs.add(row, i, brim, brim, floorTop(k));
                 long[] l = c.layers[k];
                 for (int m = 0; l != null && m < l.length; m++) {
                     int low = FarCells.low(l[m]), best = m, tall = FarCells.high(l[m]) - low;
