@@ -1,13 +1,13 @@
 package com.projectzero.client.farview;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import com.projectzero.sea.swell.SeaCover;
+import com.projectzero.sea.swell.SeaKind;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
@@ -24,7 +24,6 @@ import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -86,38 +85,42 @@ final class FarColors {
         return biomes.getHolder(biome).map(h -> h.is(SeaCover.SEA)).orElse(false);
     }
 
-    /** That sea's colour over a bed this deep, not yet lit (SeaSheet.colours and swell.fsh). */
+    /** What shows of water this deep over sand, looked at from above and not yet lit: include/water.glsl in Java. */
     int seaColor(int biome, int depth) {
-        Biome b = biomes.byId(biome);
-        int c = b == null ? 0x3F76E4 : b.getWaterColor();
-        double r = (c >> 16 & 255) / 255.0, g = (c >> 8 & 255) / 255.0, u = (c & 255) / 255.0, murk = 1 - Math.exp(-Math.min(depth, 40) / 9.0);
         // a few steps of depth, so that the open sea stays one large face
-        murk = Math.round(murk * 12) / 12.0;
-        return rgb(255 * mid(murk, 0.05 + r * 0.40, 0.02 + r * 0.10), 255 * mid(murk, 0.42 + g * 0.68, 0.09 + g * 0.42),
-                255 * mid(murk, 0.34 + u * 0.52, 0.12 + u * 0.36));
+        double down = Math.min(depth, 40);
+        for (double step : new double[]{1, 2, 3, 4.5, 6, 8, 11, 15, 20, 40}) {
+            if (down <= step) {
+                down = step;
+                break;
+            }
+        }
+        Holder<Biome> h = biomes.getHolder(biome).map(b -> (Holder<Biome>) b).orElse(null);
+        int c = h == null ? 0x3F76E4 : h.value().getWaterColor();
+        double murk = h == null ? 1 : SeaKind.of(h).murk, peat = Mth.clamp((murk - 2) * 0.5, 0, 1);
+        double[] tint = {(c >> 16 & 255) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0}, out = new double[3];
+        for (int i = 0; i < 3; i++) {
+            double swallow = (THIRST[i] * (1.15 - tint[i]) + 0.012) * murk;
+            double deep = Mth.lerp(peat, FLOOR[i] + tint[i] * BACK[i], tint[i] * PEAT[i]);
+            out[i] = Mth.lerp(Math.exp(-swallow * down * 1.7), deep, SAND[i])
+                    + tint[i] * 0.42 * (1 - Math.exp(-down * 0.55)) * Math.exp(-swallow * down * 2.2);
+        }
+        return rgb(255 * Math.min(1, out[0]), 255 * Math.min(1, out[1]), 255 * Math.min(1, out[2]));
     }
 
-    private static double mid(double t, double a, double b) { return Math.min(1, a + (b - a) * t); }
+    private static final double[] THIRST = {0.34, 0.17, 0.12}, FLOOR = {0.008, 0.028, 0.050}, BACK = {0.06, 0.135, 0.165}, PEAT = {0.42, 0.36, 0.22},
+            SAND = {0.62, 0.58, 0.46};
 
     private int look(int id, int biome, Direction face) {
         BlockState s = Block.stateById(id);
         Biome b = biomes.byId(biome);
         try {
-            if (s.getBlock() == Blocks.WATER) return water(b);
+            if (s.getBlock() == Blocks.WATER) return seaColor(biome, 5);
             return average(s, b, face, id);
         } catch (RuntimeException e) {
             // the textures are being loaded again, or a model that can't be asked: the colour maps show will do
             return 0xFF000000 | s.getMapColor(light, BlockPos.ZERO).col;
         }
-    }
-
-    private int water(@Nullable Biome b) {
-        int tint = b == null ? 0x3F76E4 : b.getWaterColor();
-        // drawn over a dark bed, as the real one is
-        TextureAtlasSprite still = Minecraft.getInstance().getModelManager().getAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS)
-                .getSprite(IClientFluidTypeExtensions.of(Fluids.WATER).getStillTexture());
-        double[] p = pixels(still);
-        return rgb(p[0] * (tint >> 16 & 255) / 255 * 0.86, p[1] * (tint >> 8 & 255) / 255 * 0.88, p[2] * (tint & 255) / 255 * 0.9);
     }
 
     private int average(BlockState s, @Nullable Biome biome, Direction face, int id) {
@@ -171,24 +174,6 @@ final class FarColors {
         p[0] *= (c >> 16 & 255) / 255.0;
         p[1] *= (c >> 8 & 255) / 255.0;
         p[2] *= (c & 255) / 255.0;
-    }
-
-    /** Red, green and blue from 0 to 255 over the pixels there are, and the share of them. */
-    private static double[] pixels(TextureAtlasSprite sprite) {
-        NativeImage img = sprite.contents().getOriginalImage();
-        int w = sprite.contents().width(), h = sprite.contents().height();
-        double r = 0, g = 0, b = 0, n = 0;
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int c = img.getPixelRGBA(x, y);
-                double a = (c >>> 24) / 255.0;
-                r += (c & 255) * a;
-                g += (c >> 8 & 255) * a;
-                b += (c >> 16 & 255) * a;
-                n += a;
-            }
-        }
-        return n == 0 ? new double[]{128, 128, 128, 0} : new double[]{r / n, g / n, b / n, n / (w * h)};
     }
 
     private static int rgb(double r, double g, double b) {
