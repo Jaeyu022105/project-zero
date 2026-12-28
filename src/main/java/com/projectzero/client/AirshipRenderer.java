@@ -100,7 +100,6 @@ public class AirshipRenderer extends EntityRenderer<SkyCraftEntity> {
         List<LineTrainRenderer.Cell> mesh = LineTrainRenderer.mesh(c, 0);
         Set<RenderType> types = new LinkedHashSet<>();
         for (LineTrainRenderer.Cell cell : mesh) types.addAll(cell.quads.keySet());
-        LineTrainRenderer.glassLast(types);
         // in the open sky one light does for the whole ship; its own lamps burn on
         int light = TrainWalker.lamplight(LevelRenderer.getLightColor(e.level(), BlockPos.containing(e.getX(), e.getY() + 3, e.getZ())));
         int lamp = LightTexture.pack(15, LightTexture.sky(light));
@@ -110,7 +109,7 @@ public class AirshipRenderer extends EntityRenderer<SkyCraftEntity> {
         pose.mulPose(new Quaternionf().rotateZ(-e.sway(1, partialTick)).rotateX(-e.sway(2, partialTick)));
         pose.translate(-c.anchor[0] - 0.5, 0, -c.anchor[1] - 0.5);
         for (RenderType rt : types) {
-            VertexConsumer vc = buffers.getBuffer(rt);
+            VertexConsumer vc = WindowPanes.buffer(rt, buffers);
             for (LineTrainRenderer.Cell cell : mesh) {
                 List<LineTrainRenderer.Q> quads = cell.quads.get(rt);
                 if (quads == null) continue;

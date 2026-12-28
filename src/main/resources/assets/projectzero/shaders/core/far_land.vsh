@@ -26,8 +26,6 @@ void main() {
     // the sea only a hair, or its edge shows as a step in the water
     p.y -= under * (Color.a * 255.0 < 2.5 ? 0.25 : 1.6);
     gl_Position = ProjMat * ModelViewMat * vec4(p, 1.0);
-    // the sea is lit by its own light, as near by (swell.fsh)
-    bool sea = Color.a * 255.0 < 1.5 && Waves > 0.5;
-    color = vec4(sea ? Color.rgb : Color.rgb * texelFetch(LightMap, ivec2(0, 15), 0).rgb, Color.a);
+    color = vec4(Color.rgb * texelFetch(LightMap, ivec2(0, 15), 0).rgb, Color.a);
     grain = Position + vec3(TileGrain.x, 0.0, TileGrain.y);
 }

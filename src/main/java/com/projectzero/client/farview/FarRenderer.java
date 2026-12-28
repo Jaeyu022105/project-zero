@@ -224,6 +224,7 @@ public final class FarRenderer {
         sh.safeGetUniform("Night").set(1F - SkyState.day);
         // lit like the moving sea near by
         var swell = ClientSwell.sea();
+        com.projectzero.client.water.WaterLook.light(sh, level, cam, partial);
         if (swell != null) SeaSheet.look(sh, swell, level, cam, partial);
         sh.safeGetUniform("Waves").set(swell == null ? 0F : 1F);
         sh.apply();

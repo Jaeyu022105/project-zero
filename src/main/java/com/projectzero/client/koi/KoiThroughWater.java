@@ -21,7 +21,7 @@ import org.joml.Vector3f;
 
 /**
  * Minecraft's water hides most of what swims in it, and a koi pond is for looking at the koi. So once the water is drawn, each koi
- * under a near surface is drawn over it a second time, half clear: every point is slid along the line of sight up to the surface, so it
+ * under a near surface (unless {@code client/water} already draws water one can look into) is drawn over it a second time, half clear: every point is slid along the line of sight up to the surface, so it
  * falls on the same spot of the screen, and banks, pads and bridges still cover it.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, value = Dist.CLIENT)
@@ -35,7 +35,7 @@ public final class KoiThroughWater {
     public static void onRender(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || Minecraft.useShaderTransparency()) return;
+        if (mc.level == null || Minecraft.useShaderTransparency() || com.projectzero.client.water.WaterLook.clear()) return;
         Vec3 eye = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = null;
         Matrix4f view = null;
