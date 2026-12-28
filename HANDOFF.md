@@ -9507,7 +9507,8 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 **Verification Executed**
 - Owner's PC, 1920x1080, view distance 22, one run each, fps (slowest 1% of frames): usual collector > ZGC > with this work. Street 75 (27 ms) > 81 (22) > 103 (24). Above the town 85 (100) > 80 (34) > 97 (29). Flying 50 (71) > 47 (61) > 54 (59). Above at view distance 12: 201 > 203 > 211. The last run also had no railway planning beside it, so not all of the gain is this code.
 - Pauses: 149 with 4.5 s in all and up to 321 ms before; 3.6 ms in all and up to 0.03 ms after. Memory 7.2 GB before, 10 GB after.
-- That run had a first `BehindWalls` that cost a third of the drawing thread. The present one shows no difference in the client tick with and without it (cloud, six street views, nobody missing), and is not measured on the PC yet. `WholeGround` has not been seen closing the holes yet: they did not appear in the cloud.
+- That run had a first `BehindWalls` that cost a third of the drawing thread; now it is about 1%. Last run on the PC with everything (b978c949): street 99 fps (26 ms), above 88 (26), flying 51 (62), above at view distance 12 190. Without `BehindWalls` the street has 90. All a little under the run before, perhaps because the land in the holes is drawn now; one run each. The holes are gone in all three pictures from above.
+- One frame of 185 ms on the street, cause unknown.
 
 **Remaining Recommendations**
 - View distance 22 costs half the frame rate of 12: the game draws every 16-block section by itself in three passes. Only another terrain renderer would change that.
