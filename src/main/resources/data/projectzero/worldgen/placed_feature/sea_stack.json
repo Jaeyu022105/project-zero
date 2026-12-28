@@ -2,8 +2,9 @@
   "feature": "projectzero:sea_stack",
   "placement": [
     {
-      "type": "minecraft:rarity_filter",
-      "chance": 7
+      "type": "projectzero:lone_site",
+      "spacing": 4,
+      "separation": 1
     },
     {
       "type": "minecraft:in_square"

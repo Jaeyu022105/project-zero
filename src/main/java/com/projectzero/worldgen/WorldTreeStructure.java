@@ -19,7 +19,7 @@ import java.util.Optional;
  * ({@code /locate structure projectzero:world_tree}); a petrified dead one stands in the Mana Wastes
  * ({@code /locate structure projectzero:dead_world_tree}), with Nithrak's Root Hollow under it ({@link RootHollowPiece}).
  */
-public class WorldTreeStructure extends Structure {
+public class WorldTreeStructure extends WildBuild {
     public static final MapCodec<WorldTreeStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             settingsCodec(i),
             Codec.BOOL.optionalFieldOf("dead", false).forGetter(s -> s.dead)
@@ -34,7 +34,7 @@ public class WorldTreeStructure extends Structure {
     }
 
     @Override
-    protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+    protected Optional<GenerationStub> findSite(GenerationContext ctx) {
         ChunkPos cp = ctx.chunkPos();
         int x = cp.getMiddleBlockX(), z = cp.getMiddleBlockZ();
         int y = GroundHeights.top(ctx.chunkGenerator(), x, z, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
@@ -79,6 +79,9 @@ public class WorldTreeStructure extends Structure {
         return GroundHeights.top(ctx.chunkGenerator(), Mth.floor(base.getX() + Math.cos(angle) * r), Mth.floor(base.getZ() + Math.sin(angle) * r),
                 Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
     }
+
+    @Override
+    public int halfWidth() { return WorldTreeShape.REACH; }
 
     @Override
     public StructureType<?> type() {

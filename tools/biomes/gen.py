@@ -27,9 +27,11 @@ def write(path, obj):
     with open(path, 'w', newline='\n') as f:
         json.dump(obj, f, indent=2); f.write('\n')
 
-def placed(name, feature, rarity=None, count=None, heightmap="WORLD_SURFACE_WG", water=True, extra=None):
+def placed(name, feature, rarity=None, count=None, heightmap="WORLD_SURFACE_WG", water=True, extra=None, lone=None):
     pl = []
     if count is not None: pl.append({"type": "minecraft:count", "count": count})
+    # one site in each square of the land (LoneSiteFilter): spacing, separation, share from and to
+    if lone is not None: pl.append({"type": "projectzero:lone_site", "spacing": lone[0], "separation": lone[1], "from": lone[2], "to": lone[3]})
     if rarity is not None: pl.append({"type": "minecraft:rarity_filter", "chance": rarity})
     pl.append({"type": "minecraft:in_square"})
     if water: pl.append({"type": "minecraft:surface_water_depth_filter", "max_water_depth": 0})

@@ -218,10 +218,10 @@ public class ShatteredPlateauFeature extends Feature<NoneFeatureConfiguration> {
         }
         if (found == 0) return false;
         boolean placed = false;
-        // One or two slabs over most chasm chunks.
-        int slabs = r.nextFloat() < 0.7F ? 1 + (r.nextFloat() < 0.35F ? 1 : 0) : 0;
+        // A slab here and there: over every chasm they looked like litter (§47).
+        int slabs = r.nextFloat() < 0.22F ? 1 : 0;
         for (int i = 0; i < slabs; i++) placed |= slab(level, r, cx, cz, p);
-        if (r.nextFloat() < 0.3F) placed |= arch(ctx, r, sx, sz, cx, cz, p);
+        if (r.nextFloat() < 0.14F) placed |= arch(ctx, r, sx, sz, cx, cz, p);
         return placed;
     }
 

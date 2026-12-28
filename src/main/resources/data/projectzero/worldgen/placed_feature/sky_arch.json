@@ -2,8 +2,11 @@
   "feature": "projectzero:sky_arch",
   "placement": [
     {
-      "type": "minecraft:rarity_filter",
-      "chance": 6
+      "type": "projectzero:lone_site",
+      "spacing": 6,
+      "separation": 3,
+      "from": 0,
+      "to": 1000
     },
     {
       "type": "minecraft:in_square"

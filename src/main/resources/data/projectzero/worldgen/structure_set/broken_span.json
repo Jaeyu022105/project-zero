@@ -9,10 +9,6 @@
     "type": "minecraft:random_spread",
     "spacing": 42,
     "separation": 20,
-    "salt": 277519046,
-    "exclusion_zone": {
-      "other_set": "projectzero:frontier_town",
-      "chunk_count": 10
-    }
+    "salt": 277519046
   }
 }
