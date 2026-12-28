@@ -171,6 +171,15 @@ public final class RailEvents {
         return true;
     }
 
+    /** The levels of this line and of the ones it meets in the chunk are known: laying a bed reads them all. */
+    private static boolean levelled(ServerLevel level, RailLine line, int cx, int cz) {
+        boolean all = line.readyOrAsk(level) && (line.joins == null || line.joins.readyOrAsk(level));
+        for (RailLine o : RailNetwork.known(level, cx, cz)) {
+            if (o.touches((cx << 4) - 4, (cz << 4) - 4, (cx << 4) + 19, (cz << 4) + 19)) all &= o.readyOrAsk(level);
+        }
+        return all;
+    }
+
     /** Lays a line's part in a chunk that already exists, a few chunks a tick (server thread only). */
     static void queueLive(ServerLevel level, RailLine line, long chunk) {
         if (LIVE_KEYS.add(System.identityHashCode(line) + ":" + chunk)) LIVE.add(new LiveJob(level, line, chunk));
@@ -190,6 +199,10 @@ public final class RailEvents {
                     job.level().getChunkSource().addRegionTicket(LAY_TICKET, c, 1, c);
                     job.ticketAt = now;
                 }
+                LIVE.add(job);
+                continue;
+            }
+            if (!levelled(job.level(), job.line(), cx, cz)) {
                 LIVE.add(job);
                 continue;
             }
@@ -222,6 +235,10 @@ public final class RailEvents {
                     level.getChunkSource().addRegionTicket(LAY_TICKET, c, 1, c);
                     job[1] = Math.max(1, now);
                 }
+                PENDING.add(job);
+                continue;
+            }
+            if (!levelled(level, pendingLine, cx, cz)) {
                 PENDING.add(job);
                 continue;
             }

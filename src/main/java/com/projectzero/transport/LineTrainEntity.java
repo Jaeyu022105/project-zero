@@ -714,6 +714,8 @@ public class LineTrainEntity extends Entity implements WalkableTrain {
     private HaltService.@Nullable Stop nextStop(ServerLevel level) {
         LineRide.Leg leg = leg();
         if (stopsOf != leg.path) {
+            RailLine line = leg.on.line();
+            if (!line.readyOrAsk(level) || line.joins != null && !line.joins.readyOrAsk(level)) return null;
             stopsOf = leg.path;
             stops = HaltService.along(level, leg, trainLength());
         }

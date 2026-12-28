@@ -296,6 +296,33 @@ public final class CivilizationSiteIndex {
         return new CachedBeyondReach(matches == null ? List.of() : matches, hadUncached);
     }
 
+    /** Cells whose town is being worked out for {@link #plansCoveringNow}, so each is asked for once. */
+    private static final java.util.Set<String> ASKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * {@link #findSitesCoveringBeyondReach} for the running game: null when a town that may reach here is not worked
+     * out yet. That takes seconds, so on the server thread it is only asked for in the background (spawn checks near
+     * an unseen town used to hold the whole game until its plan was done). Other threads wait for the answer.
+     */
+    public static @org.jetbrains.annotations.Nullable List<SettlementPlan> plansCoveringNow(ServerLevel level, ChunkPos at) {
+        if (!level.getServer().isSameThread()) {
+            return findSitesCoveringBeyondReach(level, at, level.getChunkSource().getGenerator(), level,
+                    level.getChunkSource().randomState()).stream().map(CivilizationStructure.EvaluatedSite::plan).toList();
+        }
+        CachedBeyondReach known = findCachedPlansCoveringBeyondReach(level, at);
+        if (!known.hadUncachedCandidate()) return known.plans();
+        String key = level.dimension().location() + " " + level.getSeed() + " " + (at.x >> 3) + " " + (at.z >> 3);
+        if (ASKED.add(key)) {
+            java.util.concurrent.CompletableFuture.runAsync(() -> findSitesCoveringBeyondReach(level, at,
+                    level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState()),
+                    com.projectzero.worldgen.rail.RailNetwork.planner()).whenComplete((done, ex) -> {
+                ASKED.remove(key);
+                if (ex != null) com.projectzero.ProjectZero.LOGGER.warn("Towns round chunk {} could not be worked out", at, ex);
+            });
+        }
+        return null;
+    }
+
     private static CivilizationStructure extractCivStructure(StructureSet set) {
         for (StructureSet.StructureSelectionEntry entry : set.structures()) {
             Structure s = entry.structure().value();
