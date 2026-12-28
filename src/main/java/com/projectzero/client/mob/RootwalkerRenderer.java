@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.ProjectZero;
@@ -20,7 +21,7 @@ import net.minecraft.util.FastColor;
  */
 public class RootwalkerRenderer extends MobRenderer<RootwalkerEntity, RootwalkerModel> {
     public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/rootwalker.png");
-    private static final RenderType EYES = RenderType.eyes(ProjectZero.id("textures/entity/rootwalker_eyes.png"));
+    private static final RenderType EYES = GlowType.of(ProjectZero.id("textures/entity/rootwalker_eyes.png"));
 
     public RootwalkerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new RootwalkerModel(ctx.bakeLayer(RootwalkerModel.LAYER)), 0.9F * RootwalkerRules.ROOTWALKER_SCALE);

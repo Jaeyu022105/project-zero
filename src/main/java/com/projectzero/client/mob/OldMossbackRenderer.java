@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.rootwalker.OldMossbackEntity;
@@ -13,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Old Mossback: model, texture and amber eye glow from {@code tools/mobs/treant.py}, scaled to 7 blocks tall. */
 public class OldMossbackRenderer extends MobRenderer<OldMossbackEntity, OldMossbackModel> {
     public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/old_mossback.png");
-    private static final RenderType EYES = RenderType.eyes(ProjectZero.id("textures/entity/old_mossback_eyes.png"));
+    private static final RenderType EYES = GlowType.of(ProjectZero.id("textures/entity/old_mossback_eyes.png"));
 
     public OldMossbackRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new OldMossbackModel(ctx.bakeLayer(OldMossbackModel.LAYER)), 1.5F * RootwalkerRules.MOSSBACK_SCALE);

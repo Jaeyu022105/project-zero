@@ -1,5 +1,6 @@
 package com.projectzero.client.wave;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -57,7 +58,7 @@ public class WaveRenderer<T extends Mob & WaveAnimated> extends MobRenderer<T, W
         getModel().renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(tex)), light, OverlayTexture.NO_OVERLAY, dark);
         if (stir > 0F) {
             int lit = FastColor.ARGB32.colorFromFloat(1F, stir, stir, stir);
-            getModel().renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(glowShade)), 0xF00000, OverlayTexture.NO_OVERLAY, lit);
+            getModel().renderToBuffer(pose, buffers.getBuffer(GlowType.of(glowShade)), 0xF00000, OverlayTexture.NO_OVERLAY, lit);
         }
         pose.popPose();
     }
@@ -84,7 +85,7 @@ public class WaveRenderer<T extends Mob & WaveAnimated> extends MobRenderer<T, W
             if (e.isInvisible()) return;
             // Sea life lights up only in the Blue and below (§33a); in the shallows its lights read as plain colour.
             if (e instanceof com.projectzero.wave.base.WaveSwimmer sw && !sw.hasGlowLayer()) return;
-            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(e.waveShade() ? glowShade : e.waveVariant() ? glowAlt : glow));
+            VertexConsumer vc = buffers.getBuffer(GlowType.of(e.waveShade() ? glowShade : e.waveVariant() ? glowAlt : glow));
             getParentModel().renderToBuffer(pose, vc, 0xF00000, OverlayTexture.NO_OVERLAY);
         }
     }

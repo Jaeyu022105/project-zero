@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -35,7 +36,7 @@ public class KinRenderer<T extends Mob> extends MobRenderer<T, KinModel<T>> {
         this.scale = scale;
         this.translucent = translucent;
         if (glow) {
-            RenderType eyes = RenderType.eyes(ProjectZero.id("textures/entity/kin/" + name + "_glow.png"));
+            RenderType eyes = GlowType.of(ProjectZero.id("textures/entity/kin/" + name + "_glow.png"));
             this.addLayer(new EyesLayer<>(this) {
                 @Override
                 public RenderType renderType() {

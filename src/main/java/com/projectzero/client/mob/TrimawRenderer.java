@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.trimaw.TrimawEntity;
@@ -20,14 +21,14 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class TrimawRenderer extends MobRenderer<TrimawEntity, TrimawModel> {
     private static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/trimaw.png");
-    private static final RenderType BODY_GLOW = RenderType.eyes(ProjectZero.id("textures/entity/trimaw_glow_body.png"));
+    private static final RenderType BODY_GLOW = GlowType.of(ProjectZero.id("textures/entity/trimaw_glow_body.png"));
     private static final RenderType[] HEAD_GLOW = new RenderType[3];
     private static final RenderType[] HEAD_DEAD = new RenderType[3];
 
     static {
         for (int i = 0; i < 3; i++) {
             String key = TrimawHead.byIndex(i).key;
-            HEAD_GLOW[i] = RenderType.eyes(ProjectZero.id("textures/entity/trimaw_glow_" + key + ".png"));
+            HEAD_GLOW[i] = GlowType.of(ProjectZero.id("textures/entity/trimaw_glow_" + key + ".png"));
             HEAD_DEAD[i] = RenderType.entityCutoutNoCull(ProjectZero.id("textures/entity/trimaw_dead_" + key + ".png"));
         }
     }

@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
 import com.projectzero.client.mount.WingtipTrailRenderer;
@@ -20,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class YoungWyvernRenderer extends MobRenderer<YoungWyvernEntity, YoungWyvernModel> {
     public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/young_wyvern.png");
-    private static final RenderType EYES = RenderType.eyes(ProjectZero.id("textures/entity/young_wyvern_eyes.png"));
+    private static final RenderType EYES = GlowType.of(ProjectZero.id("textures/entity/young_wyvern_eyes.png"));
 
     public YoungWyvernRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new YoungWyvernModel(ctx.bakeLayer(YoungWyvernModel.LAYER)), 1.6F);

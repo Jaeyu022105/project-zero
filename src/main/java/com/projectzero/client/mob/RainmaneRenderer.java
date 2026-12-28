@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.client.life.CreatureLife;
@@ -173,7 +174,7 @@ public class RainmaneRenderer extends EntityRenderer<RainmaneEntity> {
             }
             place(pose, pearlAt.subtract(origin), nose, headUp, 0.8F * pulse, 0.8F * pulse);
             pearlRoot.render(pose, skin, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-            VertexConsumer glow = buffers.getBuffer(RenderType.eyes(GLOW));
+            VertexConsumer glow = buffers.getBuffer(GlowType.of(GLOW));
             pearlRoot.render(pose, glow, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             pose.popPose();
             place(pose, headAt.subtract(origin), nose, headUp, 1.002F, 1.002F);

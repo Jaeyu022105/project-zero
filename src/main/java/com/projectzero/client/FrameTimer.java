@@ -90,7 +90,10 @@ public final class FrameTimer {
 
     private static long gc(boolean millis) {
         long sum = 0;
-        for (GarbageCollectorMXBean b : ManagementFactory.getGarbageCollectorMXBeans()) sum += millis ? b.getCollectionTime() : b.getCollectionCount();
+        for (GarbageCollectorMXBean b : ManagementFactory.getGarbageCollectorMXBeans()) {
+            if (b.getName().endsWith("Cycles")) continue;   // ZGC works beside the game; only its "Pauses" stop it
+            sum += millis ? b.getCollectionTime() : b.getCollectionCount();
+        }
         return sum;
     }
 

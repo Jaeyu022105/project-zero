@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.projectzero.ProjectZero;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.RenderType;
@@ -22,7 +23,7 @@ public class PlantRenderer<T extends Mob, M extends EntityModel<T>> extends MobR
         super(ctx, model, shadow);
         this.texture = ProjectZero.id("textures/entity/" + name + ".png");
         if (glow) {
-            RenderType glowType = RenderType.eyes(ProjectZero.id("textures/entity/" + name + "_glow.png"));
+            RenderType glowType = GlowType.of(ProjectZero.id("textures/entity/" + name + "_glow.png"));
             this.addLayer(new EyesLayer<>(this) {
                 @Override
                 public RenderType renderType() {

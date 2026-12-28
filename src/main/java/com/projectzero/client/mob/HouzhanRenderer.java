@@ -1,5 +1,6 @@
 package com.projectzero.client.mob;
 
+import com.projectzero.client.GlowType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.ProjectZero;
 import com.projectzero.mobs.ape.ApeRules;
@@ -16,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class HouzhanRenderer extends MobRenderer<HouzhanEntity, HouzhanModel<HouzhanEntity>> {
     public static final ResourceLocation TEXTURE = ProjectZero.id("textures/entity/houzhan.png");
-    static final RenderType EYES = RenderType.eyes(ProjectZero.id("textures/entity/houzhan_eyes.png"));
+    static final RenderType EYES = GlowType.of(ProjectZero.id("textures/entity/houzhan_eyes.png"));
 
     public HouzhanRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new HouzhanModel<>(ctx.bakeLayer(HouzhanModel.LAYER)), 1.0F * ApeRules.HOUZHAN_SCALE);

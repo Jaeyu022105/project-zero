@@ -50,6 +50,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.EnumValue<ParticleQuality> SPELL_PARTICLES;
 
     public static final ForgeConfigSpec.BooleanValue FAR_VIEW;
+    public static final ForgeConfigSpec.BooleanValue HIDE_BEHIND_WALLS;
     public static final ForgeConfigSpec.IntValue FAR_VIEW_CHUNKS;
     public static final ForgeConfigSpec.EnumValue<FarDetail> FAR_VIEW_DETAIL;
     public static final ForgeConfigSpec.DoubleValue FAR_VIEW_HAZE;
@@ -163,6 +164,10 @@ public final class ClientConfig {
                 .defineEnum("farViewDetail", FarDetail.HIGH);
         FAR_VIEW_HAZE = b.comment("How thick the air over the far land is. 0 is perfectly clear, 1 is normal, 3 is very hazy.")
                 .defineInRange("farViewHaze", 1.0, 0.0, 3.0);
+        b.pop();
+        b.push("speed");
+        HIDE_BEHIND_WALLS = b.comment("Do not draw people and creatures that stand wholly behind walls or ground. Turn it off if one is ever missing in plain view.")
+                .define("hideBehindWalls", true);
         b.pop();
         b.push("fx");
         SHADOW_AFTERIMAGE = b.comment("Leave a fading shadow copy behind when casting Shadow Step.")
