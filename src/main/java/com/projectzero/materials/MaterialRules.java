@@ -78,6 +78,7 @@ public final class MaterialRules {
     private static final List<PartDrop> VARGHAST_DROPS = List.of(new PartDrop(ModMaterials.VARGHAST_FANG, 1.0F));
     private static final List<PartDrop> TRIMAW_DROPS = List.of(new PartDrop(ModMaterials.TRIMAW_COLLAR, 1.0F));
     private static final List<PartDrop> NITHRAK_DROPS = List.of(new PartDrop(ModMaterials.NITHRAK_SCALE, 1.0F));
+    private static final List<PartDrop> COIL_DROPS = List.of(new PartDrop(ModMaterials.COIL_SCALE, 1.0F));
     private static final List<PartDrop> GLASSWING_DROPS = List.of(new PartDrop(ModMaterials.GLASSWING_FIN, 1.0F));
     private static final List<PartDrop> RAINMANE_DROPS = List.of(new PartDrop(ModMaterials.SKY_RIVER_PEARL, 1.0F));
     private static final List<PartDrop> JORMUNGAND_DROPS = List.of(new PartDrop(ModMaterials.WORLD_SERPENT_FANG, 1.0F));
@@ -222,6 +223,7 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.VARGHAST_FANG.get(), 400),
                 Map.entry(ModMaterials.TRIMAW_COLLAR.get(), 430),
                 Map.entry(ModMaterials.NITHRAK_SCALE.get(), 450),
+                Map.entry(ModMaterials.COIL_SCALE.get(), 460),
                 Map.entry(ModMaterials.GLASSWING_FIN.get(), 460),
                 Map.entry(ModMaterials.SKY_RIVER_PEARL.get(), 420),
                 Map.entry(ModMaterials.WORLD_SERPENT_FANG.get(), 900),
@@ -354,6 +356,7 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.VARGHAST.get()) return VARGHAST_DROPS;
         if (type == com.projectzero.registry.ModEntities.TRIMAW.get()) return TRIMAW_DROPS;
         if (type == com.projectzero.registry.ModEntities.NITHRAK.get()) return NITHRAK_DROPS;
+        if (type == com.projectzero.registry.ModEntities.COIL_BENEATH.get()) return COIL_DROPS;
         if (type == com.projectzero.registry.ModEntities.GLASSWING.get()) return GLASSWING_DROPS;
         if (type == com.projectzero.registry.ModEntities.RAINMANE.get()) return RAINMANE_DROPS;
         if (type == com.projectzero.registry.ModEntities.JORMUNGAND.get()) return JORMUNGAND_DROPS;

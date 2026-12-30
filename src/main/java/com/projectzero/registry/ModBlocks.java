@@ -191,6 +191,14 @@ public final class ModBlocks {
     /** Overworld biome-lord lair arena centre & doorway seal marker. TODO(claude-art) */
     public static final RegistryObject<Block> LAIR_HEART = BLOCKS.register("lair_heart",
             com.projectzero.lairs.LairHeartBlock::new);
+    /** The Coil's bay (§22e): what holds a sea cave up, and what lies in it when it no longer does. */
+    public static final RegistryObject<Block> COIL_KEYSTONE = BLOCKS.register("coil_keystone",
+            () -> new com.projectzero.mobs.coil.CoilKeystoneBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.BEDROCK)
+                    .noLootTable().sound(net.minecraft.world.level.block.SoundType.DEEPSLATE)
+                    .lightLevel(s -> s.getValue(com.projectzero.mobs.coil.CoilKeystoneBlock.STATE) == com.projectzero.mobs.coil.CoilKeystoneBlock.State.READY ? 13 : 0)));
+    public static final RegistryObject<Block> COIL_RUBBLE = BLOCKS.register("coil_rubble",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.BEDROCK)
+                    .noLootTable().sound(net.minecraft.world.level.block.SoundType.DEEPSLATE)));
     public static final RegistryObject<Block> LAIR_SEAL_MARKER = BLOCKS.register("lair_seal_marker",
             com.projectzero.lairs.LairSealMarkerBlock::new);
 

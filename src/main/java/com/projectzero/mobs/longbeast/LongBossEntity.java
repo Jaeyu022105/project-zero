@@ -1,7 +1,7 @@
 package com.projectzero.mobs.longbeast;
 
 import com.projectzero.combat.BossAffinity;
-import com.projectzero.gates.ArenaRules;
+import com.projectzero.lairs.ArenaRules;
 import com.projectzero.gates.BossArenaLockService;
 import com.projectzero.lairs.LairLord;
 import net.minecraft.core.BlockPos;

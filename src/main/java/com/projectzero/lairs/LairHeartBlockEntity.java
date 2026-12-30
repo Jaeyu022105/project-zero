@@ -45,6 +45,7 @@ public class LairHeartBlockEntity extends BlockEntity {
     private ResourceLocation lordId = ProjectZero.id("riftbound_sentinel");
     private GateRank rank = GateRank.B;
     private double arenaRadius = LairRules.DEFAULT_ARENA_RADIUS;
+    private double triggerRadius = LairRules.SPAWN_TRIGGER_RADIUS;
     private final List<BlockPos> sealPositions = new ArrayList<>();
     private @Nullable UUID activeLordUuid;
     private boolean sealed = false;
@@ -66,6 +67,12 @@ public class LairHeartBlockEntity extends BlockEntity {
             this.sealPositions.add(p.immutable());
         }
         this.respawnAtTick = 0L;
+        setChanged();
+    }
+
+    /** How near a player must come (a box, blocks) before the lord shows itself. */
+    public void setTriggerRadius(double radius) {
+        this.triggerRadius = radius;
         setChanged();
     }
 
@@ -111,7 +118,7 @@ public class LairHeartBlockEntity extends BlockEntity {
         long now = sLevel.getGameTime();
         if (be.activeLordUuid == null) {
             if (now < be.respawnAtTick) return;
-            AABB trigger = new AABB(pos).inflate(LairRules.SPAWN_TRIGGER_RADIUS);
+            AABB trigger = new AABB(pos).inflate(be.triggerRadius);
             List<ServerPlayer> nearby = sLevel.getEntitiesOfClass(ServerPlayer.class, trigger,
                     p -> p.isAlive() && !p.isSpectator());
             if (!nearby.isEmpty()) {
@@ -243,6 +250,7 @@ public class LairHeartBlockEntity extends BlockEntity {
         tag.putString("LordId", lordId.toString());
         tag.putString("Rank", rank.name());
         tag.putDouble("ArenaRadius", arenaRadius);
+        tag.putDouble("TriggerRadius", triggerRadius);
         tag.putBoolean("Sealed", sealed);
         tag.putBoolean("OpenMode", openMode);
         tag.putLong("RespawnAt", respawnAtTick);
@@ -269,6 +277,7 @@ public class LairHeartBlockEntity extends BlockEntity {
             GateRank r = GateRank.byName(tag.getString("Rank"));
             if (r != null) rank = r;
         }
+        if (tag.contains("TriggerRadius")) triggerRadius = tag.getDouble("TriggerRadius");
         if (tag.contains("ArenaRadius")) arenaRadius = tag.getDouble("ArenaRadius");
         sealed = tag.getBoolean("Sealed");
         openMode = tag.getBoolean("OpenMode");

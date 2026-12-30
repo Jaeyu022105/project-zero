@@ -210,6 +210,15 @@ public final class ModEntities {
                             .fireImmune()
                             .build("nithrak"));
 
+    public static final RegistryObject<EntityType<com.projectzero.mobs.coil.CoilEntity>> COIL_BENEATH =
+            ENTITIES.register("coil_beneath",
+                    () -> EntityType.Builder.<com.projectzero.mobs.coil.CoilEntity>of(com.projectzero.mobs.coil.CoilEntity::new, MobCategory.MONSTER)
+                            .sized(4.6F, com.projectzero.mobs.coil.CoilRules.SHAPE.headHeight())
+                            .clientTrackingRange(16)
+                            .updateInterval(1)
+                            .fireImmune()
+                            .build("coil_beneath"));
+
     public static final RegistryObject<EntityType<com.projectzero.mobs.glasswing.GlasswingEntity>> GLASSWING =
             ENTITIES.register("glasswing",
                     () -> EntityType.Builder.<com.projectzero.mobs.glasswing.GlasswingEntity>of(
@@ -1011,6 +1020,7 @@ public final class ModEntities {
         event.put(TRIMAW.get(), com.projectzero.mobs.trimaw.TrimawEntity.createAttributes().build());
         event.put(VARGHAST.get(), com.projectzero.mobs.varghast.VarghastEntity.createAttributes().build());
         event.put(NITHRAK.get(), com.projectzero.mobs.nithrak.NithrakEntity.createAttributes().build());
+        event.put(COIL_BENEATH.get(), com.projectzero.mobs.coil.CoilEntity.createAttributes().build());
         event.put(GLASSWING.get(), com.projectzero.mobs.glasswing.GlasswingEntity.createAttributes().build());
         event.put(RAINMANE.get(), com.projectzero.mobs.rainmane.RainmaneEntity.createAttributes().build());
         event.put(JORMUNGAND.get(), com.projectzero.mobs.jormungand.JormungandEntity.createAttributes().build());

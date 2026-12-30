@@ -34,6 +34,7 @@ public final class ModSpawnEggs {
     public static final RegistryObject<Item> VARGHAST_SPAWN_EGG = egg("varghast", ModEntities.VARGHAST, 0x281A1C, 0xC0282A);
     public static final RegistryObject<Item> TRIMAW_SPAWN_EGG = egg("trimaw", ModEntities.TRIMAW, 0x964A24, 0xDED6C8);
     public static final RegistryObject<Item> NITHRAK_SPAWN_EGG = egg("nithrak", ModEntities.NITHRAK, 0x4A4A54, 0xA66BE0);
+    public static final RegistryObject<Item> COIL_BENEATH_SPAWN_EGG = egg("coil_beneath", ModEntities.COIL_BENEATH, 0x223E4E, 0xCE5648);
     public static final RegistryObject<Item> GLASSWING_SPAWN_EGG = egg("glasswing", ModEntities.GLASSWING, 0x2E426C, 0x7FE6FF);
     public static final RegistryObject<Item> RAINMANE_SPAWN_EGG = egg("rainmane", ModEntities.RAINMANE, 0x227462, 0xCE2E1E);
     public static final RegistryObject<Item> JORMUNGAND_SPAWN_EGG = egg("jormungand", ModEntities.JORMUNGAND, 0x263A46, 0xB4E63C);
@@ -152,6 +153,7 @@ public final class ModSpawnEggs {
             VARGHAST_SPAWN_EGG::get,
             TRIMAW_SPAWN_EGG::get,
             NITHRAK_SPAWN_EGG::get,
+            COIL_BENEATH_SPAWN_EGG::get,
             GLASSWING_SPAWN_EGG::get,
             RAINMANE_SPAWN_EGG::get,
             JORMUNGAND_SPAWN_EGG::get,

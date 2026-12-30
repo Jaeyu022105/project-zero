@@ -17,7 +17,7 @@ public final class CoilRules {
     public static final int DEATH_TICKS = 140;
 
     /** 80 blocks long, 5 thick. */
-    public static final LongShape SHAPE = new LongShape(0.115F, 27, 2.9, 2.9, 4.2F, 4.8F, 6.2, 8.0, Math.toRadians(20), 4, 0.70F, 0.36F);
+    public static final LongShape SHAPE = new LongShape(0.13F, 27, 2.9, 2.9, 4.2F, 4.8F, 6.2, 8.0, Math.toRadians(20), 4, 0.70F, 0.36F);
 
     // ---- the ring of towers round the heart
     public static final int TOWERS = 6;
@@ -28,6 +28,9 @@ public final class CoilRules {
     /** Half the width of a sea cave, and how far its roof stands over the sea and its floor under it. */
     public static final double CAVE_HALF = 6.0;
     public static final int CAVE_UP = 5, CAVE_DOWN = 6;
+
+    /** A boat or swimmer this near the heart brings it up. */
+    public static final double WAKE_RADIUS = 58.0;
 
     // ---- swimming
     public static final double RING_SPEED = 0.62, HUNT_SPEED = 0.85;

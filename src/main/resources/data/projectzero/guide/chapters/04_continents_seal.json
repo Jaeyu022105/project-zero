@@ -58,7 +58,11 @@
     {
       "id": "the_coil",
       "criterion": {
-        "type": "PLANNED"
+        "type": "KILL_ANY",
+        "entities": [
+          "projectzero:coil_beneath"
+        ],
+        "count": 1
       },
       "reward": {}
     },

@@ -43,6 +43,7 @@ public final class ModMaterials {
     public static final RegistryObject<Item> VARGHAST_FANG = material("varghast_fang", "tooltip.projectzero.source.varghast");
     public static final RegistryObject<Item> TRIMAW_COLLAR = material("trimaw_collar", "tooltip.projectzero.source.trimaw");
     public static final RegistryObject<Item> NITHRAK_SCALE = material("nithrak_scale", "tooltip.projectzero.source.nithrak");
+    public static final RegistryObject<Item> COIL_SCALE = material("coil_scale", "tooltip.projectzero.source.coil_beneath");
     public static final RegistryObject<Item> GLASSWING_FIN = material("glasswing_fin", "tooltip.projectzero.source.glasswing");
     public static final RegistryObject<Item> SKY_RIVER_PEARL = material("sky_river_pearl", "tooltip.projectzero.source.rainmane");
     public static final RegistryObject<Item> WORLD_SERPENT_FANG = material("world_serpent_fang", "tooltip.projectzero.source.jormungand");

@@ -2742,7 +2742,7 @@
   "guide.projectzero.entry.continents_seal.nithrak.title": "Under the Roots",
   "guide.projectzero.entry.continents_seal.nithrak.how": "Defeat Nithrak. Look for the lantern-lit burrow at the foot of a Dead World Tree.",
   "guide.projectzero.entry.continents_seal.the_coil.title": "The Coil Beneath the Bay",
-  "guide.projectzero.entry.continents_seal.the_coil.how": "Defeat the Coil Beneath the Bay.",
+  "guide.projectzero.entry.continents_seal.the_coil.how": "Defeat the Coil Beneath the Bay. Look for a ring of green towers joined by stone arches in Karst Tower Bay.",
   "guide.projectzero.entry.continents_seal.glasswing.title": "Glass Wings",
   "guide.projectzero.entry.continents_seal.glasswing.how": "Defeat Glasswing. In the Crystal Tundra, look for the hole in the ice.",
   "guide.projectzero.entry.continents_seal.the_seal.title": "Stamped",
@@ -3937,5 +3937,16 @@
   "subtitles.projectzero.combat.swing.lash": "Whip lashes",
   "subtitles.projectzero.combat.swing.fist": "Fist swings",
   "subtitles.projectzero.combat.parry": "Blow parried",
-  "subtitles.projectzero.combat.weight": "Heavy blow lands"
+  "subtitles.projectzero.combat.weight": "Heavy blow lands",
+  "entity.projectzero.coil_beneath": "The Coil Beneath the Bay",
+  "item.projectzero.coil_beneath_spawn_egg": "Coil Beneath the Bay Spawn Egg",
+  "item.projectzero.coil_scale": "Tideband Scale",
+  "tooltip.projectzero.source.coil_beneath": "Dropped by the Coil Beneath the Bay",
+  "block.projectzero.coil_keystone": "Cracked Keystone",
+  "block.projectzero.coil_rubble": "Fallen Cave Rock",
+  "message.projectzero.coil_beneath.pinned": "The cave came down on it. Strike while it is held!",
+  "message.projectzero.coil_beneath.keystone_idle": "The stone carries the cave below. Nothing lies under it now.",
+  "message.projectzero.coil_beneath.keystone_spent": "This cave has already fallen in.",
+  "message.projectzero.coil_beneath.phase_two": "The whole bay is rising. When the wave comes, be up high.",
+  "message.projectzero.coil_beneath.phase_three": "A storm stands over the bay. It will not let go after one squeeze."
 }

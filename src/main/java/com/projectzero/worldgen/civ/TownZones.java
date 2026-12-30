@@ -42,7 +42,7 @@ public final class TownZones {
                     if (s instanceof FrontierTownStructure || s instanceof CivilizationStructure
                             || s instanceof LandmarkStructure
                             || s instanceof com.projectzero.worldgen.ScaldingGateStructure
-                            || s instanceof com.projectzero.worldgen.GlassHollowStructure) return true;
+                            || s instanceof com.projectzero.worldgen.GlassHollowStructure || s instanceof com.projectzero.worldgen.CoilBayStructure) return true;
                 }
             }
         }

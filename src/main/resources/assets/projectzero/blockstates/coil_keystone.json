@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "state=whole": {
+      "model": "projectzero:block/coil_keystone_whole"
+    },
+    "state=ready": {
+      "model": "projectzero:block/coil_keystone_ready"
+    },
+    "state=spent": {
+      "model": "projectzero:block/coil_keystone_spent"
+    }
+  }
+}

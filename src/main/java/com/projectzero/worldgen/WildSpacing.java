@@ -47,7 +47,7 @@ public final class WildSpacing {
      * land, then the great builds, and last what fits nearly anywhere and would crowd out the rest.
      */
     private static final java.util.Set<String>
-            SCARCE = java.util.Set.of("dead_world_tree", "chainpit", "scalding_gate", "mire_hydra_temple", "mismane_den", "marblewidow_garden", "mistfall_cave"),
+            SCARCE = java.util.Set.of("dead_world_tree", "chainpit", "scalding_gate", "coil_bay", "mire_hydra_temple", "mismane_den", "marblewidow_garden", "mistfall_cave"),
             LAIRS = java.util.Set.of("world_tree", "glass_hollow", "hall_of_ares", "hall_of_hel", "hall_of_poseidon", "hall_of_thor"),
             COMMON = java.util.Set.of("broken_span", "hidden_ruins", "thornkeep", "tiered_hollow", "fernfall_gorge", "rimewatch", "hanging_cloister", "lantern_pagoda");
 

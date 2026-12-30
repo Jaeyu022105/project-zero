@@ -39,6 +39,10 @@ public final class ModStructures {
             PIECES.register("scalding_gate", () -> (StructurePieceType) com.projectzero.worldgen.ScaldingGatePiece::new);
     public static final RegistryObject<StructurePieceType> ROOT_HOLLOW_PIECE =
             PIECES.register("root_hollow", () -> (StructurePieceType) com.projectzero.worldgen.RootHollowPiece::new);
+    public static final RegistryObject<StructureType<com.projectzero.worldgen.CoilBayStructure>> COIL_BAY =
+            TYPES.register("coil_bay", () -> () -> com.projectzero.worldgen.CoilBayStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> COIL_BAY_PIECE =
+            PIECES.register("coil_bay", () -> (StructurePieceType) com.projectzero.worldgen.CoilBayPiece::new);
     public static final RegistryObject<StructureType<com.projectzero.worldgen.GlassHollowStructure>> GLASS_HOLLOW =
             TYPES.register("glass_hollow", () -> () -> com.projectzero.worldgen.GlassHollowStructure.CODEC);
     public static final RegistryObject<StructurePieceType> GLASS_HOLLOW_PIECE =

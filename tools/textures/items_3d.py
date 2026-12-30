@@ -916,6 +916,17 @@ def glasswing_fin(n):
 
 
 @item
+def coil_scale(n):
+    """A scale of the Coil: one dark band, one pale, broad as a door, with a spray of red coral rooted in it."""
+    k = Kit(n, a=(0x28505F, "chitin"), d=(0x10222E, "stone"), l=(0x86B4B2, "chitin"), w=(0xD8D2B4, "bone"), r=(0xCE5648, "flesh"))
+    rows = [(-2.5, 2.5), (-4.5, 4.5), (-5.5, 5.5), (-6, 6), (-6.5, 6.5), (-6.5, 6.5), (-6.5, 6.5), (-6, 6), (-5.5, 5.5), (-4.5, 4.5), (-3, 3), (-1.5, 1.5)]
+    k.plate(rows, "d", th=1.2, bulge=3.0).plate([(a + .8, b - .8) for a, b in rows if b > 1.5], lambda x, j: "w" if 4 <= j <= 6 else "l" if j in (3, 7) else "a", z=9.1, th=1.1, bulge=3.0, top=13.6)
+    for x1, y1, z1 in ((3.2, 15.4, 12.6), (6.2, 15.8, 13.6), (1.6, 12.2, 13.4)):
+        k.tube([(5.2, 11, 11.4), ((5.2 + x1) / 2 + .3, (11 + y1) / 2 + .6, 12.4), (x1, y1, z1)], [.75, .6, .45], "r", step=.8).ball(x1, y1, z1, .8, .8, .8, "r")
+    return k
+
+
+@item
 def world_serpent_fang(n):
     """A fang as long as an arm: old ivory in rings, venom still wet in the groove, a rag of gum at the root."""
     k = Kit(n, a=(0xDED6B8, "gem"), d=(0x96846A, "worn"), t=(0xFAF6E2, "gem"), v=(0xB4E63C, "glow"), g=(0x68223A, "flesh"), l=(0xA64658, "flesh"))
