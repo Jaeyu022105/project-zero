@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "projectzero:orc_brute",
+    "projectzero:orc_ravager",
+    "projectzero:orc_bonecaller",
+    "projectzero:warg_rider",
+    "projectzero:orc_warboss"
+  ]
+}

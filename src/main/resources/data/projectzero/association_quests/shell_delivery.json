@@ -1,0 +1,10 @@
+{
+  "id": "shell_delivery",
+  "type": "DELIVER",
+  "minimum_rank": "C",
+  "count": 4,
+  "target": "projectzero:scalekin_shell",
+  "reward_marks": 380,
+  "reward_xp": 300,
+  "town_tier": 2
+}

@@ -1,0 +1,10 @@
+{
+  "id": "gate_report_b",
+  "type": "GATE_CLEAR",
+  "minimum_rank": "B",
+  "count": 1,
+  "target": "B",
+  "reward_marks": 850,
+  "reward_xp": 800,
+  "town_tier": 3
+}

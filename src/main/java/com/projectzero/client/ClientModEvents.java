@@ -64,6 +64,7 @@ public final class ClientModEvents {
         for (var staff : ModEntities.ASSOCIATION_STAFF) event.registerEntityRenderer(staff.get(), AssociationStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.TOWNSFOLK.get(), TownsfolkRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_PERSON.get(), TownsfolkRenderer::new);
+        event.registerEntityRenderer(ModEntities.ESCORT_CLIENT.get(), TownsfolkRenderer::new);
         event.registerEntityRenderer(ModEntities.MENTOR.get(), MentorRenderer::new);
         event.registerEntityRenderer(ModEntities.STORY_HUNTER.get(), StoryHunterRenderer::new);
         event.registerEntityRenderer(ModEntities.NPC_GUILD_MEMBER.get(), NpcGuildMemberRenderer::new);

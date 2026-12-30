@@ -2597,6 +2597,36 @@ def leather_satchel(n):
 
 
 @item
+def carcass_sling(n):
+    """A folded square of waxed canvas with brass eyelets, slung on a rope with a loop for the wrist."""
+    k = Kit(n, a=(0xC9B48A, "wrap"), d=(0x9C8558, "wrap"), l=(0xE0D0A8, "wrap"), r=(0x6E4A2A, "wrap"), m=(0xD8AA48, "metal"))
+    k.box(2.6, 3, 6.4, 13.4, 8.4, 9.6, "a").box(3.4, 2, 6.8, 12.6, 3, 9.2, "d").box(3, 5, 9.6, 13, 9, 10.3, "l").box(4.4, 4, 9.6, 11.6, 5, 10.1, "l").box(6, 3.2, 9.6, 10, 4, 10, "l")
+    k.box(2.2, 8.4, 6, 13.8, 9.4, 10, "d")
+    for x in (3.2, 12):
+        k.box(x, 7.6, 10.2, x + .9, 8.5, 10.7, "m")
+    k.arc((3.4, 9.2, 8), (8, 17.5, 8), (12.6, 9.2, 8), .6, .6, "r", n=8, step=.8)
+    k.box(7.4, 2.6, 10.2, 8.6, 9.2, 10.8, "r").box(6.8, 5.6, 10.6, 9.2, 7, 11.3, "r")
+    k.box(5.6, 1.4, 10, 6.3, 5.6, 10.6, "r").box(9.8, 2, 10, 10.5, 5.6, 10.6, "r")
+    return k
+
+
+@item
+def wrapped_carcass(n):
+    """A long bundle in canvas, roped three times round, a dark stain soaking through and one paw left out."""
+    k = Kit(n, a=(0xC4AE82, "wrap"), d=(0x96804F, "wrap"), l=(0xDCCBA0, "wrap"), r=(0x6E4A2A, "wrap"), b=(0x7A2A22, "flesh"), f=(0x5E4632, "fur"), c=(0xE6DCC0, "bone"))
+    k.box(1.6, 3, 5, 14.4, 9, 11, "a").box(2.4, 9, 5.8, 13.6, 10.4, 10.2, "l").box(2.4, 2, 5.8, 13.6, 3, 10.2, "d").box(2.6, 3.6, 4.2, 13.4, 8.2, 5, "d").box(2.6, 3.6, 11, 13.4, 8.2, 11.8, "a")
+    k.box(.6, 4.4, 6.4, 1.6, 7.6, 9.6, "d").box(14.4, 4.2, 6.2, 15.2, 7.8, 9.8, "l")
+    for x in (3.8, 7.6, 11.4):
+        k.box(x, 1.7, 5.5, x + .8, 2.3, 10.5, "r").box(x, 10.2, 5.5, x + .8, 10.8, 10.5, "r").box(x, 2.6, 3.9, x + .8, 9.6, 4.6, "r").box(x, 2.6, 11.4, x + .8, 9.6, 12.1, "r")
+    k.box(7, 10.6, 7.2, 9, 11.4, 8.8, "r")
+    k.box(5.2, 4, 11.7, 7.2, 6.4, 11.95, "b").box(5.6, 3.4, 11.7, 6.6, 4, 11.95, "b").box(9.2, 2.8, 11.1, 10.4, 4, 11.9, "b")
+    k.box(-.8, 5, 7, .8, 6.8, 9, "f")
+    for z in (7.1, 7.8, 8.5):
+        k.box(-1.4, 5, z, -.8, 5.5, z + .4, "c")
+    return k
+
+
+@item
 def hunters_pack(n):
     """A hunter's pack: green canvas, side pouches, a bedroll strapped on top and a coil of rope."""
     k = _pack(n, 0x4E7A52, 0x34543A, 0x7A5232, 0xD0A448, 0xB89A6A)

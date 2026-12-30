@@ -1,0 +1,10 @@
+{
+  "id": "escort_pilgrim",
+  "type": "ESCORT",
+  "minimum_rank": "E",
+  "count": 1,
+  "target": "pilgrim",
+  "reward_marks": 140,
+  "reward_xp": 110,
+  "distance": 220
+}

@@ -1,0 +1,10 @@
+{
+  "id": "survey_outskirts",
+  "type": "SURVEY",
+  "minimum_rank": "E",
+  "count": 3,
+  "target": "outskirts",
+  "reward_marks": 110,
+  "reward_xp": 80,
+  "distance": 180
+}

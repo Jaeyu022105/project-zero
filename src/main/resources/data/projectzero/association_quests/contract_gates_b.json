@@ -1,0 +1,10 @@
+{
+  "id": "contract_gates_b",
+  "type": "GATE_CLEAR",
+  "minimum_rank": "B",
+  "count": 2,
+  "target": "B",
+  "reward_marks": 1900,
+  "reward_xp": 1700,
+  "contract": true
+}

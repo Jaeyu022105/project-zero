@@ -282,21 +282,20 @@ public final class TownService {
 
     public static void syncToPlayer(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        List<SyncTownsPacket.Entry> entries = collectEntries(level);
+        List<SyncTownsPacket.Entry> entries = collectEntries(player);
         ModNetwork.sendToPlayer(player, new SyncTownsPacket(level.dimension().location(), entries));
     }
 
     public static void syncAllToDimension(ServerLevel level) {
-        List<SyncTownsPacket.Entry> entries = collectEntries(level);
-        SyncTownsPacket packet = new SyncTownsPacket(level.dimension().location(), entries);
-        for (ServerPlayer sp : level.players()) {
-            ModNetwork.sendToPlayer(sp, packet);
-        }
+        for (ServerPlayer sp : level.players()) syncToPlayer(sp);
     }
 
-    private static List<SyncTownsPacket.Entry> collectEntries(ServerLevel level) {
+    /** The towns this player has found. */
+    private static List<SyncTownsPacket.Entry> collectEntries(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
         List<SyncTownsPacket.Entry> entries = new ArrayList<>();
         for (TownSavedData.TownRecord t : TownSavedData.get(level).all()) {
+            if (!TownKnowledge.knows(player, level, t)) continue;
             List<SyncTownsPacket.Hub> hubs = t.transportHubs().stream()
                     .map(h -> new SyncTownsPacket.Hub(h.kind(), h.pos()))
                     .toList();

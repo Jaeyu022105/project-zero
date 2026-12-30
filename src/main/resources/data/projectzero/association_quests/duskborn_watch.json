@@ -1,0 +1,10 @@
+{
+  "id": "duskborn_watch",
+  "type": "HUNT",
+  "minimum_rank": "A",
+  "count": 8,
+  "target": "projectzero:duskborn",
+  "reward_marks": 1050,
+  "reward_xp": 980,
+  "town_tier": 3
+}

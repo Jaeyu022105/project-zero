@@ -107,6 +107,9 @@ public final class BountyRules {
             case DELIVER -> "Deliver " + q.count() + " " + prettyTarget(q.target());
             case GATE_CLEAR -> "Clear " + (q.count() == 1 ? "a " : q.count() + " ")
                     + q.target() + "-rank gate" + (q.count() == 1 ? "" : "s");
+            case ESCORT -> "Escort " + (q.target().matches("[aeiou].*") ? "an " : "a ") + prettyTarget(q.target());
+            case SURVEY -> "Survey " + q.count() + " places";
+            case DISCOVER -> "Find " + (q.count() == 1 ? "a new town" : q.count() + " new towns");
         };
     }
 

@@ -1,0 +1,10 @@
+{
+  "id": "contract_orcs",
+  "type": "HUNT",
+  "minimum_rank": "B",
+  "count": 20,
+  "target": "projectzero:orcs",
+  "reward_marks": 1400,
+  "reward_xp": 1250,
+  "contract": true
+}

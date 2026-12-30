@@ -1,0 +1,10 @@
+{
+  "id": "contract_wyverns",
+  "type": "HUNT",
+  "minimum_rank": "B",
+  "count": 3,
+  "target": "projectzero:wild_wyverns",
+  "reward_marks": 1700,
+  "reward_xp": 1500,
+  "contract": true
+}

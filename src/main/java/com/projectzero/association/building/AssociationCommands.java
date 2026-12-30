@@ -10,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -18,7 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
 
-/** {@code /pz association build [facing]} places a Frontier Office at the player's position. */
+/** {@code /pz association build [facing] [town tier]} places a Frontier Office at the player's position. */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class AssociationCommands {
     private AssociationCommands() {}
@@ -39,26 +38,28 @@ public final class AssociationCommands {
                 .requires(src -> src.hasPermission(2))
                 .then(Commands.literal("association")
                         .then(Commands.literal("build")
-                                .executes(ctx -> buildAt(ctx.getSource(), null))
+                                .executes(ctx -> buildAt(ctx.getSource(), null, 1))
                                 .then(Commands.argument("facing", StringArgumentType.word())
                                         .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
                                                 List.of("north", "south", "east", "west"), b))
-                                        .executes(ctx -> buildAt(ctx.getSource(), StringArgumentType.getString(ctx, "facing")))))));
+                                        .executes(ctx -> buildAt(ctx.getSource(), StringArgumentType.getString(ctx, "facing"), 1))
+                                        .then(Commands.argument("tier", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 4))
+                                                .executes(ctx -> buildAt(ctx.getSource(), StringArgumentType.getString(ctx, "facing"),
+                                                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "tier"))))))));
     }
 
-    private static int buildAt(CommandSourceStack src, String facingRaw)
+    private static int buildAt(CommandSourceStack src, String facingRaw, int civTier)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        ServerPlayer player = src.getPlayerOrException();
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = src.getLevel();
         Direction facing = facingRaw == null
-                ? player.getDirection().getOpposite()
+                ? src.getPlayerOrException().getDirection().getOpposite()
                 : Direction.byName(facingRaw.toLowerCase());
         if (facing == null || !facing.getAxis().isHorizontal()) {
             src.sendFailure(Component.literal("Invalid facing: " + facingRaw + " (use north, south, east, west)."));
             return 0;
         }
-        BlockPos anchor = player.blockPosition().below();
-        AssociationTier tier = AssociationTier.FRONTIER_OFFICE;
+        BlockPos anchor = BlockPos.containing(src.getPosition()).below();
+        AssociationTier tier = AssociationTier.forCivTier(civTier);
         String blocked = AssociationBuilder.checkFootprint(level, anchor, facing, tier);
         if (blocked != null) {
             src.sendFailure(Component.literal("Cannot build here: " + blocked));

@@ -1,0 +1,10 @@
+{
+  "id": "contract_duskborn",
+  "type": "HUNT",
+  "minimum_rank": "A",
+  "count": 16,
+  "target": "projectzero:duskborn",
+  "reward_marks": 2300,
+  "reward_xp": 2100,
+  "contract": true
+}

@@ -911,6 +911,15 @@ public final class ModEntities {
                             .noSummon()
                             .build("train_person"));
 
+    /** Someone on an escort contract (association/escort). */
+    public static final RegistryObject<EntityType<com.projectzero.association.escort.EscortClientEntity>> ESCORT_CLIENT =
+            ENTITIES.register("escort_client",
+                    () -> EntityType.Builder.<com.projectzero.association.escort.EscortClientEntity>of(
+                                    com.projectzero.association.escort.EscortClientEntity::new, MobCategory.MISC)
+                            .sized(0.6F, 1.8F)
+                            .clientTrackingRange(10)
+                            .build("escort_client"));
+
     public static final RegistryObject<EntityType<com.projectzero.story.npc.MentorEntity>> MENTOR =
             ENTITIES.register("mentor",
                     () -> EntityType.Builder.<com.projectzero.story.npc.MentorEntity>of(
@@ -1099,6 +1108,7 @@ public final class ModEntities {
         event.put(MONOLITH_GIANT.get(), com.projectzero.mobs.giant.MonolithGiantEntity.createAttributes().build());
         event.put(SKYRIDGE_COLOSSUS.get(), com.projectzero.mobs.giant.SkyridgeColossusEntity.createAttributes().build());
         event.put(TOWNSFOLK.get(), com.projectzero.worldgen.town.TownsfolkEntity.createAttributes().build());
+        event.put(ESCORT_CLIENT.get(), com.projectzero.association.escort.EscortClientEntity.createAttributes().build());
         event.put(TRAIN_PERSON.get(), com.projectzero.worldgen.town.TownsfolkEntity.createAttributes().build());
         event.put(MENTOR.get(), com.projectzero.story.npc.MentorEntity.createAttributes().build());
         event.put(STORY_HUNTER.get(), com.projectzero.story.npc.StoryHunterEntity.createAttributes().build());

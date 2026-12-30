@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "projectzero:dusk_blade",
+    "projectzero:duskborn_spellblade",
+    "projectzero:dusk_archer",
+    "projectzero:hexweaver",
+    "projectzero:dusk_warden"
+  ]
+}

@@ -51,6 +51,7 @@ public final class TownEvents {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        TownKnowledge.migrate(player);
         TownService.handleFirstJoinShedStart(player);
         TownService.syncToPlayer(player);
     }
@@ -71,7 +72,13 @@ public final class TownEvents {
     }
 
     @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent.Post event) {
+        if (event.player instanceof ServerPlayer player && (player.tickCount + player.getId()) % 40 == 0) TownKnowledge.tick(player);
+    }
+
+    @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
+        TownKnowledge.copy(event.getOriginal(), event.getEntity());
         if (event.getOriginal().getPersistentData().getBoolean(TownService.TAG_FRONTIER_STARTED)) {
             event.getEntity().getPersistentData().putBoolean(TownService.TAG_FRONTIER_STARTED, true);
         }

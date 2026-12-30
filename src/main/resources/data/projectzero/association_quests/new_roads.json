@@ -1,0 +1,9 @@
+{
+  "id": "new_roads",
+  "type": "DISCOVER",
+  "minimum_rank": "D",
+  "count": 1,
+  "target": "town",
+  "reward_marks": 260,
+  "reward_xp": 180
+}

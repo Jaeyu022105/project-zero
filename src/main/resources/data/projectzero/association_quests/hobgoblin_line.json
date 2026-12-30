@@ -1,0 +1,10 @@
+{
+  "id": "hobgoblin_line",
+  "type": "HUNT",
+  "minimum_rank": "C",
+  "count": 8,
+  "target": "projectzero:hobgoblins",
+  "reward_marks": 340,
+  "reward_xp": 300,
+  "town_tier": 2
+}

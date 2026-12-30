@@ -53,7 +53,11 @@ public class BountyBoardBlockEntity extends BlockEntity {
         RandomSource random = level.getRandom();
         boolean rogueUnlocked = level.getServer().getPlayerList().getPlayers().stream()
                 .anyMatch(p -> com.projectzero.story.PlayerStory.get(p).hasFlag("ashen_hand_exposed"));
+        // Bigger towns have harder work on the wall as well as the usual. A board outside any town counts as a small one.
+        var town = com.projectzero.worldgen.town.TownSavedData.get(level).findNearest(worldPosition);
+        int tier = town != null && town.center().distSqr(worldPosition) < (double) (town.radius() + 48) * (town.radius() + 48) ? town.tier() : 1;
         var pool = QuestTemplate.STARTERS.stream()
+                .filter(q -> !q.contract() && q.townTier() <= tier)
                 .filter(q -> q.requiredFlag() == null || ("ashen_hand_exposed".equals(q.requiredFlag()) && rogueUnlocked))
                 .toList();
         BlockState state = getBlockState();
@@ -64,7 +68,11 @@ public class BountyBoardBlockEntity extends BlockEntity {
             while (notices.size() < BountyRules.NOTICES_PER_PANEL) {
                 float[] spot = pickRandomFreeSpot(state, bounds, random);
                 if (spot == null) break;
-                String questId = pool.get(random.nextInt(pool.size())).id();
+                QuestTemplate pick = pool.get(random.nextInt(pool.size()));
+                // of two draws the one meant for a town this size wins more often
+                QuestTemplate other = pool.get(random.nextInt(pool.size()));
+                if (other.townTier() > pick.townTier()) pick = other;
+                String questId = pick.id();
                 float tilt = (random.nextFloat() * 2.0F - 1.0F) * BountyRules.MAX_TILT_DEG;
                 int pin = random.nextInt(BountyRules.PIN_COLOR_COUNT);
                 notices.add(new PinnedNotice(questId, spot[0], spot[1], tilt, pin, ""));

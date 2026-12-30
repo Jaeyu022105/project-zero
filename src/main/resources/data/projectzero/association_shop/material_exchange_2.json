@@ -1,0 +1,75 @@
+{
+  "id": "material_exchange_2",
+  "offers": [
+    {
+      "item": "projectzero:beast_fang",
+      "count": 4,
+      "price": 60,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:beast_pelt",
+      "count": 4,
+      "price": 75,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:chitin_plate",
+      "count": 4,
+      "price": 75,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:venom_gland",
+      "count": 2,
+      "price": 55,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:bone_shard",
+      "count": 6,
+      "price": 65,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:mana_gel",
+      "count": 3,
+      "price": 110,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:hobgoblin_spearhead",
+      "count": 1,
+      "price": 65,
+      "stock_per_day": 3,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "projectzero:scalekin_shell",
+      "count": 2,
+      "price": 100,
+      "stock_per_day": 3,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "projectzero:rampager_tusk",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 3,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "projectzero:monster_crystal_e",
+      "count": 1,
+      "price": 140,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    }
+  ]
+}

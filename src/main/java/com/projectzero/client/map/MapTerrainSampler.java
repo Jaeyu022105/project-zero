@@ -78,7 +78,10 @@ public final class MapTerrainSampler {
     private static float heightShade(Level level, int x, int z, int height) {
         int light = loadedHeight(level, x, z - 1, height) + loadedHeight(level, x - 1, z, height)
                 - loadedHeight(level, x, z + 1, height) - loadedHeight(level, x + 1, z, height);
-        return Mth.clamp(1F + light * 0.035F, 0.68F, 1.22F);
+        float shade = Mth.clamp(1F + light * 0.05F, 0.60F, 1.28F);
+        // A drop of two or more to the south or east draws a dark line, so roofs, cliffs and tree tops keep an edge.
+        int drop = height - Math.min(loadedHeight(level, x, z + 1, height), loadedHeight(level, x + 1, z, height));
+        return drop >= 2 ? shade * (drop >= 4 ? 0.70F : 0.82F) : shade;
     }
 
     private static int loadedHeight(Level level, int x, int z, int fallback) {

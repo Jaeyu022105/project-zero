@@ -1,0 +1,11 @@
+{
+  "id": "escort_surveyor",
+  "type": "ESCORT",
+  "minimum_rank": "C",
+  "count": 1,
+  "target": "surveyor",
+  "reward_marks": 400,
+  "reward_xp": 340,
+  "distance": 300,
+  "town_tier": 2
+}

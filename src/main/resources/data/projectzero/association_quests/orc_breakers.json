@@ -1,0 +1,10 @@
+{
+  "id": "orc_breakers",
+  "type": "HUNT",
+  "minimum_rank": "B",
+  "count": 10,
+  "target": "projectzero:orcs",
+  "reward_marks": 620,
+  "reward_xp": 560,
+  "town_tier": 3
+}

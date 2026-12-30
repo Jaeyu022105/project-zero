@@ -296,6 +296,23 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
                         sl.playSound(null, anchor, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 0.2F, 1.25F);
                     }
                 }
+                case STOREKEEPER -> anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_SHOPKEEP_ARRANGE);
+                case EXCHANGE_CLERK -> anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_APPRAISER_WEIGH);
+                case BUTCHER -> {
+                    anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_TANNER_SCRAPE);
+                    if (sl != null && npc.getRandom().nextFloat() < 0.25F) {
+                        sl.playSound(null, anchor, SoundEvents.AXE_STRIP, SoundSource.NEUTRAL, 0.25F, 0.7F);
+                    }
+                }
+                case TRAINER -> {
+                    // shows the swing, then watches the dummies
+                    if (workStep == 1) anim.playTimedAnim(com.projectzero.npc.anim.NpcAnimId.COMBAT_ATTACK_SWORD, 16);
+                    else anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.COMBAT_READY);
+                }
+                case BRIEFING_OFFICER, ARCHIVIST, MASTER -> {
+                    if (workStep == 1) anim.playTimedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_RECEPTION_STAMP, 34);
+                    else anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_RECEPTION_WRITE);
+                }
                 default -> {}
             }
             return;

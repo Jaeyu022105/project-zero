@@ -311,9 +311,14 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         return InteractionResult.sidedSuccess(this.level().isClientSide());
     }
 
+    /** Townsfolk cannot be harmed; people out on the road with a hunter can (EscortClientEntity). */
+    protected boolean feelsHits(DamageSource source) {
+        return false;
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || feelsHits(source)) {
             return super.hurt(source, amount);
         }
         if (!this.level().isClientSide() && source.getEntity() instanceof ServerPlayer attacker) {

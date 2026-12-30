@@ -1,0 +1,86 @@
+{
+  "id": "hunter_store_2",
+  "offers": [
+    {
+      "item": "minecraft:splash_potion",
+      "potion": "minecraft:healing",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:regeneration",
+      "count": 1,
+      "price": 95,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:cooked_beef",
+      "count": 8,
+      "price": 75,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:arrow",
+      "count": 32,
+      "price": 65,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:carcass_sling",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:hunters_pack",
+      "count": 1,
+      "price": 900,
+      "stock_per_day": 1,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "minecraft:spyglass",
+      "count": 1,
+      "price": 120,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:chainmail_chestplate",
+      "count": 1,
+      "price": 260,
+      "stock_per_day": 1,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:strength",
+      "count": 1,
+      "price": 130,
+      "stock_per_day": 3,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:fire_resistance",
+      "count": 1,
+      "price": 130,
+      "stock_per_day": 3,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "projectzero:waypoint_stone",
+      "count": 1,
+      "price": 400,
+      "stock_per_day": 2,
+      "minimum_rank": "D"
+    }
+  ]
+}

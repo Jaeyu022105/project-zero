@@ -1,0 +1,11 @@
+{
+  "id": "escort_envoy",
+  "type": "ESCORT",
+  "minimum_rank": "B",
+  "count": 1,
+  "target": "envoy",
+  "reward_marks": 760,
+  "reward_xp": 680,
+  "distance": 340,
+  "town_tier": 3
+}

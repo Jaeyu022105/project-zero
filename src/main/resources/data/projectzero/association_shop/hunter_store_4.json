@@ -1,0 +1,180 @@
+{
+  "id": "hunter_store_4",
+  "offers": [
+    {
+      "item": "minecraft:splash_potion",
+      "potion": "minecraft:healing",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:regeneration",
+      "count": 1,
+      "price": 95,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:cooked_beef",
+      "count": 8,
+      "price": 75,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:arrow",
+      "count": 32,
+      "price": 65,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:carcass_sling",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:hunters_pack",
+      "count": 1,
+      "price": 900,
+      "stock_per_day": 1,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "minecraft:spyglass",
+      "count": 1,
+      "price": 120,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:chainmail_chestplate",
+      "count": 1,
+      "price": 260,
+      "stock_per_day": 1,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:strength",
+      "count": 1,
+      "price": 130,
+      "stock_per_day": 3,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:fire_resistance",
+      "count": 1,
+      "price": 130,
+      "stock_per_day": 3,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "projectzero:waypoint_stone",
+      "count": 1,
+      "price": 400,
+      "stock_per_day": 2,
+      "minimum_rank": "D"
+    },
+    {
+      "item": "minecraft:splash_potion",
+      "potion": "minecraft:strong_healing",
+      "count": 1,
+      "price": 140,
+      "stock_per_day": 5,
+      "minimum_rank": "C"
+    },
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:long_strength",
+      "count": 1,
+      "price": 220,
+      "stock_per_day": 3,
+      "minimum_rank": "C"
+    },
+    {
+      "item": "minecraft:golden_apple",
+      "count": 1,
+      "price": 280,
+      "stock_per_day": 2,
+      "minimum_rank": "C"
+    },
+    {
+      "item": "minecraft:ender_pearl",
+      "count": 2,
+      "price": 180,
+      "stock_per_day": 4,
+      "minimum_rank": "C"
+    },
+    {
+      "item": "minecraft:diamond_helmet",
+      "count": 1,
+      "price": 1400,
+      "stock_per_day": 1,
+      "minimum_rank": "B"
+    },
+    {
+      "item": "minecraft:diamond_chestplate",
+      "count": 1,
+      "price": 2200,
+      "stock_per_day": 1,
+      "minimum_rank": "B"
+    },
+    {
+      "item": "minecraft:diamond_leggings",
+      "count": 1,
+      "price": 1900,
+      "stock_per_day": 1,
+      "minimum_rank": "B"
+    },
+    {
+      "item": "minecraft:diamond_boots",
+      "count": 1,
+      "price": 1100,
+      "stock_per_day": 1,
+      "minimum_rank": "B"
+    },
+    {
+      "item": "minecraft:potion",
+      "potion": "minecraft:strong_regeneration",
+      "count": 1,
+      "price": 320,
+      "stock_per_day": 3,
+      "minimum_rank": "B"
+    },
+    {
+      "item": "minecraft:golden_apple",
+      "count": 4,
+      "price": 1000,
+      "stock_per_day": 1,
+      "minimum_rank": "B"
+    },
+    {
+      "item": "projectzero:wyvern_saddle",
+      "count": 1,
+      "price": 2600,
+      "stock_per_day": 1,
+      "minimum_rank": "B"
+    },
+    {
+      "item": "minecraft:totem_of_undying",
+      "count": 1,
+      "price": 7500,
+      "stock_per_day": 1,
+      "minimum_rank": "A"
+    },
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1,
+      "price": 5200,
+      "stock_per_day": 1,
+      "minimum_rank": "A"
+    }
+  ]
+}

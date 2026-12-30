@@ -269,7 +269,7 @@ public final class SettlementBuilder {
         }
         AssociationTier assocTier = AssociationTier.forCivTier(tier.tier());
         AssociationBuilder.BuildResult assocResult =
-                AssociationBuilder.build(level, assocAnchor, assocFacing, assocTier);
+                AssociationBuilder.build(level, assocAnchor, assocFacing, assocTier, assocLot != null ? assocLot.depth() : 17);
 
         // 3. Collect all beds, sheds, Ysolde spots, tavern spots, and register EVERY waypoint stone!
         WaypointSavedData wpData = WaypointSavedData.get(level);

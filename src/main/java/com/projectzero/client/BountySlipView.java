@@ -186,8 +186,13 @@ public final class BountySlipView {
                 }
                 pose.popPose();
             }
-        } else if (q.type() == QuestTemplate.Type.DELIVER) {
-            Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.parse(q.target()));
+        } else if (q.type() != QuestTemplate.Type.GATE_CLEAR) {
+            Item item = switch (q.type()) {
+                case ESCORT -> net.minecraft.world.item.Items.LANTERN;
+                case SURVEY -> net.minecraft.world.item.Items.SPYGLASS;
+                case DISCOVER -> net.minecraft.world.item.Items.MAP;
+                default -> ForgeRegistries.ITEMS.getValue(ResourceLocation.parse(q.target()));
+            };
             if (item != null) {
                 ItemStack icon = new ItemStack(item);
                 pose.pushPose();

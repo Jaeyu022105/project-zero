@@ -713,7 +713,12 @@ public final class SettlementPlanner {
         }
 
         // 4a. Hunter's Association on the Market Square edge, facing the square
-        SettlementPlan.BuildingLot assocLot = tryPlaceLotNear(
+        // Tier 3 and 4 towns have a wing behind the hall (training floor, butchery): it needs a lot twice as deep.
+        SettlementPlan.BuildingLot assocLot = tierNum < 3 ? null : tryPlaceLotNear(
+                lots, occupiedBoxes, BuildingType.ASSOCIATION_OFFICE, "association_quarter",
+                sqX, sqZ - (squareR + 17), 23, 33, Direction.SOUTH,
+                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 30, true);
+        if (assocLot == null) assocLot = tryPlaceLotNear(
                 lots, occupiedBoxes, BuildingType.ASSOCIATION_OFFICE, tierNum >= 3 ? "association_quarter" : "market_square",
                 sqX, sqZ - (squareR + 9), 23, 17, Direction.SOUTH,
                 gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 20, true);

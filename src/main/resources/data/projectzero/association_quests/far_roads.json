@@ -1,0 +1,10 @@
+{
+  "id": "far_roads",
+  "type": "DISCOVER",
+  "minimum_rank": "C",
+  "count": 2,
+  "target": "town",
+  "reward_marks": 620,
+  "reward_xp": 480,
+  "town_tier": 3
+}

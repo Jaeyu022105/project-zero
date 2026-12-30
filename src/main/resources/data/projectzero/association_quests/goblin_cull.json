@@ -1,0 +1,9 @@
+{
+  "id": "goblin_cull",
+  "type": "HUNT",
+  "minimum_rank": "E",
+  "count": 6,
+  "target": "projectzero:goblins",
+  "reward_marks": 90,
+  "reward_xp": 65
+}

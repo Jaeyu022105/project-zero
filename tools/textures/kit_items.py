@@ -229,6 +229,20 @@ def beast_pelt():
 
 
 @icon
+def carcass_sling():
+    ic = I(61).poly("parchment", [(3, 6), (13, 6), (12, 11), (8, 14), (4, 11)]).poly("oil_sun", [(4, 7), (12, 7), (8, 9)])
+    ic.line("wood", [(3, 6), (5, 2), (8, 1), (11, 2), (13, 6)], 1)
+    return ic.rect("gold", (3, 5, 4, 6)).rect("gold", (12, 5, 13, 6)).line("wood", [(8, 9), (8, 13)], 1)
+
+
+@icon
+def wrapped_carcass():
+    ic = I(62).ell("parchment", (2, 4, 14, 13)).poly("parchment", [(12, 5), (15, 3), (14, 7)])
+    ic.line("wood", [(5, 4), (4, 12)], 1).line("wood", [(8, 4), (8, 13)], 1).line("wood", [(11, 4), (12, 12)], 1)
+    return ic.line("wood", [(3, 9), (13, 8)], 1).rect("red", (9, 10, 10, 11)).px("red", [(6, 11), (9, 12)])
+
+
+@icon
 def blood_fibre():
     ic = I(4)
     for i, off in enumerate((0, 2, 4)):

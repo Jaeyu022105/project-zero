@@ -1,0 +1,10 @@
+{
+  "id": "escort_pedlar",
+  "type": "ESCORT",
+  "minimum_rank": "D",
+  "count": 1,
+  "target": "pedlar",
+  "reward_marks": 230,
+  "reward_xp": 190,
+  "distance": 260
+}

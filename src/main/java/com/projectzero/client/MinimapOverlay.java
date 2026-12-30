@@ -320,17 +320,17 @@ public final class MinimapOverlay {
         image.setPixelRGBA(x, y, packAbgr(color));
     }
 
-    /** Calmer map colors: a little less saturation and contrast, so markers stand out over busy terrain. */
+    /** Slightly calmer map colors, so markers stand out over busy terrain. */
     private static int flatten(int argb) {
         int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
         int lum = (r * 30 + g * 59 + b * 11) / 100;
-        r = r + (lum - r) * 18 / 100;
-        g = g + (lum - g) * 18 / 100;
-        b = b + (lum - b) * 18 / 100;
+        r = r + (lum - r) * 8 / 100;
+        g = g + (lum - g) * 8 / 100;
+        b = b + (lum - b) * 8 / 100;
         // Pull slightly toward the System navy.
-        r = r + (10 - r) * 8 / 100;
-        g = g + (18 - g) * 8 / 100;
-        b = b + (32 - b) * 8 / 100;
+        r = r + (10 - r) * 4 / 100;
+        g = g + (18 - g) * 4 / 100;
+        b = b + (32 - b) * 4 / 100;
         return 0xFF000000 | (Mth.clamp(r, 0, 255) << 16) | (Mth.clamp(g, 0, 255) << 8) | Mth.clamp(b, 0, 255);
     }
 
@@ -503,13 +503,9 @@ public final class MinimapOverlay {
         for (var town : com.projectzero.client.map.WorldMapMarkers.civilizations(mc.level.dimension().location())) {
             double tx = town.pos().getX() + 0.5, tz = town.pos().getZ() + 0.5;
             float sx = view.sx(tx, tz), sy = view.sy(tx, tz);
-            // TODO(claude-art): dedicated Frontier Town icon on the minimap.
             if (sx * sx + sy * sy <= inner * inner) {
-                int txi = Math.round(cx + sx), tyi = Math.round(cy + sy);
-                g.fill(txi - 3, tyi - 3, txi + 3, tyi + 3, NAVY);
-                g.fill(txi - 2, tyi - 2, txi + 2, tyi + 2, 0xFF7FE8FF);
-                g.fill(txi - 1, tyi - 1, txi + 1, tyi + 1, 0xFFFFD34D);
-            } else {
+                townIcon(g, Math.round(cx + sx), Math.round(cy + sy), town.tier());
+            } else if (Math.hypot(tx - px, tz - pz) <= TOWN_POINTER_RANGE) {
                 edge(g, cx, cy, inner, sx, sy, 0xFF7FE8FF);
             }
         }
@@ -524,7 +520,7 @@ public final class MinimapOverlay {
                 edge(g, cx, cy, inner, sx, sy, WAYPOINT);
             }
         }
-        // Train station & halt markers (§16f) — TODO(claude-art): dedicated minimap rail icon.
+        // Train station & halt markers (§16f)
         for (var route : com.projectzero.client.map.WorldMapMarkers.routes(mc.level.dimension().location())) {
             if (!("train_halt".equals(route.kind()) || "train_station".equals(route.kind()))) continue;
             if (route.points().isEmpty()) continue;
@@ -532,8 +528,8 @@ public final class MinimapOverlay {
             double wx = pos.getX() + 0.5, wz = pos.getZ() + 0.5;
             float sx = view.sx(wx, wz), sy = view.sy(wx, wz);
             if (sx * sx + sy * sy <= inner * inner) {
-                HudShapes.diamond(g, cx + sx, cy + sy, 2.4F, 0xFFFFB84D, NAVY);
-            } else {
+                railIcon(g, Math.round(cx + sx), Math.round(cy + sy));
+            } else if (Math.hypot(wx - px, wz - pz) <= STATION_POINTER_RANGE) {
                 edge(g, cx, cy, inner, sx, sy, 0xFFFFB84D);
             }
         }
@@ -591,6 +587,39 @@ public final class MinimapOverlay {
         drawBezel(g, mc, cx, cy, r, outer, view);
         float bottom = cy + outer + 4;
         drawAreaTab(g, mc, cx + outer + 2, bottom, player);
+    }
+
+    /** Beyond these a town or station is off the rim too, or a well-travelled player's rim fills with pointers. */
+    private static final double TOWN_POINTER_RANGE = 2500, STATION_POINTER_RANGE = 600;
+
+    /** Pixel rows of the marker icons: '#' outline, 'w' wall, 'r' roof, 'd' door or window. */
+    private static final String[] HOUSE = {"   #   ", "  #r#  ", " #rrr# ", "#rrrrr#", " #www# ", " #wdw# ", " ##### "};
+    private static final String[] TOWN = {"   #     ", "  #r###  ", " #rrr#r# ", "#rrrrrrr#", " #ww#www#", " #wd#wdw#", " ####### "};
+    private static final String[] CITY = {"#  # #  #", "#########", "#wwrrrww#", "#wrrrrrw#", "#dwwwwwd#", "#wwwdwww#", "#########"};
+    private static final String[] RAIL = {" ##### ", "#rrrrr#", "#rdrdr#", "#rrrrr#", "#rwrwr#", " ##### ", "##   ##"};
+
+    private static void townIcon(GuiGraphics g, int x, int y, int tier) {
+        icon(g, x, y, tier >= 4 ? CITY : tier >= 2 ? TOWN : HOUSE, 0xFFE8DCC0, tier >= 3 ? 0xFFFFD34D : 0xFFD9774A, 0xFF274B63);
+    }
+
+    private static void railIcon(GuiGraphics g, int x, int y) {
+        icon(g, x, y, RAIL, 0xFFFFF1B8, 0xFFFFA63D, 0xFF274B63);
+    }
+
+    private static void icon(GuiGraphics g, int cx, int cy, String[] rows, int wall, int roof, int dark) {
+        int x0 = cx - rows[0].length() / 2, y0 = cy - rows.length / 2;
+        for (int r = 0; r < rows.length; r++) {
+            for (int c = 0; c < rows[r].length(); c++) {
+                int color = switch (rows[r].charAt(c)) {
+                    case '#' -> NAVY;
+                    case 'w' -> wall;
+                    case 'r' -> roof;
+                    case 'd' -> dark;
+                    default -> 0;
+                };
+                if (color != 0) g.fill(x0 + c, y0 + r, x0 + c + 1, y0 + r + 1, color);
+            }
+        }
     }
 
     /** Marker colour of a creature felt by Sense, by its mood towards the player. */

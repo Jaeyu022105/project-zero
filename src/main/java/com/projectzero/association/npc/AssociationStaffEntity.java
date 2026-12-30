@@ -85,6 +85,8 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
     private static final Map<UUID, Integer> LAST_ADVICE = new ConcurrentHashMap<>();
 
     private final StaffRole role;
+    /** Size of the hall this person works in (2 to 4 for the bigger ones); sets their stock, range and pay. */
+    private int hallTier = 1;
     private @Nullable BlockPos homePos;
     private float homeYaw;
     private String staffName = "";
@@ -127,6 +129,24 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
 
     public StaffRole role() {
         return role;
+    }
+
+    public int hallTier() {
+        return role.bigHall() ? Math.max(2, hallTier) : hallTier;
+    }
+
+    public void setHallTier(int tier) {
+        hallTier = Math.max(1, Math.min(4, tier));
+    }
+
+    /** The shop list this person trades from, or null when they don't trade. */
+    public @Nullable String shopId() {
+        return switch (role) {
+            case APPRAISER -> AssociationShopRegistry.FRONTIER_SUPPLIES;
+            case STOREKEEPER -> com.projectzero.association.hall.MaterialExchange.STORE + hallTier();
+            case EXCHANGE_CLERK -> com.projectzero.association.hall.MaterialExchange.SHOP + hallTier();
+            default -> null;
+        };
     }
 
     public int variant() {
@@ -423,7 +443,7 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         return "association_" + role.name().toLowerCase(java.util.Locale.ROOT);
     }
 
-    private DialogueView view(Component line, List<DialogueOption> options) {
+    public DialogueView view(Component line, List<DialogueOption> options) {
         return new DialogueView(
                 getId(),
                 Component.literal(staffName()),
@@ -433,11 +453,11 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         );
     }
 
-    private static DialogueOption opt(String id, String langKey, OptionKind kind, Object... args) {
+    public static DialogueOption opt(String id, String langKey, OptionKind kind, Object... args) {
         return new DialogueOption(id, Component.translatable(langKey, args), kind);
     }
 
-    private List<DialogueOption> backAndBye() {
+    public List<DialogueOption> backAndBye() {
         return List.of(
                 opt("back", "dialogue.projectzero.choice.back", OptionKind.TALK),
                 opt("bye", "dialogue.projectzero.choice.goodbye", OptionKind.LEAVE)
@@ -457,6 +477,7 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
             case QUEST_CLERK -> openQuestClerk(player);
             case APPRAISER -> openAppraiser(player);
             case LOUNGE_HUNTER -> openLoungeHunter(player);
+            default -> com.projectzero.association.hall.HallServices.open(player, this);
         };
     }
 
@@ -481,6 +502,7 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
             case QUEST_CLERK -> chooseQuestClerk(player, optionId);
             case APPRAISER -> chooseAppraiser(player, optionId);
             case LOUNGE_HUNTER -> chooseLoungeHunter(player, optionId);
+            default -> com.projectzero.association.hall.HallServices.choose(player, this, optionId);
         };
     }
 
@@ -872,7 +894,7 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
         // TODO: party sharing of stamped bounties once a party system exists (§16c).
         BountySlipItem.stamp(slip, player);
         PlayerQuests.startFromSlip(player, q.id());
-        QuestService.objective(player, q);
+        QuestService.begin(player, q, this);
         com.projectzero.npc.anim.NpcAnimController.onBountyStamped(this);
         // TODO(claude-art): dedicated wax-stamp sound effect.
         player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_WORK_CARTOGRAPHER,
@@ -1055,6 +1077,7 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Variant", variant());
+        tag.putInt("HallTier", hallTier);
         tag.putString("StaffName", staffName());
         tag.putBoolean("NightClerk", isNightClerk());
         tag.put("NpcMind", npcMind().save());
@@ -1073,6 +1096,7 @@ public class AssociationStaffEntity extends PathfinderMob implements DialogueSpe
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Variant")) setVariant(tag.getInt("Variant"));
+        if (tag.contains("HallTier")) setHallTier(tag.getInt("HallTier"));
         if (tag.contains("NightClerk")) setNightClerk(tag.getBoolean("NightClerk"));
         if (tag.contains("Places")) schedulePlaces = NpcPlaces.load(tag.getCompound("Places"));
         if (tag.contains("StaffName")) {

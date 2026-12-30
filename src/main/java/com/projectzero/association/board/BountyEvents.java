@@ -2,8 +2,6 @@ package com.projectzero.association.board;
 
 import com.projectzero.ProjectZero;
 import com.projectzero.association.PlayerQuests;
-import com.projectzero.network.ModNetwork;
-import com.projectzero.network.SyncObjectivePacket;
 import com.projectzero.registry.ModItems;
 import com.projectzero.ui.NoticeType;
 import com.projectzero.ui.SystemNotices;
@@ -104,7 +102,7 @@ public final class BountyEvents {
         if (!active.isEmpty()) removeStampedSlips(player, active);
         PlayerQuests.clear(player);
         MISSING_SLIP_SINCE.remove(player.getUUID());
-        ModNetwork.sendToPlayer(player, new SyncObjectivePacket("", null));
+        com.projectzero.association.QuestService.syncObjective(player);
         SystemNotices.system(player, NoticeType.QUEST, notice);
     }
 

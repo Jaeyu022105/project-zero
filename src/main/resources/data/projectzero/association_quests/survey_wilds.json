@@ -1,0 +1,11 @@
+{
+  "id": "survey_wilds",
+  "type": "SURVEY",
+  "minimum_rank": "C",
+  "count": 4,
+  "target": "wilds",
+  "reward_marks": 300,
+  "reward_xp": 240,
+  "distance": 320,
+  "town_tier": 2
+}
