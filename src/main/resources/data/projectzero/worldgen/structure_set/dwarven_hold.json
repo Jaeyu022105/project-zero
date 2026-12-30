@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:dwarven_hold",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 26,
+    "separation": 13,
+    "salt": 918273641
+  }
+}

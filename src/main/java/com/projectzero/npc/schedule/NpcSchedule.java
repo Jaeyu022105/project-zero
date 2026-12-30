@@ -10,7 +10,9 @@ public enum NpcSchedule {
     ASSOCIATION_DAY_STAFF,
     ASSOCIATION_NIGHT_CLERK,
     YSOLDE,
-    STATION_STAFF;
+    STATION_STAFF,
+    /** Watch over an elven or dwarven settlement: up from the afternoon until dawn, asleep in the morning. */
+    NIGHT_WATCH;
 
     public ScheduleBlock blockAt(long fullDayTime) {
         long t = Math.floorMod(fullDayTime, 24000L);
@@ -48,6 +50,11 @@ public enum NpcSchedule {
                 // Open 06:00 (0) to 22:00 (16000); closed at night
                 yield (t <= 16000L) ? ScheduleBlock.WORK : ScheduleBlock.SLEEP;
             }
+            case NIGHT_WATCH -> {
+                if (t < ScheduleRules.WORK_START || t >= ScheduleRules.WORK_END) yield ScheduleBlock.WORK;
+                if (t >= ScheduleRules.WORK_END - 1500L) yield ScheduleBlock.LEISURE;
+                yield ScheduleBlock.SLEEP;
+            }
         };
     }
 
@@ -62,6 +69,7 @@ public enum NpcSchedule {
                 case TAVERNKEEP, ASSOCIATION_DAY_STAFF, ASSOCIATION_NIGHT_CLERK, STATION_STAFF -> NpcActivity.STAND_COUNTER;
                 case YSOLDE -> t < ScheduleRules.DAWN_END ? NpcActivity.DRILL_YARD : NpcActivity.NONE;
                 case TOWNSFOLK -> NpcActivity.TEND_WORKPLACE;
+                case NIGHT_WATCH -> NpcActivity.DRILL_YARD;
             };
         };
     }

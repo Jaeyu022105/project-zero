@@ -208,6 +208,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ASSOCIATION_SIGN.get());
                         output.accept(ModItems.BOUNTY_SLIP.get());
                         output.accept(ModItems.SECT_POST.get());
+                        output.accept(ModItems.NAME_STONE.get());
                         output.accept(ModItems.CLEAR_BREATH_PILL.get());
                         output.accept(ModItems.STEADY_ROOT_PILL.get());
                         output.accept(ModItems.LIGHT_BODY_PILL.get());

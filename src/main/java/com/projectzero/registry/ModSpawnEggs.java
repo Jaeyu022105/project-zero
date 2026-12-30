@@ -132,6 +132,7 @@ public final class ModSpawnEggs {
     public static final RegistryObject<Item> STORY_HUNTER_SPAWN_EGG = egg("story_hunter", ModEntities.STORY_HUNTER, 0x3A3F4B, 0xE0A040);
     public static final RegistryObject<Item> MENTOR_SPAWN_EGG = egg("mentor", ModEntities.MENTOR, 0x4A2E5E, 0xE0D0A0);
     public static final RegistryObject<Item> SECT_MEMBER_SPAWN_EGG = egg("sect_member", ModEntities.SECT_MEMBER, 0xD8D4C8, 0x4E7A8A);
+    public static final RegistryObject<Item> FOLK_SPAWN_EGG = egg("folk", ModEntities.FOLK, 0xC9D8B0, 0xB8743A);
     public static final RegistryObject<Item> TOWNSFOLK_SPAWN_EGG = egg("townsfolk", ModEntities.TOWNSFOLK, 0x8A6A4A, 0x4E7A3A);
 
     /** Tab order: staff first, then roughly by gate family, bosses after their kin. */
@@ -225,6 +226,7 @@ public final class ModSpawnEggs {
             STORY_HUNTER_SPAWN_EGG::get,
             MENTOR_SPAWN_EGG::get,
             SECT_MEMBER_SPAWN_EGG::get,
+            FOLK_SPAWN_EGG::get,
             TOWNSFOLK_SPAWN_EGG::get,
             PUFFBELL_SPAWN_EGG::get,
             LANTERNRAY_SPAWN_EGG::get,

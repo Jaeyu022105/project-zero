@@ -74,9 +74,9 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     };
     private static final Map<UUID, Integer> AMBIENT_CURSOR = new ConcurrentHashMap<>();
 
-    private NpcPlaces places = new NpcPlaces();
-    private ScheduleBlock currentBlock = ScheduleBlock.WANDER;
-    private NpcActivity currentActivity = NpcActivity.NONE;
+    protected NpcPlaces places = new NpcPlaces();
+    protected ScheduleBlock currentBlock = ScheduleBlock.WANDER;
+    protected NpcActivity currentActivity = NpcActivity.NONE;
     private String folkName = "";
     private @Nullable com.projectzero.npc.mind.NpcMind mind;
 
@@ -191,8 +191,18 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         folkName();
     }
 
+    /** What this person holds during a part of the day. */
+    protected ItemStack propFor(ScheduleBlock block) {
+        return block == ScheduleBlock.WORK ? job().workProp() : ItemStack.EMPTY;
+    }
+
+    /** The shop list this person sells from, or null. */
+    public @Nullable String shopId() {
+        return TownServices.shopFor(job());
+    }
+
     private void syncWorkProp(ScheduleBlock block) {
-        ItemStack desired = (block == ScheduleBlock.WORK) ? job().workProp() : ItemStack.EMPTY;
+        ItemStack desired = propFor(block);
         if (!ItemStack.isSameItem(desired, getMainHandItem())) {
             setItemSlot(EquipmentSlot.MAINHAND, desired);
         }
@@ -318,11 +328,16 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         }
         if (!this.level().isClientSide() && source.getEntity() instanceof ServerPlayer attacker) {
             com.projectzero.standing.StandingService.onHostileAttempt(
-                    attacker, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS);
+                    attacker, factionId());
             com.projectzero.npc.mind.NpcMind.recordHurt(this, attacker);
             com.projectzero.npc.anim.NpcAnimController.onNpcHurt(this);
         }
         return false;
+    }
+
+    /** Past the rule that nobody can hurt townsfolk: for the masters of the Grandmaster duels. */
+    protected final boolean hurtForReal(DamageSource source, float amount) {
+        return super.hurt(source, amount);
     }
 
     @Override
@@ -416,7 +431,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     public @Nullable DialogueView choose(ServerPlayer player, String optionId) {
         if ("bye".equals(optionId)) return null;
         if (currentBlock != ScheduleBlock.SLEEP || job() == TownJob.TAVERNKEEP) {
-            if ("trade".equals(optionId) && TownServices.shopFor(job()) != null) {
+            if ("trade".equals(optionId) && shopId() != null) {
                 TownServices.openShop(player, this);
                 return null;
             }

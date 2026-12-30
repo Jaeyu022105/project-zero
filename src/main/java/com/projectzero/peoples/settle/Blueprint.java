@@ -170,7 +170,7 @@ public final class Blueprint {
     }
 
     /** Y of the top block of the land in a column, looking through trees and plants; MIN_VALUE for open water. */
-    private static int groundTop(LevelAccessor level, int x, int z, BlockPos.MutableBlockPos p) {
+    static int groundTop(LevelAccessor level, int x, int z, BlockPos.MutableBlockPos p) {
         int y = level.getHeight(level instanceof net.minecraft.server.level.WorldGenRegion ? Heightmap.Types.WORLD_SURFACE_WG
                 : Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         for (int k = 0; k < 300; k++, y--) {

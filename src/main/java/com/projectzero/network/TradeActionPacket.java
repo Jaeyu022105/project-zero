@@ -60,10 +60,10 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
             return handleListBuy(player, mage, shopId, com.projectzero.magic.tower.SpireShop.offers(shopId), index, count);
         }
         if (target instanceof com.projectzero.worldgen.town.TownsfolkEntity folk && folk.isAlive()
-                && com.projectzero.worldgen.town.TownServices.shopFor(folk.job()) != null) {
+                && folk.shopId() != null) {
             if (folk.distanceToSqr(player) > AssociationRules.TRADE_MAX_DISTANCE_SQR) return false;
             if (action != ACTION_BUY) return false;
-            String shopId = com.projectzero.worldgen.town.TownServices.shopFor(folk.job());
+            String shopId = folk.shopId();
             List<ShopOffer> adjusted = com.projectzero.worldgen.town.TownServices.offers(player, folk);
             boolean bought = handleListBuy(player, folk, shopId, adjusted, index, count);
             if (bought) {

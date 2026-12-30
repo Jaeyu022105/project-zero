@@ -41,6 +41,8 @@ public final class TownZones {
                 for (Structure s : chunk.getAllReferences().keySet()) {
                     if (s instanceof FrontierTownStructure || s instanceof CivilizationStructure
                             || s instanceof LandmarkStructure
+                            || s instanceof com.projectzero.peoples.settle.SettlementStructure
+                            || s instanceof com.projectzero.worldgen.WorldTreeStructure tree && tree.settled()
                             || s instanceof com.projectzero.worldgen.ScaldingGateStructure
                             || s instanceof com.projectzero.worldgen.GlassHollowStructure) return true;
                 }

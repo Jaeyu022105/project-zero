@@ -236,8 +236,8 @@ abstract class ElvenBuild extends Draw {
     }
 
     /** A stair winding down round a trunk from a deck to wherever the ground is. */
-    void windingStair(double cx, double cz, int deck, double from, double to, double start, int deepest) {
-        double mid = (from + to) / 2, slope = 0.3;
+    void windingStair(double cx, double cz, int deck, double from, double to, double start, int deepest, double slope) {
+        double mid = (from + to) / 2;
         ring(cx, cz, from, to + 1, (x, z, r, a) -> {
             for (int turn = 0; ; turn++) {
                 double s = half(deck + 1 - slope * mid * (turn(a - start) + turn * Math.PI * 2));
@@ -255,5 +255,43 @@ abstract class ElvenBuild extends Draw {
                 }
             }
         });
+    }
+
+    /** The tree a house sits in: a trunk down to the ground and boughs of leaves round the platform. */
+    void youngTree(double px, int l1, double pz, int boughs, double out) {
+        int x = Mth.floor(px), z = Mth.floor(pz);
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) bp.put(x + i, l1 - 7, z + j, POST, Mode.POST);
+        for (int k = 0; k < 4; k++) bp.put(x + (k < 2 ? k * 4 - 2 : 0), l1 - 11 - k, z + (k > 1 ? k * 4 - 10 : 0), POST, Mode.POST);
+        for (int k = 0; k < boughs; k++) {
+            double a = out + (k - (boughs - 1) / 2.0) * 0.62;
+            if (Math.abs(diff(a, out + Math.PI)) < 0.7) continue;
+            double r = 9.6 + rnd.nextDouble(), y = l1 + 2 + rnd.nextInt(5), c = Math.cos(a), s = Math.sin(a);
+            beam(px, l1 - 9, pz, px + c * r, l1 - 2, pz + s * r, 1.1, 0.9, POST, Mode.SOFT);
+            beam(px + c * r, l1 - 2, pz + s * r, px + c * (r + 0.6), y, pz + s * (r + 0.6), 0.9, 0.6, POST, Mode.SOFT);
+            leafCloud(px + c * (r + 0.8), y + 1, pz + s * (r + 0.8), 3.4 + rnd.nextDouble());
+        }
+    }
+
+    /** Where a stair winds down round a trunk to the ground. */
+    void landing(double px, int l1, double pz, double door, double... ways) {
+        ring(px, pz, -1, 7.6, (x, z, r, a) -> {
+            bp.put(x, l1, z, r > 6.6 ? trim : PLANK, Mode.ROUND_TREE);
+            boolean way = Math.abs(diff(a, door)) < 0.42;
+            for (double w : ways) way |= Math.abs(diff(a, w)) < 0.36;
+            if (r > 6.7 && !way) bp.put(x, l1 + 1, z, fence);
+        });
+        ring(px, pz, -1, 2.3, (x, z, r, a) -> bp.put(x, l1 + 7, z, POST, Mode.POST));
+        double[] cone = {8.2, 7.4, 6.2, 5.0, 3.8, 2.7, 1.8, 1.0};
+        for (int k = 0; k < cone.length; k++) {
+            int y = l1 + 7 + k;
+            ring(px, pz, cone[k] - 1.7, cone[k], (x, z, r, a) -> bp.put(x, y, z, roof(x, y, z)));
+        }
+        for (int k = 0; k < 8; k++) {
+            double a = door + (k + 0.5) * Math.PI / 4;
+            int x = Mth.floor(px + Math.cos(a) * 7), z = Mth.floor(pz + Math.sin(a) * 7);
+            for (int y = l1 + 1; y < l1 + 7; y++) bp.put(x, y, z, y == l1 + 6 ? trim : fence);
+            if (k % 2 == 0) bp.put(Mth.floor(px + Math.cos(a) * 6), l1 + 6, Mth.floor(pz + Math.sin(a) * 6), HANG);
+        }
+        windingStair(px, pz, l1, 2.3, 5.2, door + 1.3, 70, 0.3);
     }
 }

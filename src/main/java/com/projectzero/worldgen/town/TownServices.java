@@ -53,14 +53,14 @@ public final class TownServices {
 
     /** The shop's offers at the prices this NPC gives this player, or an empty list. */
     public static List<ShopOffer> offers(ServerPlayer player, TownsfolkEntity folk) {
-        String shop = shopFor(folk.job());
+        String shop = folk.shopId();
         if (shop == null) return List.of();
         return EconomyRules.adjustShopOffersForNpc(player, folk, StandingService.adjustShopOffers(
-                player, StandingService.FACTION_FRONTIER_TOWNS, AssociationShopRegistry.offers(shop)));
+                player, folk.factionId(), AssociationShopRegistry.offers(shop)));
     }
 
     public static void openShop(ServerPlayer player, TownsfolkEntity folk) {
-        String shop = shopFor(folk.job());
+        String shop = folk.shopId();
         if (shop == null) return;
         com.projectzero.association.AssociationService.sync(player);
         com.projectzero.network.ModNetwork.sendToPlayer(player, new com.projectzero.network.OpenTradePacket(folk.getId(), shop,
@@ -70,7 +70,7 @@ public final class TownServices {
     /** Service choices this job adds to its dialogue, priced for this player right now. */
     public static List<DialogueOption> options(ServerPlayer player, TownsfolkEntity folk) {
         List<DialogueOption> out = new ArrayList<>();
-        if (shopFor(folk.job()) != null) {
+        if (folk.shopId() != null) {
             out.add(new DialogueOption("trade", Component.translatable(folk.job() == TownJob.TAVERNKEEP
                     ? "dialogue.projectzero.tavernkeep.choice.trade" : "dialogue.projectzero.townsfolk.choice.trade"),
                     DialogueOption.OptionKind.TRADE));
