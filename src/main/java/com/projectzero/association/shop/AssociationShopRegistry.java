@@ -24,7 +24,7 @@ public final class AssociationShopRegistry {
             FRONTIER_SUPPLIES, TAVERN_MENU,
             // Town trades (TownServices.shopFor)
             "town_bakery", "town_smithy", "town_carpenter", "town_tannery", "town_stables", "town_farm",
-            "town_general", "town_alchemist", "town_scholar", "town_fish",
+            "town_general", "town_alchemist", "town_scholar", "town_fish", "town_artisan",
             // Bigger Association halls, by hall tier (HallServices)
             "hunter_store_2", "hunter_store_3", "hunter_store_4",
             "material_exchange_2", "material_exchange_3", "material_exchange_4"

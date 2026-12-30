@@ -240,6 +240,7 @@ public final class NpcAnimController {
             case SLEEP_BED -> NpcAnimId.SLEEP_BED;
             case SWEEP -> NpcAnimId.SECT_SWEEP_BROOM;
             case DRILL_YARD -> NpcAnimId.COMBAT_READY;
+            case PATROL -> NpcAnimId.IDLE_HANDS_BEHIND_BACK;
             case SIT_TAVERN -> NpcAnimId.EAT_DRINK;
             case CHAT_NEIGHBOR -> NpcAnimId.TALK_OPEN_HAND;
             case STAND_COUNTER -> {
@@ -248,6 +249,11 @@ public final class NpcAnimController {
                         case RECEPTIONIST, QUEST_CLERK -> NpcAnimId.WORK_RECEPTION_WRITE;
                         case APPRAISER -> NpcAnimId.WORK_APPRAISER_WEIGH;
                         case LOUNGE_HUNTER -> NpcAnimId.IDLE_ARMS_CROSSED;
+                        case STOREKEEPER -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
+                        case EXCHANGE_CLERK -> NpcAnimId.WORK_APPRAISER_WEIGH;
+                        case BUTCHER -> NpcAnimId.WORK_TANNER_SCRAPE;
+                        case TRAINER -> NpcAnimId.COMBAT_READY;
+                        case BRIEFING_OFFICER, ARCHIVIST, MASTER -> NpcAnimId.WORK_RECEPTION_WRITE;
                     };
                 }
                 if (mob instanceof TownsfolkEntity folk && folk.job() == TownJob.TAVERNKEEP) {
@@ -275,6 +281,7 @@ public final class NpcAnimController {
                         case HEALER -> (mob.tickCount / 200) % 2 == 0 ? NpcAnimId.WORK_RECEPTION_WRITE : NpcAnimId.WORK_APPRAISER_WEIGH;
                         case SCHOLAR, CLERK -> NpcAnimId.WORK_RECEPTION_WRITE;
                         case FISHMONGER -> NpcAnimId.WORK_BAKER_KNEAD;
+                        case ARTISAN -> (mob.tickCount / 180) % 3 == 0 ? NpcAnimId.WORK_SMITH_HAMMER : NpcAnimId.WORK_APPRAISER_WEIGH;
                         case CONDUCTOR, TRAIN_DRIVER, TRAVELLER, COMMUTER -> NpcAnimId.NONE;
                     };
                 }

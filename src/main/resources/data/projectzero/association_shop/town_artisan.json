@@ -1,0 +1,103 @@
+{
+  "id": "town_artisan",
+  "offers": [
+    {
+      "item": "minecraft:shears",
+      "count": 1,
+      "price": 30,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:compass",
+      "count": 1,
+      "price": 45,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:clock",
+      "count": 1,
+      "price": 70,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:spyglass",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:brush",
+      "count": 1,
+      "price": 28,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:flint_and_steel",
+      "count": 1,
+      "price": 22,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:painting",
+      "count": 2,
+      "price": 24,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:item_frame",
+      "count": 4,
+      "price": 24,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:flower_pot",
+      "count": 3,
+      "price": 12,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:lantern",
+      "count": 4,
+      "price": 26,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:candle",
+      "count": 8,
+      "price": 20,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:cafe_table",
+      "count": 1,
+      "price": 30,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:cafe_chair",
+      "count": 2,
+      "price": 26,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:copper_ring",
+      "count": 1,
+      "price": 110,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    }
+  ]
+}

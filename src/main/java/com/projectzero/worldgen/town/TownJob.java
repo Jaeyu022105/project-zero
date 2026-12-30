@@ -22,7 +22,7 @@ public enum TownJob {
     CARPENTER("carpenter", "Carpenter", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
     TANNER("tanner", "Tanner", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
     STABLEHAND("stablehand", "Stablehand", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
-    GUARD("guard", "Town Guard", NpcSchedule.TOWNSFOLK, NpcActivity.STAND_COUNTER, 3),
+    GUARD("guard", "Town Guard", NpcSchedule.TOWNSFOLK, NpcActivity.PATROL, 3),
     PRIEST("priest", "Shrine Keeper", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3),
     /** Train station staff (spawned only at TRAIN_HALT / TRAIN_STATION lots; TODO(claude-art): station uniforms). */
     TICKET_MASTER("ticket_master", "Ticket Master", NpcSchedule.STATION_STAFF, NpcActivity.STAND_COUNTER, 3),
@@ -37,7 +37,9 @@ public enum TownJob {
     CONDUCTOR("conductor", "Conductor", NpcSchedule.STATION_STAFF, NpcActivity.NONE, 4),
     TRAIN_DRIVER("train_driver", "Train Driver", NpcSchedule.STATION_STAFF, NpcActivity.NONE, 3),
     TRAVELLER("traveller", "Traveller", NpcSchedule.TOWNSFOLK, NpcActivity.NONE, 3),
-    COMMUTER("commuter", "Commuter", NpcSchedule.TOWNSFOLK, NpcActivity.NONE, 3);
+    COMMUTER("commuter", "Commuter", NpcSchedule.TOWNSFOLK, NpcActivity.NONE, 3),
+    /** Makes tools, furniture and accessories, some to order (ArtisanOrders). */
+    ARTISAN("artisan", "Artisan", NpcSchedule.TOWNSFOLK, NpcActivity.TEND_WORKPLACE, 3);
 
     public static final TownJob[] GENERAL_JOBS = {
             FARMER, WELL_KEEPER, CARTER, SMITH_HELPER, SHOPKEEP
@@ -46,7 +48,7 @@ public enum TownJob {
     public static final TownJob[] ALL_CIVILIAN_JOBS = {
             FARMER, WELL_KEEPER, CARTER, SMITH_HELPER, SHOPKEEP,
             BAKER, CARPENTER, TANNER, STABLEHAND, GUARD, PRIEST,
-            ALCHEMIST, HEALER, CLERK, SCHOLAR, FISHMONGER
+            ALCHEMIST, HEALER, CLERK, SCHOLAR, FISHMONGER, ARTISAN
     };
 
     private final String id;
@@ -96,6 +98,7 @@ public enum TownJob {
             case CLERK -> new ItemStack(Items.WRITABLE_BOOK);
             case SCHOLAR -> new ItemStack(Items.BOOK);
             case FISHMONGER -> new ItemStack(Items.COD);
+            case ARTISAN -> new ItemStack(Items.SHEARS);
             case CONDUCTOR -> new ItemStack(Items.PAPER);
             case TRAIN_DRIVER, TRAVELLER, COMMUTER -> ItemStack.EMPTY;
         };

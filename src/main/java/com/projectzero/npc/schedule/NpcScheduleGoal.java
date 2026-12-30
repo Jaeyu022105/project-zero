@@ -151,6 +151,15 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
                 }
                 npc.swing(InteractionHand.MAIN_HAND);
             }
+            case PATROL -> {
+                // on the post: a few steps now and then, and a look round the street in between
+                if (npc.getRandom().nextFloat() < 0.35F) {
+                    strollNear(anchor, ScheduleRules.WORK_STROLL_RADIUS, ScheduleRules.WALK_SPEED_WORK * 0.85);
+                } else {
+                    double a = npc.getRandom().nextDouble() * Math.PI * 2.0;
+                    npc.getLookControl().setLookAt(npc.getX() + Math.cos(a) * 8, npc.getEyeY(), npc.getZ() + Math.sin(a) * 8, 12.0F, 20.0F);
+                }
+            }
             case SIT_TAVERN -> {
                 if (npc.getRandom().nextFloat() < 0.25F) {
                     strollNear(anchor, ScheduleRules.LEISURE_STROLL_RADIUS, ScheduleRules.WALK_SPEED_LEISURE * 0.8);

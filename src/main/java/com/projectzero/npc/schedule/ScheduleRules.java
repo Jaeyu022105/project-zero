@@ -17,6 +17,19 @@ public final class ScheduleRules {
     public static final long WORK_END = 11000L;        // 17:00
     public static final long LEISURE_END = 14800L;     // ~20:48 (tavern closes for townsfolk)
 
+    // ---- City hours (Tier 3 and 4 towns) ----
+    public static final long OFFICE_START = 2500L;     // 08:30
+    public static final long OFFICE_END = 10500L;      // 16:30
+    public static final long SHOP_START = 2000L;       // 08:00
+    public static final long SHOP_END = 13000L;        // 19:00
+    public static final long CITY_MEAL_START = 6500L;  // 12:30
+    public static final long CITY_MEAL_END = 7500L;    // 13:30
+    public static final long CITY_WAKE = 1200L;
+    public static final long CITY_LEISURE_END = 15500L; // 21:30, the city stays up later
+    // ---- Town watch: the night guards take over from the day guards ----
+    public static final long NIGHT_WATCH_START = 10800L; // 16:50
+    public static final long NIGHT_WATCH_END = 1300L;    // 07:20
+
     // ---- Tavernkeep shift (opens mid-morning, stays until late evening) ----
     public static final long TAVERN_OPEN = 3000L;      // 09:00
     public static final long TAVERN_CLOSE = 16500L;    // 22:30

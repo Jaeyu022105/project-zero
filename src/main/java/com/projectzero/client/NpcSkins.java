@@ -218,6 +218,20 @@ public final class NpcSkins {
             ProjectZero.id("textures/entity/townsfolk/commuter_3.png"),
             ProjectZero.id("textures/entity/townsfolk/commuter_4.png")
         }, new boolean[]{false, false, true, true, false}));
+        TOWN.put("artisan", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/artisan_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/artisan_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/artisan_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/artisan_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/artisan_4.png")
+        }, new boolean[]{true, false, false, false, true}));
+        TOWN.put("guard_modern", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/townsfolk/guard_modern_0.png"),
+            ProjectZero.id("textures/entity/townsfolk/guard_modern_1.png"),
+            ProjectZero.id("textures/entity/townsfolk/guard_modern_2.png"),
+            ProjectZero.id("textures/entity/townsfolk/guard_modern_3.png"),
+            ProjectZero.id("textures/entity/townsfolk/guard_modern_4.png")
+        }, new boolean[]{false, false, false, false, false}));
         GUILD.put("lantern_wardens", new Pool(new ResourceLocation[]{
             ProjectZero.id("textures/entity/npc_guild/lantern_wardens_0.png"),
             ProjectZero.id("textures/entity/npc_guild/lantern_wardens_1.png"),

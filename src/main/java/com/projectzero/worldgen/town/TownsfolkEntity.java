@@ -78,6 +78,11 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     private ScheduleBlock currentBlock = ScheduleBlock.WANDER;
     private NpcActivity currentActivity = NpcActivity.NONE;
     private String folkName = "";
+    /** Size of the town they live in: better work, city hours and city uniforms. 0 = not looked up yet. */
+    private int townTier = 0;
+    private boolean nightWatch = false;
+    private float beating = 0.0F;
+    private long windedUntil = 0L;
     private @Nullable com.projectzero.npc.mind.NpcMind mind;
 
     public TownsfolkEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -183,6 +188,44 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         syncWorkProp(ScheduleBlock.WORK);
     }
 
+    /** Where a town's civilian lives and which shift a guard walks. Called once, when the town is built. */
+    public void setTown(int tier, boolean nightWatch) {
+        this.townTier = tier;
+        this.nightWatch = nightWatch;
+    }
+
+    public int townTier() {
+        if (townTier <= 0) {
+            var town = level() instanceof net.minecraft.server.level.ServerLevel sl ? TownSavedData.get(sl).byId(places.townId()) : null;
+            townTier = town != null ? town.tier() : 1;
+        }
+        return townTier;
+    }
+
+    public boolean isGuard() {
+        return job() == TownJob.GUARD || job() == TownJob.STATION_GUARD;
+    }
+
+    /** A guard who took too many blows and is catching their breath. */
+    public boolean isWinded() {
+        return level().getGameTime() < windedUntil;
+    }
+
+    void drawWeapon() {
+        if (getMainHandItem().isEmpty()) setItemSlot(EquipmentSlot.MAINHAND, job().workProp());
+    }
+
+    /** Monsters cannot kill a guard, but enough blows drive them off for a while. */
+    private void takeBeating(float amount) {
+        if (isWinded()) return;
+        com.projectzero.npc.anim.NpcAnimController.onNpcHurt(this);
+        beating += amount;
+        if (beating < TownServiceRules.GUARD_ENDURANCE) return;
+        beating = 0.0F;
+        windedUntil = level().getGameTime() + TownServiceRules.GUARD_WINDED_TICKS;
+        playTimedAnim(com.projectzero.npc.anim.NpcAnimId.REACT_COWER, TownServiceRules.GUARD_WINDED_TICKS);
+    }
+
     /** Legacy helper kept for backward compatibility with older callers. */
     public void assignTownSpots(BlockPos plaza, BlockPos home) {
         this.places.setHome(home);
@@ -197,6 +240,15 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
             setItemSlot(EquipmentSlot.MAINHAND, desired);
         }
         setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        // the night watch carries a lantern once it gets dark
+        if (nightWatch) {
+            long t = Math.floorMod(level().getDayTime(), 24000L);
+            boolean lit = block == ScheduleBlock.WORK && t >= 12000L && t < 23500L;
+            if (lit == getOffhandItem().isEmpty()) {
+                setItemSlot(EquipmentSlot.OFFHAND, lit ? new ItemStack(net.minecraft.world.item.Items.LANTERN) : ItemStack.EMPTY);
+            }
+            setDropChance(EquipmentSlot.OFFHAND, 0.0F);
+        }
     }
 
     @Override
@@ -204,6 +256,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         this.goalSelector.addGoal(2, new com.projectzero.npc.mind.MindGoal<>(this));
+        this.goalSelector.addGoal(2, new GuardDutyGoal(this));
         this.goalSelector.addGoal(3, new NpcScheduleGoal<>(this));
         this.goalSelector.addGoal(4, new com.projectzero.npc.moments.NpcMomentGoal<>(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -326,6 +379,8 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
                     attacker, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS);
             com.projectzero.npc.mind.NpcMind.recordHurt(this, attacker);
             com.projectzero.npc.anim.NpcAnimController.onNpcHurt(this);
+        } else if (!this.level().isClientSide() && isGuard() && source.getEntity() instanceof net.minecraft.world.entity.monster.Monster) {
+            takeBeating(amount);
         }
         return false;
     }
@@ -344,7 +399,49 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
 
     @Override
     public NpcSchedule npcSchedule() {
-        return job().schedule();
+        TownJob j = job();
+        if (j == TownJob.GUARD && nightWatch) return NpcSchedule.NIGHT_WATCH;
+        if (j.schedule() != NpcSchedule.TOWNSFOLK || townTier() < TownWeek.CITY_TIER) return j.schedule();
+        return switch (j) {
+            case CLERK, SCHOLAR -> NpcSchedule.CITY_OFFICE;
+            // the watch, the clinic, the shrine and the fields know no rest day
+            case GUARD, HEALER, PRIEST, FARMER, TRAVELLER, COMMUTER -> NpcSchedule.TOWNSFOLK;
+            default -> NpcSchedule.CITY_SHOP;
+        };
+    }
+
+    /** Traders sell on the square on market day; everyone who is free comes to look. */
+    private boolean goesToMarket(ScheduleBlock block, long dayTime) {
+        if (!TownWeek.marketOpen(townTier(), dayTime)) return false;
+        return block == ScheduleBlock.LEISURE || block == ScheduleBlock.WANDER
+                || block == ScheduleBlock.WORK && TownServices.shopFor(job()) != null && job() != TownJob.TAVERNKEEP;
+    }
+
+    @Override
+    public @Nullable BlockPos resolveDestination(ScheduleBlock block, long dayTime) {
+        BlockPos usual = places.destinationFor(block);
+        boolean guardRound = job() == TownJob.GUARD && block == ScheduleBlock.WORK;
+        boolean restOut = block == ScheduleBlock.LEISURE && townTier() >= TownWeek.CITY_TIER
+                && TownWeek.restDay(dayTime) && (getUUID().hashCode() & 1) == 0;
+        if (!guardRound && !restOut && !goesToMarket(block, dayTime)) return usual;
+        BlockPos square = square();
+        if (guardRound) {
+            // the round: post, square, a street corner, square, the tavern door; each guard starts at another leg
+            BlockPos[] legs = {places.workplace(), square, places.leisureSpot(), places.workplace(), places.mealSpot()};
+            BlockPos leg = legs[(int) Math.floorMod(dayTime / TownServiceRules.PATROL_LEG_TICKS + Math.floorMod(getUUID().hashCode(), 5), 5L)];
+            return leg != null ? leg : usual;
+        }
+        if (square == null) return usual;
+        // a ring round the middle, so the square fills up instead of one corner of it
+        double a = Math.floorMod(getUUID().hashCode() >> 3, 360) * Math.PI / 180.0;
+        double r = 5.0 + Math.floorMod(getUUID().hashCode() >> 13, 6);
+        return square.offset((int) Math.round(Math.cos(a) * r), 0, (int) Math.round(Math.sin(a) * r));
+    }
+
+    private @Nullable BlockPos square() {
+        if (!(level() instanceof net.minecraft.server.level.ServerLevel sl)) return null;
+        var town = TownSavedData.get(sl).byId(places.townId());
+        return town == null ? null : town.center().above();
     }
 
     @Override
@@ -387,19 +484,11 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     @Override
     public DialogueView open(ServerPlayer player) {
         TownJob j = job();
-        List<DialogueOption> opts = new ArrayList<>();
         if (j == TownJob.TAVERNKEEP) {
-            opts.addAll(TownServices.options(player, this));
-            opts.add(new DialogueOption("gossip",
-                    Component.translatable("dialogue.projectzero.townsfolk.choice.gossip"), OptionKind.TALK));
-            opts.add(new DialogueOption("work",
-                    Component.translatable("dialogue.projectzero.townsfolk.choice.work"), OptionKind.TALK));
-            opts.add(new DialogueOption("bye",
-                    Component.translatable("dialogue.projectzero.choice.goodbye"), OptionKind.LEAVE));
             Component greet = currentBlock == ScheduleBlock.SLEEP
                     ? Component.translatable("dialogue.projectzero.tavernkeep.closed")
                     : Component.translatable("dialogue.projectzero.tavernkeep.greeting");
-            return makeView(greet, opts);
+            return makeView(greet, followUpOptions(player));
         }
 
         // Regular townsfolk: gossip when relaxing at the tavern, job ambient line during work.
@@ -407,14 +496,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         Component line = inTavernMood
                 ? TavernGossipService.pickGossip(player, this)
                 : nextAmbientLine(player, j);
-        if (currentBlock != ScheduleBlock.SLEEP) opts.addAll(TownServices.options(player, this));
-        opts.add(new DialogueOption("gossip",
-                Component.translatable("dialogue.projectzero.townsfolk.choice.gossip"), OptionKind.TALK));
-        opts.add(new DialogueOption("work",
-                Component.translatable("dialogue.projectzero.townsfolk.choice.work"), OptionKind.TALK));
-        opts.add(new DialogueOption("bye",
-                Component.translatable("dialogue.projectzero.choice.goodbye"), OptionKind.LEAVE));
-        return makeView(line, opts);
+        return makeView(line, followUpOptions(player));
     }
 
     @Override
@@ -425,9 +507,17 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
                 TownServices.openShop(player, this);
                 return null;
             }
+            TownServices.Page page = TownServices.page(player, this, optionId);
+            if (page != null) {
+                List<DialogueOption> orders = new ArrayList<>(page.orders());
+                orders.add(new DialogueOption("back", Component.translatable("dialogue.projectzero.choice.back"), OptionKind.TALK));
+                orders.add(new DialogueOption("bye", Component.translatable("dialogue.projectzero.choice.goodbye"), OptionKind.LEAVE));
+                return makeView(page.line(), orders);
+            }
             Component said = TownServices.perform(player, this, optionId);
             if (said != null) return makeView(said, followUpOptions(player));
         }
+        if ("back".equals(optionId)) return open(player);
         if ("gossip".equals(optionId)) {
             return makeView(TavernGossipService.pickGossip(player, this), followUpOptions(player));
         }
@@ -439,11 +529,14 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
 
     private List<DialogueOption> followUpOptions(ServerPlayer player) {
         List<DialogueOption> opts = new ArrayList<>();
-        opts.addAll(TownServices.options(player, this));
+        if (currentBlock != ScheduleBlock.SLEEP || job() == TownJob.TAVERNKEEP) opts.addAll(TownServices.options(player, this));
         opts.add(new DialogueOption("gossip",
                 Component.translatable("dialogue.projectzero.townsfolk.choice.gossip"), OptionKind.TALK));
-        opts.add(new DialogueOption("work",
-                Component.translatable("dialogue.projectzero.townsfolk.choice.work"), OptionKind.TALK));
+        // a dialogue holds six lines: the smith, who does the most, skips the small talk about work
+        if (opts.size() < 5) {
+            opts.add(new DialogueOption("work",
+                    Component.translatable("dialogue.projectzero.townsfolk.choice.work"), OptionKind.TALK));
+        }
         opts.add(new DialogueOption("bye",
                 Component.translatable("dialogue.projectzero.choice.goodbye"), OptionKind.LEAVE));
         return opts;
@@ -471,6 +564,8 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         super.addAdditionalSaveData(tag);
         tag.putInt("Variant", variant());
         tag.putString("TownJob", job().id());
+        tag.putInt("TownTier", townTier);
+        tag.putBoolean("NightWatch", nightWatch);
         tag.putString("FolkName", folkName());
         tag.put("Places", places.save());
         tag.put("NpcMind", npcMind().save());
@@ -480,6 +575,8 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setVariant(tag.getInt("Variant"));
+        townTier = tag.getInt("TownTier");
+        nightWatch = tag.getBoolean("NightWatch");
         if (tag.contains("TownJob")) setJob(TownJob.byId(tag.getString("TownJob")));
         if (tag.contains("NpcMind")) {
             this.mind = com.projectzero.npc.mind.NpcMind.load(

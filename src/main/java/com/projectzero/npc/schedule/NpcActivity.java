@@ -11,7 +11,8 @@ public enum NpcActivity {
     TEND_WORKPLACE("Working"),
     SIT_TAVERN("Drinking & Gossiping"),
     CHAT_NEIGHBOR("Chatting"),
-    DRILL_YARD("Dawn Drills");
+    DRILL_YARD("Dawn Drills"),
+    PATROL("On Watch");
 
     private final String label;
 

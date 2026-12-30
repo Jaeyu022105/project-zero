@@ -11,7 +11,6 @@ import com.projectzero.npc.schedule.NpcActivity;
 import com.projectzero.npc.schedule.NpcFooting;
 import com.projectzero.npc.schedule.ScheduleBlock;
 import com.projectzero.npc.schedule.ScheduledNpc;
-import com.projectzero.worldgen.town.TownJob;
 import com.projectzero.worldgen.town.TownsfolkEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -210,6 +209,8 @@ public final class MindGoal<T extends PathfinderMob & NpcMind.Holder> extends Go
     }
 
     private void standGroundAgainst(Monster threat) {
+        // guards go and fight it (GuardDutyGoal); holding them in place here would stop them half way
+        if (npc instanceof TownsfolkEntity folk && folk.isGuard() && !folk.isWinded()) return;
         npc.getNavigation().stop();
         npc.getLookControl().setLookAt(threat, 45.0F, 45.0F);
         double dx = threat.getX() - npc.getX();
@@ -218,12 +219,6 @@ public final class MindGoal<T extends PathfinderMob & NpcMind.Holder> extends Go
         npc.setYRot(yaw);
         npc.setYBodyRot(yaw);
         npc.setYHeadRot(yaw);
-        // Town/station guards keep defending if they have a combat target hook.
-        if (npc instanceof TownsfolkEntity folk && (folk.job() == TownJob.GUARD || folk.job() == TownJob.STATION_GUARD)) {
-            if (npc instanceof AnimatedNpc anim && !anim.isForcedAnim()) {
-                anim.playTimedAnim(NpcAnimId.COMBAT_READY, baseInterval);
-            }
-        }
     }
 
     private void handlePlayerAttention(ServerLevel level, NpcMind mind, @Nullable ServerPlayer player, boolean staring) {

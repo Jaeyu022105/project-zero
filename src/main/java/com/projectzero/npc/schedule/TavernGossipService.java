@@ -131,6 +131,14 @@ public final class TavernGossipService {
                     equipped.displayName().getString()));
         }
 
+        // Market day and the rest day, in towns that keep them
+        if (speaker instanceof com.projectzero.worldgen.town.TownsfolkEntity folk && folk.townTier() >= com.projectzero.worldgen.town.TownWeek.MARKET_TIER) {
+            int days = com.projectzero.worldgen.town.TownWeek.daysToMarket(level.getDayTime());
+            lines.add(days == 0 ? Component.translatable("dialogue.projectzero.tavern.gossip.market_today")
+                    : days == 1 ? Component.translatable("dialogue.projectzero.tavern.gossip.market_tomorrow")
+                    : Component.translatable("dialogue.projectzero.tavern.gossip.market_in", days));
+        }
+
         // 5. Fallback frontier tavern chatter (TODO(claude-text))
         for (int i = 0; i < FALLBACK_COUNT; i++) {
             lines.add(Component.translatable("dialogue.projectzero.tavern.gossip.fallback_" + i));

@@ -10,7 +10,13 @@ public enum NpcSchedule {
     ASSOCIATION_DAY_STAFF,
     ASSOCIATION_NIGHT_CLERK,
     YSOLDE,
-    STATION_STAFF;
+    STATION_STAFF,
+    /** Clerks and scholars of a city: office hours, closed on the rest day. */
+    CITY_OFFICE,
+    /** Trades of a city: open later and longer, closed on the rest day. */
+    CITY_SHOP,
+    /** Guards who sleep by day. */
+    NIGHT_WATCH;
 
     public ScheduleBlock blockAt(long fullDayTime) {
         long t = Math.floorMod(fullDayTime, 24000L);
@@ -48,7 +54,19 @@ public enum NpcSchedule {
                 // Open 06:00 (0) to 22:00 (16000); closed at night
                 yield (t <= 16000L) ? ScheduleBlock.WORK : ScheduleBlock.SLEEP;
             }
+            case CITY_OFFICE -> city(fullDayTime, t, ScheduleRules.OFFICE_START, ScheduleRules.OFFICE_END);
+            case CITY_SHOP -> city(fullDayTime, t, ScheduleRules.SHOP_START, ScheduleRules.SHOP_END);
+            case NIGHT_WATCH -> t >= ScheduleRules.NIGHT_WATCH_START || t < ScheduleRules.NIGHT_WATCH_END
+                    ? ScheduleBlock.WORK : ScheduleBlock.SLEEP;
         };
+    }
+
+    private static ScheduleBlock city(long fullDayTime, long t, long opens, long closes) {
+        if (t < ScheduleRules.CITY_WAKE || t >= ScheduleRules.CITY_LEISURE_END) return ScheduleBlock.SLEEP;
+        if (t >= ScheduleRules.CITY_MEAL_START && t < ScheduleRules.CITY_MEAL_END) return ScheduleBlock.MEAL;
+        if (com.projectzero.worldgen.town.TownWeek.restDay(fullDayTime)) return ScheduleBlock.LEISURE;
+        if (t < opens) return ScheduleBlock.WANDER;
+        return t < closes ? ScheduleBlock.WORK : ScheduleBlock.LEISURE;
     }
 
     public NpcActivity defaultActivityFor(ScheduleBlock block, long fullDayTime) {
@@ -61,7 +79,8 @@ public enum NpcSchedule {
             case WORK -> switch (this) {
                 case TAVERNKEEP, ASSOCIATION_DAY_STAFF, ASSOCIATION_NIGHT_CLERK, STATION_STAFF -> NpcActivity.STAND_COUNTER;
                 case YSOLDE -> t < ScheduleRules.DAWN_END ? NpcActivity.DRILL_YARD : NpcActivity.NONE;
-                case TOWNSFOLK -> NpcActivity.TEND_WORKPLACE;
+                case TOWNSFOLK, CITY_OFFICE, CITY_SHOP -> NpcActivity.TEND_WORKPLACE;
+                case NIGHT_WATCH -> NpcActivity.PATROL;
             };
         };
     }

@@ -365,7 +365,7 @@ public final class SettlementBuilder {
         // 5. Spawn Tavernkeep behind the Inn bar with their own upstairs bed
         BlockPos tavernSpawn = level.isLoaded(tavernBar) ? tavernBar : sq.above();
         spawnTownsfolk(level, data, id, TownJob.TAVERNKEEP, tavernSpawn, tavernKeepBed, tavernBar,
-                tavernCommon, tavernCommon, 2, rng);
+                tavernCommon, tavernCommon, 2, tier.tier(), false, rng);
 
         // 5b. Spawn Train Station staff: a Ticket Master at every ticket window (two at the old Tier 2 station)
         //     + a Station Guard at the gate (§16f). From Tier 3 the staff wear the modern uniform
@@ -380,13 +380,13 @@ public final class SettlementBuilder {
                 BlockPos tmBed = availableBeds.get(bedCursor++ % availableBeds.size());
                 BlockPos tmSpawn = level.isLoaded(tmWork) ? tmWork : sq.above();
                 spawnTownsfolk(level, data, id, TownJob.TICKET_MASTER, tmSpawn, tmBed, tmWork,
-                        tavernCommon, tavernCommon, uniform + seller++, rng);
+                        tavernCommon, tavernCommon, uniform + seller++, tier.tier(), false, rng);
             }
             BlockPos sgWork = com.projectzero.transport.TrainStationLayout.stationGuardPos(geom);
             BlockPos sgBed = availableBeds.get(bedCursor++ % availableBeds.size());
             BlockPos sgSpawn = level.isLoaded(sgWork) ? sgWork : sq.above();
             spawnTownsfolk(level, data, id, TownJob.STATION_GUARD, sgSpawn, sgBed, sgWork,
-                    tavernCommon, tavernCommon, uniform + 1, rng);
+                    tavernCommon, tavernCommon, uniform + 1, tier.tier(), false, rng);
         }
 
         // 6. Spawn town population matching CivilizationTier JSON (25..40 total people in Tier 1!)
@@ -408,8 +408,13 @@ public final class SettlementBuilder {
                 TownJob.WELL_KEEPER, TownJob.CARTER, TownJob.FARMER, TownJob.FARMER,
                 TownJob.SHOPKEEP, TownJob.SHOPKEEP, TownJob.SHOPKEEP,
                 // Bigger towns only: without the building the slot goes to any trade that has room.
-                TownJob.ALCHEMIST, TownJob.HEALER, TownJob.CLERK, TownJob.SCHOLAR, TownJob.FISHMONGER
+                TownJob.ALCHEMIST, TownJob.HEALER, TownJob.CLERK, TownJob.SCHOLAR, TownJob.FISHMONGER,
+                TownJob.ARTISAN,
+                // A city keeps a real watch, by day and by night.
+                tier.tier() >= 3 ? TownJob.GUARD : null, tier.tier() >= 3 ? TownJob.GUARD : null,
+                tier.tier() >= 3 ? TownJob.GUARD : null, tier.tier() >= 3 ? TownJob.GUARD : null
         };
+        int guards = 0;
 
         // Each workplace takes at most WORKERS_PER_PLACE people, so a town with one smithy doesn't send five smiths
         // (and everyone whose job had no building) to the same block (owner playtest 2026-12-13: role NPCs clumping).
@@ -436,7 +441,10 @@ public final class SettlementBuilder {
             BlockPos spawnAt = level.isLoaded(work)
                     ? work
                     : sq.offset(rng.nextInt(12) - 6, 1, rng.nextInt(12) - 6);
-            spawnTownsfolk(level, data, id, job, spawnAt, bed, work, meal, leisure, i % 3, rng);
+            // every second guard walks the night; city guards wear the modern police uniform
+            boolean night = job == TownJob.GUARD && guards++ % 2 == 1;
+            int look = i % 3 + (job == TownJob.GUARD && tier.tier() >= 3 ? TownsfolkEntity.MODERN_UNIFORM : 0);
+            spawnTownsfolk(level, data, id, job, spawnAt, bed, work, meal, leisure, look, tier.tier(), night, rng);
         }
 
         // 7. Save rich v2 TownRecord (keeping full backward compatibility with v1 fields!)
@@ -507,7 +515,7 @@ public final class SettlementBuilder {
 
     private static void spawnTownsfolk(ServerLevel level, TownSavedData data, String townId, TownJob job,
                                        BlockPos spawnAt, BlockPos bed, BlockPos work, BlockPos meal, BlockPos leisure,
-                                       int variant, RandomSource rng) {
+                                       int variant, int townTier, boolean nightWatch, RandomSource rng) {
         TownsfolkEntity npc = ModEntities.TOWNSFOLK.get().create(level);
         if (npc == null) return;
         // Markers can sit in a wall, counter or under a roof slope: spawn on the nearest free floor instead.
@@ -518,6 +526,7 @@ public final class SettlementBuilder {
         float yaw = (float) (rng.nextDouble() * 360.0);
         npc.moveTo(spawnAt.getX() + 0.5, spawnAt.getY(), spawnAt.getZ() + 0.5, yaw, 0.0F);
         npc.setVariant(variant);
+        npc.setTown(townTier, nightWatch);
         NpcPlaces places = new NpcPlaces(townId, bed, work, meal, leisure, null, yaw);
         npc.assignJobAndPlaces(job, places);
         data.saveNpcPlaces(npc.getUUID(), places);
@@ -563,7 +572,12 @@ public final class SettlementBuilder {
             case STABLES -> workplaces.get(TownJob.STABLEHAND).add(spot);
             case SHRINE, TEMPLE, CATHEDRAL -> workplaces.get(TownJob.PRIEST).add(spot);
             case WATCHTOWER, GATE_TOWER, KEEP, GUILD_HALL -> workplaces.get(TownJob.GUARD).add(spot);
-            case MARKET_STALL, SHOP_HOUSE, SHOP_ROW, DEPARTMENT_STORE, AUCTION_HOUSE ->
+            // the artisan shares the shop houses with the shopkeeps
+            case SHOP_HOUSE, SHOP_ROW -> {
+                workplaces.get(TownJob.SHOPKEEP).add(spot);
+                workplaces.get(TownJob.ARTISAN).add(spot);
+            }
+            case MARKET_STALL, DEPARTMENT_STORE, AUCTION_HOUSE ->
                     workplaces.get(TownJob.SHOPKEEP).add(spot);
             case ALCHEMIST_SHOP -> workplaces.get(TownJob.ALCHEMIST).add(spot);
             case CLINIC -> workplaces.get(TownJob.HEALER).add(spot);

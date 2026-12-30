@@ -764,6 +764,36 @@ def dress(job, seed, slim=None, age=None):
         s.dot("hat", "right", 4, 4, hexc("c8a040"))                           # pencil behind the ear
         s.dot("hat", "right", 5, 4, hexc("3a3030"))
         hat, hc = rnd.choice((None, "cap", "kerchief")), H(rnd, EARTH)
+    elif job == "artisan":                                                    # work coat, loupe on a cord, tool roll at the hip
+        shirt(s, H(rnd, ["e0d6c0", "c8d0d0", "d8c8a8"]), "rolled", skin)
+        apron(s, H(rnd, ["2e4a4a", "4a3a5a", "5a3a2e", "3a4a30"]), top=1)
+        for x, c in ((1, "c8c8d0"), (2, "b08a4a"), (4, "c8c8d0"), (6, "b08a4a")):  # gravers and files in the bib
+            s.rect("jacket", "front", x, 3, x, 4, hexc(c))
+        s.rect("jacket", "front", 1, 5, 6, 5, hexc("6a4a2c"))
+        s.dot("body", "front", 5, 1, hexc("3a3030")); s.rect("jacket", "front", 5, 2, 6, 2, hexc("9fd8e0"))   # loupe
+        belt(s, hexc("5a3a22"), row=8)
+        s.bands("rarm", 4, 4, hexc("5a3a22")); s.bands("larm", 4, 4, hexc("5a3a22"))      # sleeve garters
+        dust(s, hexc("e0b85a"), 0.05, ("body", "rleg", "lleg"), seed=31)       # brass filings
+        trousers(s, H(rnd, ["3a3a44", "4a4238", "33402e"]), boot, 9)
+        hat, hc = rnd.choice((None, "cap", None)), H(rnd, EARTH)
+    elif job == "guard_modern":                                               # city police: dark blue, vest, badge, radio
+        blue = H(rnd, ["1c2c4a", "18263f", "20324f"])
+        shirt(s, blue, "full", skin, collar=mul(blue, 1.35))
+        plate = hexc("14181f")
+        for f in ("front", "back"):                                           # stab vest with a pale name strip
+            s.rect("jacket", f, 1, 1, 6, 7, plate)
+            s.rect("jacket", f, 1, 7, 6, 7, mul(plate, 0.7))
+        s.rect("jacket", "back", 1, 3, 6, 4, hexc("dfe6ea"))
+        s.rect("jacket", "front", 1, 2, 2, 3, hexc("d8b848")); s.dot("jacket", "front", 1, 2, hexc("f4e08a"))   # badge
+        s.rect("jacket", "front", 5, 2, 5, 4, hexc("3a4048")); s.dot("jacket", "front", 5, 1, hexc("6a727c"))   # radio
+        s.rect("jacket", "front", 4, 6, 5, 6, hexc("2c323c"))
+        for a in ("rarm", "larm"):
+            s.bands(a, 2, 2, hexc("dfe6ea"))                                   # shoulder flash
+        gloves(s, hexc("15151a"), 10)
+        belt(s, hexc("101014"), row=9)
+        s.dot("body", "front", 1, 9, hexc("c0c0c8")); s.rect("body", "right", 1, 9, 2, 10, hexc("24242a"))      # cuffs, pouch
+        trousers(s, mul(blue, 0.8), hexc("101014"), 8, tuck=True)
+        hat, hc = "uniform_cap", blue
     elif job == "tanner":
         shirt(s, H(rnd, ["6a5a40", "5a5040", "7a6a4a"]), "rolled", skin)
         apron(s, H(rnd, ["3e2a1c", "4a3020"]), top=0)
@@ -1110,7 +1140,8 @@ JOBS = ["farmer", "well_keeper", "carter", "smith_helper", "shopkeep", "tavernke
         "tanner", "stablehand", "guard", "priest", "ticket_master", "station_guard",
         "ticket_master_modern", "station_guard_modern",
         "alchemist", "healer", "clerk", "scholar", "fishmonger",
-        "conductor", "conductor_modern", "train_driver", "train_driver_modern", "traveller", "commuter"]
+        "conductor", "conductor_modern", "train_driver", "train_driver_modern", "traveller", "commuter",
+        "artisan", "guard_modern"]
 
 
 def build():

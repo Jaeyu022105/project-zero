@@ -110,6 +110,9 @@ public final class ModDataComponents {
     public static final RegistryObject<DataComponentType<ResourceLocation>> CARCASS_TYPE = idComponent("carcass_type");
     public static final RegistryObject<DataComponentType<Integer>> CARCASS_RANK = intComponent("carcass_rank");
 
+    /** How often a town smith has worked this weapon over (worldgen/town/SmithWork). */
+    public static final RegistryObject<DataComponentType<Integer>> SMITH_LEVEL = intComponent("smith_level");
+
     private static RegistryObject<DataComponentType<Boolean>> boolComponent(String name) {
         return DATA_COMPONENTS.register(name, () -> DataComponentType.<Boolean>builder()
                 .persistent(Codec.BOOL)

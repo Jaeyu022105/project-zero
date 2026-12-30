@@ -47,6 +47,7 @@ public final class TownServices {
             case ALCHEMIST -> "town_alchemist";
             case SCHOLAR -> "town_scholar";
             case FISHMONGER -> "town_fish";
+            case ARTISAN -> "town_artisan";
             default -> null;
         };
     }
@@ -55,8 +56,11 @@ public final class TownServices {
     public static List<ShopOffer> offers(ServerPlayer player, TownsfolkEntity folk) {
         String shop = shopFor(folk.job());
         if (shop == null) return List.of();
-        return EconomyRules.adjustShopOffersForNpc(player, folk, StandingService.adjustShopOffers(
+        List<ShopOffer> list = EconomyRules.adjustShopOffersForNpc(player, folk, StandingService.adjustShopOffers(
                 player, StandingService.FACTION_FRONTIER_TOWNS, AssociationShopRegistry.offers(shop)));
+        if (!TownWeek.marketOpen(folk.townTier(), folk.level().getDayTime())) return list;
+        return list.stream().map(o -> new ShopOffer(o.itemId(), o.potionId(), o.count(),
+                Math.max(1L, Math.round(o.price() * TownWeek.MARKET_PRICE)), o.stockPerDay(), o.minimumRank(), o.minStanding())).toList();
     }
 
     public static void openShop(ServerPlayer player, TownsfolkEntity folk) {
@@ -81,9 +85,20 @@ public final class TownServices {
                 out.add(talk("mend", cost > 0
                         ? Component.translatable("dialogue.projectzero.townsfolk.choice.mend", player.getMainHandItem().getHoverName(), cost)
                         : Component.translatable("dialogue.projectzero.townsfolk.choice.mend_none")));
+                out.add(talk("forge", Component.translatable("dialogue.projectzero.townsfolk.choice.forge")));
+                out.add(talk("enhance", SmithWork.enhanceLabel(player, folk)));
             }
             case PRIEST -> out.add(talk("bless", Component.translatable("dialogue.projectzero.townsfolk.choice.bless", blessCost(player, folk))));
             case HEALER -> out.add(talk("treat", Component.translatable("dialogue.projectzero.townsfolk.choice.treat", treatCost(player, folk))));
+            case ARTISAN -> out.add(talk("order", Component.translatable("dialogue.projectzero.townsfolk.choice.order")));
+            case SHOPKEEP -> {
+                ItemStack held = player.getMainHandItem();
+                int each = merchantPrice(held);
+                out.add(talk("sell_held", each > 0
+                        ? Component.translatable("dialogue.projectzero.townsfolk.choice.sell", held.getCount(), held.getHoverName(), (long) each * held.getCount())
+                        : Component.translatable("dialogue.projectzero.townsfolk.choice.sell_none")));
+            }
+            case GUARD -> out.add(talk("watch", Component.translatable("dialogue.projectzero.townsfolk.choice.watch")));
             case CARTER, CLERK -> out.add(talk("roads", Component.translatable("dialogue.projectzero.townsfolk.choice.roads")));
             default -> {}
         }
@@ -101,8 +116,75 @@ public final class TownServices {
             case "bless" -> folk.job() == TownJob.PRIEST ? bless(player, folk) : null;
             case "treat" -> folk.job() == TownJob.HEALER ? treat(player, folk) : null;
             case "roads" -> folk.job() == TownJob.CARTER || folk.job() == TownJob.CLERK ? roads(player, folk) : null;
-            default -> null;
+            case "enhance" -> folk.job() == TownJob.SMITH_HELPER ? SmithWork.enhance(player, folk) : null;
+            case "sell_held" -> folk.job() == TownJob.SHOPKEEP ? buyHeld(player, folk) : null;
+            case "watch" -> folk.job() == TownJob.GUARD ? watch(player, folk) : null;
+            default -> {
+                if (optionId.startsWith(SmithWork.FORGE) && folk.job() == TownJob.SMITH_HELPER)
+                    yield SmithWork.forge(player, folk, optionId.substring(SmithWork.FORGE.length()));
+                if (optionId.startsWith(ArtisanOrders.ORDER) && folk.job() == TownJob.ARTISAN)
+                    yield ArtisanOrders.make(player, folk, optionId.substring(ArtisanOrders.ORDER.length()));
+                yield null;
+            }
         };
+    }
+
+    /** A page of orders behind a service choice: what the NPC says over it, and the lines to pick from. */
+    public record Page(Component line, List<DialogueOption> orders) {}
+
+    /** The order list {@code optionId} opens, or null when it opens none. */
+    public static @Nullable Page page(ServerPlayer player, TownsfolkEntity folk, String optionId) {
+        if (optionId.equals("forge") && folk.job() == TownJob.SMITH_HELPER) {
+            List<DialogueOption> orders = SmithWork.forgeOptions(player, folk);
+            return new Page(orders.isEmpty() ? SmithWork.forgeAdvice(player, folk)
+                    : Component.translatable("dialogue.projectzero.townsfolk.forge.list"), orders);
+        }
+        if (optionId.equals("order") && folk.job() == TownJob.ARTISAN)
+            return new Page(Component.translatable("dialogue.projectzero.townsfolk.order.list"), ArtisanOrders.options(player, folk));
+        return null;
+    }
+
+    // ---------------------------------------------------------------- merchant
+
+    private static int merchantPrice(ItemStack held) {
+        if (held.isEmpty()) return 0;
+        return (int) Math.floor(com.projectzero.materials.MaterialRules.sellValue(held.getItem()) * TownServiceRules.MERCHANT_BUYS_AT);
+    }
+
+    private static Component buyHeld(ServerPlayer player, TownsfolkEntity folk) {
+        ItemStack held = player.getMainHandItem();
+        int each = merchantPrice(held);
+        if (each <= 0) return Component.translatable("dialogue.projectzero.townsfolk.sell.nothing");
+        long total = (long) each * held.getCount();
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        WalletService.pay(player, total);
+        done(player, folk, SoundEvents.EXPERIENCE_ORB_PICKUP);
+        return Component.translatable("dialogue.projectzero.townsfolk.sell.done", total);
+    }
+
+    // ---------------------------------------------------------------- guard
+
+    /** What the watch knows: the nearest open gate, whether it broke, and which way. Records only, no far chunk. */
+    private static Component watch(ServerPlayer player, TownsfolkEntity folk) {
+        var dungeon = player.server.getLevel(com.projectzero.gates.GateService.DUNGEON);
+        com.projectzero.gates.DungeonSavedData.DungeonRecord best = null;
+        double bestD = 1200;
+        if (dungeon != null) {
+            for (var r : com.projectzero.gates.DungeonSavedData.get(dungeon).records()) {
+                if (r.cleared || r.hidden || r.proving || r.storyOwner != null || !r.originDim.equals(player.level().dimension().location())) continue;
+                double d = Math.hypot(r.gateAnchor.getX() - folk.getX(), r.gateAnchor.getZ() - folk.getZ());
+                if (d < bestD) { bestD = d; best = r; }
+            }
+        }
+        if (best == null) return Component.translatable("dialogue.projectzero.townsfolk.watch.quiet");
+        return Component.translatable(best.broken ? "dialogue.projectzero.townsfolk.watch.broken" : "dialogue.projectzero.townsfolk.watch.gate",
+                best.rank.name(), (int) (Math.round(bestD / 10.0) * 10), bearing(folk.blockPosition(), best.gateAnchor));
+    }
+
+    private static Component bearing(BlockPos from, BlockPos to) {
+        double a = Math.toDegrees(Math.atan2(to.getX() - from.getX(), -(to.getZ() - from.getZ())));
+        return Component.translatable("direction.projectzero."
+                + new String[]{"n", "ne", "e", "se", "s", "sw", "w", "nw"}[Math.floorMod((int) Math.round(a / 45.0), 8)]);
     }
 
     // ---------------------------------------------------------------- smith
@@ -181,15 +263,13 @@ public final class TownServices {
             bestD = d;
         }
         if (best == null) return Component.translatable("dialogue.projectzero.townsfolk.roads.none");
-        double a = Math.toDegrees(Math.atan2(best.center().getX() - here.getX(), -(best.center().getZ() - here.getZ())));
-        String way = new String[]{"n", "ne", "e", "se", "s", "sw", "w", "nw"}[Math.floorMod((int) Math.round(a / 45.0), 8)];
         return Component.translatable("dialogue.projectzero.townsfolk.roads.town", best.name(),
-                Component.translatable("direction.projectzero." + way), (int) (Math.round(bestD / 50.0) * 50));
+                bearing(here, best.center()), (int) (Math.round(bestD / 50.0) * 50));
     }
 
-    private static Component poor() { return Component.translatable("dialogue.projectzero.townsfolk.poor"); }
+    static Component poor() { return Component.translatable("dialogue.projectzero.townsfolk.poor"); }
 
-    private static void done(ServerPlayer player, TownsfolkEntity folk, SoundEvent sound) {
+    static void done(ServerPlayer player, TownsfolkEntity folk, SoundEvent sound) {
         com.projectzero.npc.mind.NpcMind.recordHelped(folk, player, 0.6F);
         player.level().playSound(null, folk.blockPosition(), sound, SoundSource.NEUTRAL, 0.6F, 1.0F);
     }
