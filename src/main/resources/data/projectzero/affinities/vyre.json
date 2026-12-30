@@ -1,0 +1,11 @@
+{
+  "kind": "draconic",
+  "weak": [
+    "frost"
+  ],
+  "resist": [
+    "blight",
+    "pierce"
+  ],
+  "immune": []
+}

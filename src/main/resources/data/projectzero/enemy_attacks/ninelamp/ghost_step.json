@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 13,
+  "signal": 9,
+  "strike": 9,
+  "end_pose": 4,
+  "recover": 10,
+  "reach": 1.5,
+  "arc": 40,
+  "damage": 0.0,
+  "poise_damage": 0,
+  "knockback": 0.0,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 6,
+  "max_range": 22,
+  "weight": 30,
+  "cooldown": 130,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:entity.fox.sniff",
+    "signal": "minecraft:entity.fox.aggro",
+    "strike": "minecraft:entity.fox.teleport",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

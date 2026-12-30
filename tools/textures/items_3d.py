@@ -2758,7 +2758,193 @@ GEN = {"thirdperson_righthand": {"rotation": [70, 180, 0], "translation": [0, 3,
        "fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [0.95] * 3},
        "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1] * 3}}
 # Owner 2026-12-24: the ring and the crown looked "too 3d to be minecraft", the other items are fine as they are.
-BLOCKY = {"copper_ring", "silver_ring", "gold_ring", "pyre_crown"}
+BLOCKY = {"copper_ring", "silver_ring", "gold_ring", "pyre_crown", "spine_ring", "jarls_torc"}
+# ================================================================ biome lords (§22j)
+
+@item
+def dawn_tine(n):
+    """A broken antler tine: grooved, forked, moss at the break and first light in the grain."""
+    k = Kit(n, a=(0x967450, "bone"), d=(0x644A30, "bone"), t=(0xD8BE8C, "bone"), m=(0x5C863E, "leaf"), g=(0xFFE896, "glow"))
+    k.arc((4.4, 2, 8), (5, 8, 8), (11.4, 14.4, 7), 1.7, .5, lambda f: "d" if f < .2 else "a" if f < .8 else "t", n=6)
+    k.arc((5.6, 6.6, 8), (3.4, 9, 9), (3, 13, 9.6), 1.1, .35, lambda f: "a" if f < .7 else "t", n=4).arc((8, 10.4, 7.6), (11, 10, 8), (13.6, 11.4, 8.6), .9, .3, "a", n=3)
+    k.c(4.4, 1.6, 8, 3.8, 1.4, 3.6, "m").c(5.8, 2.8, 9, 1.6, 1.2, 1.4, "m", ("z", 22.5)).c(3.2, 3, 7.4, 1.2, 1.6, 1.2, "m")
+    for x, y, z in ((5, 5, 9.4), (6, 7.8, 9.2), (8, 10.4, 8.6), (9.8, 12.6, 8), (3.4, 10.6, 9.9)):
+        k.c(x, y, z, .5, 1.3, .4, "g", ("z", -22.5), glow=True)
+    return k
+
+
+@item
+def golden_hide(n):
+    """A folded hide as bright as beaten gold; the dark mane still runs along one edge."""
+    k = Kit(n, a=(0xDEA43E, "fur"), l=(0xFAD07A, "fur"), d=(0x9A6420, "fur"), m=(0x70391C, "fur"), n=(0x46210F, "fur"), s=(0xE6C49C, "skin"))
+    k.box(2.6, 4, 5, 13.4, 5.6, 12, "a").box(3, 5.6, 5.4, 13, 7, 11.6, "s").box(2.8, 7, 5.2, 13.2, 8.8, 11.8, "a").box(3.4, 8.8, 5.8, 12.6, 9.6, 11.2, "l")
+    for i in range(7):
+        x = 3.2 + i * 1.6
+        k.c(x, 8.6 + (i % 2) * .5, 4.8, 1.7, 3.4, 1.8, "m" if i % 2 else "n", ("x", 22.5)).c(x + .3, 5.6, 4.4, 1.5, 3, 1.3, "n" if i % 2 else "m")
+    for i, (x, z) in enumerate(((4, 12.2), (6.4, 12.4), (9, 12.2), (11.6, 12.4))):
+        k.c(x, 5.2 + (i % 2) * 2.6, z, 1.6, 1.4, .8, "l" if i % 2 else "d")
+    k.c(5, 9.9, 9, 2.4, .5, 1, "d", ("y", 22.5)).c(9.6, 9.9, 7.8, 2.8, .5, 1, "d", ("y", -22.5))
+    return k
+
+
+@item
+def stone_needle(n):
+    """A slate spine, four-sided and stepped to its point, red at the root where it was pulled out."""
+    k = Kit(n, a=(0x868C98, "stone"), d=(0x565B68, "stone"), t=(0xD8DCE6, "stone"), r=(0xB03E30, "flesh"), s=(0x6E241E, "flesh"))
+    y = 3.2
+    for i, (h, w) in enumerate(((2.4, 2.6), (2.4, 2.2), (2.4, 1.8), (2.2, 1.35), (2, .9), (1.6, .5))):
+        k.c(8, y + h / 2, 8, w, h + .1, w, "t" if i > 3 else "a" if i % 2 else "d", ("y", 45)).c(8, y + h / 2, 8, w * 1.25, h * .7, w * .5, "a" if i < 4 else "t")
+        y += h
+    k.c(8, 2.6, 8, 3.4, 1.8, 3.4, "r").c(8, 1.6, 8, 2.2, 1, 2.2, "s").c(6.4, 3.6, 8.8, 1, 1.4, 1, "r", ("z", 22.5)).c(9.8, 2, 7.2, 1, 1, 1, "s")
+    k.c(8.9, 6.4, 9, .4, 3.6, .4, "t").c(7, 9, 9, .4, 2.6, .4, "d")
+    return k
+
+
+@item
+def foxfire_wick(n):
+    """A twist of white fur with a blue flame that stands still on it."""
+    k = Kit(n, a=(0xE6E0D2, "fur"), d=(0xB4AA98, "fur"), b=(0x2878C8, "glow"), c=(0x58BEE8, "glow"), w=(0xE6FAFF, "glow"), r=(0xB44634, "wrap"))
+    for i in range(6):
+        k.c(8, 1.6 + i * .95, 8, 2.8 - i * .12, 1, 2.8 - i * .12, "a" if i % 2 else "d", ("y", 22.5 * (i % 3 - 1)))
+    k.c(8, 4.4, 8, 3.2, .7, 3.2, "r")
+    k.c(8, 8.4, 8, 3.8, 2.8, 3.8, "b", glow=True).c(8, 10.4, 8, 2.8, 2.6, 2.8, "c", ("y", 45), glow=True).c(8.3, 12.4, 8, 1.7, 2.2, 1.7, "c", glow=True).c(8.8, 14, 8, .8, 1.6, .8, "w", glow=True)
+    k.c(8, 8.8, 10, 1.8, 2.6, .6, "w", glow=True).c(8, 8.8, 6, 1.8, 2.6, .6, "w", glow=True).c(5.4, 11, 8.6, .8, 1, .8, "c", glow=True).c(11, 12.4, 7.4, .6, .8, .6, "c", glow=True)
+    return k
+
+
+@item
+def storm_pinion(n):
+    """A great night-blue flight feather, barbs in steps, and lightning that never left the shaft."""
+    k = Kit(n, a=(0x3A4870, "fur"), d=(0x232C4A, "fur"), l=(0x6E80B4, "fur"), q=(0xD6DAE6, "bone"), g=(0xFFE66E, "glow"))
+    for i in range(12):
+        y, w = 3.4 + i, (1.2, 2, 2.7, 3.2, 3.4, 3.4, 3.2, 2.9, 2.5, 2, 1.3, .7)[i]
+        k.box(8 - w, y, 7.7, 7.8, y + 1.02, 8.2, "d" if i % 3 == 0 else "a", ).box(8.2, y - .4, 7.7, 8 + w * .8, y + .62, 8.2, "l" if i % 4 == 1 else "a")
+    k.box(7.7, .6, 7.6, 8.3, 14.6, 8.5, "q").c(8, 3.4, 8, 2.4, 1.2, 1.4, "l", ("z", 22.5))
+    for i, (x, y) in enumerate(((7.2, 4.6), (8.8, 6.4), (7.3, 8.2), (8.8, 10), (7.6, 11.8), (8.4, 13.4))):
+        k.c(x, y, 8.6, .5, 2.2, .4, "g", ("z", 45 if i % 2 else -45), glow=True)
+    return k
+
+
+@item
+def jarls_ice_heart(n):
+    """A heart of blue ice held in black frozen ribs, a slow light inside."""
+    k = Kit(n, a=(0x62AEE0, "gem"), l=(0xCDECFC, "gem"), d=(0x2C68A8, "gem"), g=(0xDCF6FF, "glow"), i=(0x30364A, "metal"))
+    k.c(6, 10, 8, 4.4, 4, 4.4, "a").c(10, 10, 8, 4.4, 4, 4.4, "a").c(8, 7.6, 8, 7.2, 3.4, 4.8, "a").c(8, 5.2, 8, 5, 2.4, 4, "d").c(8, 3.4, 8, 2.8, 2, 2.6, "d").c(8, 2, 8, 1.2, 1.4, 1.2, "l")
+    k.c(5.2, 11.2, 9.9, 2, 1.6, .8, "l").c(10.8, 11.4, 9.7, 1.6, 1.2, .8, "l").c(8, 8, 10.3, 2.4, 2.6, .5, "g", ("z", 45), glow=True)
+    for y, r in ((11, 5), (8, 4.6), (5.2, 3.2)):
+        k.box(8 - r, y, 5, 8 + r, y + .7, 5.7, "i").box(8 - r, y, 10.3, 8 - r + 2.4, y + .7, 11, "i").box(8 + r - 2.4, y, 10.3, 8 + r, y + .7, 11, "i").box(8 - r - .2, y, 5, 8 - r + .5, y + .7, 11, "i").box(8 + r - .5, y, 5, 8 + r + .2, y + .7, 11, "i")
+    k.box(7.6, 3, 4.6, 8.4, 13.4, 5.4, "i").crystal(6.6, 11.6, 7.6, 3.6, .9, "a", "l").crystal(9.8, 11.4, 8.4, 2.8, .8, "a", "l")
+    return k
+
+
+@item
+def vyre_venom_sac(n):
+    """The swollen end of Vyre's tail: violet hide stretched over green light, the sting still in it."""
+    k = Kit(n, a=(0x5E3E7C, "scale"), d=(0x38244E, "scale"), g=(0xA0EE46, "glow"), b=(0xE2D8BE, "bone"), s=(0x9A8A6A, "bone"))
+    k.ball(8, 6.2, 8, 4.4, 4, 4.2, lambda f: "d" if f < .4 else "a")
+    for x, y, z, w, h in ((8, 6.2, 11.9, 2.4, 3.2), (4, 6.4, 9.6, 1.2, 2.2), (12, 5.8, 9.4, 1.2, 2.6), (8, 6, 4, 2.6, 2.6)):
+        k.c(x, y, z, w, h, .9, "g", ("z", 22.5), glow=True)
+    for x in (6, 10):
+        k.c(x, 7, 11.7, .7, 5, .8, "d", ("z", 22.5 if x < 8 else -22.5))
+    k.c(8, 10.4, 8, 3.4, 1.4, 3.4, "d").c(8, 11.4, 8, 2.4, 1, 2.4, "a").arc((8, 11.6, 8), (8.4, 15, 8), (12.6, 14, 8), 1.1, .3, lambda f: "s" if f < .3 else "b", n=5).c(12.8, 12.6, 8, .5, .9, .5, "g", glow=True)
+    return k
+
+
+@item
+def dawnwood_charm(n):
+    """A disc cut from a dawnwood branch, a small sun let into it, on a cord of living vine."""
+    k = Kit(n, a=(0x845C38, "wood"), d=(0x573A22, "wood"), g=(0xFFD66E, "glow"), m=(0x5C863E, "leaf"), l=(0x86B45A, "leaf"))
+    k.plate([(-2, 2), (-3.4, 3.4), (-4.2, 4.2), (-4.6, 4.6), (-4.6, 4.6), (-4.6, 4.6), (-4.2, 4.2), (-3.4, 3.4), (-2, 2)], lambda x, j: "d" if abs(x) > 3.4 or j in (0, 8) else "a", th=1.8, top=10.6)
+    k.c(8, 6.1, 9, 2.4, 2.4, .8, "g", ("z", 45), glow=True).c(8, 6.1, 9.1, 1.8, 1.8, .8, "g", glow=True)
+    for i in range(8):
+        t = i * math.pi / 4
+        k.c(8 + 3 * math.cos(t), 6.1 + 3 * math.sin(t), 9, .7, .7, .5, "g", ("z", 45), glow=True)
+    k.arc((5.2, 9.6, 8), (4.6, 15.6, 8), (8, 15.2, 8), .5, .45, "m", n=5).arc((10.8, 9.6, 8), (11.4, 15.6, 8), (8, 15.2, 8), .5, .45, "m", n=5)
+    k.c(4.8, 12.6, 8.4, 1.8, .9, .5, "l", ("z", 45)).c(11.4, 13, 8.4, 1.8, .9, .5, "l", ("z", -45)).c(4.4, 3.2, 9, 1.6, 1.2, .8, "m")
+    return k
+
+
+@item
+def goldhide_cloak(n):
+    """The golden cloak on its stand, a lion's mane for a collar and two claws for a clasp."""
+    k = Kit(n, a=(0xD69C3A, "fur"), d=(0x96622A, "fur"), l=(0xF6CA68, "fur"), m=(0x7E3E1C, "fur"), n=(0x4C2412, "fur"), t=(0xF2E8CC, "bone"))
+    for y, r in ((1.2, 5.8), (3.2, 5.3), (5.2, 4.8), (7.2, 4.2), (9, 3.5)):
+        k.box(8 - r, y, 5.4, 8 + r, y + 2.1, 7.4, "a" if int(y) % 2 else "l")
+        for s in (-1, 1):
+            k.box(8 + s * r - .9, y, 6.6, 8 + s * r + .9, y + 2.1, 10, "d" if int(y) % 2 else "a")
+    for i in range(12):
+        t = i * .5236
+        c, s = math.cos(t), math.sin(t)
+        k.c(8 + 4 * c, 11.4, 8 + 2.8 * s, 2.1, 3.2, 2.1, "m" if i % 3 else "n", ("z", 22.5 if c > 0 else -22.5)).c(8 + 2.6 * c, 13, 8 + 1.9 * s, 1.7, 2.6, 1.7, "n" if i % 2 else "m")
+    for s in (-1, 1):
+        k.arc((8 + s * .4, 11, 11), (8 + s * 1.8, 10.4, 11.4), (8 + s * 2, 8.8, 11.2), .55, .25, "t", n=3)
+    return k
+
+
+@item
+def spine_ring(n):
+    """A square band of slate with three of the queen's own spines on it."""
+    k = Kit(n, a=(0x787E8C, "stone"), d=(0x50545F, "stone"), t=(0xE4E8F0, "stone"), r=(0xB8422E, "gem"))
+    k.ring(8, 6.4, 8, 3.6, 1.6, 2.4, lambda i: "d" if i % 4 == 0 else "a", n=16)
+    k.c(8, 11, 8, 2.4, 1.6, 2.6, "d").c(8, 11.2, 9.4, 1, 1, .5, "r")
+    k.box(7, 11, 7, 9, 13, 9, "a").box(7, 13, 7, 8, 15, 8, "t").box(4, 10, 7, 5, 12, 9, "a").box(3, 12, 7, 4, 13, 8, "t").box(11, 10, 7, 12, 12, 9, "a").box(12, 12, 7, 13, 13, 8, "t")
+    return k
+
+
+@item
+def tenth_lantern(n):
+    """A fist-sized paper lantern on a belt hook: red ribs, blue light, a small bell under it."""
+    k = Kit(n, p=(0xD6EEF4, "paper"), g=(0x86DCF6, "glow"), r=(0xBE402E, "wood"), d=(0x3A262C, "wood"), b=(0xCEA452, "metal"))
+    k.box(4.6, 4.4, 4.6, 11.4, 11.4, 11.4, "p").box(4, 5.8, 4, 12, 10, 12, "p").c(8, 7.9, 8, 5, 3.4, 8.3, "g", glow=True).c(8, 7.9, 8, 8.3, 3.4, 5, "g", glow=True)
+    for x in (4.4, 8, 11.6):
+        for z in (3.8, 12.2):
+            k.c(x, 7.9, z, .6, 4.6, .6, "r").c(z, 7.9, x, .6, 4.6, .6, "r")
+    k.box(5, 11.4, 5, 11, 12.2, 11, "d").box(5.8, 12.2, 5.8, 10.2, 12.9, 10.2, "r").box(5, 3.6, 5, 11, 4.4, 11, "d")
+    k.box(7.6, 12.9, 7.6, 8.4, 15.4, 8.4, "b").box(7.6, 15, 7.6, 10.4, 15.8, 8.4, "b").box(9.7, 13.6, 7.6, 10.5, 15.4, 8.4, "b")
+    k.c(8, 2.6, 8, 1.4, 1.4, 1.4, "b").c(8, 1.4, 8, .5, 1.4, .5, "r")
+    return k
+
+
+@item
+def roc_plume(n):
+    """Two dark plumes on gold hooks, a chip of storm glass on each."""
+    k = Kit(n, a=(0x3E4E7A, "fur"), d=(0x28304E, "fur"), l=(0x8494C4, "fur"), b=(0xE0B658, "metal"), g=(0xFFEA82, "glow"))
+    for s in (-1, 1):
+        x = 8 + s * 3.4
+        for i, w in enumerate((.8, 1.3, 1.6, 1.7, 1.5, 1.2, .8, .4)):
+            y = 10.4 - i * 1.15
+            k.box(x - w, y - 1.2, 7.7, x + w, y, 8.2, "d" if i % 3 == 0 else "a").box(x - .2, y - 1.2, 8.1, x + .2, y, 8.6, "l")
+        k.c(x, 11, 8, 1.4, 1.1, 1.2, "b").c(x, 12.4, 8, .5, 2, .5, "b").c(x + s * .7, 13.4, 8, 1.8, .5, .5, "b").c(x + s * 1.4, 12.8, 8, .5, 1.4, .5, "b")
+        k.c(x, 9.6, 8.8, .9, .9, .5, "g", ("z", 45), glow=True).c(x + .7, 5.6, 8.5, .4, 1.6, .4, "g", ("z", 22.5), glow=True)
+    return k
+
+
+@item
+def jarls_torc(n):
+    """A heavy open collar of twisted black iron; ice has grown over both of its ends."""
+    k = Kit(n, a=(0x5C6476, "metal"), d=(0x343A48, "metal"), l=(0x98A2B8, "metal"), i=(0x7CC4EE, "gem"), t=(0xE4F8FF, "gem"))
+    k.ring(8, 8.6, 8, 5, 1.8, 2.2, lambda i: "d" if i % 2 else "a", n=13, a0=-62, a1=242)
+    for i in range(6):
+        t = math.radians(-40 + i * 52)
+        k.c(8 + 5 * math.cos(t), 8.6 + 5 * math.sin(t), 9.3, 1.1, 1.1, .5, "l")
+    for s in (-1, 1):
+        k.crystal(8 + s * 2.8, 1.6, 8, 4.4, 1.3, "i", "t", glow=False).c(8 + s * 3, 4.6, 8, 2.8, 1.2, 2.8, "i").c(8 + s * 4.4, 3.4, 9, 1, 2, 1, "t", ("z", 22.5 * s))
+    return k
+
+
+@item
+def broodmothers_fang(n):
+    """A long curved fang in a cap of dark silver, venom still running in its groove."""
+    k = Kit(n, b=(0xE4DAC0, "bone"), t=(0xFFF8E6, "bone"), s=(0xB49E78, "bone"), m=(0x605874, "metal"), l=(0xAAA0C4, "metal"), g=(0xA0EE46, "glow"))
+    k.arc((7.4, 11, 8), (6.6, 5.6, 8), (10.8, 1, 8), 1.7, .35, lambda f: "s" if f < .15 else "b" if f < .75 else "t", n=6)
+    k.c(7.4, 8.4, 9.6, .6, 3.4, .5, "g", glow=True).c(7.8, 5.2, 9.2, .5, 3, .5, "g", ("z", 22.5), glow=True).c(11, .8, 8, .6, .9, .6, "g", glow=True)
+    k.box(5, 10.4, 5.8, 9.8, 12, 10.2, "m").box(5.4, 12, 6.2, 9.4, 13.4, 9.8, "m").box(4.8, 11.8, 5.6, 10, 12.4, 10.4, "l")
+    for x in (5.4, 7.4, 9.4):
+        k.c(x, 10, 10, .9, 1.4, .6, "l")
+    k.ring(7.4, 14.4, 8, 1, .5, .7, "l", n=8)
+    return k
+
+
 # ================================================================ koi ponds (§46)
 
 @item
