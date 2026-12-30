@@ -1,0 +1,262 @@
+{
+  "credit": "Project Zero, our own design",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "projectzero:block/builders_crate_side",
+    "top": "projectzero:block/builders_crate_top",
+    "timber": "projectzero:block/plot_stake",
+    "brick": "minecraft:block/bricks",
+    "plan": "projectzero:block/plot_ribbon_sold",
+    "paper": "minecraft:block/calcite",
+    "particle": "projectzero:block/builders_crate_side"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        11,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        11,
+        1
+      ],
+      "to": [
+        15,
+        11.02,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        10,
+        3
+      ],
+      "to": [
+        4,
+        14,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#timber"
+        },
+        "south": {
+          "texture": "#timber"
+        },
+        "east": {
+          "texture": "#timber"
+        },
+        "west": {
+          "texture": "#timber"
+        },
+        "up": {
+          "texture": "#timber"
+        },
+        "down": {
+          "texture": "#timber"
+        }
+      }
+    },
+    {
+      "from": [
+        4.4,
+        10,
+        2.6
+      ],
+      "to": [
+        6,
+        13,
+        12.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#timber"
+        },
+        "south": {
+          "texture": "#timber"
+        },
+        "east": {
+          "texture": "#timber"
+        },
+        "west": {
+          "texture": "#timber"
+        },
+        "up": {
+          "texture": "#timber"
+        },
+        "down": {
+          "texture": "#timber"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        11,
+        3
+      ],
+      "to": [
+        13,
+        12.6,
+        6.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brick"
+        },
+        "south": {
+          "texture": "#brick"
+        },
+        "east": {
+          "texture": "#brick"
+        },
+        "west": {
+          "texture": "#brick"
+        },
+        "up": {
+          "texture": "#brick"
+        },
+        "down": {
+          "texture": "#brick"
+        }
+      }
+    },
+    {
+      "from": [
+        8.6,
+        12.6,
+        3.4
+      ],
+      "to": [
+        12,
+        14,
+        6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brick"
+        },
+        "south": {
+          "texture": "#brick"
+        },
+        "east": {
+          "texture": "#brick"
+        },
+        "west": {
+          "texture": "#brick"
+        },
+        "up": {
+          "texture": "#brick"
+        },
+        "down": {
+          "texture": "#brick"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        11,
+        9
+      ],
+      "to": [
+        14,
+        12.6,
+        10.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#plan"
+        },
+        "south": {
+          "texture": "#plan"
+        },
+        "east": {
+          "texture": "#plan"
+        },
+        "west": {
+          "texture": "#plan"
+        },
+        "up": {
+          "texture": "#plan"
+        },
+        "down": {
+          "texture": "#plan"
+        }
+      }
+    },
+    {
+      "from": [
+        7.6,
+        11.2,
+        9.2
+      ],
+      "to": [
+        14.4,
+        12.4,
+        10.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paper"
+        },
+        "south": {
+          "texture": "#paper"
+        },
+        "east": {
+          "texture": "#paper"
+        },
+        "west": {
+          "texture": "#paper"
+        },
+        "up": {
+          "texture": "#paper"
+        },
+        "down": {
+          "texture": "#paper"
+        }
+      }
+    }
+  ]
+}

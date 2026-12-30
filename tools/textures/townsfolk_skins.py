@@ -987,6 +987,107 @@ def dress(job, seed, slim=None, age=None):
         else:
             trousers(s, mul(c, 0.9), hexc("1a1a1e"), 10, tuck=False)
         hat, hc = None, None
+    elif job == "realtor":                                                    # land office: moss-green coat, brass key on the chest
+        c = H(rnd, ["3e5a3a", "4a6640", "35503e"])
+        shirt(s, hexc("ece4d2"), "full", skin, collar=hexc("f6f0e2"))
+        coat(s, c, trim=hexc("c9a85a"), open_front=True, tails=True, skin=skin, inner=hexc("ece4d2"))
+        s.rect("body", "front", 5, 2, 5, 5, hexc("d8b04a"))
+        s.dot("body", "front", 6, 5, hexc("d8b04a"))
+        s.dot("body", "front", 6, 2, hexc("a8842e"))
+        satchel(s, hexc("6a4426"))
+        trousers(s, H(rnd, EARTH), boot, 9)
+        hat, hc = rnd.choice(("cap", None)), c
+    elif job == "builder":                                                    # master builder: blue work coat, chalk line, plans at the belt
+        c = H(rnd, ["3a5a78", "46607a", "2e4e6a"])
+        shirt(s, H(rnd, LINEN), "rolled", skin)
+        vest(s, c, trim=hexc("d8d0b8"))
+        tool_belt(s, hexc("6a4426"))
+        s.rect("jacket", "front", 6, 7, 7, 10, hexc("e8dfc4"))                 # rolled drawings
+        s.dot("jacket", "front", 6, 8, hexc("7aa0c0"))
+        trousers(s, H(rnd, ["6a5a46", "54483a"]), boot, 8)
+        dust(s, hexc("d8d0c0"), 0.07, ("body", "rarm", "larm", "rleg", "lleg"), seed=71)
+        hat, hc = "cap", hexc("d8c48a")
+    elif job == "auctioneer":                                                 # wine-red tailcoat, white cravat, gold buttons
+        c = H(rnd, ["6a1e2a", "5a1a30", "7a2a2a"])
+        shirt(s, hexc("f4f0e8"), "full", skin, collar=hexc("ffffff"))
+        coat(s, c, trim=hexc("d8b04a"), open_front=True, tails=True, buttons=hexc("e8c868"), skin=skin, inner=hexc("2a2430"))
+        s.rect("body", "front", 3, 0, 4, 2, hexc("ffffff"))
+        s.dot("body", "front", 3, 3, hexc("dcd6cc"))
+        trousers(s, hexc("26222a"), hexc("15151a"), 10, tuck=False)
+        gloves(s, hexc("f4f0e8"), 10)
+    elif job == "arena_master":                                               # old fighter: scarred leather, red sash, one pauldron
+        shirt(s, H(rnd, ["7a3026", "6a2a22"]), "short", skin)
+        vest(s, hexc("3a2a20"), trim=hexc("8a6a3a"), buttons=hexc("c8a04a"))
+        pauldrons(s, hexc("7a7068"))
+        s.bands("body", 8, 9, hexc("a82a24"))
+        s.rect("body", "front", 1, 10, 2, 11, hexc("8a201c"))
+        s.bands("rarm", 8, 10, hexc("d8ccb8"))                                 # hand wraps
+        s.bands("larm", 8, 10, hexc("d8ccb8"))
+        s.dot("head", "front", 6, 5, mul(skin[1], 0.75))                       # scar
+        s.dot("head", "front", 6, 6, mul(skin[1], 0.75))
+        trousers(s, hexc("3e342c"), boot, 7)
+    elif job == "curio_dealer":                                               # violet robe with moons, hung with charms
+        c = H(rnd, ["4a2e6a", "3a2a5e", "5a3066"])
+        shirt(s, c, "full", skin, collar=hexc("d8b04a"))
+        skirt(s, c, hem=11)
+        s.bands("body", 7, 7, hexc("d8b04a"))
+        for x, y in ((1, 2), (6, 4), (2, 5)):
+            s.dot("body", "front", x, y, hexc("f0d878"))
+        s.dot("body", "front", 4, 8, hexc("5ad0e8"))
+        s.dot("body", "front", 5, 9, hexc("e86a8a"))
+        cloak(s, mul(c, 0.7), trim=hexc("d8b04a"))
+        hat, hc = rnd.choice(("circlet", "hood", None)), mul(c, 0.8)
+    elif job == "oathbinder":                                                 # grey chapter robe, red cord and a gold seal
+        c = H(rnd, ["5a5c64", "4e5058"])
+        shirt(s, c, "full", skin, collar=hexc("e8e2d4"))
+        tabard(s, hexc("e4dcc8"), emblem=lambda q: q.rect("body", "front", 3, 3, 4, 5, hexc("b8302a")), trim=hexc("c9a85a"))
+        s.bands("body", 7, 7, hexc("a82a24"))
+        skirt(s, c, hem=11)
+        hat, hc = rnd.choice(("hood", None)), c
+    elif job == "mana_engineer":                                              # pale work suit, glowing lines, tool belt
+        c = H(rnd, ["c8d0d8", "d8dce0"])
+        glow = hexc("3ad0e8")
+        shirt(s, c, "full", skin, collar=hexc("2a3442"))
+        vest(s, hexc("2a3442"), trim=glow, buttons=glow)
+        for a in ("rarm", "larm"):
+            s.bands(a, 5, 5, glow)
+        s.bands("rleg", 3, 3, glow)
+        tool_belt(s, hexc("3a4450"))
+        trousers(s, mul(c, 0.8), hexc("20262e"), 9)
+        s.bands("rleg", 4, 4, glow)
+        s.bands("lleg", 4, 4, glow)
+        gloves(s, hexc("2a3442"), 9)
+    elif job == "sky_monk":                                                   # saffron over white, prayer beads, cloud hem
+        c = H(rnd, ["d88a2e", "c8762a", "e0a03a"])
+        shirt(s, hexc("f0ece0"), "full", skin)
+        for f in ("front", "back"):                                            # robe over one shoulder
+            for y in range(12):
+                for x in range(8):
+                    if x + y * 0.5 > 2.5 or y > 6:
+                        s.dot("body", f, x if f == "front" else 7 - x, y, mul(c, 0.94 + 0.12 * h01(x, y, seed)))
+        skirt(s, c, hem=11)
+        for x, y in ((1, 1), (2, 3), (3, 4), (4, 4), (5, 3), (6, 1)):
+            s.dot("jacket", "front", x, y, hexc("5a2e1a"))
+        s.bands("rleg", 9, 9, hexc("f4f0e4"))
+        s.bands("lleg", 9, 9, hexc("f4f0e4"))
+    elif job == "rune_carver":                                                # fur collar, blue runes on the apron
+        shirt(s, H(rnd, ["5a6470", "4a5a5e", "6a5e50"]), "full", skin)
+        apron(s, H(rnd, LEATHER), top=1)
+        for x, y in ((3, 4), (3, 5), (4, 4), (4, 6), (3, 7)):
+            s.dot("body", "front", x, y, hexc("6ac8f0"))
+        s.rect("jacket", "front", 0, 0, 7, 1, hexc("b8a88e"))
+        s.rect("jacket", "back", 0, 0, 7, 1, hexc("a8987e"))
+        s.sprinkle("jacket", ("front", "back"), hexc("8a7a62"), 0.4, (0, 1), seed=5)
+        gloves(s, hexc("5a3e26"), 9)
+        trousers(s, H(rnd, EARTH), hexc("4a3424"), 6)
+    elif job == "site_worker":                                                # crew on a building site: rolled sleeves, tool belt, plaster dust
+        shirt(s, H(rnd, LINEN + ["7a4a3a", "5a6a7a"]), "rolled", skin)
+        suspenders(s, H(rnd, LEATHER))
+        tool_belt(s, hexc("7a5230"))
+        gloves(s, hexc("8a6a40"), 9)
+        trousers(s, H(rnd, ["5a5a62", "6a5a44", "4a5a6a"]), boot, 8)
+        dust(s, hexc("e0d8c8"), 0.10, ("body", "rarm", "larm", "rleg", "lleg"), seed=81)
+        hat, hc = rnd.choice(("cap", "kerchief", "cap")), H(rnd, ["c88a2e", "a83a2e", "d8c48a"])
     else:
         raise ValueError(job)
     head(s, skin, hair, iris, look, hat)
@@ -1110,7 +1211,9 @@ JOBS = ["farmer", "well_keeper", "carter", "smith_helper", "shopkeep", "tavernke
         "tanner", "stablehand", "guard", "priest", "ticket_master", "station_guard",
         "ticket_master_modern", "station_guard_modern",
         "alchemist", "healer", "clerk", "scholar", "fishmonger",
-        "conductor", "conductor_modern", "train_driver", "train_driver_modern", "traveller", "commuter"]
+        "conductor", "conductor_modern", "train_driver", "train_driver_modern", "traveller", "commuter",
+        "realtor", "builder", "auctioneer", "arena_master", "curio_dealer",
+        "oathbinder", "mana_engineer", "sky_monk", "rune_carver", "site_worker"]
 
 
 def build():

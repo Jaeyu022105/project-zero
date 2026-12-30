@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "board=false,sold=false": {
+      "model": "projectzero:block/plot_stake_sale"
+    },
+    "board=false,sold=true": {
+      "model": "projectzero:block/plot_stake_sold"
+    },
+    "board=true,sold=false": {
+      "model": "projectzero:block/plot_board"
+    },
+    "board=true,sold=true": {
+      "model": "projectzero:block/plot_stake_sold"
+    }
+  }
+}

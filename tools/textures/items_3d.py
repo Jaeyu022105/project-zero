@@ -2806,6 +2806,21 @@ def koi_bucket(n):
     return k
 
 
+@item
+def building_schematic(n):
+    """A builder's drawing: blue paper rolled at both ends, a house in white lines and a folding rule on it."""
+    k = Kit(n, a=(0x2C5C98, "paper"), d=(0x1E4270, "paper"), w=(0xEDE6D0, "paper"), i=(0xF4F0E4, "ink"), r=(0xBA925C, "wood"), k=(0xC8A050, "metal"))
+    k.box(3, 3, 7.6, 13, 13, 8.2, "a")
+    for x in (2, 12.6):
+        k.box(x, 2.6, 7.2, x + 1.4, 13.4, 8.8, "w").box(x + .3, 2.2, 7.5, x + 1.1, 13.8, 8.5, "d")
+    for i in range(4):                                                   # the gable
+        k.box(7 - i, 11 - i, 8.1, 7.7 - i, 11.6 - i, 8.5, "i").box(8.3 + i, 11 - i, 8.1, 9 + i, 11.6 - i, 8.5, "i")
+    k.box(4.6, 5, 8.1, 5.1, 8.4, 8.5, "i").box(10.9, 5, 8.1, 11.4, 8.4, 8.5, "i").box(4.6, 4.7, 8.1, 11.4, 5.2, 8.5, "i")
+    k.box(7.3, 5, 8.1, 7.7, 7.2, 8.5, "i").box(8.4, 5, 8.1, 8.8, 7.2, 8.5, "i").box(7.3, 7, 8.1, 8.8, 7.4, 8.5, "i")
+    k.box(3.6, 3.2, 8.2, 9.4, 4, 8.9, "r").box(9, 3, 8.2, 12.2, 3.8, 9.2, "r").box(8.9, 3.1, 9, 9.5, 3.9, 9.4, "k")
+    return k
+
+
 ICONLESS = {n for n in ITEMS if n.endswith("_egg")} | {"drake_scale", "serpent_scale", "koi_pellet"}
 
 
