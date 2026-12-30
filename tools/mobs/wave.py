@@ -2802,6 +2802,9 @@ def main():
     import gods   # the gods of the Nordic islands and their idols (§36q)
     if gods.MOBS[0] not in MOBS:
         MOBS.extend(gods.MOBS)
+    import shrine_beasts   # the shrines' guardians and the Dominion's wardens (§28, §32f)
+    if shrine_beasts.MOBS[0] not in MOBS:
+        MOBS.extend(shrine_beasts.MOBS)
     entries = []
     for i, (mid, build, (tw, th), rift, scale, cy) in enumerate(MOBS):
         root = build()

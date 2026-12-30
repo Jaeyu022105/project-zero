@@ -218,6 +218,24 @@ public final class WaveLayers {
         JOINTS.put("ares", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
         PATHS.put("hel", new String[]{"body", "body/head", "body/head/jaw", "body/head/mane", "body/head/horn_l", "body/head/horn_l/horn_l_tip", "body/head/horn_r", "body/head/horn_r/horn_r_tip", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "body/arm_r/arm_r_j1/arm_r_j2/hand_r/strap0", "body/arm_r/arm_r_j1/arm_r_j2/hand_r/f2_edge", "body/coat_l", "body/mantle_l", "body/coat_r", "body/mantle_r", "body/f2_orb1", "body/f2_orb2", "body/f2_orb3", "leg_l", "leg_l/leg_l_j1", "leg_r", "leg_r/leg_r_j1"});
         JOINTS.put("hel", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1", "leg_r:leg_r_j1"});
+        PATHS.put("moss_shell_sleeper", new String[]{"body", "body/neck", "body/neck/head", "body/neck/head/jaw", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/tail1/tail2/tail3/tail4", "leg_fl", "leg_fl/leg_fl_j1", "leg_fl/leg_fl_j1/leg_fl_j2", "leg_fr", "leg_fr/leg_fr_j1", "leg_fr/leg_fr_j1/leg_fr_j2", "leg_bl", "leg_bl/leg_bl_j1", "leg_bl/leg_bl_j1/leg_bl_j2", "leg_br", "leg_br/leg_br_j1", "leg_br/leg_br_j1/leg_br_j2"});
+        JOINTS.put("moss_shell_sleeper", new String[]{"leg_fl:leg_fl_j1,leg_fl_j2", "leg_fr:leg_fr_j1,leg_fr_j2", "leg_bl:leg_bl_j1,leg_bl_j2", "leg_br:leg_br_j1,leg_br_j2"});
+        PATHS.put("lanternwhale", new String[]{"body", "body/mane", "body/head", "body/head/jaw", "body/head/jaw/sac", "body/wing_l", "body/wing_r", "body/seg1", "body/seg1/seg2", "body/seg1/seg2/seg3", "body/seg1/seg2/seg3/seg4", "body/seg1/seg2/seg3/seg4/tail1"});
+        PATHS.put("lanternwhale_calf", new String[]{"body", "body/mane", "body/head", "body/head/jaw", "body/head/jaw/sac", "body/wing_l", "body/wing_r", "body/seg1", "body/seg1/seg2", "body/seg1/seg2/seg3", "body/seg1/seg2/seg3/tail1"});
+        PATHS.put("hoarfang", new String[]{"body", "body/neck", "body/neck/mane", "body/neck/head", "body/neck/head/ear_l", "body/neck/head/ear_r", "body/neck/head/jaw", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/tail1/tail2/tail3/tail4", "body/tail1/tail2/tail3/tail4/tail5", "body/tail1/tail2/tail3/tail4/tail5/tail6", "leg_fl", "leg_fl/leg_fl_j1", "leg_fl/leg_fl_j1/leg_fl_j2", "leg_fr", "leg_fr/leg_fr_j1", "leg_fr/leg_fr_j1/leg_fr_j2", "leg_bl", "leg_bl/leg_bl_j1", "leg_bl/leg_bl_j1/leg_bl_j2", "leg_bl/leg_bl_j1/leg_bl_j2/leg_bl_j3", "leg_br", "leg_br/leg_br_j1", "leg_br/leg_br_j1/leg_br_j2", "leg_br/leg_br_j1/leg_br_j2/leg_br_j3"});
+        JOINTS.put("hoarfang", new String[]{"leg_fl:leg_fl_j1,leg_fl_j2", "leg_fr:leg_fr_j1,leg_fr_j2", "leg_bl:leg_bl_j1,leg_bl_j2,leg_bl_j3", "leg_br:leg_br_j1,leg_br_j2,leg_br_j3"});
+        PATHS.put("aurieth", new String[]{"body", "body/head", "body/head/halo", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_l/arm_l_j1/sleeve_l", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/sleeve_r", "body/skirt_f", "body/skirt_b", "body/skirt_l", "body/tabard_l", "body/skirt_r", "body/tabard_r", "body/wing_l", "body/wing_l2", "body/wing_l3", "body/wing_r", "body/wing_r2", "body/wing_r3", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2", "f2_grasp_l", "f2_grasp_r", "f2_grasp_r/f2_grasp_r_blade"});
+        JOINTS.put("aurieth", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("legion_warden", new String[]{"body", "body/head", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "body/core", "body/tasset_f", "body/tasset_b", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2"});
+        JOINTS.put("legion_warden", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("legion_captain", new String[]{"body", "body/head", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_l/arm_l_j1/arm_l_j2/shield", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "body/core", "body/tasset_f", "body/tasset_b", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2"});
+        JOINTS.put("legion_captain", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("legion_marshal", new String[]{"body", "body/head", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "body/core", "body/tasset_f", "body/tasset_b", "body/mantle_l", "body/mantle_l/flag_l", "body/mantle_r", "body/mantle_r/flag_r", "body/cloak", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2"});
+        JOINTS.put("legion_marshal", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("index", new String[]{"body", "body/core", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/tail1/tail2/tail3/tail4", "body/ribbon_l", "body/ribbon_r", "body/neck", "body/neck/head", "body/neck/head/ear_l", "body/neck/head/ear_r", "body/neck/head/jaw", "body/arm_l", "body/arm_l/fore_l", "body/arm_l/fore_l/arm_l_j2", "body/arm_r", "body/arm_r/fore_r", "body/arm_r/fore_r/arm_r_j2", "orb1", "orb2", "orb3", "orb4", "orb5", "orb6", "orb7", "orb8", "orb9", "orb10", "orb11", "orb12"});
+        JOINTS.put("index", new String[]{"arm_l:fore_l,arm_l_j2", "arm_r:fore_r,arm_r_j2"});
+        PATHS.put("stair_general", new String[]{"body", "body/head", "body/head/mane", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "body/core", "body/tasset_f", "body/tasset_b", "body/tasset_l", "body/tasset_r", "body/skirt_l", "body/ribbon_l00", "body/ribbon_l00/ribbon_l01", "body/ribbon_l00/ribbon_l01/ribbon_l02", "body/ribbon_l10", "body/ribbon_l10/ribbon_l11", "body/ribbon_l10/ribbon_l11/ribbon_l12", "body/ribbon_l20", "body/ribbon_l20/ribbon_l21", "body/ribbon_l20/ribbon_l21/ribbon_l22", "body/ribbon_l30", "body/ribbon_l30/ribbon_l31", "body/ribbon_l30/ribbon_l31/ribbon_l32", "body/skirt_r", "body/ribbon_r00", "body/ribbon_r00/ribbon_r01", "body/ribbon_r00/ribbon_r01/ribbon_r02", "body/ribbon_r10", "body/ribbon_r10/ribbon_r11", "body/ribbon_r10/ribbon_r11/ribbon_r12", "body/ribbon_r20", "body/ribbon_r20/ribbon_r21", "body/ribbon_r20/ribbon_r21/ribbon_r22", "body/ribbon_r30", "body/ribbon_r30/ribbon_r31", "body/ribbon_r30/ribbon_r31/ribbon_r32", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2"});
+        JOINTS.put("stair_general", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
     }
 
     public static LayerDefinition inkling() {
@@ -650,5 +668,45 @@ public final class WaveLayers {
 
     public static LayerDefinition hel() {
         return WaveMeshes22.hel();
+    }
+
+    public static LayerDefinition moss_shell_sleeper() {
+        return WaveMeshes22.moss_shell_sleeper();
+    }
+
+    public static LayerDefinition lanternwhale() {
+        return WaveMeshes22.lanternwhale();
+    }
+
+    public static LayerDefinition lanternwhale_calf() {
+        return WaveMeshes22.lanternwhale_calf();
+    }
+
+    public static LayerDefinition hoarfang() {
+        return WaveMeshes22.hoarfang();
+    }
+
+    public static LayerDefinition aurieth() {
+        return WaveMeshes23.aurieth();
+    }
+
+    public static LayerDefinition legion_warden() {
+        return WaveMeshes23.legion_warden();
+    }
+
+    public static LayerDefinition legion_captain() {
+        return WaveMeshes23.legion_captain();
+    }
+
+    public static LayerDefinition legion_marshal() {
+        return WaveMeshes23.legion_marshal();
+    }
+
+    public static LayerDefinition index() {
+        return WaveMeshes23.index();
+    }
+
+    public static LayerDefinition stair_general() {
+        return WaveMeshes23.stair_general();
     }
 }
