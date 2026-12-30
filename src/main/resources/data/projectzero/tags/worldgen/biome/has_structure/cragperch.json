@@ -1,0 +1,46 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:windswept_hills",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_forest",
+    "minecraft:stony_peaks",
+    "minecraft:meadow",
+    {
+      "id": "projectzero:greywind_heights",
+      "required": false
+    },
+    {
+      "id": "projectzero:heather_moor",
+      "required": false
+    },
+    {
+      "id": "projectzero:basalt_shore",
+      "required": false
+    },
+    {
+      "id": "projectzero:mistpine_slopes",
+      "required": false
+    },
+    {
+      "id": "projectzero:prayer_steppe",
+      "required": false
+    },
+    {
+      "id": "projectzero:cloud_columns",
+      "required": false
+    },
+    {
+      "id": "projectzero:greyfell",
+      "required": false
+    },
+    {
+      "id": "projectzero:ling_moor",
+      "required": false
+    },
+    {
+      "id": "projectzero:greenholm",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "spirewreck"
+  ],
+  "base": "median",
+  "max_relief": 26,
+  "blend": 12,
+  "biomes": "#projectzero:has_structure/spirewreck",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

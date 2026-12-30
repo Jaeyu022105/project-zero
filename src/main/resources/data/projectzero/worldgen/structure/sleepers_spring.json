@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "sleepers_spring"
+  ],
+  "base": "low",
+  "max_relief": 18,
+  "blend": 10,
+  "biomes": "#projectzero:has_structure/sleepers_spring",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

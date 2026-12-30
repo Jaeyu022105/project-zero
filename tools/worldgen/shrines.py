@@ -1495,8 +1495,47 @@ def spirewreck(seed=381):
 
 BUILDERS = {f.__name__: f for f in (hollowpine_manor, cragperch_pine, cragperch_white, cragperch_red, upturned_palms, moon_gate, sleepers_spring,
                                     whale_grove, white_causeway, chained_edge, spirewreck)} | dominion.BUILDERS
+SNOW = [V + "snowy_taiga", V + "grove"] + [P + b for b in ("palefir_wilds", "frostpine_heights", "pinefell", "stillsnow_plateau", "white_reach")]
+CRAG_LAND = ([V + b for b in ("windswept_hills", "windswept_gravelly_hills", "windswept_forest", "stony_peaks", "meadow")]
+             + [P + b for b in ("greywind_heights", "heather_moor", "basalt_shore", "mistpine_slopes", "prayer_steppe", "cloud_columns", "greyfell", "ling_moor", "greenholm")])
 PLACES = dominion.PLACES | {
+    "hollowpine_manor": (SNOW, dict(base="median", max_relief=16, blend=12), 40, 16),
+    "cragperch": (CRAG_LAND, dict(templates=list(CRAGS), base="median", max_relief=20, blend=6), 34, 14),
+    "upturned_palms": ([P + "elderwood"], dict(base="median", max_relief=18, blend=8), 24, 8),
+    "moon_gate": ([P + "spirit_bamboo"], dict(base="low", max_relief=14, blend=8), 20, 7),
+    "sleepers_spring": ([P + "cloud_forest"], dict(base="low", max_relief=18, blend=10), 20, 7),
+    "whale_grove": ([P + "drowned_grove"], dict(site="water", max_relief=24, water_share=80), 12, 4),
+    "white_causeway": ([P + "cloud_sea_peaks", P + "mistpine_slopes", P + "cloud_columns", P + "stillsnow_plateau"], dict(site="causeway", min_y=218), 6, 2),
+    "chained_edge": ([V + b for b in ("dark_forest", "taiga", "old_growth_pine_taiga", "old_growth_spruce_taiga", "forest")] + [P + b for b in ("mana_wastes", "bloodmoon_steppe")],
+                     dict(base="median", max_relief=12, blend=8), 44, 18),
+    "spirewreck": ([P + b for b in ("basalt_shore", "emerald_downs", "heather_moor", "greywind_heights", "blossom_vale")], dict(base="median", max_relief=26, blend=12), 40, 16),
 }
+
+
+def write_loot():
+    """What is left in these places: a house's drawers, a hermit's shelf, offerings, the Dominion's stores."""
+    import json
+
+    def e(item, weight, lo=1, hi=1):
+        return {"type": "minecraft:item", "name": item if ":" in item else V + item, "weight": weight,
+                "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}}]}
+    tables = {
+        "hollowpine": ([e("book", 9, 1, 4), e("candle", 9, 1, 5), e("string", 6, 1, 5), e("bread", 5, 1, 3), e("gold_nugget", 8, 3, 12), e("iron_ingot", 7, 1, 5),
+                        e("clock", 2), e("name_tag", 3), e("music_disc_ward", 1), e("glass_bottle", 5, 1, 4)],
+                       [e("golden_apple", 5), e("experience_bottle", 8, 2, 7), e(P + "mana_crystal", 9, 1, 4), e("diamond", 4, 1, 3), e("ender_pearl", 5, 1, 3)]),
+        "hermit_shelf": ([e("map", 6, 1, 2), e("honey_bottle", 6, 1, 3), e("glow_berries", 6, 2, 6), e("leather", 6, 1, 4), e("arrow", 8, 4, 16), e("carrot", 7, 2, 6),
+                          e("paper", 7, 2, 7)],
+                         [e("spyglass", 5), e("experience_bottle", 7, 1, 4), e(P + "mana_crystal", 8, 1, 2), e("saddle", 3)]),
+        "offerings": ([e("candle", 9, 1, 5), e("emerald", 8, 1, 5), e("gold_ingot", 8, 1, 4), e("lapis_lazuli", 7, 3, 9), e("amethyst_shard", 7, 1, 6), e("honeycomb", 5, 1, 4)],
+                      [e("golden_apple", 7), e("diamond", 7, 1, 3), e("experience_bottle", 8, 3, 8), e(P + "mana_crystal", 9, 2, 4), e("totem_of_undying", 1)]),
+        "dominion_hold": ([e("copper_ingot", 10, 4, 16), e("iron_ingot", 9, 3, 9), e("gold_ingot", 8, 2, 6), e("redstone", 8, 4, 14), e("paper", 5, 2, 6),
+                           e("chiseled_tuff", 4, 2, 8)],
+                          [e("diamond", 8, 2, 5), e("golden_apple", 6, 1, 2), e(P + "mana_crystal", 9, 2, 5), e("experience_bottle", 8, 4, 10), e(P + "legion_core", 6),
+                           e("ancient_debris", 2)]),
+    }
+    for name, (common, rare) in tables.items():
+        table = {"type": "minecraft:chest", "pools": [{"rolls": {"type": "minecraft:uniform", "min": 4, "max": 7}, "entries": common}, {"rolls": 1, "entries": rare}]}
+        (OUT.parent / f"loot_table/chests/{name}.json").write_text(json.dumps(table, indent=2) + "\n")
 
 
 def main():
@@ -1510,6 +1549,7 @@ def main():
             print(f"{one.id}: {one.w}x{one.ymax - one.ymin + 1}x{one.d}, {len(one.c)} cells, {size // 1024} KB")
     gb.PLACES = PLACES
     gb.write_places()
+    write_loot()
 
 
 if __name__ == "__main__":

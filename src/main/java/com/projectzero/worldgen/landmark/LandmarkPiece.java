@@ -303,7 +303,9 @@ public class LandmarkPiece extends StructurePiece {
         ResourceLocation id = ResourceLocation.withDefaultNamespace(st.material() + "_stairs");
         BlockState stair = BuiltInRegistries.BLOCK.get(id).defaultBlockState()
                 .setValue(StairBlock.FACING, Direction.SOUTH).rotate(rot);
-        BlockState body = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(st.material() + "s")).defaultBlockState();
+        ResourceLocation many = ResourceLocation.withDefaultNamespace(st.material() + "s");      // bricks, but sandstone
+        BlockState body = BuiltInRegistries.BLOCK.get(BuiltInRegistries.BLOCK.containsKey(many) ? many
+                : ResourceLocation.withDefaultNamespace(st.material())).defaultBlockState();
         for (int y = tread + 1; y <= Math.max(tread + 4, ground + 1); y++) {
             p.set(x, y, z);
             if (box.isInside(p) && !level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);

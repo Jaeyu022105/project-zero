@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "hollowpine_manor"
+  ],
+  "base": "median",
+  "max_relief": 16,
+  "blend": 12,
+  "biomes": "#projectzero:has_structure/hollowpine_manor",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

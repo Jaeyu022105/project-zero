@@ -1,0 +1,12 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "white_causeway"
+  ],
+  "site": "causeway",
+  "min_y": 218,
+  "biomes": "#projectzero:has_structure/white_causeway",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

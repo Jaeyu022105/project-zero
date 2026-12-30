@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:moon_gate",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 20,
+    "separation": 7,
+    "salt": 505492122
+  }
+}

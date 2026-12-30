@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "projectzero:cloud_sea_peaks",
+      "required": false
+    },
+    {
+      "id": "projectzero:mistpine_slopes",
+      "required": false
+    },
+    {
+      "id": "projectzero:cloud_columns",
+      "required": false
+    },
+    {
+      "id": "projectzero:stillsnow_plateau",
+      "required": false
+    }
+  ]
+}

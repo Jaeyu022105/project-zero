@@ -1,0 +1,15 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "cragperch_pine",
+    "cragperch_white",
+    "cragperch_red"
+  ],
+  "base": "median",
+  "max_relief": 20,
+  "blend": 6,
+  "biomes": "#projectzero:has_structure/cragperch",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:hollowpine_manor",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 40,
+    "separation": 16,
+    "salt": 672509550
+  }
+}

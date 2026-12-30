@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:dark_forest",
+    "minecraft:taiga",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:forest",
+    {
+      "id": "projectzero:mana_wastes",
+      "required": false
+    },
+    {
+      "id": "projectzero:bloodmoon_steppe",
+      "required": false
+    }
+  ]
+}

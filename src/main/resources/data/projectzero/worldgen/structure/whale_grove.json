@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "whale_grove"
+  ],
+  "site": "water",
+  "max_relief": 24,
+  "water_share": 80,
+  "biomes": "#projectzero:has_structure/whale_grove",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

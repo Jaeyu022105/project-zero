@@ -1,0 +1,27 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:snowy_taiga",
+    "minecraft:grove",
+    {
+      "id": "projectzero:palefir_wilds",
+      "required": false
+    },
+    {
+      "id": "projectzero:frostpine_heights",
+      "required": false
+    },
+    {
+      "id": "projectzero:pinefell",
+      "required": false
+    },
+    {
+      "id": "projectzero:stillsnow_plateau",
+      "required": false
+    },
+    {
+      "id": "projectzero:white_reach",
+      "required": false
+    }
+  ]
+}

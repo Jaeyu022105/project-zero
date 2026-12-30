@@ -34,7 +34,8 @@ import java.util.Optional;
  *   <li>{@code site}: {@code ground} (default) as above; {@code cliff} looks around the chunk for a steep face and hangs
  *   the build on it, its local south in the rock; {@code summit} looks for the highest ground nearby and builds on top,
  *   its local north toward the gentlest slope. {@code min_y} is the lowest ground either will take. {@code water} stands
- *   the build in a lake or the sea, y = 0 on the surface, turned so its local north end is the one nearest land.</li>
+ *   the build in a lake or the sea, y = 0 on the surface, turned so its local north end is the one nearest land.
+ *   {@code causeway} starts a long bridge on high ground at its local north and runs it out over the cloud sea.</li>
  *   <li>{@code hang}: how far over the highest ground in front of a cliff the build hangs (default 6).</li>
  * </ul>
  */
@@ -87,6 +88,7 @@ public class LandmarkStructure extends com.projectzero.worldgen.WildBuild {
         if (site.equals("cliff")) return onCliff(ctx, id, t, cx, cz);
         if (site.equals("summit")) return onSummit(ctx, id, t, cx, cz);
         if (site.equals("water")) return inWater(ctx, id, t, cx, cz);
+        if (site.equals("causeway")) return overClouds(ctx, id, t, cx, cz);
 
         // Sample the ground under the footprint (every 8 blocks).
         List<Integer> heights = new ArrayList<>();
@@ -176,6 +178,32 @@ public class LandmarkStructure extends com.projectzero.worldgen.WildBuild {
         BlockPos origin = new BlockPos(o[0], sea, o[1]);
         Rotation rot = best;
         return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new LandmarkPiece(id, origin, rot, 0, false))));
+    }
+
+    /** The cloud sea of the mountain continent; what lies under it is not seen. */
+    private static final int CLOUDS = 214;
+
+    /** A long bridge: it leaves high ground at its north end, and past that all of the land under it lies in the clouds. */
+    private Optional<GenerationStub> overClouds(GenerationContext ctx, String id, LandmarkTemplate t, int cx, int cz) {
+        for (Rotation rot : TURNS) {
+            int[] o = LandmarkPiece.originFor(cx, cz, t, rot);
+            int[] w = LandmarkPiece.toWorld(o, rot, t.width / 2, 0);
+            int start = floorAt(ctx, w[0], w[1]);
+            if (start < minY || start > CLOUDS + 60) continue;
+            boolean clear = true;
+            for (int lz = 24; lz < t.depth && clear; lz += 10) for (int lx = 3; lx < t.width; lx += 14) {
+                w = LandmarkPiece.toWorld(o, rot, lx, lz);
+                int under = floorAt(ctx, w[0], w[1]);
+                if (under > (lz < 70 ? start - 3 : CLOUDS - 6)) {
+                    clear = false;
+                    break;
+                }
+            }
+            if (!clear) continue;
+            BlockPos origin = new BlockPos(o[0], start + 1, o[1]);
+            return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new LandmarkPiece(id, origin, rot, 0, false))));
+        }
+        return Optional.empty();
     }
 
     /** Farthest a build in the water may end from the shore; its steps go down to the bottom over about this length. */

@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "chained_edge"
+  ],
+  "base": "median",
+  "max_relief": 12,
+  "blend": 8,
+  "biomes": "#projectzero:has_structure/chained_edge",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

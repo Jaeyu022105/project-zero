@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "moon_gate"
+  ],
+  "base": "low",
+  "max_relief": 14,
+  "blend": 8,
+  "biomes": "#projectzero:has_structure/moon_gate",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}
