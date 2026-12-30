@@ -38,7 +38,7 @@ final class HouseSketch {
 
     final int w, d;
     final long seed;
-    final Look look;
+    Look look;
     final RandomSource rng;
     private final Map<Integer, BlockState> cells = new LinkedHashMap<>();
     private final List<Storey> storeys = new ArrayList<>();
@@ -182,7 +182,7 @@ final class HouseSketch {
         final int x0, z0, x1, z1, y0, h, rank;
         final Style style;
         final @Nullable Roof under;
-        boolean floor = true, round;
+        boolean floor = true, round, joins;
         @Nullable BlockState floorOf;
 
         private Storey(Shape shape, int x0, int z0, int x1, int z1, int y0, int h, Style style, int rank, @Nullable Roof under) {
@@ -203,6 +203,9 @@ final class HouseSketch {
         int top(int x, int z) { return under == null ? y0 + h - 1 : Math.min(y0 + h - 1, under.bottom(x, z) - 1); }
 
         Storey noFloor() { floor = false; return this; }
+
+        /** Opens into the lower ranked room it stands in instead of walling itself off. */
+        Storey joined() { joins = true; return this; }
 
         Storey paved(BlockState s) { floorOf = s; return this; }
     }
@@ -405,7 +408,7 @@ final class HouseSketch {
             for (Storey s : storeys) if (s.rank == rank) each(s, (x, z) -> {
                 if (!s.edge(x, z)) return 0;
                 for (int y = s.y0 + 1; y <= s.top(x, z); y++) {
-                    BlockState b = wall(s, x, y, z);
+                    BlockState b = s.joins && within(s, x, y, z) ? null : wall(s, x, y, z);
                     set(x, y, z, b == null ? AIR : b);
                 }
                 return 0;
@@ -430,6 +433,11 @@ final class HouseSketch {
             if (post) set(x, s.y0 - 1, z, stair(s.style == Style.STONE ? look.stoneStairs : look.stairs, in, true));
             return 0;
         });
+    }
+
+    private boolean within(Storey s, int x, int y, int z) {
+        for (Storey t : storeys) if (t.rank < s.rank && t.inside(x, z) && y > t.y0 && y <= t.top(x, z)) return true;
+        return false;
     }
 
     private static void each(Storey s, IntBinaryOperator f) {
@@ -652,7 +660,7 @@ final class HouseSketch {
         int z0 = Math.min(fz, bz) - (alongX ? 2 : 0), z1 = Math.max(fz, bz) + (alongX ? 2 : 0);
         Roof r = l.gable(x0, z0, x1, z1, y + 3, alongX, new int[]{2, 2, 2}, 0);
         attic(alongX ? Math.min(x, bx) : x - 1, alongX ? z - 1 : Math.min(z, bz), alongX ? Math.max(x, bx) : x + 1, alongX ? z + 1 : Math.max(z, bz),
-                y, r, Style.FRAME, rank).noFloor();
+                y, r, Style.FRAME, rank).noFloor().joined();
         dormers.add(new int[]{x, y, z, out.get2DDataValue()});
     }
 
@@ -744,10 +752,10 @@ final class HouseSketch {
     // ------------------------------------------------------------------ the yard
 
     /** Grass over the rest of the lot, a trodden path from the gate to the door, bushes and flowers against the walls. */
-    void yard(int doorX, int doorZ) {
+    void yard(int gate, int doorX, int doorZ) {
         BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
         for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) if (get(x, 0, z) == null) set(x, 0, z, grass);
-        int x = w / 2, z = 0;
+        int x = gate, z = 0;
         path(x, z);
         while (z != doorZ || x != doorX) {      // straight in half way, across, then on to the door
             if (z < doorZ / 2 || x == doorX) z += Integer.signum(doorZ - z);
@@ -789,9 +797,9 @@ final class HouseSketch {
     }
 
     /** A post-and-rail fence or hedge along the lot's edge, with a gap at the gate and wherever something stands. */
-    void hedge(boolean fence, double much) {
+    void hedge(int gate, boolean fence, double much) {
         for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) {
-            if (x > 0 && z > 0 && x < w - 1 && z < d - 1 || z == 0 && Math.abs(x - w / 2) < 3) continue;
+            if (x > 0 && z > 0 && x < w - 1 && z < d - 1 || z == 0 && Math.abs(x - gate) < 3) continue;
             BlockState on = get(x, 0, z), here = get(x, 1, z);
             if (on == null || !on.is(Blocks.GRASS_BLOCK) || here != null && here.isSolid() || patch(x, 0, z, 5, 261) > much) continue;
             set(x, 1, z, fence ? look.fence.defaultBlockState() : look.bush);
@@ -867,6 +875,11 @@ final class HouseSketch {
 
     private static WallSide side(boolean on) { return on ? WallSide.LOW : WallSide.NONE; }
 
+    /** The other way round, left for right: half of the houses of a kind stand so. */
+    boolean mirrored;
+
+    int at(int x) { return mirrored ? w - 1 - x : x; }
+
     int highest() {
         int m = 0;
         for (Map.Entry<Integer, BlockState> e : cells.entrySet()) if (!e.getValue().isAir()) m = Math.max(m, (e.getKey() >> 16) - 32);
@@ -881,6 +894,6 @@ final class HouseSketch {
             case WEST -> Rotation.COUNTERCLOCKWISE_90;
             default -> Rotation.NONE;
         };
-        cells.forEach((k, s) -> ctx.set((k & 255) - 32, (k >> 16) - 32, (k >> 8 & 255) - 32, s.rotate(turn)));
+        cells.forEach((k, s) -> ctx.set(at((k & 255) - 32), (k >> 16) - 32, (k >> 8 & 255) - 32, (mirrored ? s.mirror(Mirror.FRONT_BACK) : s).rotate(turn)));
     }
 }
