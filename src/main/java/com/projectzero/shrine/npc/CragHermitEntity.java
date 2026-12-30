@@ -164,7 +164,7 @@ public class CragHermitEntity extends PathfinderMob implements DialogueSpeaker, 
         switch (optionId) {
             case "hint" -> {
                 hintIndex = (hintIndex + 1) % HINTS;
-                int land = Continent.orFirst(level()).number;
+                int land = Continent.orFirst(level()).number();
                 playTimedAnim(NpcAnimId.TALK_POINT, 30);
                 return view(Component.translatable("dialogue.projectzero.crag_hermit.hint." + land + "." + hintIndex), DialogueMood.NEUTRAL, options(player));
             }
