@@ -218,6 +218,20 @@ public final class WaveLayers {
         JOINTS.put("ares", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
         PATHS.put("hel", new String[]{"body", "body/head", "body/head/jaw", "body/head/mane", "body/head/horn_l", "body/head/horn_l/horn_l_tip", "body/head/horn_r", "body/head/horn_r/horn_r_tip", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "body/arm_r/arm_r_j1/arm_r_j2/hand_r/strap0", "body/arm_r/arm_r_j1/arm_r_j2/hand_r/f2_edge", "body/coat_l", "body/mantle_l", "body/coat_r", "body/mantle_r", "body/f2_orb1", "body/f2_orb2", "body/f2_orb3", "leg_l", "leg_l/leg_l_j1", "leg_r", "leg_r/leg_r_j1"});
         JOINTS.put("hel", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1", "leg_r:leg_r_j1"});
+        PATHS.put("dawnantler", new String[]{"body", "body/neck", "body/neck/head", "body/neck/head/jaw", "body/neck/head/ear_l", "body/neck/head/antler_l", "body/neck/head/antler_l/d156/d157/d158/d159/f2_dawn_l4", "body/neck/head/antler_l/d156/d157/d158/chain1", "body/neck/head/antler_l/d156/d157/d158/f2_dawn_l3", "body/neck/head/antler_l/d156/d157/f2_dawn_l2", "body/neck/head/antler_l/d156/f2_dawn_l1", "body/neck/head/antler_l/f2_dawn_l0", "body/neck/head/ear_r", "body/neck/head/antler_r", "body/neck/head/antler_r/d223/d224/d225/d226/f2_dawn_r4", "body/neck/head/antler_r/d223/d224/d225/chain2", "body/neck/head/antler_r/d223/d224/d225/f2_dawn_r3", "body/neck/head/antler_r/d223/d224/f2_dawn_r2", "body/neck/head/antler_r/d223/f2_dawn_r1", "body/neck/head/antler_r/f2_dawn_r0", "body/tail1", "body/tail1/tail2", "leg_fl", "leg_fl/leg_fl_j1", "leg_fl/leg_fl_j1/leg_fl_j2", "leg_fr", "leg_fr/leg_fr_j1", "leg_fr/leg_fr_j1/leg_fr_j2", "leg_bl", "leg_bl/leg_bl_j1", "leg_bl/leg_bl_j1/leg_bl_j2", "leg_bl/leg_bl_j1/leg_bl_j2/leg_bl_j3", "leg_br", "leg_br/leg_br_j1", "leg_br/leg_br_j1/leg_br_j2", "leg_br/leg_br_j1/leg_br_j2/leg_br_j3"});
+        JOINTS.put("dawnantler", new String[]{"leg_fl:leg_fl_j1,leg_fl_j2", "leg_fr:leg_fr_j1,leg_fr_j2", "leg_bl:leg_bl_j1,leg_bl_j2,leg_bl_j3", "leg_br:leg_br_j1,leg_br_j2,leg_br_j3"});
+        PATHS.put("goldhide", new String[]{"body", "body/mane", "body/mane/f2_mane", "body/neck", "body/neck/head", "body/neck/head/ear_l", "body/neck/head/ear_r", "body/neck/head/jaw", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/tail1/tail2/tail3/tail4", "body/tail1/tail2/tail3/tail4/tail5", "leg_fl", "leg_fl/leg_fl_j1", "leg_fl/leg_fl_j1/leg_fl_j2", "leg_fr", "leg_fr/leg_fr_j1", "leg_fr/leg_fr_j1/leg_fr_j2", "leg_bl", "leg_bl/leg_bl_j1", "leg_bl/leg_bl_j1/leg_bl_j2", "leg_bl/leg_bl_j1/leg_bl_j2/leg_bl_j3", "leg_br", "leg_br/leg_br_j1", "leg_br/leg_br_j1/leg_br_j2", "leg_br/leg_br_j1/leg_br_j2/leg_br_j3"});
+        JOINTS.put("goldhide", new String[]{"leg_fl:leg_fl_j1,leg_fl_j2", "leg_fr:leg_fr_j1,leg_fr_j2", "leg_bl:leg_bl_j1,leg_bl_j2,leg_bl_j3", "leg_br:leg_br_j1,leg_br_j2,leg_br_j3"});
+        PATHS.put("needlequeen", new String[]{"body", "body/neck", "body/neck/head", "body/neck/head/ear_l", "body/neck/head/ear_r", "body/neck/head/jaw", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/tail1/tail2/tail3/tail4", "body/tail1/tail2/tail3/tail4/tail5", "body/tail1/tail2/tail3/tail4/tail5/tail6", "body/tail1/tail2/tail3/tail4/tail5/tail6/tail7", "body/tail1/tail2/tail3/tail4/tail5/tail6/tail7/tail8", "body/tail1/tail2/tail3/tail4/tail5/tail6/tail7/tail8/sac", "body/tail1/tail2/tail3/tail4/tail5/tail6/tail7/tail8/sac/f2_venom", "leg_fl", "leg_fl/leg_fl_j1", "leg_fl/leg_fl_j1/leg_fl_j2", "leg_fr", "leg_fr/leg_fr_j1", "leg_fr/leg_fr_j1/leg_fr_j2", "leg_bl", "leg_bl/leg_bl_j1", "leg_bl/leg_bl_j1/leg_bl_j2", "leg_bl/leg_bl_j1/leg_bl_j2/leg_bl_j3", "leg_br", "leg_br/leg_br_j1", "leg_br/leg_br_j1/leg_br_j2", "leg_br/leg_br_j1/leg_br_j2/leg_br_j3"});
+        JOINTS.put("needlequeen", new String[]{"leg_fl:leg_fl_j1,leg_fl_j2", "leg_fr:leg_fr_j1,leg_fr_j2", "leg_bl:leg_bl_j1,leg_bl_j2,leg_bl_j3", "leg_br:leg_br_j1,leg_br_j2,leg_br_j3"});
+        PATHS.put("ninelamp", new String[]{"body", "body/collar", "body/collar/tassel0", "body/collar/scrap1", "body/collar/scrap2", "body/collar/scrap3", "body/collar/scrap4", "body/collar/bell", "body/neck", "body/neck/head", "body/neck/head/ear_l", "body/neck/head/haul1", "body/neck/head/ear_r", "body/neck/head/haul2", "body/neck/head/jaw", "body/neck/head/f2_brow", "body/fan1", "body/fan1/fan1_b", "body/fan1/fan1_b/fan1_c", "body/fan1/fan1_b/fan1_c/hang1", "body/fan1/fan1_b/fan1_c/hang1/d198/lampframe1", "body/fan1/fan1_b/fan1_c/hang1/d198/lampframe1/lamp1", "body/fan2", "body/fan2/fan2_b", "body/fan2/fan2_b/fan2_c", "body/fan2/fan2_b/fan2_c/hang2", "body/fan2/fan2_b/fan2_c/hang2/d228/lampframe2", "body/fan2/fan2_b/fan2_c/hang2/d228/lampframe2/lamp2", "body/fan3", "body/fan3/fan3_b", "body/fan3/fan3_b/fan3_c", "body/fan3/fan3_b/fan3_c/hang3", "body/fan3/fan3_b/fan3_c/hang3/d258/lampframe3", "body/fan3/fan3_b/fan3_c/hang3/d258/lampframe3/lamp3", "body/fan4", "body/fan4/fan4_b", "body/fan4/fan4_b/fan4_c", "body/fan4/fan4_b/fan4_c/hang4", "body/fan4/fan4_b/fan4_c/hang4/d288/lampframe4", "body/fan4/fan4_b/fan4_c/hang4/d288/lampframe4/lamp4", "body/fan5", "body/fan5/fan5_b", "body/fan5/fan5_b/fan5_c", "body/fan5/fan5_b/fan5_c/hang5", "body/fan5/fan5_b/fan5_c/hang5/d318/lampframe5", "body/fan5/fan5_b/fan5_c/hang5/d318/lampframe5/lamp5", "body/fan6", "body/fan6/fan6_b", "body/fan6/fan6_b/fan6_c", "body/fan6/fan6_b/fan6_c/hang6", "body/fan6/fan6_b/fan6_c/hang6/d348/lampframe6", "body/fan6/fan6_b/fan6_c/hang6/d348/lampframe6/lamp6", "body/fan7", "body/fan7/fan7_b", "body/fan7/fan7_b/fan7_c", "body/fan7/fan7_b/fan7_c/hang7", "body/fan7/fan7_b/fan7_c/hang7/d378/lampframe7", "body/fan7/fan7_b/fan7_c/hang7/d378/lampframe7/lamp7", "body/fan8", "body/fan8/fan8_b", "body/fan8/fan8_b/fan8_c", "body/fan8/fan8_b/fan8_c/hang8", "body/fan8/fan8_b/fan8_c/hang8/d408/lampframe8", "body/fan8/fan8_b/fan8_c/hang8/d408/lampframe8/lamp8", "body/fan9", "body/fan9/fan9_b", "body/fan9/fan9_b/fan9_c", "body/fan9/fan9_b/fan9_c/hang9", "body/fan9/fan9_b/fan9_c/hang9/d438/lampframe9", "body/fan9/fan9_b/fan9_c/hang9/d438/lampframe9/lamp9", "body/f2_fire", "leg_fl", "leg_fl/leg_fl_j1", "leg_fl/leg_fl_j1/leg_fl_j2", "leg_fr", "leg_fr/leg_fr_j1", "leg_fr/leg_fr_j1/leg_fr_j2", "leg_bl", "leg_bl/leg_bl_j1", "leg_bl/leg_bl_j1/leg_bl_j2", "leg_bl/leg_bl_j1/leg_bl_j2/leg_bl_j3", "leg_br", "leg_br/leg_br_j1", "leg_br/leg_br_j1/leg_br_j2", "leg_br/leg_br_j1/leg_br_j2/leg_br_j3"});
+        JOINTS.put("ninelamp", new String[]{"leg_fl:leg_fl_j1,leg_fl_j2", "leg_fr:leg_fr_j1,leg_fr_j2", "leg_bl:leg_bl_j1,leg_bl_j2,leg_bl_j3", "leg_br:leg_br_j1,leg_br_j2,leg_br_j3"});
+        PATHS.put("stormroc", new String[]{"body", "body/neck", "body/neck/head", "body/neck/head/jaw", "body/neck/head/crest0", "body/neck/head/crest1", "body/neck/head/crest2", "body/neck/head/crest3", "body/neck/head/crest4", "body/neck/head/f2_crown", "body/wing_l", "body/wing_l/wing_l_b", "body/wing_l/wing_l_b/wing_l_c", "body/wing_l/f2_bolt_l", "body/wing_r", "body/wing_r/wing_r_b", "body/wing_r/wing_r_b/wing_r_c", "body/wing_r/f2_bolt_r", "body/tail1", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_l/leg_l_j1/leg_l_j2/leg_l_j3", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2", "leg_r/leg_r_j1/leg_r_j2/leg_r_j3"});
+        JOINTS.put("stormroc", new String[]{"leg_l:leg_l_j1,leg_l_j2,leg_l_j3", "leg_r:leg_r_j1,leg_r_j2,leg_r_j3"});
+        PATHS.put("rime_jarl", new String[]{"body", "body/head", "body/head/jaw", "body/head/beard1", "body/head/beard2", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "body/f2_heart", "body/tabard", "body/cape", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2"});
+        JOINTS.put("rime_jarl", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("vyre", new String[]{"body", "body/neck", "body/neck/d81/d82/f2_throat5", "body/neck/d81/d82/head", "body/neck/d81/d82/head/jaw", "body/neck/d81/f2_throat5", "body/neck/f2_throat6", "body/wing_l", "body/wing_l/wing_l_b", "body/wing_l/wing_l_b/wing_l_c", "body/wing_l/f2_vein_l", "body/wing_r", "body/wing_r/wing_r_b", "body/wing_r/wing_r_b/wing_r_c", "body/wing_r/f2_vein_r", "body/tail1", "body/tail1/tail2", "body/tail1/tail2/tail3", "body/tail1/tail2/tail3/tail4", "body/tail1/tail2/tail3/tail4/tail5", "body/tail1/tail2/tail3/tail4/tail5/tail6", "body/tail1/tail2/tail3/tail4/tail5/tail6/tail7", "body/tail1/tail2/tail3/tail4/tail5/tail6/tail7/tail8", "body/tail1/tail2/tail3/tail4/tail5/tail6/tail7/tail8/sac", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_l/leg_l_j1/leg_l_j2/leg_l_j3", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2", "leg_r/leg_r_j1/leg_r_j2/leg_r_j3"});
+        JOINTS.put("vyre", new String[]{"leg_l:leg_l_j1,leg_l_j2,leg_l_j3", "leg_r:leg_r_j1,leg_r_j2,leg_r_j3"});
     }
 
     public static LayerDefinition inkling() {
@@ -650,5 +664,33 @@ public final class WaveLayers {
 
     public static LayerDefinition hel() {
         return WaveMeshes22.hel();
+    }
+
+    public static LayerDefinition dawnantler() {
+        return WaveMeshes22.dawnantler();
+    }
+
+    public static LayerDefinition goldhide() {
+        return WaveMeshes22.goldhide();
+    }
+
+    public static LayerDefinition needlequeen() {
+        return WaveMeshes23.needlequeen();
+    }
+
+    public static LayerDefinition ninelamp() {
+        return WaveMeshes23.ninelamp();
+    }
+
+    public static LayerDefinition stormroc() {
+        return WaveMeshes23.stormroc();
+    }
+
+    public static LayerDefinition rime_jarl() {
+        return WaveMeshes24.rime_jarl();
+    }
+
+    public static LayerDefinition vyre() {
+        return WaveMeshes24.vyre();
     }
 }

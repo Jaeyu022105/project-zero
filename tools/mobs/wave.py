@@ -2802,6 +2802,9 @@ def main():
     import gods   # the gods of the Nordic islands and their idols (§36q)
     if gods.MOBS[0] not in MOBS:
         MOBS.extend(gods.MOBS)
+    import lords   # the lords of the wild, one for each great biome (§22j)
+    if lords.MOBS[0] not in MOBS:
+        MOBS.extend(lords.MOBS)
     entries = []
     for i, (mid, build, (tw, th), rift, scale, cy) in enumerate(MOBS):
         root = build()
