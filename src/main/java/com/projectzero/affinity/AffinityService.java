@@ -130,6 +130,8 @@ public final class AffinityService {
                 // The oil of the blade that struck; a gauntlet strike beside a weapon carries none.
                 DamageTag oil = activeOilElement(MoveRunner.strikeWeapon(player), player.level().getGameTime());
                 if (oil != null) tags.add(oil);
+                // The blessing of the Upturned Palms rides on every blow (§28d).
+                if (player.hasEffect(com.projectzero.shrine.ShrineContent.SUN_BLESSING.getHolder().orElseThrow())) tags.add(DamageTag.SUN);
             }
         }
         return tags;

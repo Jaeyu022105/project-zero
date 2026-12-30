@@ -57,9 +57,12 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
     /** Arms made of many segments (feelers, lashes): they ripple instead of bending at one elbow. */
     private final List<ModelPart> lashL = new ArrayList<>(), lashR = new ArrayList<>();
 
+    private final String id;
+
     public WaveModel(ModelPart root, String id, WaveRig rig) {
         this.root = root;
         this.rig = rig;
+        this.id = id;
         String[] paths = WaveLayers.PATHS.getOrDefault(id, new String[0]);
         for (String path : paths) {
             ModelPart p = root;
@@ -385,6 +388,7 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
             }
         }
 
+        GrandPoses.pose(id, parts, e, act, at, age);
         bend(e, act, at, age, w, amt, air);
 
         // ---- hurt and death

@@ -183,6 +183,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.MAELSTROM_STONE.get(), com.projectzero.client.mob.MaelstromStoneRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), com.projectzero.client.mob.TrainingDummyRenderer::new);
         event.registerEntityRenderer(ModEntities.YARD_MASTER.get(), com.projectzero.client.YardMasterRenderer::new);
+        event.registerEntityRenderer(com.projectzero.shrine.ShrineContent.CRAG_HERMIT.get(), com.projectzero.client.shrine.CragHermitRenderer::new);
+        event.registerBlockEntityRenderer(com.projectzero.shrine.ShrineContent.BLADE_ENTITY.get(), com.projectzero.client.shrine.StandingBladeRenderer::new);
         event.registerEntityRenderer(ModEntities.SKYRIDGE_COLOSSUS.get(), com.projectzero.client.mob.SkyridgeColossusRenderer::new);
         event.registerEntityRenderer(ModEntities.BRIARHOLD.get(), com.projectzero.client.mob.BriarholdRenderer::new);
         event.registerEntityRenderer(ModEntities.PROVING_SHADE.get(), com.projectzero.client.mob.ProvingShadeRenderer::new);

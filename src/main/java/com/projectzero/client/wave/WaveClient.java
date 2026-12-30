@@ -2,6 +2,7 @@ package com.projectzero.client.wave;
 
 import com.projectzero.ProjectZero;
 import com.projectzero.den.DenEntities;
+import com.projectzero.shrine.ShrineContent;
 import com.projectzero.myth.MythEntities;
 import com.projectzero.wave.WaveAnimated;
 import com.projectzero.wave.WaveEntities;
@@ -175,6 +176,14 @@ public final class WaveClient {
         addSea(DenEntities.IZKARATH, "izkarath", WaveLayers::izkarath, new WaveRig(0.4F, 0.5F, 0.5F, 0.12F, 0.5F, 0.35F, 0F, false, 0.05F, 0F, false), 1.2F, 1.75F);
         // §24c, the Reckoning Ground (model: tools/mobs/den_beasts_6.py).
         addSea(DenEntities.TALLYBACK, "tallyback", WaveLayers::tallyback, new WaveRig(0.6F, 1.0F, 0.4F, 0.3F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 1.1F, 1.3F);
+        // §28 and §32f, shrines and the Warden Legions (models: tools/mobs/shrine_beasts.py; extra motion: GrandPoses).
+        addSea(ShrineContent.MOSS_SHELL_SLEEPER, "moss_shell_sleeper", WaveLayers::moss_shell_sleeper, new WaveRig(0.3F, 0.2F, 0.2F, 0.1F, 0.9F, 0.9F, 0F, false, 0.02F, 0F, false), 3F, 4.5F);
+        addSea(ShrineContent.LANTERNWHALE, "lanternwhale", WaveLayers::lanternwhale, new WaveRig(0F, 0.2F, 0F, 0F, 0.05F, 0F, 0F, false, 0.02F, 0F, true), 0F, 4.8F);
+        addSea(ShrineContent.WHALE_CALF, "lanternwhale_calf", WaveLayers::lanternwhale_calf, new WaveRig(0F, 0.2F, 0F, 0F, 0.05F, 0F, 0F, false, 0.02F, 0F, true), 0F, 2.4F);
+        addSea(ShrineContent.HOARFANG, "hoarfang", WaveLayers::hoarfang, new WaveRig(0.75F, 0.16F, 0.4F, 0.2F, 0.9F, 0.9F, 0F, false, 0.03F, 0F, false), 2F, 6.0F);
+        addSea(ShrineContent.AURIETH, "aurieth", WaveLayers::aurieth, new WaveRig(0.35F, 0.25F, 0.3F, 0.1F, 0.22F, 0.3F, 0F, false, 0.03F, 0F, false), 1.6F, 4.7F);
+        addSea(ShrineContent.LEGION_WARDEN, "legion_warden", WaveLayers::legion_warden, new WaveRig(0.5F, 0.6F, 0.5F, 0.1F, 0.9F, 0.9F, 0F, false, 0.05F, 0F, false), 0.7F, 1.3F);
+        addSea(ShrineContent.LEGION_CAPTAIN, "legion_captain", WaveLayers::legion_captain, new WaveRig(0.45F, 0.55F, 0.6F, 0.1F, 0.9F, 0.9F, 0F, false, 0.05F, 0F, false), 0.85F, 1.6F);
     }
 
     @SubscribeEvent

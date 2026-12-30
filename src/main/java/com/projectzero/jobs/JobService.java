@@ -69,6 +69,7 @@ public final class JobService {
         player.getPersistentData().put(DATA_KEY, job.save());
         sync(player, job);
         MonarchAuthority.onJobSet(player, job);
+        com.projectzero.shrine.guardian.GuardianService.onJobSet(player);
     }
 
     /** Sends the player's job (and its rarity, which the client cannot look up) to their client. */
