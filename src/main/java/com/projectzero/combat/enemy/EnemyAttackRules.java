@@ -33,7 +33,7 @@ public final class EnemyAttackRules {
     public static final double HITBOX_VERTICAL_MARGIN = 1.1;
 
     /** Search radius for {@code /pz enemy debug} and {@code /pz enemy attack <id>}. */
-    public static final double DEBUG_SEARCH_RADIUS = 32.0;
+    public static final double DEBUG_SEARCH_RADIUS = 96.0;
 
     /** Maximum yaw turn per tick during the opening wind-up pose (degrees). */
     public static final float WINDUP_TURN_RATE_DEG = 18.0F;

@@ -9,12 +9,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -57,9 +59,22 @@ public abstract class LongBossEntity extends LongBeastEntity implements LairLord
             bossEvent.setName(this.getDisplayName());
             bossEvent.setProgress(Mth.clamp(hp, 0F, 1F));
         }
+        if (this.tickCount % 10 == 0) seek(level);
         int due = hp <= phaseThreeAt() ? 3 : hp <= phaseTwoAt() ? 2 : 1;
         if (due > bossPhase() && attackController.isIdle()) nextPhase(level);
         tickAttacks(level);
+    }
+
+    /** It feels whoever comes into its water, seen or not: the nearest one in the arena. */
+    private void seek(ServerLevel level) {
+        LivingEntity now = this.getTarget();
+        if (now != null && now.isAlive() && now.level() == level && now.position().subtract(homeCentre()).multiply(1, 0, 1).length() <= arenaRadius()) return;
+        ServerPlayer best = null;
+        for (ServerPlayer p : level.players()) {
+            if (!p.isAlive() || p.isSpectator() || p.isCreative() || p.position().subtract(homeCentre()).multiply(1, 0, 1).length() > arenaRadius()) continue;
+            if (best == null || p.distanceToSqr(this) < best.distanceToSqr(this)) best = p;
+        }
+        this.setTarget(best);
     }
 
     protected void nextPhase(ServerLevel level) {
