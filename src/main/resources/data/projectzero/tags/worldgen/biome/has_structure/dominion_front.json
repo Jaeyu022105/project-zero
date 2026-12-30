@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:badlands",
+    "minecraft:eroded_badlands",
+    "minecraft:wooded_badlands",
+    {
+      "id": "projectzero:painted_mesas",
+      "required": false
+    },
+    {
+      "id": "projectzero:shattered_plateau",
+      "required": false
+    },
+    {
+      "id": "projectzero:copper_steppe",
+      "required": false
+    },
+    "minecraft:savanna_plateau",
+    "minecraft:windswept_savanna"
+  ]
+}

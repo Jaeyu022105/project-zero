@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "dominion_front"
+  ],
+  "site": "cliff",
+  "hang": 2,
+  "min_y": 64,
+  "biomes": "#projectzero:has_structure/dominion_front",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}
