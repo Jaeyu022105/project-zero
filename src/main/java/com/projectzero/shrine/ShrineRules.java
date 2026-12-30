@@ -26,6 +26,12 @@ public final class ShrineRules {
     public static final double GRAVEBORN_HOST_RANGE = 12;
     public static final float GRAVEBORN_HOST_MULT = 1.15F;
 
+    public static final int WINGS_MANA = 35, WINGS_COOLDOWN = 160;
+    public static final double WINGS_DAMAGE = 14, WINGS_POISE = 30;
+
+    // ---- the hermits of the Cragperch towers
+    public static final long TONIC_PRICE = 180, MAP_PRICE = 400, HORN_PRICE = 650;
+
     // ---- wardens of the Warden Legions
     public static final double WARDEN_HEALTH = 92, WARDEN_ATTACK = 11, WARDEN_SPEED = 0.23, WARDEN_ARMOR = 12;
     public static final double CAPTAIN_HEALTH = 170, CAPTAIN_ATTACK = 14, CAPTAIN_SPEED = 0.24, CAPTAIN_ARMOR = 15;

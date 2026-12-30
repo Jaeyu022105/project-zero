@@ -73,6 +73,12 @@ public final class Shades {
         return e.level().isClientSide ? SEEN.containsKey(e.getId()) : BONDS.containsKey(e.getUUID());
     }
 
+    /** Whose shade this ordinary monster is. */
+    public static @Nullable UUID ownerId(Entity e) {
+        Bond b = BONDS.get(e.getUUID());
+        return b == null ? null : b.owner;
+    }
+
     public static @Nullable UUID entryId(Entity e) {
         if (e instanceof DenBossEntity b) return b.isShade() ? b.shadeId() : null;
         Bond b = BONDS.get(e.getUUID());

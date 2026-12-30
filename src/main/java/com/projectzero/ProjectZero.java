@@ -60,6 +60,7 @@ public final class ProjectZero {
         com.projectzero.den.DenEntities.register(modBus);
         com.projectzero.mobs.siren.SirenEffects.init();
         com.projectzero.gods.GodContent.init();
+        com.projectzero.shrine.ShrineContent.init();
         com.projectzero.myth.MythEffects.register(modBus);
         ModMenus.MENUS.register(modBus);
         ModLootModifiers.LOOT_MODIFIERS.register(modBus);
