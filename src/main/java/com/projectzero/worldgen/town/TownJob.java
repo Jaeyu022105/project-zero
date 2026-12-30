@@ -37,7 +37,20 @@ public enum TownJob {
     CONDUCTOR("conductor", "Conductor", NpcSchedule.STATION_STAFF, NpcActivity.NONE, 4),
     TRAIN_DRIVER("train_driver", "Train Driver", NpcSchedule.STATION_STAFF, NpcActivity.NONE, 3),
     TRAVELLER("traveller", "Traveller", NpcSchedule.TOWNSFOLK, NpcActivity.NONE, 3),
-    COMMUTER("commuter", "Commuter", NpcSchedule.TOWNSFOLK, NpcActivity.NONE, 3);
+    COMMUTER("commuter", "Commuter", NpcSchedule.TOWNSFOLK, NpcActivity.NONE, 3),
+    /** Keepers of the stalls and halls of DESIGN §16d and §16e, placed by land/LandService. */
+    REALTOR("realtor", "Realtor", NpcSchedule.STALL_KEEPER, NpcActivity.STAND_COUNTER, 3),
+    BUILDER("builder", "Master Builder", NpcSchedule.STALL_KEEPER, NpcActivity.STAND_COUNTER, 3),
+    AUCTIONEER("auctioneer", "Auctioneer", NpcSchedule.STALL_KEEPER, NpcActivity.STAND_COUNTER, 3),
+    ARENA_MASTER("arena_master", "Arena Master", NpcSchedule.STALL_KEEPER, NpcActivity.STAND_COUNTER, 3),
+    CURIO_DEALER("curio_dealer", "Curio Dealer", NpcSchedule.STALL_KEEPER, NpcActivity.STAND_COUNTER, 3),
+    /** One craft for each continent; no other civilization knows it (worldgen/town/CivCrafts). */
+    OATHBINDER("oathbinder", "Oathbinder", NpcSchedule.STALL_KEEPER, NpcActivity.STAND_COUNTER, 3),
+    MANA_ENGINEER("mana_engineer", "Mana Engineer", NpcSchedule.STALL_KEEPER, NpcActivity.STAND_COUNTER, 3),
+    SKY_MONK("sky_monk", "Sky Monk", NpcSchedule.STALL_KEEPER, NpcActivity.STAND_COUNTER, 3),
+    RUNE_CARVER("rune_carver", "Rune-Carver", NpcSchedule.STALL_KEEPER, NpcActivity.STAND_COUNTER, 3),
+    /** The builder's crew, on a building site only (land/build/SiteWorkerEntity). */
+    SITE_WORKER("site_worker", "Site Worker", NpcSchedule.STALL_KEEPER, NpcActivity.NONE, 3);
 
     public static final TownJob[] GENERAL_JOBS = {
             FARMER, WELL_KEEPER, CARTER, SMITH_HELPER, SHOPKEEP
@@ -97,6 +110,16 @@ public enum TownJob {
             case SCHOLAR -> new ItemStack(Items.BOOK);
             case FISHMONGER -> new ItemStack(Items.COD);
             case CONDUCTOR -> new ItemStack(Items.PAPER);
+            case REALTOR -> new ItemStack(Items.MAP);
+            case BUILDER -> new ItemStack(Items.PAPER);
+            case AUCTIONEER -> new ItemStack(Items.WRITABLE_BOOK);
+            case ARENA_MASTER -> new ItemStack(Items.GOAT_HORN);
+            case CURIO_DEALER -> new ItemStack(Items.AMETHYST_SHARD);
+            case OATHBINDER -> new ItemStack(Items.GOLDEN_SWORD);
+            case MANA_ENGINEER -> new ItemStack(Items.SPYGLASS);
+            case SKY_MONK -> new ItemStack(Items.BELL);
+            case RUNE_CARVER -> new ItemStack(Items.IRON_PICKAXE);
+            case SITE_WORKER -> new ItemStack(Items.IRON_AXE);
             case TRAIN_DRIVER, TRAVELLER, COMMUTER -> ItemStack.EMPTY;
         };
     }

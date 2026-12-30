@@ -48,6 +48,16 @@ public final class BuildingKit {
     /** Set by {@link BuildingAudit}: the test pad's ground height at a world column, in place of the generator's. */
     static final ThreadLocal<java.util.function.IntBinaryOperator> AUDIT_GROUND = new ThreadLocal<>();
 
+    /** Runs a build as if the land lay flat at {@code y}: for houses drawn away from the world (land/build/Blueprints). */
+    public static <T> T onFlatGround(int y, java.util.function.Supplier<T> build) {
+        AUDIT_GROUND.set((x, z) -> y);
+        try {
+            return build.get();
+        } finally {
+            AUDIT_GROUND.remove();
+        }
+    }
+
     /**
      * Natural ground height (top solid block) at a world column from the chunk generator's noise, the same in every
      * chunk piece of a lot. Reading the level would give each piece only its own chunk, so a big lot on a slope
