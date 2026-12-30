@@ -4,7 +4,6 @@ import com.projectzero.association.AssociationRules;
 import com.projectzero.association.AssociationService;
 import com.projectzero.association.HunterRank;
 import com.projectzero.association.npc.AssociationStaffEntity;
-import com.projectzero.association.npc.StaffRole;
 import com.projectzero.association.shop.AssociationShopRegistry;
 import com.projectzero.association.shop.ShopOffer;
 import com.projectzero.association.shop.ShopStockData;
@@ -83,7 +82,7 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
             return false;
         }
         if (!(target instanceof AssociationStaffEntity staff) || !staff.isAlive()
-                || staff.role() != StaffRole.APPRAISER) {
+                || staff.shopId() == null) {
             return false;
         }
         if (staff.distanceToSqr(player) > AssociationRules.TRADE_MAX_DISTANCE_SQR) {
@@ -96,6 +95,7 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
         if (action == ACTION_BUY) {
             return handleBuy(player, staff, index, count);
         }
+        if (!com.projectzero.association.hall.MaterialExchange.buysMaterials(staff.shopId())) return false;
         if (action == ACTION_SELL_SLOT) {
             return handleSellSlot(player, staff, index, count);
         }
@@ -106,7 +106,7 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
     }
 
     private static boolean handleBuy(ServerPlayer player, AssociationStaffEntity staff, int index, int requested) {
-        String shopId = AssociationShopRegistry.FRONTIER_SUPPLIES;
+        String shopId = staff.shopId();
         List<ShopOffer> offers = AssociationShopRegistry.offers(shopId);
         if (index < 0 || index >= offers.size()) return false;
 
@@ -218,7 +218,8 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
         int sold = Math.max(1, Math.min(count, stack.getCount()));
         var band = com.projectzero.standing.StandingService.band(player, com.projectzero.standing.StandingService.FACTION_ASSOCIATION);
         int unit = com.projectzero.economy.EconomyRules.adjustSellPriceForNpc(
-                com.projectzero.standing.StandingRules.sellPrice(AssociationRules.sellPrice(base, AssociationService.rank(player)), band),
+                com.projectzero.standing.StandingRules.sellPrice(com.projectzero.association.hall.MaterialExchange.price(
+                        staff.shopId(), stack.getItem(), AssociationService.rank(player), player.level()), band),
                 player, staff);
         long total = (long) unit * sold;
         stack.shrink(sold);
@@ -242,7 +243,8 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
             int base = MaterialRules.sellValue(stack.getItem());
             if (base > 0 && !stack.isEmpty()) {
                 int unit = com.projectzero.economy.EconomyRules.adjustSellPriceForNpc(
-                        com.projectzero.standing.StandingRules.sellPrice(AssociationRules.sellPrice(base, rank), band),
+                        com.projectzero.standing.StandingRules.sellPrice(com.projectzero.association.hall.MaterialExchange.price(
+                                staff.shopId(), stack.getItem(), rank, player.level()), band),
                         player, staff);
                 total += (long) unit * stack.getCount();
                 player.getInventory().setItem(i, ItemStack.EMPTY);

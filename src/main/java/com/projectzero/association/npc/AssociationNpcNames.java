@@ -22,12 +22,18 @@ public final class AssociationNpcNames {
             "Kael", "Fenn", "Lyra", "Torin", "Sable", "Rowan", "Vane", "Briar"
     };
 
+    private static final String[] HALL_NAMES = {
+            "Aldric", "Bettany", "Corvin", "Delphine", "Edmund", "Farrah", "Gareth", "Helene", "Isolde", "Joram",
+            "Katrin", "Leopold", "Marguerite", "Nestor", "Ottilie", "Percival", "Rosalind", "Sigmund", "Thessaly", "Wendell"
+    };
+
     public static String pick(StaffRole role, RandomSource random) {
         String[] pool = switch (role) {
             case RECEPTIONIST -> RECEPTIONIST_NAMES;
             case QUEST_CLERK -> QUEST_CLERK_NAMES;
             case APPRAISER -> APPRAISER_NAMES;
             case LOUNGE_HUNTER -> LOUNGE_HUNTER_NAMES;
+            default -> HALL_NAMES;
         };
         return pool[random.nextInt(pool.length)];
     }

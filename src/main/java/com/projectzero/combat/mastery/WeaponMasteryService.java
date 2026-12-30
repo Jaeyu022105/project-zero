@@ -57,15 +57,20 @@ public final class WeaponMasteryService {
     public static boolean practice(ServerPlayer player, WeaponClass wc, MoveDef move, LivingEntity target) {
         if (!hasMastery(wc) || target instanceof TrainingDummyEntity) return false;
         if (!(target instanceof Enemy) && !(target instanceof Mob mob && mob.getTarget() == player)) return false;
+        train(player, wc, move.windup() + move.active() + move.recovery());
+        return true;
+    }
+
+    /** Adds practice outright (a landed swing, or a drill passed under an Association trainer) and tells of a new rank. */
+    public static void train(ServerPlayer player, WeaponClass wc, int amount) {
         int before = practice(player, wc);
-        if (before >= WeaponMasteryRank.MASTER.practice) return true;
-        set(player, wc, before + move.windup() + move.active() + move.recovery());
+        if (!hasMastery(wc) || before >= WeaponMasteryRank.MASTER.practice) return;
+        set(player, wc, before + amount);
         WeaponMasteryRank rank = rank(player, wc);
         if (rank != WeaponMasteryRank.of(before)) {
             SystemNotices.system(player, NoticeType.LEVEL_UP, Component.translatable("message.projectzero.weapon_mastery." + rank.name().toLowerCase(java.util.Locale.ROOT),
                     familyName(wc), rank.displayName));
         }
-        return true;
     }
 
     // ---- weapon arts: a Master's gauge, filled by fighting, spent on the next full charge ----

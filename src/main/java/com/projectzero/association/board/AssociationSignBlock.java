@@ -46,7 +46,9 @@ public class AssociationSignBlock extends HorizontalDirectionalBlock {
     }
 
     public enum Kind implements StringRepresentable {
-        BOUNTIES, RANKINGS, RECEPTION, QUESTS, APPRAISAL, LOUNGE;
+        BOUNTIES, RANKINGS, RECEPTION, QUESTS, APPRAISAL, LOUNGE,
+        /** Rooms of the bigger halls. */
+        STORE, EXCHANGE, TRAINING, BUTCHERY, BRIEFING, RECORDS, MASTER;
 
         @Override
         public String getSerializedName() {

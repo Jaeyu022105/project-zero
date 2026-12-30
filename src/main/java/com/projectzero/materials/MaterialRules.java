@@ -435,6 +435,13 @@ public final class MaterialRules {
     }
 
     /** Returns the future merchant value, or zero for items outside the material system. */
+    /** Every material worth up to {@code maxValue}, in a fixed order (the exchange picks its daily wants from it). */
+    public static List<Item> tradeGoods(int maxValue) {
+        return sellValues().entrySet().stream().filter(e -> e.getValue() <= maxValue).map(Map.Entry::getKey)
+                .sorted(java.util.Comparator.comparing(i -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).toString()))
+                .toList();
+    }
+
     public static int sellValue(Item item) {
         return sellValues().getOrDefault(item, 0);
     }

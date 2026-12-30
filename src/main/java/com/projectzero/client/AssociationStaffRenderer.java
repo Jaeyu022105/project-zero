@@ -21,13 +21,29 @@ public class AssociationStaffRenderer extends NpcHumanoidRenderer<AssociationSta
             ProjectZero.id("textures/entity/association/lounge_hunter_2.png")
     };
 
+    /** Staff of the bigger halls: two people per role (tools/textures/association_hall_npcs.py). */
+    private static final java.util.Map<StaffRole, ResourceLocation[]> HALL = new java.util.EnumMap<>(StaffRole.class);
+    static {
+        for (StaffRole r : StaffRole.values()) {
+            if (r.bigHall()) HALL.put(r, new ResourceLocation[]{
+                    ProjectZero.id("textures/entity/association/" + r.id + "_0.png"),
+                    ProjectZero.id("textures/entity/association/" + r.id + "_1.png")});
+        }
+    }
+
     public AssociationStaffRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, false);
     }
 
     @Override
     protected boolean isSlim(AssociationStaffEntity entity) {
-        return entity.role() == StaffRole.RECEPTIONIST;
+        int person = Math.floorMod(entity.variant(), 2);
+        return switch (entity.role()) {
+            case RECEPTIONIST -> true;
+            case STOREKEEPER, BRIEFING_OFFICER, MASTER -> person == 0;
+            case EXCHANGE_CLERK, BUTCHER, TRAINER, ARCHIVIST -> person == 1;
+            default -> false;
+        };
     }
 
     @Override
@@ -38,6 +54,7 @@ public class AssociationStaffRenderer extends NpcHumanoidRenderer<AssociationSta
             case QUEST_CLERK -> QUEST_CLERK;
             case APPRAISER -> APPRAISER;
             case LOUNGE_HUNTER -> LOUNGE[Math.floorMod(entity.variant(), LOUNGE.length)];
+            default -> HALL.get(role)[Math.floorMod(entity.variant(), 2)];
         };
     }
 }

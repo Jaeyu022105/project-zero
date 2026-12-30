@@ -118,14 +118,19 @@ public final class AssociationBuilder {
      * Caller should check {@link #checkFootprint} first.
      */
     public static BuildResult build(ServerLevel level, BlockPos anchor, Direction facing, AssociationTier tier) {
-        return buildFrontierOffice(level, anchor, facing, tier);
+        return build(level, anchor, facing, tier, tier.depth);
     }
 
-    private static BuildResult buildFrontierOffice(ServerLevel level, BlockPos anchor, Direction facing, AssociationTier tier) {
+    /**
+     * As above on a lot {@code lotDepth} deep: a tier with a wing leaves it out where the town had no room for it.
+     */
+    public static BuildResult build(ServerLevel level, BlockPos anchor, Direction facing, AssociationTier tier, int lotDepth) {
         BlockPos origin = originForAnchor(anchor, facing, tier);
         int w = tier.width;
-        int d = tier.depth;
+        int d = HallFloors.HALL_DEPTH;
         int h = tier.height;
+        int floors = HallFloors.floors(tier);
+        int roofBase = ROOF_BASE + floors * HallFloors.STOREY;
         Placer at = new Placer(level, origin, facing);
 
         List<StaffPost> staffPosts = new ArrayList<>();
@@ -160,7 +165,9 @@ public final class AssociationBuilder {
                 else floor = (x + z) % 2 == 0 ? Blocks.DARK_OAK_PLANKS.defaultBlockState()
                         : Blocks.STRIPPED_DARK_OAK_WOOD.defaultBlockState();
                 at.set(x, 0, z, floor);
-                for (int y = 1; y < h; y++) at.set(x, y, z, Blocks.AIR.defaultBlockState());
+                for (int y = 1; y < h; y++) {
+                    if (y < 8 || !level.getBlockState(at.pos(x, y, z)).isAir()) at.set(x, y, z, Blocks.AIR.defaultBlockState());
+                }
             }
         }
 
@@ -232,7 +239,7 @@ public final class AssociationBuilder {
                                 .setValue(HorizontalDirectionalBlock.FACING, tableToRight ? rightDir : leftDir));
                     }
                     case 'C' -> {
-                        int top = z == d - 1 ? ROOF_BASE + 3 : WALL_TOP;
+                        int top = z == d - 1 ? roofBase + 3 : WALL_TOP;
                         for (int y = 1; y <= top; y++) at.set(x, y, z, Blocks.BRICKS.defaultBlockState());
                         if (z == d - 1) at.set(x, top + 1, z, Blocks.BRICK_SLAB.defaultBlockState());
                     }
@@ -313,7 +320,7 @@ public final class AssociationBuilder {
                 .setValue(StairBlock.FACING, frontDir).setValue(StairBlock.HALF, Half.BOTTOM);
         int mid = (d - 1) / 2;
         for (int k = 0; k < mid; k++) {
-            int y = ROOF_BASE + k;
+            int y = roofBase + k;
             for (int x = 0; x < w; x++) {
                 if (!(x == 11 && k == 0)) at.set(x, y, d - 1 - k, backStair);   // chimney passes the eave
                 at.set(x, y, k, frontStair);
@@ -326,19 +333,23 @@ public final class AssociationBuilder {
             }
         }
         for (int x = 0; x < w; x++) {
-            at.set(x, ROOF_BASE + mid - 1, mid, Blocks.DEEPSLATE_TILES.defaultBlockState());
-            at.set(x, ROOF_BASE + mid, mid, Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState()
+            at.set(x, roofBase + mid - 1, mid, Blocks.DEEPSLATE_TILES.defaultBlockState());
+            at.set(x, roofBase + mid, mid, Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState()
                     .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
         }
         // gable windows facing out of each end
         for (int x : new int[]{0, w - 1}) {
-            at.set(x, ROOF_BASE + 3, mid, Blocks.CYAN_STAINED_GLASS.defaultBlockState());
+            at.set(x, roofBase + 3, mid, Blocks.CYAN_STAINED_GLASS.defaultBlockState());
         }
 
         // Pass 4b: the loft under the roof. It used to be a dark, empty, sealed space where mobs spawned (owner playtest
         // 2026-12-14): now it's the Association's lit storeroom with a ladder and hatch up from the lounge.
-        if (tier == AssociationTier.FRONTIER_OFFICE) {
+        if (floors == 0) {
             buildLoft(at, w, d, mid, frontDir, backDir, rightDir, xAxis);
+        } else {
+            // Nobody goes up there in the bigger halls; the lanterns only keep it from turning into a spawner.
+            for (int x = 3; x < w - 1; x += 5) for (int z : new int[]{4, mid, d - 5})
+                at.set(x, roofBase, z, Blocks.LANTERN.defaultBlockState());
         }
 
         // Pass 5: hanging lanterns under the ceiling.
@@ -351,14 +362,17 @@ public final class AssociationBuilder {
         BlockState hanging = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
         for (int[] lc : lanterns) at.set(lc[0], WALL_TOP, lc[1], hanging);
 
+        // The bigger halls: upper floors, the wing behind the lounge and the lantern tower on the ridge (§16c).
+        if (floors > 0) {
+            HallFloors.buildUpper(at, tier, facing, staffPosts);
+            if (tier.depth > d && lotDepth >= tier.depth) HallFloors.buildWing(at, tier, facing, staffPosts);
+            if (floors > 1) HallFloors.buildTower(at, tier, facing, roofBase);
+        }
+
         // Pass 6: spawn Association staff NPCs at their posts.
         for (StaffPost staffPost : staffPosts) {
-            var type = switch (staffPost.roleKey()) {
-                case "receptionist" -> com.projectzero.registry.ModEntities.ASSOCIATION_RECEPTIONIST.get();
-                case "quest_clerk" -> com.projectzero.registry.ModEntities.ASSOCIATION_QUEST_CLERK.get();
-                case "appraiser" -> com.projectzero.registry.ModEntities.ASSOCIATION_APPRAISER.get();
-                default -> com.projectzero.registry.ModEntities.ASSOCIATION_LOUNGE_HUNTER.get();
-            };
+            var type = com.projectzero.registry.ModEntities.ASSOCIATION_STAFF.get(
+                    com.projectzero.association.npc.StaffRole.byId(staffPost.roleKey()).ordinal()).get();
             var staff = type.create(level);
             if (staff != null) {
                 float yaw = staffPost.facing().toYRot();
@@ -366,66 +380,11 @@ public final class AssociationBuilder {
                 staff.setYHeadRot(yaw);
                 staff.setYBodyRot(yaw);
                 staff.setHomePost(staffPost.pos(), yaw);
-                staff.setVariant(staffPost.variant());
+                staff.setVariant(staff.role().bigHall() ? level.random.nextInt(2) : staffPost.variant());
+                staff.setHallTier(tier.ordinal() + 1);
                 staff.finalizeSpawn(level, level.getCurrentDifficultyAt(staffPost.pos()),
                         net.minecraft.world.entity.MobSpawnType.STRUCTURE, null);
                 level.addFreshEntity(staff);
-            }
-        }
-
-        // Higher civilization tiers (Market Hall / City Hall / Grand Headquarters) add an upper hall & tower crown (§16c).
-        // TODO(claude-art): bespoke higher-tier Association facades, training/butchery/briefing wings, and upper interiors.
-        if (tier != AssociationTier.FRONTIER_OFFICE) {
-            int extraFloors = tier == AssociationTier.GRAND_HEADQUARTERS ? 2 : 1;
-            int baseY = 7;
-            for (int f = 0; f < extraFloors; f++) {
-                int y0 = baseY + f * 5;
-                for (int z = 1; z < d - 1; z++) {
-                    for (int x = 1; x < w - 1; x++) {
-                        boolean wall = x == 1 || x == w - 2 || z == 1 || z == d - 2;
-                        at.set(x, y0, z, Blocks.SPRUCE_PLANKS.defaultBlockState());
-                        for (int ly = 1; ly <= 4; ly++) {
-                            if (!wall) {
-                                at.set(x, y0 + ly, z, Blocks.AIR.defaultBlockState());
-                            } else {
-                                boolean corner = (x == 1 || x == w - 2) && (z == 1 || z == d - 2);
-                                boolean win = !corner && ly >= 2 && ly <= 3 && ((x % 4 == 2) || (z % 4 == 2));
-                                at.set(x, y0 + ly, z, corner ? Blocks.DARK_OAK_LOG.defaultBlockState()
-                                        : (win ? Blocks.CYAN_STAINED_GLASS_PANE.defaultBlockState()
-                                        : Blocks.STONE_BRICKS.defaultBlockState()));
-                            }
-                        }
-                    }
-                }
-                // Enough light that nothing spawns on an upper floor (one centre lantern left the corners dark).
-                for (int[] lc : new int[][]{{w / 2, d / 2}, {5, 4}, {w - 6, 4}, {5, d - 5}, {w - 6, d - 5}}) {
-                    at.set(lc[0], y0 + 4, lc[1], Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-                }
-            }
-            int capY = baseY + extraFloors * 5;
-            for (int z = 0; z < d; z++) {
-                for (int x = 0; x < w; x++) {
-                    boolean edge = x == 0 || x == w - 1 || z == 0 || z == d - 1;
-                    at.set(x, capY, z, edge ? Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState()
-                            : Blocks.DEEPSLATE_TILES.defaultBlockState());
-                }
-            }
-            // Central lantern spire on City Hall & Grand Headquarters
-            if (tier == AssociationTier.CITY_HALL || tier == AssociationTier.GRAND_HEADQUARTERS) {
-                int spireH = tier == AssociationTier.GRAND_HEADQUARTERS ? 7 : 4;
-                for (int ly = 1; ly <= spireH; ly++) {
-                    for (int dz = -2; dz <= 2; dz++) {
-                        for (int dx = -2; dx <= 2; dx++) {
-                            boolean wall = Math.abs(dx) == 2 || Math.abs(dz) == 2;
-                            if (wall) {
-                                at.set(w / 2 + dx, capY + ly, d / 2 + dz,
-                                        ly == spireH ? Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState()
-                                                : Blocks.STONE_BRICKS.defaultBlockState());
-                            }
-                        }
-                    }
-                }
-                at.set(w / 2, capY + spireH, d / 2, Blocks.SEA_LANTERN.defaultBlockState());
             }
         }
 
@@ -508,7 +467,7 @@ public final class AssociationBuilder {
                 .setValue(TrapDoorBlock.FACING, frontDir).setValue(TrapDoorBlock.OPEN, true));
     }
 
-    private static void sign(Placer at, int x, int y, int z, AssociationSignBlock.Kind kind, boolean hanging, Direction facing) {
+    static void sign(Placer at, int x, int y, int z, AssociationSignBlock.Kind kind, boolean hanging, Direction facing) {
         at.set(x, y, z, ModBlocks.ASSOCIATION_SIGN.get().defaultBlockState()
                 .setValue(HorizontalDirectionalBlock.FACING, facing)
                 .setValue(AssociationSignBlock.KIND, kind)
@@ -520,7 +479,7 @@ public final class AssociationBuilder {
     }
 
     /** Places blocks by local building coordinates. */
-    private record Placer(ServerLevel level, BlockPos origin, Direction facing) {
+    record Placer(ServerLevel level, BlockPos origin, Direction facing) {
         BlockPos pos(int x, int y, int z) {
             return toWorld(origin, facing, x, y, z);
         }

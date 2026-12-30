@@ -13,7 +13,7 @@ public enum AssociationTier {
             AssociationRoom.APPRAISAL,
             AssociationRoom.LOUNGE
     )),
-    MARKET_HALL("Market Hall", 23, 17, 20, List.of(
+    MARKET_HALL("Market Hall", 23, 17, 23, List.of(
             AssociationRoom.RECEPTION,
             AssociationRoom.QUEST_COUNTER,
             AssociationRoom.APPRAISAL,
@@ -21,7 +21,7 @@ public enum AssociationTier {
             AssociationRoom.STORE,
             AssociationRoom.EXCHANGE
     )),
-    CITY_HALL("City Hall", 23, 17, 22, List.of(
+    CITY_HALL("City Hall", 23, 33, 38, List.of(
             AssociationRoom.RECEPTION,
             AssociationRoom.QUEST_COUNTER,
             AssociationRoom.APPRAISAL,
@@ -32,7 +32,7 @@ public enum AssociationTier {
             AssociationRoom.TRAINING,
             AssociationRoom.BRIEFING
     )),
-    GRAND_HEADQUARTERS("Grand Headquarters", 23, 17, 26, List.of(
+    GRAND_HEADQUARTERS("Grand Headquarters", 23, 33, 49, List.of(
             AssociationRoom.RECEPTION,
             AssociationRoom.QUEST_COUNTER,
             AssociationRoom.APPRAISAL,

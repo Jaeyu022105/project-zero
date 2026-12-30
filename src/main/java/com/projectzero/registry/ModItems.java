@@ -151,6 +151,26 @@ public final class ModItems {
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_APPRAISER, 0x5A3A28, 0xD4AF37, new Item.Properties()));
     public static final RegistryObject<Item> ASSOCIATION_LOUNGE_HUNTER_SPAWN_EGG = ITEMS.register("association_lounge_hunter_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_LOUNGE_HUNTER, 0x3A3F4B, 0x9BB0C4, new Item.Properties()));
+    public static final RegistryObject<Item> ASSOCIATION_STOREKEEPER_SPAWN_EGG = ITEMS.register("association_storekeeper_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_STOREKEEPER, 0x2C4266, 0xEFE6D2, new Item.Properties()));
+    public static final RegistryObject<Item> ASSOCIATION_EXCHANGE_CLERK_SPAWN_EGG = ITEMS.register("association_exchange_clerk_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_EXCHANGE_CLERK, 0x233A3C, 0xC9A24F, new Item.Properties()));
+    public static final RegistryObject<Item> ASSOCIATION_BUTCHER_SPAWN_EGG = ITEMS.register("association_butcher_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_BUTCHER, 0x6A3A2A, 0xE6E2D8, new Item.Properties()));
+    public static final RegistryObject<Item> ASSOCIATION_TRAINER_SPAWN_EGG = ITEMS.register("association_trainer_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_TRAINER, 0x2C4266, 0x8A2F2A, new Item.Properties()));
+    public static final RegistryObject<Item> ASSOCIATION_BRIEFING_OFFICER_SPAWN_EGG = ITEMS.register("association_briefing_officer_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_BRIEFING_OFFICER, 0x17243B, 0xC8D4E0, new Item.Properties()));
+    public static final RegistryObject<Item> ASSOCIATION_ARCHIVIST_SPAWN_EGG = ITEMS.register("association_archivist_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_ARCHIVIST, 0x4A5264, 0x3FD0FF, new Item.Properties()));
+    public static final RegistryObject<Item> ASSOCIATION_MASTER_SPAWN_EGG = ITEMS.register("association_master_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_MASTER, 0x17243B, 0xF0D88A, new Item.Properties()));
+
+    // ---- Hunter's Association butchery ----
+    public static final RegistryObject<Item> CARCASS_SLING = ITEMS.register("carcass_sling",
+            () -> new com.projectzero.association.hall.CarcassSlingItem(new Item.Properties().durability(96)));
+    public static final RegistryObject<Item> WRAPPED_CARCASS = ITEMS.register("wrapped_carcass",
+            () -> new com.projectzero.association.hall.WrappedCarcassItem(new Item.Properties().stacksTo(8)));
 
     // ---- Hanging Mist Sect Post & Herbalist Pills ----
     public static final RegistryObject<Item> SECT_POST = ITEMS.register("sect_post",

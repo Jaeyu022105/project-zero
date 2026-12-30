@@ -106,6 +106,10 @@ public final class ModDataComponents {
     /** Element of a school rune or school stitch item. */
     public static final RegistryObject<DataComponentType<String>> RUNE_ELEMENT = textComponent("rune_element");
 
+    // ---- Wrapped carcasses for the Association butcher ----
+    public static final RegistryObject<DataComponentType<ResourceLocation>> CARCASS_TYPE = idComponent("carcass_type");
+    public static final RegistryObject<DataComponentType<Integer>> CARCASS_RANK = intComponent("carcass_rank");
+
     private static RegistryObject<DataComponentType<Boolean>> boolComponent(String name) {
         return DATA_COMPONENTS.register(name, () -> DataComponentType.<Boolean>builder()
                 .persistent(Codec.BOOL)

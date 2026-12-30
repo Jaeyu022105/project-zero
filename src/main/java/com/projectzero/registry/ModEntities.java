@@ -166,6 +166,26 @@ public final class ModEntities {
             registerStaff("association_appraiser", StaffRole.APPRAISER);
     public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_LOUNGE_HUNTER =
             registerStaff("association_lounge_hunter", StaffRole.LOUNGE_HUNTER);
+    public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_STOREKEEPER =
+            registerStaff("association_storekeeper", StaffRole.STOREKEEPER);
+    public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_EXCHANGE_CLERK =
+            registerStaff("association_exchange_clerk", StaffRole.EXCHANGE_CLERK);
+    public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_BUTCHER =
+            registerStaff("association_butcher", StaffRole.BUTCHER);
+    public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_TRAINER =
+            registerStaff("association_trainer", StaffRole.TRAINER);
+    public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_BRIEFING_OFFICER =
+            registerStaff("association_briefing_officer", StaffRole.BRIEFING_OFFICER);
+    public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_ARCHIVIST =
+            registerStaff("association_archivist", StaffRole.ARCHIVIST);
+    public static final RegistryObject<EntityType<AssociationStaffEntity>> ASSOCIATION_MASTER =
+            registerStaff("association_master", StaffRole.MASTER);
+
+    /** Every staff type in {@link StaffRole} order. */
+    public static final java.util.List<RegistryObject<EntityType<AssociationStaffEntity>>> ASSOCIATION_STAFF = java.util.List.of(
+            ASSOCIATION_RECEPTIONIST, ASSOCIATION_QUEST_CLERK, ASSOCIATION_APPRAISER, ASSOCIATION_LOUNGE_HUNTER,
+            ASSOCIATION_STOREKEEPER, ASSOCIATION_EXCHANGE_CLERK, ASSOCIATION_BUTCHER, ASSOCIATION_TRAINER,
+            ASSOCIATION_BRIEFING_OFFICER, ASSOCIATION_ARCHIVIST, ASSOCIATION_MASTER);
 
     public static final RegistryObject<EntityType<RiftboundSentinelEntity>> RIFTBOUND_SENTINEL =
             ENTITIES.register("riftbound_sentinel",
@@ -1002,10 +1022,7 @@ public final class ModEntities {
     @SubscribeEvent
     public static void onEntityAttributes(EntityAttributeCreationEvent event) {
         var attrs = AssociationStaffEntity.createAttributes().build();
-        event.put(ASSOCIATION_RECEPTIONIST.get(), attrs);
-        event.put(ASSOCIATION_QUEST_CLERK.get(), attrs);
-        event.put(ASSOCIATION_APPRAISER.get(), attrs);
-        event.put(ASSOCIATION_LOUNGE_HUNTER.get(), attrs);
+        for (var staff : ASSOCIATION_STAFF) event.put(staff.get(), attrs);
         event.put(RIFTBOUND_SENTINEL.get(), RiftboundSentinelEntity.createAttributes().build());
         event.put(RUINHORN.get(), com.projectzero.mobs.ruinhorn.RuinhornEntity.createAttributes().build());
         event.put(TRIMAW.get(), com.projectzero.mobs.trimaw.TrimawEntity.createAttributes().build());

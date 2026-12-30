@@ -191,6 +191,230 @@
     "facing=west,hanging=true,kind=lounge": {
       "model": "projectzero:block/association_sign_lounge_hanging",
       "y": 270
+    },
+    "facing=north,hanging=false,kind=store": {
+      "model": "projectzero:block/association_sign_store",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=store": {
+      "model": "projectzero:block/association_sign_store_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=store": {
+      "model": "projectzero:block/association_sign_store",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=store": {
+      "model": "projectzero:block/association_sign_store_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=store": {
+      "model": "projectzero:block/association_sign_store",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=store": {
+      "model": "projectzero:block/association_sign_store_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=store": {
+      "model": "projectzero:block/association_sign_store",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=store": {
+      "model": "projectzero:block/association_sign_store_hanging",
+      "y": 270
+    },
+    "facing=north,hanging=false,kind=exchange": {
+      "model": "projectzero:block/association_sign_exchange",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=exchange": {
+      "model": "projectzero:block/association_sign_exchange_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=exchange": {
+      "model": "projectzero:block/association_sign_exchange",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=exchange": {
+      "model": "projectzero:block/association_sign_exchange_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=exchange": {
+      "model": "projectzero:block/association_sign_exchange",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=exchange": {
+      "model": "projectzero:block/association_sign_exchange_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=exchange": {
+      "model": "projectzero:block/association_sign_exchange",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=exchange": {
+      "model": "projectzero:block/association_sign_exchange_hanging",
+      "y": 270
+    },
+    "facing=north,hanging=false,kind=training": {
+      "model": "projectzero:block/association_sign_training",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=training": {
+      "model": "projectzero:block/association_sign_training_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=training": {
+      "model": "projectzero:block/association_sign_training",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=training": {
+      "model": "projectzero:block/association_sign_training_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=training": {
+      "model": "projectzero:block/association_sign_training",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=training": {
+      "model": "projectzero:block/association_sign_training_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=training": {
+      "model": "projectzero:block/association_sign_training",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=training": {
+      "model": "projectzero:block/association_sign_training_hanging",
+      "y": 270
+    },
+    "facing=north,hanging=false,kind=butchery": {
+      "model": "projectzero:block/association_sign_butchery",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=butchery": {
+      "model": "projectzero:block/association_sign_butchery_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=butchery": {
+      "model": "projectzero:block/association_sign_butchery",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=butchery": {
+      "model": "projectzero:block/association_sign_butchery_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=butchery": {
+      "model": "projectzero:block/association_sign_butchery",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=butchery": {
+      "model": "projectzero:block/association_sign_butchery_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=butchery": {
+      "model": "projectzero:block/association_sign_butchery",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=butchery": {
+      "model": "projectzero:block/association_sign_butchery_hanging",
+      "y": 270
+    },
+    "facing=north,hanging=false,kind=briefing": {
+      "model": "projectzero:block/association_sign_briefing",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=briefing": {
+      "model": "projectzero:block/association_sign_briefing_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=briefing": {
+      "model": "projectzero:block/association_sign_briefing",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=briefing": {
+      "model": "projectzero:block/association_sign_briefing_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=briefing": {
+      "model": "projectzero:block/association_sign_briefing",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=briefing": {
+      "model": "projectzero:block/association_sign_briefing_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=briefing": {
+      "model": "projectzero:block/association_sign_briefing",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=briefing": {
+      "model": "projectzero:block/association_sign_briefing_hanging",
+      "y": 270
+    },
+    "facing=north,hanging=false,kind=records": {
+      "model": "projectzero:block/association_sign_records",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=records": {
+      "model": "projectzero:block/association_sign_records_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=records": {
+      "model": "projectzero:block/association_sign_records",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=records": {
+      "model": "projectzero:block/association_sign_records_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=records": {
+      "model": "projectzero:block/association_sign_records",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=records": {
+      "model": "projectzero:block/association_sign_records_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=records": {
+      "model": "projectzero:block/association_sign_records",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=records": {
+      "model": "projectzero:block/association_sign_records_hanging",
+      "y": 270
+    },
+    "facing=north,hanging=false,kind=master": {
+      "model": "projectzero:block/association_sign_master",
+      "y": 0
+    },
+    "facing=north,hanging=true,kind=master": {
+      "model": "projectzero:block/association_sign_master_hanging",
+      "y": 0
+    },
+    "facing=east,hanging=false,kind=master": {
+      "model": "projectzero:block/association_sign_master",
+      "y": 90
+    },
+    "facing=east,hanging=true,kind=master": {
+      "model": "projectzero:block/association_sign_master_hanging",
+      "y": 90
+    },
+    "facing=south,hanging=false,kind=master": {
+      "model": "projectzero:block/association_sign_master",
+      "y": 180
+    },
+    "facing=south,hanging=true,kind=master": {
+      "model": "projectzero:block/association_sign_master_hanging",
+      "y": 180
+    },
+    "facing=west,hanging=false,kind=master": {
+      "model": "projectzero:block/association_sign_master",
+      "y": 270
+    },
+    "facing=west,hanging=true,kind=master": {
+      "model": "projectzero:block/association_sign_master_hanging",
+      "y": 270
     }
   }
 }

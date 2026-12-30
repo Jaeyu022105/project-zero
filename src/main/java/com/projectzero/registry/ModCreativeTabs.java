@@ -161,6 +161,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.MANA_CRYSTAL_SHARD.get());
                         output.accept(ModItems.BOND_CRYSTAL.get());
                         output.accept(ModItems.LEATHER_SATCHEL.get());
+                        output.accept(ModItems.CARCASS_SLING.get());
                         output.accept(ModItems.HUNTERS_PACK.get());
                         output.accept(ModItems.RANK_PACK.get());
                         output.accept(ModItems.AWAKENING_CRYSTAL.get());

@@ -61,10 +61,7 @@ public final class ClientModEvents {
                         return false;
                     }
                 });
-        event.registerEntityRenderer(ModEntities.ASSOCIATION_RECEPTIONIST.get(), AssociationStaffRenderer::new);
-        event.registerEntityRenderer(ModEntities.ASSOCIATION_QUEST_CLERK.get(), AssociationStaffRenderer::new);
-        event.registerEntityRenderer(ModEntities.ASSOCIATION_APPRAISER.get(), AssociationStaffRenderer::new);
-        event.registerEntityRenderer(ModEntities.ASSOCIATION_LOUNGE_HUNTER.get(), AssociationStaffRenderer::new);
+        for (var staff : ModEntities.ASSOCIATION_STAFF) event.registerEntityRenderer(staff.get(), AssociationStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.TOWNSFOLK.get(), TownsfolkRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_PERSON.get(), TownsfolkRenderer::new);
         event.registerEntityRenderer(ModEntities.MENTOR.get(), MentorRenderer::new);

@@ -181,6 +181,7 @@ public class TrainingDummyEntity extends Mob {
         if (attacker instanceof ServerPlayer player) {
             report(player, dealt);
             TrainingLessons.onDummyHit(player, this);
+            com.projectzero.association.hall.HunterDrills.count(player, com.projectzero.association.hall.HunterDrills.Kind.STRIKE);
         }
     }
 
@@ -290,6 +291,7 @@ public class TrainingDummyEntity extends Mob {
             boolean inReach = d2 <= reach2 && inFront(player, TrainingRules.SPAR_ARC_DEGREES);
             if (DodgeService.isRolling(player) || DodgeService.isInvulnerable(player)) {
                 TrainingLessons.complete(player, TrainingLessons.Lesson.DODGE);   // rolled through or out of it
+                turnedAside(player);
                 continue;
             }
             if (!inReach) continue;
@@ -303,12 +305,19 @@ public class TrainingDummyEntity extends Mob {
             boolean landed = player.hurt(damageSources().mobAttack(this), TrainingRules.SPAR_DAMAGE);
             if (PlayerGuide.get(player).counter("parries") > parriesBefore) {
                 TrainingLessons.complete(player, TrainingLessons.Lesson.PARRY);
+                turnedAside(player);
             } else if (ParryService.wasBlockedThisTick(player)) {
                 TrainingLessons.complete(player, TrainingLessons.Lesson.GUARD);
+                turnedAside(player);
             } else if (!landed && DodgeService.isInvulnerable(player)) {
                 TrainingLessons.complete(player, TrainingLessons.Lesson.DODGE);
+                turnedAside(player);
             }
         }
+    }
+
+    private static void turnedAside(ServerPlayer player) {
+        com.projectzero.association.hall.HunterDrills.count(player, com.projectzero.association.hall.HunterDrills.Kind.GUARD);
     }
 
     // ---- save ----

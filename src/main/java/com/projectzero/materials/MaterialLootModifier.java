@@ -44,7 +44,11 @@ public class MaterialLootModifier extends LootModifier {
 
         RandomSource random = context.getRandom();
         GateRank rank = MobScaling.getRank(victim);
-        var entries = MaterialRules.partDrops(victim.getType());
+        var hunter = context.getParamOrNull(LootContextParams.ATTACKING_ENTITY) instanceof net.minecraft.server.level.ServerPlayer sp ? sp
+                : context.getParamOrNull(LootContextParams.LAST_DAMAGE_PLAYER) instanceof net.minecraft.server.level.ServerPlayer lp ? lp : null;
+        ItemStack carcass = com.projectzero.association.hall.Butchery.wrap(victim, rank, hunter);
+        if (carcass != null) generatedLoot.add(carcass);
+        var entries = carcass != null ? java.util.List.<MaterialRules.PartDrop>of() : MaterialRules.partDrops(victim.getType());
         if (!entries.isEmpty()) {
             int rankSteps = rank == null ? 0 : rank.ordinal();
             int rolls = MaterialRules.BASE_PART_ROLLS

@@ -2,6 +2,7 @@ package com.projectzero.client;
 
 import com.projectzero.association.AssociationRules;
 import com.projectzero.association.HunterRank;
+import com.projectzero.association.hall.MaterialExchange;
 import com.projectzero.association.shop.ShopOffer;
 import com.projectzero.materials.MaterialRules;
 import com.projectzero.network.ModNetwork;
@@ -81,7 +82,7 @@ public class TradeScreen extends Screen {
         // Tab strip: BUY | SELL, with the active tab opening into the content.
         int buyX = x + 18, sellX = x + 18 + TAB_W + 4;
         SystemUi.tab(g, font, buyX, y + TAB_Y, TAB_W, TAB_H, "BUY", !sellTab, mx, my);
-        SystemUi.tab(g, font, sellX, y + TAB_Y, TAB_W, TAB_H, "SELL", sellTab, mx, my);
+        if (buysMaterials()) SystemUi.tab(g, font, sellX, y + TAB_Y, TAB_W, TAB_H, "SELL", sellTab, mx, my);
         int activeX = sellTab ? sellX : buyX;
         SystemUi.tabBaseline(g, x + 12, y + TAB_Y + TAB_H, W - 24, activeX, TAB_W);
 
@@ -179,6 +180,7 @@ public class TradeScreen extends Screen {
 
     private void renderSellTab(GuiGraphics g, int x, int y, int mx, int my, HunterRank rank) {
         g.drawString(font, "Click to sell 1. Shift-click sells the stack.", x + 18, y + 53, MUTED, false);
+        renderDemand(g, x, y);
         button(g, x + W - 128, y + H - 23, 108, 18, "SELL ALL", mx, my);
 
         var p = minecraft == null ? null : minecraft.player;
@@ -193,7 +195,7 @@ public class TradeScreen extends Screen {
             int base = MaterialRules.sellValue(st.getItem());
             var assocBand = ClientStandingCache.band(com.projectzero.standing.StandingService.FACTION_ASSOCIATION);
             int price = base > 0
-                    ? com.projectzero.standing.StandingRules.sellPrice(AssociationRules.sellPrice(base, rank), assocBand)
+                    ? com.projectzero.standing.StandingRules.sellPrice(MaterialExchange.price(shopId, st.getItem(), rank, p.level()), assocBand)
                     : 0;
 
             boolean sellable = price > 0;
@@ -213,6 +215,23 @@ public class TradeScreen extends Screen {
             if (over && !st.isEmpty()) hovered = st;
         }
         if (!hovered.isEmpty()) g.renderTooltip(font, hovered, mx, my);
+    }
+
+    private boolean buysMaterials() {
+        return MaterialExchange.buysMaterials(shopId);
+    }
+
+    /** The exchange's wants of the day: small icons under the sell grid. */
+    private void renderDemand(GuiGraphics g, int x, int y) {
+        if (!MaterialExchange.is(shopId) || minecraft == null || minecraft.level == null) return;
+        Component label = Component.translatable("screen.projectzero.trade.demand");
+        int dx = x + 26, dy = y + SELL_GRID_Y + 4 * SELL_ROW + 2;
+        g.drawString(font, label, dx, dy + 4, HIGHLIGHT, false);
+        dx += font.width(label) + 6;
+        for (var item : MaterialExchange.demand(MaterialExchange.hallTier(shopId), minecraft.level)) {
+            g.renderItem(new ItemStack(item), dx, dy);
+            dx += 20;
+        }
     }
 
     private void button(GuiGraphics g, int bx, int by, int bw, int bh, String text, int mx, int my) {
@@ -240,7 +259,7 @@ public class TradeScreen extends Screen {
                 sellTab = false;
                 return true;
             }
-            if (mx >= x + 18 + TAB_W + 4 && mx < x + 18 + TAB_W * 2 + 4) {
+            if (buysMaterials() && mx >= x + 18 + TAB_W + 4 && mx < x + 18 + TAB_W * 2 + 4) {
                 sellTab = true;
                 return true;
             }
