@@ -128,7 +128,7 @@ public final class TrainService {
         StationTraffic.clear();
         ARRIVAL_GRACE.clear();
         GUARD_COOLDOWN.clear();
-        GuardCatchScene.clear();
+        TicketStop.clear();
     }
 
     // ------------------------------------------------------------------ NPC interactions
@@ -353,7 +353,7 @@ public final class TrainService {
             BlockPos platform = TrainStationLayout.gatePlatformSide(g);
             StationTemplate t = StationTemplate.forGeom(g);
             for (ServerPlayer sp : level.players()) {
-                if (GuardCatchScene.inScene(sp)) continue;
+                if (TicketStop.stopping(sp)) continue;
                 if (sp.isSpectator() || sp.distanceToSqr(center.getX(), center.getY(), center.getZ()) > 72 * 72) continue;
                 BlockPos feet = sp.blockPosition();
                 if (sp.getVehicle() instanceof TrainSeatEntity || sp.getVehicle() instanceof WalkableTrain) continue;
@@ -385,11 +385,85 @@ public final class TrainService {
                 if (t != null && !sp.isCreative() && t.inPlatformZone(g, feet)
                         && !ARRIVAL_GRACE.containsKey(sp.getUUID())
                         && (!open || findValidTicketForStation(sp, s.townId()) == null)) {
-                    // The guard catches them: a short talk, then back to the ticket side facing away (owner 2026-12-19).
-                    GuardCatchScene.start(sp, level, s, findGuard(level, s), modern(s));
+                    // The guard whistles, walks over and has a word with them (owner 2026-12-30).
+                    TicketStop.start(sp, new Platforms(level, s));
                     GUARD_COOLDOWN.put(sp.getUUID(), now + GUARD_COOLDOWN_TICKS);
                 }
             }
+        }
+    }
+
+    /** A station's platforms as a {@link Checkpoint}. */
+    private record Platforms(ServerLevel level, TrainSavedData.StationRecord station) implements Checkpoint {
+        @Override
+        public String lines() {
+            TownsfolkEntity g = staff();
+            return g != null ? g.modernUniform() ? "train_modern" : "train" : modern(station) ? "train_modern" : "train";
+        }
+
+        @Override
+        public String place() {
+            return station.townName();
+        }
+
+        @Override
+        public @Nullable TownsfolkEntity staff() {
+            return findGuard(level, station);
+        }
+
+        @Override
+        public boolean inside(ServerPlayer p) {
+            StationTemplate t = StationTemplate.forGeom(station.lot());
+            return t != null ? t.inPlatformZone(station.lot(), p.blockPosition()) : onPlatformSide(station.lot(), p.blockPosition());
+        }
+
+        @Override
+        public boolean cleared(ServerPlayer p) {
+            return TrainRules.isStationOpen(level.getDayTime()) && findValidTicketForStation(p, station.townId()) != null;
+        }
+
+        @Override
+        public BlockPos outside() {
+            BlockPos town = TrainStationLayout.gateTownSide(station.lot());
+            Direction out = away();
+            BlockPos p = town.relative(out, 2);
+            return com.projectzero.npc.schedule.NpcFooting.standable(level, p) ? p : town;
+        }
+
+        @Override
+        public float outsideYaw() {
+            return away().toYRot();
+        }
+
+        private Direction away() {
+            BlockPos town = TrainStationLayout.gateTownSide(station.lot()), platform = TrainStationLayout.gatePlatformSide(station.lot());
+            return Direction.getNearest(town.getX() - platform.getX(), 0, town.getZ() - platform.getZ());
+        }
+
+        @Override
+        public void openWay() {
+            openGateFor(level, station);
+        }
+
+        @Override
+        public List<Offer> offers(ServerPlayer p) {
+            List<Offer> l = new ArrayList<>();
+            if (!TrainRules.isStationOpen(level.getDayTime()) || !AssociationService.registered(p) || !AssociationService.hasLicense(p)) return l;
+            HunterRank rank = AssociationService.rank(p);
+            TrainSavedData.StationRecord s = TrainNetwork.ensureResolved(level, station);
+            for (String dir : new String[]{"up", "down"}) {
+                TrainSavedData.TrainLink link = "up".equals(dir) ? s.upLink() : s.downLink();
+                if (link == null || rank.ordinal() < TrainRules.requiredRank(s.tier(), link.destTier()).ordinal()) continue;
+                l.add(new Offer(dir, Component.translatable("dialogue.projectzero.stop.ticket_to", link.destTownName()),
+                        TrainRules.fare(s.tier(), link.destTier(), link.distanceBlocks(), rank)));
+            }
+            return l;
+        }
+
+        @Override
+        public void give(ServerPlayer p, String dir) {
+            TrainSavedData.StationRecord s = TrainNetwork.ensureResolved(level, station);
+            issueTicket(p, level, s, dir, "up".equals(dir) ? s.upLink() : s.downLink());
         }
     }
 
@@ -621,7 +695,7 @@ public final class TrainService {
             if (found == null) {
                 if (!player.isCreative() && s.lot() != null) {
                     // Forcing your way into a train without a ticket: the guard stops you.
-                    GuardCatchScene.start(player, level, s, findGuard(level, s), modern(s));
+                    TicketStop.start(player, new Platforms(level, s));
                 } else {
                     SystemNotices.system(player, NoticeType.WARNING,
                             Component.translatable("dialogue.projectzero.train.need_ticket_to_board"));
@@ -682,7 +756,7 @@ public final class TrainService {
             if (found == null) {
                 if (!player.isCreative() && s.lot() != null) {
                     // Forcing your way into a train without a ticket: the guard stops you.
-                    GuardCatchScene.start(player, level, s, findGuard(level, s), modern(s));
+                    TicketStop.start(player, new Platforms(level, s));
                 } else {
                     SystemNotices.system(player, NoticeType.WARNING,
                             Component.translatable("dialogue.projectzero.train.need_ticket_to_board"));
@@ -732,7 +806,7 @@ public final class TrainService {
         // aboard a moving train they leave it here; onPlayerLogin puts them down where it was going
         if (player.getVehicle() instanceof LineTrainEntity t) t.drop(player);
         else if (player.getVehicle() instanceof TrainEntity t) t.letGo(player);
-        GuardCatchScene.onLogout(player);
+        TicketStop.onLogout(player);
     }
 
     // ------------------------------------------------------------------ Server tick: gates, departures, arrivals
@@ -788,8 +862,8 @@ public final class TrainService {
             }
         }
 
-        // 2b. The station guard watches the gate and the platform (and plays out any "caught" scenes)
-        GuardCatchScene.tick(level);
+        // 2b. The station guard watches the gate and the platform (and plays out any stops)
+        TicketStop.tickAll(level);
         if (nowGame % 10L == 0L) {
             watchGates(level);
         }

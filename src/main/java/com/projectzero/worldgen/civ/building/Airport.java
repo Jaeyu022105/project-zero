@@ -217,10 +217,21 @@ public final class Airport {
         // Rails round the stairwell in the lounge floor.
         int sx = stairX();
         for (int x = sx; x <= sx + H - 2; x++) ctx.set(x, H + 1, TERM_Z1 - 3, pane(ctx, Blocks.IRON_BARS, Direction.Axis.X));
+        borderDesk(ctx, counter);
         BuildingKit.placeWaypointStone(ctx, TERM_X1 - 3, 1, TERM_Z0 + 3);
         // Open doors onto the apron below and the bridge above.
         for (int x = cx - 1; x <= cx + 1; x++) for (int y = 1; y <= 2; y++) ctx.set(x, y, TERM_Z1, Blocks.AIR.defaultBlockState());
         ctx.markers.workSpot = ctx.world(cx + 7, 1, TERM_Z0 + 6);
+    }
+
+    /** Passport desk at the mouth of the bridge: the officer (transport.BorderControl) stands behind it, a rail keeps the lane. */
+    private static void borderDesk(BuildingKit.BuildCtx ctx, Block counter) {
+        int lane = PLANE_X + Airliner.DOOR_X0;
+        Block rail = counter == Blocks.SMOOTH_QUARTZ_SLAB ? Blocks.IRON_BARS : counter == Blocks.MANGROVE_SLAB ? Blocks.MANGROVE_FENCE : Blocks.DARK_OAK_FENCE;
+        for (int z = TERM_Z1 - 3; z <= TERM_Z1 - 2; z++) {
+            ctx.set(lane + 2, H + 1, z, top(counter));
+            ctx.set(lane - 1, H + 1, z, pane(ctx, rail, Direction.Axis.Z));
+        }
     }
 
     private static int stairX() {
