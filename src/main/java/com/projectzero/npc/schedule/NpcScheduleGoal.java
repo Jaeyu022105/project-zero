@@ -314,7 +314,21 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
             } else if (folk.job() == com.projectzero.worldgen.town.TownJob.CLERK) {
                 if (workStep == 1) anim.playTimedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_RECEPTION_STAMP, 34);
                 else anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_RECEPTION_WRITE);
-            } else if (folk.job() == com.projectzero.worldgen.town.TownJob.FISHMONGER
+            } else if (folk.job() == com.projectzero.worldgen.town.TownJob.REALTOR
+                    || folk.job() == com.projectzero.worldgen.town.TownJob.BUILDER
+                    || folk.job() == com.projectzero.worldgen.town.TownJob.AUCTIONEER
+                    || folk.job() == com.projectzero.worldgen.town.TownJob.RUNE_CARVER) {
+                if (workStep == 1) anim.playTimedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_RECEPTION_STAMP, 34);
+                else anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_RECEPTION_WRITE);
+            } else if (folk.job() == com.projectzero.worldgen.town.TownJob.MANA_ENGINEER
+                    || folk.job() == com.projectzero.worldgen.town.TownJob.OATHBINDER) {
+                anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_APPRAISER_WEIGH);
+            } else if (folk.job() == com.projectzero.worldgen.town.TownJob.ARENA_MASTER
+                    || folk.job() == com.projectzero.worldgen.town.TownJob.SKY_MONK) {
+                anim.setSyncedAnim(workStep == 1 ? com.projectzero.npc.anim.NpcAnimId.IDLE_HANDS_BEHIND_BACK
+                        : com.projectzero.npc.anim.NpcAnimId.IDLE_ARMS_CROSSED);
+            } else if (folk.job() == com.projectzero.worldgen.town.TownJob.CURIO_DEALER
+                    || folk.job() == com.projectzero.worldgen.town.TownJob.FISHMONGER
                     || folk.job() == com.projectzero.worldgen.town.TownJob.SHOPKEEP
                     || folk.job() == com.projectzero.worldgen.town.TownJob.TICKET_MASTER) {
                 anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_SHOPKEEP_ARRANGE);

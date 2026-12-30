@@ -75,6 +75,8 @@ public final class TownServices {
                     ? "dialogue.projectzero.tavernkeep.choice.trade" : "dialogue.projectzero.townsfolk.choice.trade"),
                     DialogueOption.OptionKind.TRADE));
         }
+        if (TownDesks.of(folk) != null) out.add(new DialogueOption("desk",
+                Component.translatable("dialogue.projectzero.townsfolk.choice.desk." + folk.job().id()), DialogueOption.OptionKind.TRADE));
         switch (folk.job()) {
             case SMITH_HELPER -> {
                 long cost = mendCost(player, folk);

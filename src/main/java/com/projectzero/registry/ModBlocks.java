@@ -144,6 +144,17 @@ public final class ModBlocks {
                     .noOcclusion()
                     .pushReaction(PushReaction.BLOCK)));
 
+    /** Corner stakes and sale signs of building plots (DESIGN-DOCUMENT §16e); the land office sets and turns them. */
+    public static final RegistryObject<Block> PLOT_STAKE = BLOCKS.register("plot_stake",
+            () -> new com.projectzero.land.PlotStakeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(0.5F).noLootTable().noCollission().sound(SoundType.WOOD).noOcclusion()
+                    .pushReaction(PushReaction.DESTROY)));
+    /** Where a building site takes its materials. Only its site can remove it. */
+    public static final RegistryObject<Block> BUILDERS_CRATE = BLOCKS.register("builders_crate",
+            () -> new com.projectzero.land.build.BuildersCrateBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(2.5F, 1200.0F).noLootTable().sound(SoundType.WOOD).noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)));
+
     /** Mage robe workstation (MAGIC-COMBAT-PLAN §10h). */
     public static final RegistryObject<Block> RUNELOOM = BLOCKS.register("runeloom",
             () -> new com.projectzero.magic.armor.RuneloomBlock(BlockBehaviour.Properties.of()

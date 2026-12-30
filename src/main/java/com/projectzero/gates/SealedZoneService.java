@@ -79,12 +79,9 @@ public final class SealedZoneService {
                         .withStyle(ChatFormatting.WHITE), null);
     }
 
-    /**
-     * Future hook for civilization centers (§16a) and player claimed land plots (§16e).
-     * Returns false until those systems exist.
-     */
+    /** Land somebody owns (§16e): no zone may seal it off. */
     public static boolean isProtected(ServerLevel level, BlockPos center, int radius) {
-        return false;
+        return com.projectzero.land.LandService.ownedNear(level, center, radius);
     }
 
     /** Full spawn safety check: protected areas, world spawn buffer, player respawn buffer, and overlap. */

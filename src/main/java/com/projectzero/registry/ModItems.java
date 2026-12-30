@@ -501,6 +501,14 @@ public final class ModItems {
     public static final RegistryObject<Item> LONGSHIP = ITEMS.register("longship",
             () -> new com.projectzero.sea.ship.ShipItem(com.projectzero.sea.ship.ShipKind.LONGSHIP, new Item.Properties().stacksTo(1)));
 
+    /** Land and builders (DESIGN-DOCUMENT §16e). */
+    public static final RegistryObject<Item> BUILDING_SCHEMATIC = ITEMS.register("building_schematic",
+            () -> new com.projectzero.land.build.BuildingSchematicItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> BUILDERS_CRATE = ITEMS.register("builders_crate",
+            () -> new BlockItem(ModBlocks.BUILDERS_CRATE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> PLOT_STAKE = ITEMS.register("plot_stake",
+            () -> new BlockItem(ModBlocks.PLOT_STAKE.get(), new Item.Properties()));
+
     /** The registered test wand for {@code element}, or null if its school has not shipped yet. */
     public static Item testWand(com.projectzero.magic.MagicElement element) {
         return switch (element) {

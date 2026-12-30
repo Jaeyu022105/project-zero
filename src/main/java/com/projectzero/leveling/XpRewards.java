@@ -69,6 +69,9 @@ public final class XpRewards {
             }
         }
 
+        // a bout is a show with a net under it: it teaches less than the real thing
+        if (killed.getPersistentData().getBoolean(com.projectzero.arena.ArenaService.MONSTER_KEY)) xp *= com.projectzero.arena.ArenaRules.XP_SHARE;
+
         int mobLevel = MobScaling.effectiveLevel(killed);
         xp *= LevelingRules.levelGapXpMultiplier(killerLevel, mobLevel);
 

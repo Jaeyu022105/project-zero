@@ -341,6 +341,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BICYCLE.get());
                         output.accept(ModItems.FAERING.get());
                         output.accept(ModItems.LONGSHIP.get());
+                        output.accept(ModItems.BUILDING_SCHEMATIC.get());
+                        output.accept(ModItems.BUILDERS_CRATE.get());
+                        output.accept(ModItems.PLOT_STAKE.get());
                         output.accept(ModItems.APPRENTICE_WAND.get());
                         output.accept(ModItems.APPRENTICE_STAFF.get());
                         output.accept(ModItems.APPRENTICE_TOME.get());

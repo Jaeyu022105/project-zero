@@ -319,6 +319,9 @@ public final class PlayerPoses {
                 || item == com.projectzero.registry.ModMaterials.WYVERN_HIDE.get()
                 || item == com.projectzero.registry.ModMaterials.WYVERN_BONE.get()) return PUSH;
         if (item == com.projectzero.registry.ModItems.GUILD_HALL_CHARTER.get()) return USE_REGIONAL_MAP;
+        if (item == com.projectzero.registry.ModItems.BUILDING_SCHEMATIC.get()) return USE_REGIONAL_MAP;
+        if (item == com.projectzero.registry.ModItems.BUILDERS_CRATE.get()
+                || item == com.projectzero.registry.ModItems.PLOT_STAKE.get()) return PLACE_BLOCK;
         if (item == com.projectzero.registry.ModItems.GUILD_CHEST.get()
                 || item == com.projectzero.registry.ModItems.MURAL_TABLET.get()) return PLACE_BLOCK;
         if (item instanceof net.minecraft.world.item.SwordItem) return COMBO[combo % COMBO.length];

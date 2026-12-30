@@ -420,6 +420,11 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
                 TownServices.openShop(player, this);
                 return null;
             }
+            com.projectzero.board.BoardService.Desk desk = "desk".equals(optionId) ? TownDesks.of(this) : null;
+            if (desk != null) {
+                com.projectzero.board.BoardService.open(player, this, desk, "");
+                return null;
+            }
             Component said = TownServices.perform(player, this, optionId);
             if (said != null) return makeView(said, followUpOptions(player));
         }

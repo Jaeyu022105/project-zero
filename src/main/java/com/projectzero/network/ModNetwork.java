@@ -77,7 +77,8 @@ public final class ModNetwork {
     // 81: The far view starts at single blocks (every level one up, §43).
     // 82: Whirlpools (WhirlPacket, §36o).
     // 84: Layers in the far view's tiles, and its landmarks (FarMarksPacket, §43).
-    private static final int PROTOCOL_VERSION = 85;
+    // 86: Desks (BoardPackets), plots and schematics (LandPackets, §16d, §16e).
+    private static final int PROTOCOL_VERSION = 86;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -439,6 +440,27 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(CableLinesPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(CableLinesPacket::encode).decoder(CableLinesPacket::decode)
                 .consumerMainThread(CableLinesPacket::handle).add();
+        CHANNEL.messageBuilder(BoardPackets.Open.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(BoardPackets.Open::encode).decoder(BoardPackets.Open::decode)
+                .consumerMainThread(BoardPackets.Open::handle).add();
+        CHANNEL.messageBuilder(BoardPackets.Close.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(BoardPackets.Close::encode).decoder(BoardPackets.Close::decode)
+                .consumerMainThread(BoardPackets.Close::handle).add();
+        CHANNEL.messageBuilder(BoardPackets.Action.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(BoardPackets.Action::encode).decoder(BoardPackets.Action::decode)
+                .consumerMainThread(BoardPackets.Action::handle).add();
+        CHANNEL.messageBuilder(LandPackets.Plots.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(LandPackets.Plots::encode).decoder(LandPackets.Plots::decode)
+                .consumerMainThread(LandPackets.Plots::handle).add();
+        CHANNEL.messageBuilder(LandPackets.Show.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(LandPackets.Show::encode).decoder(LandPackets.Show::decode)
+                .consumerMainThread(LandPackets.Show::handle).add();
+        CHANNEL.messageBuilder(LandPackets.Shape.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(LandPackets.Shape::encode).decoder(LandPackets.Shape::decode)
+                .consumerMainThread(LandPackets.Shape::handle).add();
+        CHANNEL.messageBuilder(LandPackets.Place.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(LandPackets.Place::encode).decoder(LandPackets.Place::decode)
+                .consumerMainThread(LandPackets.Place::handle).add();
     }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {

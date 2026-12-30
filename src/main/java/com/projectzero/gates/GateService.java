@@ -1153,6 +1153,8 @@ public final class GateService {
         int midX = (minX + maxX) / 2;
         int midZ = (minZ + maxZ) / 2;
 
+        if (com.projectzero.land.LandData.get(level).touches(minX, minZ, maxX, maxZ, true)) return true; // somebody's land
+
         // 1. Check any already-cached SettlementPlan covering this spot (exact tile/lot/bridge check)
         var cachedPlan = com.projectzero.worldgen.civ.SettlementPlanner.findCachedPlanCovering(com.projectzero.worldgen.continent.Continent.orFirst(level), midX, midZ);
         if (cachedPlan != null && overlapsPlanFeature(cachedPlan, minX, maxX, minZ, maxZ)) {
