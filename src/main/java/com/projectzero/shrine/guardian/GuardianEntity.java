@@ -70,6 +70,7 @@ public class GuardianEntity extends PathfinderMob implements WaveAnimated {
     private final Set<Integer> struck = new HashSet<>();
     private double ferrySpeed;
     private int empty;
+    @Nullable GuardianHeartBlockEntity heart;
 
     public GuardianEntity(EntityType<? extends PathfinderMob> type, Level level, GuardianKind kind) {
         super(type, level);
@@ -131,7 +132,6 @@ public class GuardianEntity extends PathfinderMob implements WaveAnimated {
     @Override public boolean isPushable() { return false; }
     @Override public void push(Entity e) {}
     @Override protected void pushEntities() {}
-    @Override public boolean canBreatheUnderwater() { return true; }
     @Override public boolean canBeCollidedWith() { return kind == GuardianKind.MOSS_SHELL_SLEEPER && mode() == REST; }
     @Override public boolean isPickable() { return mode() != CALLED || kind == GuardianKind.MOSS_SHELL_SLEEPER; }
     @Override public boolean removeWhenFarAway(double d) { return false; }
@@ -171,7 +171,7 @@ public class GuardianEntity extends PathfinderMob implements WaveAnimated {
 
     void lookToward(Entity e) {
         Vec3 d = e.position().subtract(position());
-        yHeadRot = Mth.approachDegrees(yHeadRot, Mth.clampAngle(yawTo(d), getYRot() - 60, getYRot() + 60), 5);
+        yHeadRot = Mth.approachDegrees(yHeadRot, getYRot() + Mth.clamp(Mth.wrapDegrees(yawTo(d) - getYRot()), -60, 60), 5);
     }
 
     // ---------------------------------------------------------------- called
@@ -464,6 +464,10 @@ public class GuardianEntity extends PathfinderMob implements WaveAnimated {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if ((mode() == REST || mode() == TEST) && hand == InteractionHand.MAIN_HAND) {
+            if (player instanceof ServerPlayer sp && heart != null) heart.touched(sp);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (mode() != FERRY || hand != InteractionHand.MAIN_HAND || getPassengers().size() >= GuardianRules.FERRY_SEATS) return InteractionResult.PASS;
         if (!level().isClientSide && player.startRiding(this) && getPassengers().size() == 1) {
             player.displayClientMessage(Component.translatable("message.projectzero.guardian.ferry_how"), true);
