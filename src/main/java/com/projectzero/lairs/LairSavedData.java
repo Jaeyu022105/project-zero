@@ -34,6 +34,11 @@ public final class LairSavedData extends SavedData {
         return added;
     }
 
+    public boolean hasFirstKill(String lordId, UUID playerId) {
+        Set<UUID> set = firstKills.get(lordId);
+        return set != null && set.contains(playerId);
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         CompoundTag fk = new CompoundTag();

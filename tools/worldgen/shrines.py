@@ -65,7 +65,7 @@ def snowy(t, tmp, seed, share=0.12, tone=P + "slate_roof_tile"):
 # ======================================================================== Hollowpine Manor (§32e)
 def hollowpine_manor(seed=301):
     w, d = 54, 70
-    t = Template("hollowpine_manor", w, d, -8, 46)
+    t = Template("hollowpine_manor", w, d, -11, 46)
     t.keep_all = True
     rnd = random.Random(seed)
     pale = mottle(seed, (6, st("birch_planks")), (2, st("stripped_birch_wood", axis="y")), scale=4, stray=0.1)
@@ -120,25 +120,25 @@ def hollowpine_manor(seed=301):
     cx0, cx1, cz0, cz1 = 13, 27, 20, 32
     for x in range(cx0 - 1, cx1 + 2):
         for z in range(cz0 - 1, cz1 + 2):
-            for y in range(-8, -1):
-                out = x in (cx0 - 1, cx1 + 1) or z in (cz0 - 1, cz1 + 1) or y in (-8, -2)
+            for y in range(-11, -1):
+                out = x in (cx0 - 1, cx1 + 1) or z in (cz0 - 1, cz1 + 1) or y in (-11, -2)
                 put(t, x, y, z, foot if out else AIR)
             for y in (-3,):
                 if (x - cx0) % 5 == 2 and cz0 <= z <= cz1:
                     t.set(x, y, z, bz)
     for x in (cx0 + 2, cx1 - 2):
         for z in (cz0 + 2, cz1 - 2):
-            t.box(x, -7, z, x, -4, z, st("polished_deepslate"))
+            t.box(x, -10, z, x, -4, z, st("polished_deepslate"))
     gx, gz = 20, 26
     for dx, dz, dd in disc(3.3):
-        put(t, gx + dx, -8, gz + dz, st("polished_blackstone") if dd > 2.4 else st("sculk") if dd < 1.2 else st("cracked_deepslate_tiles"))
-    t.set(gx, -7, gz, st(P + "gate_seed"))
+        put(t, gx + dx, -11, gz + dz, st("polished_blackstone") if dd > 2.4 else st("sculk") if dd < 1.2 else st("cracked_deepslate_tiles"))
+    t.set(gx, -10, gz, st(P + "gate_seed"))
     for a, b in ((-4, 0), (4, 0), (0, -4), (0, 4)):
-        t.set(gx + a, -7, gz + b, candles(1 + (a + b) % 3))
+        t.set(gx + a, -10, gz + b, candles(1 + (a + b) % 3))
     for x in range(cx0, cx0 + 4):
-        t.set(x, -7, cz1, st("bookshelf") if x % 2 else st("barrel", facing="up", open="false"))
-    chest(t, cx1, -7, cz1, "north", MANOR_LOOT)
-    t.set(cx1 - 1, -7, cz1, st("lectern", facing="north", has_book="false", powered="false"))
+        t.set(x, -10, cz1, st("bookshelf") if x % 2 else st("barrel", facing="up", open="false"))
+    chest(t, cx1, -10, cz1, "north", MANOR_LOOT)
+    t.set(cx1 - 1, -10, cz1, st("lectern", facing="north", has_book="false", powered="false"))
     for x, y, z in ((cx0, -3, cz0), (cx1, -3, cz1), (cx1, -3, cz0), (cx1 - 1, -3, cz0)):
         t.set(x, y, z, st("cobweb"))
 
@@ -253,7 +253,7 @@ def hollowpine_manor(seed=301):
         for y in range(0, 4):
             t.set(x, y, 30, st("bookshelf"))
     t.set(13, -1, 32, st("spruce_trapdoor", facing="south", half="top", open="false", powered="false", waterlogged="false"))
-    for y in range(-7, -1):
+    for y in range(-10, -1):
         t.set(13, y, 32, st("ladder", facing="east", waterlogged="false"))
         put(t, 12, y, 32, foot)
     t.set(14, 0, 32, st("brown_carpet"))

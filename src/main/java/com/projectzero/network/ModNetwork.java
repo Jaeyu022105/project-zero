@@ -439,6 +439,9 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(CableLinesPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(CableLinesPacket::encode).decoder(CableLinesPacket::decode)
                 .consumerMainThread(CableLinesPacket::handle).add();
+        CHANNEL.messageBuilder(ShrineSyncPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ShrineSyncPacket::encode).decoder(ShrineSyncPacket::decode)
+                .consumerMainThread(ShrineSyncPacket::handle).add();
     }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {
