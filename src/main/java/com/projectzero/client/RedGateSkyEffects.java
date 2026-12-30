@@ -144,7 +144,7 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
     /** No clouds over the worlds that have something else up there. */
     @Override
     public boolean renderClouds(ClientLevel level, int ticks, float partialTick, PoseStack poseStack, double camX, double camY, double camZ,
-                                Matrix4f modelViewMatrix, Matrix4f projectionMatrix) {
+                                Matrix4f modelViewMatrix) {
         return !RedWorldSkies.current().clouds();
     }
 
