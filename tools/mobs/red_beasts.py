@@ -53,7 +53,7 @@ def rod(p, mat, a, b, w):
     """A square bar from a to b."""
     d = [b[i] - a[i] for i in range(3)]
     n = math.sqrt(sum(v * v for v in d))
-    q = kid(p, a, (math.atan2(d[2], math.hypot(d[0], d[1])) if d[1] >= 0 else math.atan2(d[2], -math.hypot(d[0], d[1])), 0, -math.atan2(d[0], d[1])))
+    q = kid(p, a, (math.asin(d[2] / n), 0, math.atan2(-d[0], d[1])))
     q.box(mat, -w / 2, 0, -w / 2, w, n, w)
     return q
 
@@ -301,7 +301,7 @@ def suspended_saint():
     head.box("us_skin", -2.0, -5.4, -2.1, 4.0, 5.2, 4.2)
     head.box("us_skin", -1.6, -6.0, -1.6, 3.2, 0.9, 3.2)
     head.box("us_skin", -1.2, -0.6, -2.2, 2.4, 0.9, 2.0)
-    A.human_face(head, {"skin": "us_skin", "dark": W.dk("us_skin"), "socket": "socket", "eye": "us_wick", "lip": W.dk("us_skin"), "blink": False}, 4.0, 5.4, 4.2, eye_w=1.0, eye_h=0.35, gaunt=True, brow=True)
+    A.human_face(head, {"skin": "us_skin", "dark": W.dk("us_skin"), "socket": "socket", "eye": "us_wick", "lip": W.dk("us_skin"), "blink": False}, 4.0, 5.4, 4.2, eye_w=1.1, eye_h=0.35, gaunt=True, brow=False, tilt=-0.22)
     for s in (1, -1):                                                                                         # tears of copper
         head.box(CU, s * 1.0 - 0.18, -2.7, -2.45, 0.36, 2.4, 0.3)
         A.drape(head, rb, 2.4, 6.4, 2, at=(s * 2.2, -5.6, 0.2), face=s * math.pi / 2, rx=0.0, alt=rd, seed=50)
@@ -532,7 +532,8 @@ def lingering():
     head = body.add(Part("head", (0, -8.2, 0), (0.10, 0, 0)))
     head.box("qa_skin", -0.8, -0.8, -0.8, 1.6, 1.2, 1.6)
     head.box("qa_skin", -2.0, -5.6, -2.0, 4.0, 5.0, 4.0)
-    A.human_face(head, {"skin": "qa_skin", "dark": W.dk("qa_skin", 0.25), "socket": W.dk("qa_skin", 0.6), "eye": "qa_eye", "lip": "qa_ribbon"}, 4.0, 5.2, 4.0, eye_y=0.46, eye_w=1.0, eye_h=1.0, nose=0.6, tilt=0.0, brow=False)
+    A.human_face(head, {"skin": "qa_skin", "dark": W.dk("qa_skin", 0.25), "socket": W.dk("qa_skin", 0.6), "eye": "qa_eye", "lip": W.dk("qa_skin", 0.3)}, 4.0, 5.2, 4.0, eye_y=0.44, eye_w=0.8, eye_h=0.9, nose=0.45, tilt=0.0, brow=False, mouth=False)
+    head.box("qa_ribbon", -0.5, -1.05, -2.15, 1.0, 0.3, 0.3)
     head.box(hair, -2.3, -6.1, -2.1, 4.6, 1.2, 4.5)
     for i in range(6): lock(head, hair, ((i - 2.5) * 0.8, -5.6, -2.2), (0.02, 0, (2.5 - i) * 0.08), 1.0, 1.7 + (i % 2) * 0.6, 0.5)
     for s in (1, -1):
