@@ -83,6 +83,11 @@ PALETTES = {
     "iron_warhammer": dict(a=0x6A4A2E, a2=0x4E3622, b=0xB4BAC2, b2=0x7E848C, c=0x3E281A, c2=0xB89A64,
                            d=0x9CA2AC, d2=0x6C727C, e=0x8E949E, e2=0xB08A48, f=0xD0D4DA),
     # Forged from monster parts (DESIGN-DOCUMENT §18a): each shows the monster it came from.
+    # The two swords left standing in the world (§28b, §28d).
+    "graveborn_edge": dict(a=0x2A2A32, a2=0xC8A24A, b=0x82829A, b2=0x8A8A9A, c=0x1E1418, c2=0x5A1E22, d=0xB08838, d2=0x3A3A44,
+                           e=0xB08838, e2=0xE84A3A, f=0xD8B45A, f2=0x17171D, g=0x6A1A1E),
+    "unclaimed_blade": dict(a=0xC6CEDA, a2=0x8AC8E8, b=0xF2F6FC, b2=0xFFFFFF, c=0x3A3E58, c2=0xB8BCD0, d=0xE0BE6A, d2=0xA8843C,
+                            e=0xE0BE6A, e2=0xAEEBFF, f=0xF6E2A4, f2=0xCFF4FF, g=0xDCE2F0, g2=0x9AA4B8),
     "gnawtooth": dict(a=0x8E6AC8, a2=0x5E3E96, b=0xD8B4FF, b2=0xF2E4FF, c=0x5A4636, c2=0x8A705A,
                       d=0xD8CCAC, d2=0xA8987A, e=0x7A58B0, e2=0xE8D0FF, f=0xEDE4CC),
     "tuskbreaker": dict(a=0x5C4430, a2=0x3E2E20, b=0x6A6258, b2=0x4A443E, c=0x3A2A1E, c2=0x8A6A48,
@@ -107,6 +112,8 @@ _SHAFT = dict(a="wood", a2="wood")
 MATERIALS = {
     "wooden_sword": dict(a="wood", a2="wood", b="wood", b2="wood", d="wood", d2="wood", e="wood", e2="cloth"),
     "stone_sword": dict(a="stone", a2="stone", b="stone", b2="stone", d="wood", d2="wood", e="stone", e2="leaf", f="stone"),
+    "graveborn_edge": dict(a="worn", a2="glow", b="metal", b2="metal", d="metal", d2="worn", e="metal", e2="glow", f="metal", f2="worn", g="cloth"),
+    "unclaimed_blade": dict(a2="gem", b="metal", d="metal", d2="metal", e="metal", e2="glow", f="metal", f2="glow", g="cloth", g2="metal"),
     "wyvern_bone_greatsword": dict(a="bone", a2="bone", b="bone", b2="bone", d="bone", d2="bone", e="bone", e2="glow", f="bone", f2="flesh", g="skin", g2="glow"),
     "wyvern_bone_spear": dict(_SHAFT, b="bone", b2="bone", d="scale", d2="scale", e="bone", e2="glow", f="bone", f2="wrap"),
     "diamond_sword": dict(b="gem", b2="gem", e="gem", f="gem"),
@@ -346,6 +353,62 @@ def wyvern_bone_greatsword():
     out += [cbox(8, -3.6, -3.0, 1.05, 1.05, "g")]            # a hide strap between the two hands
     out += [cbox(8, -11.0, -9.0, 1.3, 1.1, "e"), box((7.3, -12.6, 7.3), (8.7, -11.0, 8.7), "e2", ("y", 45, (8, -11.8, 8)))]
     out.append(box((9.0, -13.6, 7.7), (9.6, -11.2, 8.3), "g2"))    # ember-scale charm on a thong
+    return out
+
+
+def graveborn_edge():
+    """The Chained Edge: a black slab of a blade with a gold inscription down the middle, notched low on both sides
+    where the chains bit, a broken link still hanging from the guard, and gold jaws holding the blade's root."""
+    out = blade(5.2, 26.4, 5.6, "a", "b", "f2", "b2", thick=0.7, taper=0.3, tip_len=4.0)
+    for i, y in enumerate((7.4, 9.4, 11.2, 13.4, 15.2, 17.2, 19.6)):              # the inscription: short strokes
+        w = (0.42, 0.24, 0.5, 0.3, 0.44, 0.24, 0.36)[i]
+        out.append(cbox(8, y, y + (1.2 if i % 2 else 0.8), w, 0.47, "a2"))
+        out.append(cbox(8 + (0.36 if i % 2 else -0.36), y + 0.3, y + 0.7, 0.3, 0.46, "a2"))
+    for side in (-1, 1):
+        out.append(box((8 + side * 1.7 - 0.5, 8.4, 7.72), (8 + side * 1.7 + 0.5, 9.4, 8.28), "f2", ("z", 45, (8 + side * 1.7, 8.9, 8))))   # chain bites
+        out.append(box((8 + side * 1.1 - 0.4, 4.2, 7.3), (8 + side * 1.1 + 0.4, 7.4, 8.7), "d", ("z", -22.5 * side, (8 + side * 1.1, 4.4, 8))))   # jaws
+        out.append(cbox(8 + side * 3.0, 3.0, 4.5, 2.2, 0.7, "d2"))                       # iron arms
+        out.append(cbox(8 + side * 3.0, 3.3, 4.2, 2.3, 0.82, "d"))
+        out.append(box((8 + side * 5.4 - 0.9, 2.6, 7.1), (8 + side * 5.4 + 0.9, 4.4, 8.9), "f", ("z", 45, (8 + side * 5.4, 3.6, 8))))
+        out.append(box((8 + side * 6.2 - 0.35, 3.4, 7.6), (8 + side * 6.2 + 0.35, 6.0, 8.4), "d", ("z", -22.5 * side, (8 + side * 6.2, 3.6, 8))))
+    out += [cbox(8, 2.6, 5.0, 1.5, 1.05, "d2"), cbox(8, 3.1, 4.5, 0.6, 1.25, "e2")]
+    for y, along in ((1.0, True), (-0.3, False), (-1.6, True)):                          # what is left of one chain
+        x, z = 13.4, 8.0
+        a, b = (0.55, 0.12) if along else (0.12, 0.55)
+        for k in (-1, 1):
+            out.append(cbox(x + k * (a if along else 0), y, y + 1.7, 0.14, 0.14, "b", cz=z + k * (0 if along else b)))
+        for yy in (y, y + 1.45):
+            out.append(cbox(x, yy, yy + 0.25, max(a, 0.14), max(b, 0.14), "b", cz=z))
+    out += grip(-9.0, 2.6, 0.85, "c", "c2")
+    out += [cbox(8, -9.8, -9.0, 1.2, 1.2, "d"), cbox(8, -12.0, -9.8, 1.5, 0.9, "d2"), cbox(8, -11.6, -10.2, 0.8, 1.15, "e2"),
+            cbox(8, -12.8, -12.0, 0.8, 0.8, "e")]
+    out += [box((9.5, -14.6, 7.7), (10.1, -10.6, 8.0), "g"), box((9.9, -13.4, 8.1), (10.4, -10.8, 8.35), "g")]   # torn red cloth
+    return out
+
+
+def unclaimed_blade():
+    """The sword on Aurieth's altar: pale steel with a line of sky light in the fuller, a guard of six small wings,
+    a white-corded grip and a pommel that holds a drop of the same light."""
+    out = blade(5.4, 26.4, 4.4, "a", "b", "a2", "b2", thick=0.6, taper=0.45, tip_len=6.4)
+    out += [cbox(8, 5.4, 24.0, 0.2, 0.42, "a2")]
+    for y in (7.0, 8.2, 9.4):                                                             # gold flames up the root
+        out.append(box((7.4, y, 7.55), (8.6, y + 1.2, 8.45), "f", ("z", 45, (8, y + 0.6, 8))))
+    for side in (-1, 1):
+        for i, (x, y, l) in enumerate(((2.4, 4.4, 4.6), (3.2, 3.2, 5.2), (2.6, 1.9, 3.6))):  # three feathers a side
+            ang = (22.5, 0, -22.5)[i] * side
+            piv = (8 + side * 1.0, y, 8)
+            lo, hi = sorted((8 + side * 1.0, 8 + side * (1.0 + l)))
+            out.append(box((lo, y - 0.35, 7.55), (hi, y + 0.35, 8.45), "d" if i != 1 else "f", ("z", ang, piv)))
+            lo, hi = sorted((8 + side * (1.0 + l), 8 + side * (1.8 + l)))
+            out.append(box((lo, y - 0.18, 7.75), (hi, y + 0.18, 8.25), "f", ("z", ang, piv)))
+            lo, hi = sorted((8 + side * 1.4, 8 + side * (0.6 + l)))
+            out.append(box((lo, y - 0.62, 7.8), (hi, y - 0.3, 8.2), "d2", ("z", ang, piv)))
+    out += [cbox(8, 1.6, 5.4, 1.1, 0.95, "d"), cbox(8, 2.8, 4.2, 0.6, 1.12, "f2")]
+    out += grip(-8.6, 1.6, 0.72, "c", "c2")
+    out += [cbox(8, -3.6, -3.1, 0.95, 0.95, "d")]
+    out += [cbox(8, -9.4, -8.6, 1.05, 1.05, "d"), box((7.0, -11.6, 7.2), (9.0, -9.6, 8.8), "d2", ("z", 45, (8, -10.6, 8))),
+            box((7.45, -11.15, 7.0), (8.55, -10.05, 9.0), "e2", ("z", 45, (8, -10.6, 8)), glow=True), cbox(8, -12.8, -11.8, 0.4, 0.4, "f")]
+    out += [box((8.9, -15.0, 7.8), (9.4, -9.4, 8.0), "g"), box((9.3, -13.6, 8.0), (9.7, -9.6, 8.2), "g2")]              # a white ribbon
     return out
 
 
@@ -944,6 +1007,8 @@ DESIGNS = {
     "diamond_sword": (diamond_sword, "minecraft", SWORD_DISPLAY),
     "netherite_sword": (netherite_sword, "minecraft", SWORD_DISPLAY),
     "wyvern_bone_greatsword": (wyvern_bone_greatsword, "projectzero", GREAT_DISPLAY),
+    "graveborn_edge": (graveborn_edge, "projectzero", GREAT_DISPLAY),
+    "unclaimed_blade": (unclaimed_blade, "projectzero", GREAT_DISPLAY),
     "wyvern_bone_spear": (wyvern_bone_spear, "projectzero", SPEAR_DISPLAY),
     # One forged weapon per weapon class (owner playtest 2026-12-14).
     "iron_dagger": (iron_dagger, "projectzero", SWORD_DISPLAY),
