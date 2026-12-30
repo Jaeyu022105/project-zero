@@ -49,6 +49,10 @@ PAL = {   # base, light, dark
 }
 
 
+# a beast that borrows this painter (tools/mobs/long_beasts.py) names its own materials here: {"band": "hide"}
+ALIAS: dict = {}
+
+
 # ---------------------------------------------------------------------------------------------- pieces
 
 def blade(p, mat, at, rot, w, h, t=1.6):
@@ -315,6 +319,7 @@ def paint(roots, seed=23):
             R, t0 = tr[part.name]
             for b in part.boxes:
                 base, hi, lo = PAL[b.mat]
+                mat = ALIAS.get(b.mat, b.mat)
                 axes = face_axes(b)
                 for fname, (u0, v0, u1, v1) in face_regions(b).items():
                     iu0, iv0 = int(math.floor(u0)), int(math.floor(v0))
@@ -350,14 +355,14 @@ def paint(roots, seed=23):
                         c = lerp(lerp(lo, base, hem * 1.8 + 0.1), hi, (hem - 0.35) * 0.9)
                         c = lerp(c, lo, 0.5 * (np.mod(run * 9 + hem * 1.4, 1.0) < 0.14))
                         c = lerp(c, lo, 0.25 * nz)
-                    elif b.mat in ("hide", "plate"):
+                    elif mat in ("hide", "plate"):
                         along = P[..., 2] if abs(nw[2]) < 0.7 else P[..., 1]
                         across = P[..., 0] if abs(nw[1]) > 0.7 or abs(nw[2]) > 0.7 else P[..., 1]
                         up = -nw[1]
                         c = lerp(base, lo, 0.45 * nz + 0.10)
                         if up > 0.5:
                             c = lerp(c, lo, np.full(shape, 0.30))
-                        if b.mat == "hide":
+                        if mat == "hide":
                             c = scales(c, along + 400, across + 400, 7.0 if part.name == "link" else 5.0, hi, lo, (128, 160, 150))
                             if up < -0.6:
                                 c = lerp(PAL["belly"][0], PAL["belly"][2], nz)
@@ -369,32 +374,32 @@ def paint(roots, seed=23):
                         # old scars, and the green of the sea low on the flanks
                         c = lerp(c, PAL["shell"][0], 0.55 * (np.abs(np.mod(P[..., 1] * 0.6 + P[..., 2] * 0.35 + 6 * nz, 37)) < 0.45))
                         c = lerp(c, PAL["weed"][0], 0.38 * np.clip((nz - 0.55) * 4, 0, 1) * (fine > 0.5))
-                    elif b.mat == "belly":
+                    elif mat == "belly":
                         band = np.mod(P[..., 2], 5.2)
                         c = lerp(lerp(base, hi, (band - 1.4) * 0.25), lo, 0.8 * (band < 1.0) + 0.3 * nz)
-                    elif b.mat in ("horn", "tooth"):
+                    elif mat in ("horn", "tooth"):
                         t = (L[..., 2] - b.z) / b.d if b.d >= b.h else (L[..., 1] - b.y) / b.h
                         c = lerp(lerp(lo, base, 0.45 + nz * 0.7), hi, 0.5 * fine)
-                        if b.mat == "horn":
+                        if mat == "horn":
                             c = lerp(c, lo, 0.42 * (np.mod((L[..., 2] if b.d >= b.h else L[..., 1]) + nz * 2, 4.2) < 1.1))
                         elif "fang" in part.name:
                             c = lerp(c, (150, 178, 60), np.clip(0.5 - np.abs(t - 0.2), 0, 1) * 0.35)      # venom in the groove
-                    elif b.mat == "eye":
+                    elif mat == "eye":
                         zc = (L[..., 2] - b.z) / b.d
                         c = lerp(hi, base, np.abs(zc - 0.42) * 2.4)
                         pupil = np.abs(zc - 0.42) < 0.11
                         c[pupil] = (12, 16, 6)
                         gl = np.where(pupil[..., None], 0, c)
-                    elif b.mat == "rune":
+                    elif mat == "rune":
                         c = lerp(base, hi, fine)
                         gl = c
-                    elif b.mat in ("rock", "moss", "weed", "shell"):
+                    elif mat in ("rock", "moss", "weed", "shell"):
                         g = np.floor(P * 0.7)
                         speck = np.mod(np.sin(g[..., 0] * 12.9 + g[..., 1] * 78.2 + g[..., 2] * 37.7) * 43758.5, 1.0)
                         c = lerp(lerp(base, lo, speck * 0.8), hi, (speck - 0.62) * 1.7)
-                        if b.mat == "shell":
+                        if mat == "shell":
                             c = lerp(c, lo, 0.6 * (np.hypot(a - 0.5, v - 0.5) < 0.2))
-                    elif b.mat == "mouth":
+                    elif mat == "mouth":
                         c = lerp(lerp(base, lo, nz), hi, 0.4 * (np.mod(P[..., 2], 6) < 1.5))
                     if not flat:
                         fw, fh = iu1 - iu0, iv1 - iv0
