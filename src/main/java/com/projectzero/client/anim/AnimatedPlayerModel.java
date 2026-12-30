@@ -44,6 +44,8 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
     public void setupAnim(AbstractClientPlayer player, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
         super.setupAnim(player, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+        head.zRot = 0F;       // vanilla never puts these back
+        body.zRot = 0F;
         // The first-person arm calls this with all zeros: keep it plain and straight, or it flies off.
         mainWrist = 0F;
         offWrist = 0F;
@@ -63,6 +65,7 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         boolean vanillaShieldBlock = player.isUsingItem() && player.getUseItem().is(Items.SHIELD);
         if (!vanillaShieldBlock && !player.isSwimming() && !player.isFallFlying() && !player.isSleeping()) {
             loco = locomotion(player, limbSwing, limbSwingAmount, ageInTicks, partial);
+            com.projectzero.client.manners.PlayerLife.walk(this, loco, player, limbSwing, limbSwingAmount, ageInTicks, partial);
         }
         joints = new Joints.Angles(loco[0], loco[1], loco[2], loco[3]);
         boolean left = player.getMainArm() == HumanoidArm.LEFT;
@@ -101,6 +104,11 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         }
         applyHeavyCarry(player, keys == null && !vanillaShieldBlock, left);
         applySwordRide(player, keys == null && !vanillaShieldBlock, left, ageInTicks);
+        if (!vanillaShieldBlock) {
+            float[] j = {joints.rightElbow(), joints.leftElbow(), joints.rightKnee(), joints.leftKnee()};
+            com.projectzero.client.manners.PlayerLife.gestures(this, j, player, keys != null, ageInTicks, partial);
+            joints = new Joints.Angles(j[0], j[1], j[2], j[3]);
+        }
         applyHunterShieldGuard(player, v, partial);
         applyBountySlipHold(player);
         // hopping on or off a dragon (client/mount/MountHop)
@@ -131,7 +139,11 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
      * torso has lifted above the legs it is lowered (with the head and arms) until they meet again.
      * Overlap (the stride bob pushing the torso down) is left alone, it reads as the hips giving.
      */
-    private void attachHips() {
+    private void attachHips() { attachHips(this); }
+
+    public static void attachHips(PlayerModel<?> m) {
+        ModelPart body = m.body, head = m.head, hat = m.hat, rightArm = m.rightArm, leftArm = m.leftArm,
+                rightLeg = m.rightLeg, leftLeg = m.leftLeg;
         org.joml.Matrix3f r = new org.joml.Matrix3f().rotationZYX(body.zRot, body.yRot, body.xRot);
         org.joml.Vector3f bottom = r.transform(new org.joml.Vector3f(0F, 12F, 0F));
         float legTop = Math.min(rightLeg.y, leftLeg.y);

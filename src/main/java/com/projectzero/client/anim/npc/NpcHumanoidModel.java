@@ -2,6 +2,10 @@ package com.projectzero.client.anim.npc;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.client.anim.Joints;
+import com.projectzero.client.manners.Gaze;
+import com.projectzero.client.manners.HumanClips;
+import com.projectzero.client.manners.WalkStyles;
+import com.projectzero.manners.WalkStyle;
 import com.projectzero.combat.enemy.EnemyAttackMob;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.npc.anim.AnimatedNpc;
@@ -15,7 +19,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.player.Player;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -45,6 +48,11 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
         float blendStartAge = -100F;
         float lastLimbSwing = Float.NaN;
         float stridePhase = 0F;
+        /** How far the animation has each part of the body: head, torso, right arm, left arm, legs. */
+        final float[] hold = {1F, 1F, 1F, 1F, 1F};
+        int parts = HumanClips.ALL;
+        float lastAge = Float.NaN;
+        final com.projectzero.client.manners.IdleHabits habits = new com.projectzero.client.manners.IdleHabits();
         public float lastWholePitchDeg = 0F;
         public float lastWholeRollDeg = 0F;
         public float lastBodyDropPx = 0F;
@@ -142,52 +150,75 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
         float lKnee = locoJoints[3];
 
         // 4. Blend the keyframed animation / Life Moment pose over locomotion.
+        // An everyday gesture (§47) only holds the parts it uses: the other arm keeps swinging.
+        if (anim != NpcAnimId.NONE) st.parts = HumanClips.of(anim) != null ? HumanClips.of(anim).parts : HumanClips.ALL;
+        float since = Float.isNaN(st.lastAge) ? 100F : Mth.clamp(ageInTicks - st.lastAge, 0F, 20F);
+        st.lastAge = ageInTicks;
+        for (int i = 0; i < 5; i++) {
+            st.hold[i] = Mth.approach(st.hold[i], (st.parts & 1 << i) != 0 ? 1F : 0F, since / NpcAnimRules.BLEND_TICKS);
+        }
         if (effectiveWeight > 0.001F || inEnemyAttackPhase) {
             float w = inEnemyAttackPhase ? 1.0F : (poseWeight > 0F ? 1.0F : effectiveWeight);
             // a train passenger's body stays in the seat, so the head does all the turning
             float headShare = anim.trainSeat() ? 1.0F : 0.35F;
-            head.xRot = Mth.lerp(w, head.xRot, blended.headX() + headPitch * Mth.DEG_TO_RAD * headShare);
-            head.yRot = Mth.lerp(w, head.yRot, blended.headY() + netHeadYaw * Mth.DEG_TO_RAD * headShare);
-            head.zRot = Mth.lerp(w, head.zRot, blended.headZ());
-            body.xRot = Mth.lerp(w, body.xRot, blended.bodyX());
-            body.yRot = Mth.lerp(w, body.yRot, blended.bodyY());
-            body.zRot = Mth.lerp(w, body.zRot, blended.bodyZ());
+            float hw = w * st.hold[0], bw = w * st.hold[1], rw = w * st.hold[2], lw = w * st.hold[3], gw = w * st.hold[4];
+            if (HumanClips.of(anim) != null) headShare = 1.0F;   // eyes stay on whoever the gesture is for
+            head.xRot = Mth.lerp(hw, head.xRot, blended.headX() + headPitch * Mth.DEG_TO_RAD * headShare);
+            head.yRot = Mth.lerp(hw, head.yRot, blended.headY() + netHeadYaw * Mth.DEG_TO_RAD * headShare);
+            head.zRot = Mth.lerp(hw, head.zRot, blended.headZ());
+            body.xRot = Mth.lerp(bw, body.xRot, blended.bodyX());
+            body.yRot = Mth.lerp(bw, body.yRot, blended.bodyY());
+            body.zRot = Mth.lerp(bw, body.zRot, blended.bodyZ());
 
-            rightArm.xRot = Mth.lerp(w, rightArm.xRot, blended.rArmX());
-            rightArm.yRot = Mth.lerp(w, rightArm.yRot, blended.rArmY());
-            rightArm.zRot = Mth.lerp(w, rightArm.zRot, blended.rArmZ());
-            leftArm.xRot = Mth.lerp(w, leftArm.xRot, blended.lArmX());
-            leftArm.yRot = Mth.lerp(w, leftArm.yRot, blended.lArmY());
-            leftArm.zRot = Mth.lerp(w, leftArm.zRot, blended.lArmZ());
+            rightArm.xRot = Mth.lerp(rw, rightArm.xRot, blended.rArmX());
+            rightArm.yRot = Mth.lerp(rw, rightArm.yRot, blended.rArmY());
+            rightArm.zRot = Mth.lerp(rw, rightArm.zRot, blended.rArmZ());
+            leftArm.xRot = Mth.lerp(lw, leftArm.xRot, blended.lArmX());
+            leftArm.yRot = Mth.lerp(lw, leftArm.yRot, blended.lArmY());
+            leftArm.zRot = Mth.lerp(lw, leftArm.zRot, blended.lArmZ());
 
             // Keep legs walking if NPC is still moving while playing an upper-body talk/greet/work anim!
             boolean upperOnlyMove = limbSwingAmount > 0.06F && !anim.isMomentPhase()
                     && anim != NpcAnimId.SIT_BENCH && anim != NpcAnimId.EAT_DRINK && !anim.trainSeat()
                     && anim != NpcAnimId.SECT_MEDITATE && anim != NpcAnimId.WORK_FARMER_KNEEL;
             if (!upperOnlyMove) {
-                rightLeg.xRot = Mth.lerp(w, rightLeg.xRot, blended.rLegX());
-                rightLeg.yRot = Mth.lerp(w, rightLeg.yRot, blended.rLegY());
-                rightLeg.zRot = Mth.lerp(w, rightLeg.zRot, blended.rLegZ());
-                leftLeg.xRot = Mth.lerp(w, leftLeg.xRot, blended.lLegX());
-                leftLeg.yRot = Mth.lerp(w, leftLeg.yRot, blended.lLegY());
-                leftLeg.zRot = Mth.lerp(w, leftLeg.zRot, blended.lLegZ());
-                rKnee = Mth.lerp(w, rKnee, blended.rKnee());
-                lKnee = Mth.lerp(w, lKnee, blended.lKnee());
+                rightLeg.xRot = Mth.lerp(gw, rightLeg.xRot, blended.rLegX());
+                rightLeg.yRot = Mth.lerp(gw, rightLeg.yRot, blended.rLegY());
+                rightLeg.zRot = Mth.lerp(gw, rightLeg.zRot, blended.rLegZ());
+                leftLeg.xRot = Mth.lerp(gw, leftLeg.xRot, blended.lLegX());
+                leftLeg.yRot = Mth.lerp(gw, leftLeg.yRot, blended.lLegY());
+                leftLeg.zRot = Mth.lerp(gw, leftLeg.zRot, blended.lLegZ());
+                rKnee = Mth.lerp(gw, rKnee, blended.rKnee());
+                lKnee = Mth.lerp(gw, lKnee, blended.lKnee());
             }
 
-            rElbow = Mth.lerp(w, rElbow, blended.rElbow());
-            lElbow = Mth.lerp(w, lElbow, blended.lElbow());
+            rElbow = Mth.lerp(rw, rElbow, blended.rElbow());
+            lElbow = Mth.lerp(lw, lElbow, blended.lElbow());
 
             float drop = blended.bodyDropPx() * w;
-            head.y += drop;
-            body.y += drop;
             rightArm.y += drop;
             leftArm.y += drop;
+            if (drop > 0F) {         // a negative drop is a shrug: only the shoulders go up, the waist stays whole
+                head.y += drop;
+                body.y += drop;
+            }
             if (drop > 2.5F) {
                 rightLeg.y += drop * 0.88F;
                 leftLeg.y += drop * 0.88F;
             }
         }
+
+        // Small habits while nothing else is going on (§47).
+        boolean busyHands = !entity.getMainHandItem().isEmpty() || !entity.getOffhandItem().isEmpty();
+        float[] bends = {rElbow, lElbow, rKnee, lKnee};
+        boolean idle = anim == NpcAnimId.NONE && limbSwingAmount < 0.05F && !inEnemyAttackPhase && !entity.isPassenger();
+        int free = anim == NpcAnimId.NONE ? HumanClips.ALL : 0;
+        if (busyHands) free &= ~(HumanClips.RIGHT | HumanClips.LEFT);
+        st.habits.play(this, bends, entity, ageInTicks, idle, free, 1F, temp);
+        rElbow = bends[0];
+        lElbow = bends[1];
+        rKnee = bends[2];
+        lKnee = bends[3];
 
         // 5. Additive idle life layer on top of everything: breathing, slow weight shift, head-glance to nearby player!
         applyAdditiveIdleLayer(entity, temp, seedHash, ageInTicks, limbSwingAmount, anim);
@@ -198,6 +229,16 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
         rightArm.x = -Mth.cos(by) * 5.0F;
         leftArm.z = -Mth.sin(by) * 5.0F;
         leftArm.x = Mth.cos(by) * 5.0F;
+
+        // Legs hang from the torso's own lower corners, so a lean or a bow doesn't pull the waist apart.
+        rightLeg.x = -1.9F;
+        leftLeg.x = 1.9F;
+        if (!anim.isMomentPhase() && !anim.trainSeat() && st.lastBodyDropPx < 2.5F && anim != NpcAnimId.SLEEP_BED) {
+            com.projectzero.client.anim.AnimatedPlayerModel.attachHips(this);
+        } else {
+            rightLeg.z = 0.1F;
+            leftLeg.z = 0.1F;
+        }
 
         // Apply jointed elbow & knee bends and mirror onto outer skin layers (sleeves, pants, jacket, hat).
         joints = new Joints.Angles(rElbow, lElbow, rKnee, lKnee);
@@ -325,7 +366,30 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
         if (style == NpcWalkStyle.YSOLDE_LIMP) {
             lKnee += 0.22F * move;
         }
-        return new float[]{rElbow, lElbow, rKnee, lKnee};
+        float[] bends = {rElbow, lElbow, rKnee, lKnee};
+        if (!fleeing && style != NpcWalkStyle.YSOLDE_LIMP && style != NpcWalkStyle.YSOLDE_CURED) {
+            WalkStyle own = style == NpcWalkStyle.BRISK ? WalkStyle.BRISK
+                    : style == NpcWalkStyle.SLOW ? WalkStyle.NORMAL : naturalWalk(entity, npc);
+            boolean carrying = !entity.getMainHandItem().isEmpty() || !entity.getOffhandItem().isEmpty();
+            WalkStyles.apply(this, bends, own, phase, forcedWalkDemo ? 1F : moveRamp, age, 1.0F - poseWeight, carrying ? 0F : 1F);
+        }
+        return bends;
+    }
+
+    /** How this one walks, by nature: most of the lively hop along, the grumpy trudge, the dreamy stroll. */
+    private static WalkStyle naturalWalk(PathfinderMob mob, AnimatedNpc npc) {
+        String role = npc.npcRoleTag();
+        int roll = Math.floorMod(mob.getUUID().hashCode() >>> 7, 100);
+        if (role.contains("guard") || role.contains("conductor")) return roll < 60 ? WalkStyle.PROUD : WalkStyle.NORMAL;
+        if (role.contains("commuter")) return roll < 65 ? WalkStyle.BRISK : roll < 85 ? WalkStyle.WEARY : WalkStyle.NONCHALANT;
+        return switch (npc.temperament()) {
+            case LIVELY -> roll < 60 ? WalkStyle.JOLLY : roll < 80 ? WalkStyle.PROUD : WalkStyle.BRISK;
+            case CALM -> roll < 40 ? WalkStyle.NONCHALANT : roll < 60 ? WalkStyle.DREAMY : WalkStyle.NORMAL;
+            case SHY -> roll < 65 ? WalkStyle.SHY : WalkStyle.NORMAL;
+            case GRUMPY -> roll < 45 ? WalkStyle.WEARY : roll < 75 ? WalkStyle.PROUD : WalkStyle.NONCHALANT;
+            case DREAMY -> roll < 60 ? WalkStyle.DREAMY : WalkStyle.NONCHALANT;
+            case RESTLESS -> roll < 55 ? WalkStyle.BRISK : roll < 75 ? WalkStyle.JOLLY : WalkStyle.NORMAL;
+        };
     }
 
     private void applyAdditiveIdleLayer(T entity, NpcTemperament temp, int seedHash,
@@ -356,19 +420,16 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
             head.zRot -= weightShift * 0.020F * calmScale;
         }
 
-        // Subtle head-blink glance toward nearby player (within 7 blocks)
-        Minecraft mc = Minecraft.getInstance();
-        Player viewer = mc.player;
-        if (viewer != null && viewer.distanceToSqr(entity) < 49.0 && calmScale > 0.4F) {
-            float glancePulse = Mth.clamp(Mth.sin(age * 0.032F + phaseOff) - 0.55F, 0F, 0.45F) / 0.45F;
-            if (glancePulse > 0.01F) {
-                double dx = viewer.getX() - entity.getX();
-                double dz = viewer.getZ() - entity.getZ();
-                float targetYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
-                float rel = Mth.wrapDegrees(targetYaw - entity.yBodyRot);
-                if (Math.abs(rel) < 75.0F) {
-                    head.yRot = Mth.lerp(glancePulse * 0.45F, head.yRot, rel * Mth.DEG_TO_RAD);
-                }
+        // The eyes, and a head that turns to a player who looks straight at them (§47).
+        if (Minecraft.getInstance().getEntityRenderDispatcher().distanceToSqr(entity) < 30 * 30) {
+            Gaze gaze = Gaze.of(entity);
+            gaze.update(entity, age, temp, anim, entity.yBodyRot + head.yRot * Mth.RAD_TO_DEG, head.xRot * Mth.RAD_TO_DEG);
+            boolean mayTurn = !(entity instanceof EnemyAttackMob foe && foe.syncedAttackPhase() != EnemyAttackPhase.IDLE);
+            float turn = mayTurn ? gaze.headTurn(entity.yBodyRot) * 0.85F : 0F;
+            if (turn > 0.01F) {
+                float rel = Mth.clamp(Mth.wrapDegrees(gaze.turnYaw() - entity.yBodyRot), -75F, 75F);
+                head.yRot = Mth.lerp(turn, head.yRot, rel * Mth.DEG_TO_RAD);
+                head.xRot = Mth.lerp(turn * 0.8F, head.xRot, gaze.turnPitch() * Mth.DEG_TO_RAD);
             }
         }
     }

@@ -109,7 +109,38 @@ public enum NpcAnimId {
     TRAIN_DRIVE_SEATED("train_drive_seated", true),
     TRAIN_DRIVE("train_drive", true),
     TRAIN_STOKE("train_stoke", true),
-    TRAIN_PUNCH("train_punch", true);
+    TRAIN_PUNCH("train_punch", true),
+
+    // ---- Everyday gestures (§47): keyed in client.manners.HumanClips, shared with the players. ----
+    // Start them with manners.Gestures.play. Arms a gesture doesn't use keep swinging, so they work on the walk too.
+    GESTURE_WHISTLE("gesture_whistle", false),
+    GESTURE_HALT("gesture_halt", false),
+    GESTURE_POINT("gesture_point", false),
+    GESTURE_BECKON("gesture_beckon", false),
+    GESTURE_ASK_PAPERS("gesture_ask_papers", false),
+    GESTURE_READ_PAPERS("gesture_read_papers", false),
+    GESTURE_SALUTE("gesture_salute", false),
+    GESTURE_BOW("gesture_bow", false),
+    GESTURE_CLAP("gesture_clap", false),
+    GESTURE_THINK("gesture_think", false),
+    GESTURE_FACEPALM("gesture_facepalm", false),
+    GESTURE_CHEER("gesture_cheer", false),
+    GESTURE_SHRUG("gesture_shrug", false),
+    GESTURE_NOD("gesture_nod", false),
+    GESTURE_SHAKE_HEAD("gesture_shake_head", false),
+    GESTURE_WAVE("gesture_wave", false),
+    GESTURE_LAUGH("gesture_laugh", false),
+    GESTURE_HANDS_ON_HIPS("gesture_hands_on_hips", false),
+    // hands while talking
+    TALK_CHOP("talk_chop", false),
+    TALK_HEART("talk_heart", false),
+    TALK_WEIGH("talk_weigh", false),
+    TALK_COUNT("talk_count", false),
+    TALK_WAVE_OFF("talk_wave_off", false),
+    // the one who is listening
+    LISTEN_NOD("listen_nod", false),
+    LISTEN_TILT("listen_tilt", false),
+    LISTEN_THINK("listen_think", false);
 
     private final String id;
     private final boolean looping;
@@ -124,6 +155,15 @@ public enum NpcAnimId {
 
     public boolean isMomentPhase() {
         return this == MOMENT_SETTLE_IN || this == MOMENT_ACTIVE || this == MOMENT_GET_UP;
+    }
+
+    /** Drawn from {@code client.manners.HumanClips} instead of {@code NpcPoses}. */
+    public boolean isClip() { return ordinal() >= GESTURE_WHISTLE.ordinal() && ordinal() <= LISTEN_THINK.ordinal(); }
+
+    /** The mouth is moving. */
+    public boolean talking() {
+        return ordinal() >= TALK_OPEN_HAND.ordinal() && ordinal() <= TALK_ANGRY.ordinal()
+                || ordinal() >= TALK_CHOP.ordinal() && ordinal() <= TALK_WAVE_OFF.ordinal();
     }
 
     /** Sitting in a train seat. */

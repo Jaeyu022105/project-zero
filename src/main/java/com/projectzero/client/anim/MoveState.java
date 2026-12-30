@@ -16,6 +16,8 @@ import java.util.WeakHashMap;
  * and turn speed for first-person weapon sway. Blends are smoothed so poses never pop.
  */
 public final class MoveState {
+    /** Ticks of standing still on the ground (small habits, §47). */
+    public int still;
     public float air, airO;          // 0 grounded .. 1 fully airborne
     public float sprint, sprintO;    // 0 .. 1
     public float crouch, crouchO;    // 0 .. 1
@@ -74,6 +76,8 @@ public final class MoveState {
                 com.projectzero.client.ClientSkillVisuals.Kind.ANIM));
         effort = work > 0F ? Math.min(1F, effort + work * 0.025F) : effort * 0.982F;
         breathPhase += 0.075F + 0.11F * effort;
+        still = p.onGround() && p.getDeltaMovement().horizontalDistanceSqr() < 1.0E-4 && !p.isCrouching() && !p.swinging
+                && (p.xo - p.getX()) * (p.xo - p.getX()) + (p.zo - p.getZ()) * (p.zo - p.getZ()) < 1.0E-5 ? still + 1 : 0;
         boolean flying = p.getAbilities().flying && !p.onGround() && !p.isPassenger();
         fly += ((flying ? 1F : 0F) - fly) * 0.2F;
         float hs = (float) p.getDeltaMovement().horizontalDistance();

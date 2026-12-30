@@ -396,6 +396,7 @@ public final class ClientModEvents {
                 if (!com.projectzero.client.anim.PlayerAnimEvents.addLayerBeforeArmor(renderer, gauntlets)) {
                     renderer.addLayer(gauntlets);
                 }
+                renderer.addLayer(new com.projectzero.client.manners.FaceLayer<>(renderer));
                 renderer.addLayer(new BackpackLayer(renderer, event.getEntityModels(), skin == PlayerSkin.Model.SLIM));
                 renderer.addLayer(new com.projectzero.client.magic.MageGarbLayer(renderer, event.getEntityModels()));
             }
