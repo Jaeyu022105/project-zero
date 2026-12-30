@@ -31,7 +31,7 @@ import net.minecraft.world.phys.EntityHitResult;
  * hits monsters too. It can be parried when the attack that threw it can.
  */
 public class DenGlobEntity extends ThrowableItemProjectile implements ParryableProjectile {
-    public enum Kind { ACID, VENOM, EMBER, DART, RELIC, BLADE, STAR, FROST, HAMMER, SPEAR }
+    public enum Kind { ACID, VENOM, EMBER, DART, RELIC, BLADE, STAR, FROST, HAMMER, SPEAR, QUILL, FOXFIRE, FEATHER }
 
     private static final int MAX_AGE = 100;
 
@@ -83,6 +83,9 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
             case FROST -> DenBlocks.RIME_ARROWHEAD.get();
             case HAMMER -> com.projectzero.gods.GodContent.THUNDER_HAMMERHEAD.get();
             case SPEAR -> com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD.get();
+            case QUILL -> com.projectzero.lords.LordContent.STONE_NEEDLE.get();
+            case FOXFIRE -> com.projectzero.lords.LordContent.FOXFIRE_WICK.get();
+            case FEATHER -> com.projectzero.lords.LordContent.STORM_PINION.get();
         });
     }
 
@@ -91,6 +94,9 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
 
     private ParticleOptions trail() {
         ItemStack s = getItem();
+        if (s.is(com.projectzero.lords.LordContent.FOXFIRE_WICK.get())) return ParticleTypes.SOUL_FIRE_FLAME;
+        if (s.is(com.projectzero.lords.LordContent.STORM_PINION.get())) return ParticleTypes.ELECTRIC_SPARK;
+        if (s.is(com.projectzero.lords.LordContent.STONE_NEEDLE.get())) return ParticleTypes.CRIT;
         return s.is(Items.FIRE_CHARGE) ? ParticleTypes.FLAME : s.is(Items.ARROW) ? ParticleTypes.CRIT
                 : s.is(DenBlocks.SPOILED_BLADE.get()) || s.is(com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD.get()) ? ParticleTypes.CRIT
                 : s.is(com.projectzero.gods.GodContent.THUNDER_HAMMERHEAD.get()) ? ParticleTypes.ELECTRIC_SPARK : s.is(DenBlocks.STAR_THREAD.get()) ? ParticleTypes.END_ROD
@@ -127,9 +133,10 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
                 case ACID -> e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
                 case VENOM -> e.addEffect(new MobEffectInstance(MobEffects.POISON, DenRules.VENOM_TICKS, 0));
                 case EMBER -> e.igniteForSeconds(3);
+                case FOXFIRE -> e.igniteForSeconds(2);
                 case FROST -> HoarCold.chill(e, DenRules.FROST_ARROW_COLD);
                 case HAMMER -> e.knockback(1.4, getX() - e.getX(), getZ() - e.getZ());
-                case DART, RELIC, BLADE, STAR, SPEAR -> { }
+                case DART, RELIC, BLADE, STAR, SPEAR, QUILL, FEATHER -> { }
             }
         }
         burst();
@@ -145,7 +152,9 @@ public class DenGlobEntity extends ThrowableItemProjectile implements ParryableP
         if (level() instanceof ServerLevel sl) {
             sl.sendParticles(trail(), getX(), getY(), getZ(), 16, 0.35, 0.2, 0.35, 0.04);
             sl.playSound(null, blockPosition(), switch (kind) {
-                case EMBER -> SoundEvents.FIRECHARGE_USE;
+                case EMBER, FOXFIRE -> SoundEvents.FIRECHARGE_USE;
+                case QUILL -> SoundEvents.POINTED_DRIPSTONE_BREAK;
+                case FEATHER -> SoundEvents.TRIDENT_HIT_GROUND;
                 case DART -> SoundEvents.ARROW_HIT;
                 case RELIC, STAR, FROST -> SoundEvents.AMETHYST_CLUSTER_BREAK;
                 case BLADE -> SoundEvents.TRIDENT_HIT_GROUND;

@@ -302,6 +302,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TIDEGLASS_HELM.get());
                         output.accept(ModItems.GILLROOT_DRAUGHT.get());
                         output.accept(ModItems.EAR_WAX.get());
+                        com.projectzero.lords.LordContent.things().forEach(output::accept);
                         output.accept(com.projectzero.gods.GodContent.SEA_KINGS_TINE.get());
                         output.accept(com.projectzero.gods.GodContent.THUNDER_HAMMERHEAD.get());
                         output.accept(com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD.get());
@@ -396,6 +397,7 @@ public final class ModCreativeTabs {
                             output.accept(egg.get());
                         }
                         com.projectzero.gods.GodContent.eggs().forEach(output::accept);
+                        com.projectzero.lords.LordContent.eggs().forEach(output::accept);
                         output.accept(com.projectzero.koi.KoiContent.KOI_SPAWN_EGG.get());
                     })
                     .build());

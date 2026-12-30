@@ -18,4 +18,7 @@ public final class LairRules {
 
     /** Server tick cadence for lair heart checks. */
     public static final int HEART_TICK_INTERVAL = 10;
+
+    /** Checks in a row without finding the lord before it counts as gone (20 s). */
+    public static final int MISSING_CHECKS = 40;
 }

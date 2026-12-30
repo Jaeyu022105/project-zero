@@ -133,6 +133,8 @@ public final class EnemyReactions {
                 || e instanceof com.projectzero.myth.mobs.HookwingEntity
                 || e instanceof com.projectzero.myth.mismane.MismaneEntity
                 || e instanceof com.projectzero.myth.wonders.HoardmawEntity) return Blood.RED;
+        if (e instanceof com.projectzero.lords.RimeJarlEntity || e instanceof com.projectzero.lords.NinelampEntity) return Blood.SNOW;
+        if (e instanceof com.projectzero.lords.LordEntity) return Blood.RED;
         if (e instanceof com.projectzero.mobs.ape.MistDoubleEntity) return Blood.SNOW;
         if (e instanceof com.projectzero.mobs.ape.MistMacaqueEntity || e instanceof com.projectzero.mobs.ape.HouzhanEntity) return Blood.RED;
         if (e instanceof com.projectzero.towers.boss.BriarholdEntity) return Blood.LEAF;

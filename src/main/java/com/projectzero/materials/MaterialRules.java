@@ -227,6 +227,13 @@ public final class MaterialRules {
                 Map.entry(ModMaterials.WORLD_SERPENT_FANG.get(), 900),
                 Map.entry(ModMaterials.HEART_OF_THE_MAELSTROM.get(), 900),
                 Map.entry(ModMaterials.SIREN_PLUME.get(), 45),
+                Map.entry(com.projectzero.lords.LordContent.DAWN_TINE.get(), 90),
+                Map.entry(com.projectzero.lords.LordContent.GOLDEN_HIDE.get(), 150),
+                Map.entry(com.projectzero.lords.LordContent.STONE_NEEDLE.get(), 150),
+                Map.entry(com.projectzero.lords.LordContent.FOXFIRE_WICK.get(), 260),
+                Map.entry(com.projectzero.lords.LordContent.STORM_PINION.get(), 260),
+                Map.entry(com.projectzero.lords.LordContent.JARLS_ICE_HEART.get(), 520),
+                Map.entry(com.projectzero.lords.LordContent.VYRE_VENOM_SAC.get(), 520),
                 Map.entry(com.projectzero.gods.GodContent.SEA_KINGS_TINE.get(), 1000),
                 Map.entry(com.projectzero.gods.GodContent.THUNDER_HAMMERHEAD.get(), 1000),
                 Map.entry(com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD.get(), 1000),
@@ -359,6 +366,7 @@ public final class MaterialRules {
         if (type == com.projectzero.registry.ModEntities.JORMUNGAND.get()) return JORMUNGAND_DROPS;
         if (type == com.projectzero.registry.ModEntities.SIREN.get()) return SIREN_DROPS;
         if (com.projectzero.gods.God.byKey(EntityType.getKey(type).getPath()) != null && EntityType.getKey(type).getNamespace().equals(com.projectzero.ProjectZero.MOD_ID)) return godDrops().getOrDefault(type, List.of());
+        if (com.projectzero.lords.LordContent.of(type) instanceof com.projectzero.lords.LordRules.Lord lord) return List.of(new PartDrop(com.projectzero.lords.LordContent.partOf(lord), 1.0F));
         if (type == com.projectzero.registry.ModEntities.CHARYBDIS.get()) return CHARYBDIS_DROPS;
         if (type == com.projectzero.registry.ModEntities.GOBLIN_HEXER.get()) return GOBLIN_HEXER_DROPS;
         if (type == com.projectzero.registry.ModEntities.GOBLIN_CUTTER.get()

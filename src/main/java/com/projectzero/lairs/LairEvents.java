@@ -62,7 +62,8 @@ public final class LairEvents {
                                                         "projectzero:old_mossback", "projectzero:monolith_giant",
                                                         "projectzero:skyridge_colossus", "projectzero:varghast", "projectzero:trimaw", "projectzero:nithrak", "projectzero:glasswing", "projectzero:rainmane",
                                                         "projectzero:mire_hydra", "projectzero:marblewidow",
-                                                        "projectzero:mismane"), b))
+                                                        "projectzero:mismane", "projectzero:dawnantler", "projectzero:goldhide", "projectzero:needlequeen",
+                                                        "projectzero:ninelamp", "projectzero:stormroc", "projectzero:rime_jarl", "projectzero:vyre"), b))
                                         .executes(ctx -> buildTestArena(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "lord")))))));
     }

@@ -52,6 +52,7 @@ public class LairHeartBlockEntity extends BlockEntity {
     private int openEmptyChecks = 0;
     private long respawnAtTick = 0L;
     private int tickCounter = 0;
+    private int missing = 0;
 
     public LairHeartBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.LAIR_HEART.get(), pos, state);
@@ -121,6 +122,9 @@ public class LairHeartBlockEntity extends BlockEntity {
         }
 
         Entity raw = sLevel.getEntity(be.activeLordUuid);
+        // entities load after blocks: a lord that is not there yet, or flew into a sleeping chunk, is not a dead one
+        if (raw == null && ++be.missing < LairRules.MISSING_CHECKS) return;
+        be.missing = 0;
         if (!(raw instanceof Mob lord) || !lord.isAlive()) {
             be.setSealed(sLevel, false);
             be.activeLordUuid = null;

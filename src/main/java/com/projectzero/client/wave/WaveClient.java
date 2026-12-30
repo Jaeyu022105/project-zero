@@ -1,5 +1,6 @@
 package com.projectzero.client.wave;
 
+import com.projectzero.lords.LordContent;
 import com.projectzero.ProjectZero;
 import com.projectzero.den.DenEntities;
 import com.projectzero.myth.MythEntities;
@@ -118,6 +119,14 @@ public final class WaveClient {
         addSea(MythEntities.MARBLEWIDOW, "marblewidow", WaveLayers::marblewidow, WaveRig.walker(0.2F, 0.2F, 0F), 0.8F, 1.36F);
         addSea(MythEntities.MISMANE, "mismane", WaveLayers::mismane, WaveRig.walker(0.6F, 0.5F, 0.6F), 1.4F, 1.75F);
         addSea(MythEntities.THRICEMAW, "thricemaw", WaveLayers::thricemaw, WaveRig.walker(0.7F, 0.5F, 0.6F), 1.6F, 2.0F);
+        // §22j the biome lords (models: tools/mobs/lords.py; their own poses: client/lords/LordPose).
+        addSea(LordContent.DAWNANTLER, "dawnantler", WaveLayers::dawnantler, new WaveRig(0.45F, 0.55F, 0.4F, 0.08F, 0.9F, 0.6F, 0F, false, 0.08F, 0F, false), 1.5F, 2.67F);
+        addSea(LordContent.GOLDHIDE, "goldhide", WaveLayers::goldhide, new WaveRig(0.55F, 0.55F, 0.5F, 0.16F, 0.9F, 0.6F, 0F, false, 0.08F, 0F, false), 1.6F, 2.7F);
+        addSea(LordContent.NEEDLEQUEEN, "needlequeen", WaveLayers::needlequeen, new WaveRig(0.6F, 0.6F, 0.3F, 0.10F, 0.9F, 0.5F, 0F, false, 0.08F, 0F, false), 1.6F, 3.13F);
+        addSea(LordContent.NINELAMP, "ninelamp", WaveLayers::ninelamp, new WaveRig(0.5F, 0.5F, 0.4F, 0.10F, 0.9F, 0.6F, 0F, false, 0.08F, 0F, false), 1.5F, 4.0F);
+        addSea(LordContent.STORMROC, "stormroc", WaveLayers::stormroc, WaveRig.bird(0.4F, 0.32F, 0.75F), 1.8F, 4.0F);
+        addSea(LordContent.RIME_JARL, "rime_jarl", WaveLayers::rime_jarl, new WaveRig(0.34F, 0.42F, 0.5F, 0.1F, 0.9F, 0.9F, 0F, false, 0.05F, 0F, false), 2.0F, 5.2F);
+        addSea(LordContent.VYRE, "vyre", WaveLayers::vyre, WaveRig.bird(0.36F, 0.26F, 0.62F), 2.2F, 5.33F);
         // §9d den gates (models: tools/mobs/den_beasts.py).
         WaveRig scuttle = new WaveRig(0.55F, 1.1F, 0.25F, 0.15F, 1.8F, 0.7F, 0F, false, 0.08F, 0.4F, false);
         WaveRig slither = new WaveRig(0F, 0.6662F, 0F, 0.45F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false);

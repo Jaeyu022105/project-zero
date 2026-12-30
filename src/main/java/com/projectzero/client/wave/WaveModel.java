@@ -2,6 +2,7 @@ package com.projectzero.client.wave;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.projectzero.client.life.CreatureLife;
+import com.projectzero.client.lords.LordPose;
 import com.projectzero.wave.WaveAnimated;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -47,6 +48,8 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
     private final @Nullable ModelPart mandL, mandR;
     /** Wings with finger bones (the Pyrehold's demons): worn folded like a cloak, opened in the air and in the second half. */
     private final boolean batWings;
+    /** The biome lords' own wings, tails and blows (§22j); null for everybody else. */
+    private final @Nullable LordPose lord;
     private final WaveJoints joints;
     private final WaveSway sway;
     /** See {@link #findLieDrop}; 0 for bodies that lie down some other way. */
@@ -76,6 +79,7 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
         armL = part("arm_l"); armR = part("arm_r"); handR = part("hand_r"); legL = part("leg_l"); legR = part("leg_r");
         clawL = part("claw_l"); clawR = part("claw_r");
         batWings = parts.containsKey("finger_l0") && parts.containsKey("finger_r0");
+        lord = LordPose.of(id, root, parts);
         joints = new WaveJoints(WaveLayers.JOINTS.getOrDefault(id, new String[0]), parts);
         sway = new WaveSway(paths, parts);
         for (int i = 1; parts.containsKey("arm_l_" + i); i++) lashL.add(parts.get("arm_l_" + i));
@@ -172,7 +176,8 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
             l.zRot -= side * Math.max(0F, Mth.sin(beat)) * 0.32F * amt;
         }
         // wings: folded on the ground, beating in the air or while hovering
-        if (batWings) openWings(form, act, at, age, air);
+        if (lord != null && lord.winged()) lord.wings(e, act, at, age, w, amt, air, rig.flapRate(), rig.flapAmp());
+        else if (batWings) openWings(form, act, at, age, air);
         else if (wingL != null && wingR != null) {
             boolean flap = air || rig.hover() || act == WaveAnimated.ACT_ALERT && legL != null;
             float beat = flap ? Mth.sin(age * rig.flapRate()) * rig.flapAmp() : 0F;
@@ -385,6 +390,7 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
             }
         }
 
+        if (lord != null) lord.own(e, act, at, age);
         bend(e, act, at, age, w, amt, air);
 
         // ---- hurt and death
@@ -403,8 +409,8 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
             if (legL != null) legL.xRot -= d * 0.8F;
             if (legR != null) legR.xRot -= d * 0.6F;
             if (look != null) look.xRot += d * 0.5F;
-            if (wingL != null) wingL.zRot -= d * (batWings ? -0.4F : 0.8F);
-            if (wingR != null) wingR.zRot += d * (batWings ? -0.4F : 0.8F);
+            if (lord == null && wingL != null) wingL.zRot -= d * (batWings ? -0.4F : 0.8F);
+            if (lord == null && wingR != null) wingR.zRot += d * (batWings ? -0.4F : 0.8F);
             for (ModelPart o : orbs) o.y += d * 8F;
         }
         float jolt = e.hurtTime > 0 ? Mth.clamp((e.hurtTime - partial) / 10F, 0F, 1F)
