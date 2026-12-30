@@ -685,7 +685,7 @@ def hand(t, at, facing, left, scale, mat, wobble=None, keep=None, curl=0.0):
 
 
 def upturned_palms(seed=321):
-    w, d = 44, 74
+    w, d = 44, 84
     c = w // 2
     t = Template("upturned_palms", w, d, -8, 48)
     t.keep_all = True
@@ -752,7 +752,7 @@ def upturned_palms(seed=321):
             put(t, x, y, z, pale)
         t.set(x, TOP + h, z, st("chiseled_stone_bricks") if h > 9 else slab("stone_brick"))
     S = 2.3
-    moss = lambda x, y, z: pale(x, y, z) if noise3(x, y, z, seed + 8, 3) < 0.6 else st("mossy_cobblestone") if hash3(x, y, z) % 2 else st("moss_block")
+    moss = lambda x, y, z: pale(x, y, z) if noise3(x, y, z, seed + 8, 3) < 0.68 else st("mossy_cobblestone") if hash3(x, y, z) % 2 else st("moss_block")
     hand(t, (c - 6, TOP - 4, hz + 5), "north", True, S, moss, curl=0.8)
     hand(t, (c + 6, TOP - 4, hz + 5), "north", False, S, moss, curl=0.8, keep=lambda x, y, z: not (y > TOP + 14 and x > c + 7))
     # the orb on a small stem between them, a step up to it
@@ -1149,8 +1149,8 @@ def white_causeway(seed=361):
 
 # ======================================================================== the Chained Edge (§28d)
 def chained_edge(seed=371):
-    w, d, YMIN = 58, 78, -36
-    c, cz = w // 2, 48
+    w, d, YMIN = 58, 98, -36
+    c, cz = w // 2, 68
     t = Template("chained_edge", w, d, YMIN, 16)
     t.keep_all = True
     rnd = random.Random(seed)
@@ -1260,7 +1260,7 @@ def chained_edge(seed=371):
         for dx in range(-3, 4):
             for q in range(-2, 8):
                 yy = y + q
-                if yy >= -1 and z < z0 + 9 and q > 0:
+                if yy > -1 and z < z0 + 9 and q > 0:
                     continue
                 if yy > -2 and z >= z0 + 8:
                     continue
@@ -1281,13 +1281,13 @@ def chained_edge(seed=371):
             t.set(c - 2, y + 5, z, AIR)
         y -= 1
         z += 1
-    for zz in range(z, z + 4):
+    for zz in range(z - 2, cz - 16):
         for dx in (-1, 0, 1):
             put(t, c + dx, FLOOR - 1, zz, dress)
             for q in range(0, 5):
                 t.set(c + dx, FLOOR + q, zz, AIR)
-    chest(t, c - 14, FLOOR, cz + 5, "east", OFFERING)
-    put(t, c - 14, FLOOR - 1, cz + 5, dress)
+    chest(t, c - 9, FLOOR, cz + 13, "north", OFFERING)
+    put(t, c - 9, FLOOR - 1, cz + 13, dress)
     for x, z, h in ((6, 8, 9), (w - 8, 18, 11), (10, 24, 7)):   # dead trees over the graves
         limb(t, (x, -1, z), (x + rnd.randint(-2, 2), h, z + rnd.randint(-1, 1)), st("dark_oak_wood", axis="y"))
         for q in range(4):
@@ -1296,8 +1296,205 @@ def chained_edge(seed=371):
     return t
 
 
+# ======================================================================== the Spirewreck (§28b)
+def spirewreck(seed=381):
+    w, d = 116, 130
+    c = w // 2
+    t = Template("spirewreck", w, d, -8, 82)
+    t.keep_all = True
+    rnd = random.Random(seed)
+    m = mottle(seed, (5, st("tuff_bricks")), (3, st("polished_tuff")), (2, st("stone_bricks")), (1, st("cracked_stone_bricks")), scale=5, stray=0.1)
+    trim = mottle(seed + 1, (3, st("polished_andesite")), (1, st("chiseled_tuff_bricks")), scale=2)
+    pale = mottle(seed + 2, (5, st("smooth_stone")), (3, st("polished_diorite")), (2, st("andesite")), scale=4, stray=0.08)
+    slate = mottle(seed + 3, (4, st(P + "slate_roof_tiles")), (1, st("deepslate_tiles")), scale=3)
+    dark, GOLD = st("deepslate_tiles"), st("gold_block")
+    UP, Z0, Z1 = 12, 62, 86                                     # the stair's height and where it starts and ends
+
+    # ---- the plaza: a great worn round of paving, weeds in the joints, a gold line half robbed out
+    pz = 34
+    for x in range(w):
+        for z in range(0, Z1 + 44):
+            r = math.hypot(x - c, (z - pz) * (1.0 if z > pz else 1.35))
+            if z >= Z0:
+                r = min(r, abs(x - c) * 1.15 + 8)
+            lim = 47 + 2.2 * noise2(x, z, seed + 4, 6)
+            if r > lim + 6 or z >= d:
+                continue
+            for y in range(-8, -1):
+                t.set(x, y, z, st("stone") if y < -2 else st("dirt"))
+            v = noise2(x, z, seed + 5, 5)
+            if r > lim:
+                t.set(x, -1, z, st("grass_block", snowy="false") if v > -0.2 else st("coarse_dirt"))
+                continue
+            ring = int(r) in (16, 30)
+            t.set(x, -1, z, (GOLD if hash3(x, z, seed) % 7 == 0 else trim(x, -1, z)) if ring else st("grass_block", snowy="false") if v > 0.62
+                  else st("cobblestone") if v < -0.6 else pale(x, -1, z))
+            if v > 0.62 and hash3(x, z) % 2:
+                t.set(x, 0, z, st("short_grass") if hash3(z, x) % 4 else st("poppy"))
+
+    # ---- a spire: eight sided, tiers of slots and gables, snapped or leaning
+    def spire(x0, z0, r, h, lean=(0, 0), snap=None, foot=0):
+        body = int(h * 0.5)
+        for y in range(foot - 6 if foot == 0 else foot, foot + h):
+            rel = y - foot
+            if snap and rel > snap + 3 * noise2(x0 + rel, z0, seed + 6, 2):
+                break
+            cx, cz2 = x0 + lean[0] * rel, z0 + lean[1] * rel
+            rr = r if rel < body else max(0.4, r * (1 - (rel - body) / (h - body)) ** 0.85)
+            rr += 1 if rel < 2 else 0.8 if rel % 11 == 10 and rel < body else 0
+            for dx, dz, dd in disc(rr, 0.72):
+                x, z = int(round(cx + dx)), int(round(cz2 + dz))
+                shell = dd > rr - 1.4
+                if snap and rel > snap - 5 and noise3(x, y, z, seed + 7, 2.6) > 0.72 - (rel - snap + 5) * 0.06:
+                    continue
+                if not shell and rel < body:
+                    if rel >= 0:
+                        t.set(x, y, z, AIR if rel % 11 != 10 else m(x, y, z))
+                    continue
+                axis = min(abs(dx), abs(dz))
+                s = slate(x, y, z) if rel >= body else trim(x, y, z) if rel % 11 in (9, 10) else m(x, y, z)
+                if rel < body and rel % 11 in (3, 4, 5, 6) and axis == 0 and dd > rr - 0.7:
+                    s = AIR if rel < 11 or hash3(x0, y, z0) % 3 else dark
+                put(t, x, y, z, s)
+            if rel == body:                                     # little pinnacles round the foot of the cone
+                for x, z, f in ring_marks(round(cx), round(cz2), r + 0.3, 8, 0.5):
+                    for q in range(0, 4):
+                        put(t, x, y + q, z, trim if q < 3 else wall("andesite"))
+        else:
+            tx, tz = int(round(x0 + lean[0] * h)), int(round(z0 + lean[1] * h))
+            t.set(tx, foot + h - 1, tz, GOLD)
+            finial(t, tx, foot + h, tz, 3)
+        for dz in (0, 1):                                       # a way in at the foot, toward the plaza
+            for dx in (-1, 0, 1):
+                for y in range(foot, foot + 3):
+                    x, z = x0 + (dx if abs(x0 - c) < 14 else 0), z0
+                    ex = 1 if x0 < c else -1
+                    for k in range(int(r) - 1, int(r) + 2):
+                        t.set(x0 + ex * k, y, z0 + dx, AIR)
+    spots = ((17, 20, 5, 46, (0.05, 0.02), None), (w - 17, 14, 5, 50, (-0.03, 0.07), None), (10, 50, 5.4, 58, (0, 0), 27),
+             (w - 11, 48, 5.4, 60, (-0.09, -0.02), None), (c - 34, 80, 4.6, 52, (0.02, -0.04), None), (c + 35, 84, 4.6, 52, (0, 0), 22))
+    for x, z, r, h, lean, snap in spots:
+        spire(x, z, r, h, lean, snap)
+        t.add_mark("perches", [int(x + lean[0] * (snap or h)), int((snap or h)), int(z + lean[1] * (snap or h))])
+    # the snapped tops, where they came down
+    sculpt(t, (22, 0, 62), [(rod((0, 1.5, 0), (13, 1.2, -9), 4.2, 0.6), slate), (rod((-1.5, 1.6, 1), (0, 1.5, 0), 4.8, 4.6), m)], (-7, -1, -12), (15, 8, 7), "north", 1.0,
+           lambda x, y, z: y < 0 or noise3(x, y, z, seed + 8, 3) > 0.66)
+    sculpt(t, (w - 28, 0, 70), [(rod((0, 1.2, 0), (-4, 1.0, -15), 3.8, 0.5), slate)], (-10, -1, -18), (6, 7, 5), "north", 1.0,
+           lambda x, y, z: y < 0 or noise3(x, y, z, seed + 9, 3) > 0.66)
+    # broken houses between the spires: two walls and a gable each
+    for x0, z0, a, b, h in ((26, 6, 9, 7, 9), (w - 40, 4, 10, 7, 11), (4, 32, 7, 9, 8), (w - 12, 29, 7, 10, 10), (3, 66, 9, 8, 9), (w - 13, 66, 8, 9, 8)):
+        for x in range(x0, min(w - 1, x0 + a) + 1):
+            for z in range(z0, z0 + b + 1):
+                e = x in (x0, x0 + a) or z in (z0, z0 + b)
+                for y in range(-4, 0):
+                    put(t, x, y, z, m if e else st("dirt"))
+                put(t, x, -1, z, m if e else st("cobblestone") if hash3(x, z) % 2 else st("coarse_dirt"))
+                top = h * (0.35 + 0.9 * noise3(x, 3, z, seed + 10, 5)) if e else -1
+                for y in range(0, int(top)):
+                    hole = 2 <= y <= 4 and ((x - x0) % 4 == 2 if z in (z0, z0 + b) else (z - z0) % 4 == 2)
+                    t.set(x, y, z, AIR if hole else m(x, y, z))
+
+    # ---- the stair, thirty wide, plates of it already slipping
+    for z in range(Z0, d):
+        q = min(UP * 2, z - Z0 + 1)
+        yy = q // 2
+        for x in range(c - 17, c + 18):
+            u = abs(x - c)
+            if z > Z1 + 1 and u > 16:
+                continue
+            for y in range(-4, yy):
+                put(t, x, y, z, pale if y == yy - 1 and u < 15 else m)
+            if u >= 16 and z <= Z1:                             # flanking walls with lamp posts
+                for y in range(yy, yy + 2):
+                    put(t, x, y, z, trim if y == yy + 1 else m)
+                if (z - Z0) % 8 == 3 and u == 16:
+                    for y in range(yy + 2, yy + 5):
+                        t.set(x, y, z, wall("andesite"))
+                    t.set(x, yy + 5, z, st("lantern", hanging="false", waterlogged="false") if hash3(x, z, seed) % 3 else AIR)
+            elif q % 2 and q < UP * 2:
+                t.set(x, yy, z, slab("smooth_stone") if hash3(x, z, seed) % 4 else slab("andesite"))
+    # the blade in its top step
+    for dx, dz, dd in disc(2.4):
+        t.set(c + dx, UP - 1, Z1 + 1 + dz, st("chiseled_tuff_bricks") if dd > 1.6 else GOLD if dd < 0.5 else st("polished_diorite"))
+    t.set(c, UP, Z1 + 1, st(P + "unclaimed_blade"))
+    t.set(c, UP - 3, Z1 + 1, st(P + "lair_heart"))
+    t.markers["lair"] = {"pos": [c, UP - 3, Z1 + 1], "lord": P + "aurieth", "rank": "S", "radius": 58}
+
+    # ---- the cathedral: a front of three doors between two towers, the nave open to the sky behind
+    F = Z1 + 8
+    for x in range(c - 20, c + 21):
+        for z in range(Z1 + 2, d):
+            u = abs(x - c)
+            for y in range(-6, UP):
+                if t.get(x, y, z) is None:
+                    put(t, x, y, z, m)
+            put(t, x, UP - 1, z, pale if u < 14 else m)
+            if u < 3 and z > F:
+                t.set(x, UP - 1, z, trim(x, 0, z))
+    for x in range(c - 13, c + 14):
+        u = abs(x - c)
+        top = UP + 30 + int((13 - u) * 1.3)
+        for z in range(F, F + 3):
+            for y in range(UP, top):
+                if y > UP + 24 and noise3(x, y, z, seed + 12, 4) > 0.7 and x > c + 3:
+                    continue
+                put(t, x, y, z, trim if (y - UP) in (13, 14, 28) and z == F else m)
+    for q in range(3):
+        arch(t, F + q, "x", c, UP, 4 - q if q < 2 else 3, 7, 1, None, True)
+        for s in (-1, 1):
+            arch(t, F + q, "x", c + s * 9, UP, 2, 5, 1, None, True)
+    for dx, dz, dd in disc(6.4):                                # the great rose, a third of its glass left
+        x, y = c + dx, UP + 21 + dz
+        for z in range(F, F + 3):
+            t.set(x, y, z, AIR)
+        spoke = min(abs(dx), abs(dz)) == 0 or abs(abs(dx) - abs(dz)) == 0 or abs(dd - 3.4) < 0.5 or dd > 5.8
+        if spoke and hash3(dx, dz, seed) % 7:
+            t.set(x, y, F + 1, trim(x, y, F) if dd > 5.8 or dd < 4 else wall("andesite"))
+        elif noise2(x, y, seed + 13, 4) > 0.1:
+            t.set(x, y, F + 1, st(("yellow", "orange", "light_blue", "white")[(int(math.atan2(dz, dx) * 4 / math.pi) + 8) % 4] + "_stained_glass"))
+    spire(c - 17, F + 3, 5, 68, (0, 0), None, UP)
+    spire(c + 17, F + 3, 5, 66, (0, 0), 40, UP)
+    for s in (-1, 1):                                           # the nave: two walls falling away to nothing, piers, one row of arches
+        for z in range(F + 3, d - 2):
+            fall = 24 - (z - F) * (0.35 if s < 0 else 0.75) + 5 * noise2(z, s, seed + 14, 5)
+            bay = (z - F) % 7
+            for y in range(UP, UP + max(2, int(fall))):
+                win = bay in (2, 3, 4) and UP + 4 <= y <= UP + 15 - abs(bay - 3) * 2
+                t.set(c + s * 14, y, z, AIR if win else m(c, y, z))
+                if bay == 0:
+                    put(t, c + s * 15, y, z, m) if y < UP + fall - 4 else None
+            if bay == 0 and z > F + 5:
+                n = 15 if hash3(z, s, seed) % 3 else 5
+                for y in range(UP, UP + n):
+                    for a, b in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                        put(t, c + s * 8 + a - (s > 0), y, z + b, trim if y in (UP, UP + n - 1) else pale)
+                if n == 15:
+                    for k in range(0, 8):
+                        yy = UP + 15 + int(math.sqrt(max(0, 64 - (8 - k) ** 2)) * 0.7)
+                        if hash3(k, z, s) % 9:
+                            put(t, c + s * (8 - k), yy, z, trim)
+                            put(t, c + s * (8 - k), yy + 1, z, m)
+    for z in range(F + 6, d - 8, 3):                            # benches, turned about
+        for s in (-1, 1):
+            for k in range(3, 7):
+                if hash3(z, k, s) % 3 and t.get(c + s * k, UP, z) in (None, AIR):
+                    t.set(c + s * k, UP, z, stairs("dark_oak", "south"))
+    for x in range(c - 5, c + 6):                               # the altar end, a chest behind it
+        t.set(x, UP, d - 5, trim(x, 0, 0))
+        if abs(x - c) < 3:
+            t.set(x, UP + 1, d - 5, slab("smooth_stone") if x != c else candles(4))
+    chest(t, c, UP, d - 3, "south", OFFERING)
+    chest(t, c - 11, UP, F + 6, "east", OFFERING)
+    for x, z in ((c - 3, Z1 - 4), (c + 5, Z1 + 1), (c, F + 14), (c - 6, F + 20)):       # gold dust falls through these
+        for y in range(UP - 2, UP + 26):
+            if t.get(x, y, z) in (None, AIR):
+                t.set(x, y, z, st(SHAFT, facing="east"))
+    overgrow(t, seed + 15, ("tuff_bricks", "polished_tuff", "stone_bricks", "cracked_stone_bricks"))
+    return t
+
+
 BUILDERS = {f.__name__: f for f in (hollowpine_manor, cragperch_pine, cragperch_white, cragperch_red, upturned_palms, moon_gate, sleepers_spring,
-                                    whale_grove, white_causeway, chained_edge)} | dominion.BUILDERS
+                                    whale_grove, white_causeway, chained_edge, spirewreck)} | dominion.BUILDERS
 PLACES = dominion.PLACES | {
 }
 
