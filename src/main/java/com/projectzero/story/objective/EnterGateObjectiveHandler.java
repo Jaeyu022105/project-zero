@@ -84,7 +84,7 @@ public final class EnterGateObjectiveHandler implements StoryObjectiveHandler {
 
     @Override
     public @Nullable BlockPos findMarker(ServerPlayer player, StoryAct act, StoryStep step) {
-        if (!player.serverLevel().dimension().equals(Level.OVERWORLD)) return null;
+        if (!com.projectzero.continent.StartContinent.isHome(player)) return null;
         CompoundTag gates = player.getPersistentData().getCompound(PERSISTENT_GATE_TAG);
         String key = step.target() + "_pos";
         if (gates.contains(key)) {
@@ -98,7 +98,7 @@ public final class EnterGateObjectiveHandler implements StoryObjectiveHandler {
         if (!"act2_kneeling_gate".equalsIgnoreCase(gateId)) return;
         MinecraftServer server = player.getServer();
         if (server == null) return;
-        ServerLevel overworld = server.getLevel(Level.OVERWORLD);
+        ServerLevel overworld = com.projectzero.continent.StartContinent.homeLevel(player);
         ServerLevel dungeonLevel = server.getLevel(GateService.DUNGEON);
         if (overworld == null || dungeonLevel == null) return;
 

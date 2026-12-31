@@ -61,7 +61,7 @@ public final class Act2KneelingCourtController implements HiddenDungeonService.S
     /** Spawns the 4-hunter party inside the scripted D-rank gate entrance when the player enters. */
     public static void spawnPartyInGate(ServerPlayer player, ServerLevel dungeonLevel, int slot) {
         // Clear any lounge copies in the overworld.
-        ServerLevel overworld = dungeonLevel.getServer().getLevel(Level.OVERWORLD);
+        ServerLevel overworld = com.projectzero.continent.StartContinent.homeLevel(player);
         if (overworld != null) {
             discardOwnedByMode(overworld, player.getUUID(), Mode.LOUNGE);
         }
@@ -89,7 +89,7 @@ public final class Act2KneelingCourtController implements HiddenDungeonService.S
      * outside Ysolde's cottage / the player's shed door for the Thornkeep rumor beat.
      */
     public static void spawnAftermathMessenger(ServerPlayer player) {
-        ServerLevel overworld = player.serverLevel().getServer().getLevel(Level.OVERWORLD);
+        ServerLevel overworld = com.projectzero.continent.StartContinent.homeLevel(player);
         if (overworld == null) return;
         discardOwnedByMode(overworld, player.getUUID(), Mode.SHED_MESSENGER);
 
@@ -104,7 +104,7 @@ public final class Act2KneelingCourtController implements HiddenDungeonService.S
 
     /** Spawns surviving party members (including saved Garrick/Tamsin) back in the Association lounge. */
     public static void spawnTownSurvivors(ServerPlayer player) {
-        ServerLevel overworld = player.serverLevel().getServer().getLevel(Level.OVERWORLD);
+        ServerLevel overworld = com.projectzero.continent.StartContinent.homeLevel(player);
         if (overworld == null) return;
         discardOwnedByMode(overworld, player.getUUID(), Mode.TOWN_SURVIVOR);
 

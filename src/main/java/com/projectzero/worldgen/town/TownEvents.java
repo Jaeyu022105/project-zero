@@ -20,7 +20,9 @@ public final class TownEvents {
     public static void onServerStarted(ServerStartedEvent event) {
         ServerLevel overworld = event.getServer().overworld();
         if (overworld != null) {
-            TownService.ensureSpawnTown(overworld);
+            int start = com.projectzero.continent.StartContinent.fixed(event.getServer());
+            if (start > 1) TownService.ensureStartTown(com.projectzero.continent.StartContinent.level(event.getServer(), start), null);
+            else TownService.ensureSpawnTown(overworld);
             // Dev check: PZ_BUILDING_AUDIT=1 gradlew runServer builds every house type, writes the report, stops.
             if (System.getenv("PZ_BUILDING_AUDIT") != null) {
                 TownCommands.runAudit(overworld, overworld.getSharedSpawnPos());
@@ -53,6 +55,7 @@ public final class TownEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         TownService.handleFirstJoinShedStart(player);
         TownService.syncToPlayer(player);
+        com.projectzero.continent.StartContinent.afterLogin(player);
     }
 
     @SubscribeEvent

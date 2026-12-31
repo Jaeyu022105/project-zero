@@ -671,6 +671,16 @@ public final class MinimapOverlay {
             }
             y += h + 3F;
         }
+        var land = com.projectzero.worldgen.continent.Continent.of(mc.level);
+        if (land != null) {
+            String name = Component.translatable(land.translationKey()).getString();
+            g.pose().pushPose();
+            g.pose().translate(right - 6F, y, 0);
+            g.pose().scale(0.75F, 0.75F, 1F);
+            g.drawString(mc.font, name, -mc.font.width(name), 0, WHITE, true);
+            g.pose().popPose();
+            y += 8F;
+        }
         if (ClientConfig.MINIMAP_COORDS.get()) {
             BlockPos p = player.blockPosition();
             String coords = p.getX() + ", " + p.getY() + ", " + p.getZ();

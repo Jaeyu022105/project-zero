@@ -103,14 +103,14 @@ public final class TowerService {
      * without forcing chunk loads during world creation (AGENTS.md worldgen rule).
      */
     public static void planStoryThornkeep(ServerLevel overworld, BlockPos spawnTownCenter) {
-        if (!overworld.dimension().equals(Level.OVERWORLD)) return;
         TowerSavedData data = TowerSavedData.get(overworld);
-        if (data.storyThornkeepPlanned()) return;
-        if (!data.instancesOf("thornkeep").isEmpty()) {
+        // The flag is the first continent's; a starter town elsewhere is built once and plans its own (§16i).
+        if (overworld.dimension().equals(Level.OVERWORLD)) {
+            if (data.storyThornkeepPlanned()) return;
+            boolean built = !data.instancesOf("thornkeep").isEmpty();
             data.setStoryThornkeepPlanned(true);
-            return;
+            if (built) return;
         }
-        data.setStoryThornkeepPlanned(true);
 
         ChunkGenerator gen = overworld.getChunkSource().getGenerator();
         RandomState rs = overworld.getChunkSource().randomState();

@@ -2806,6 +2806,47 @@ def koi_bucket(n):
     return k
 
 
+# ================================================================ drinks against the hostile lands (§16k)
+
+def _travel_flask(n, liquid, glow, neck, **pal):
+    """A round-bellied travelling flask in a leather cradle; what is inside shows through the glass and at the neck."""
+    k = Kit(n, a=(liquid, "gem"), l=(glow, "glow"), n=(0xDCE8F0, "gem"), c=(0xA87C4C, "wood"), b=(neck, "worn"), d=(0x4A3422, "worn"), **pal)
+    k.ball(8, 5.6, 8, 4.2, 4.0, 4.2, "a").box(4.6, 1.0, 4.6, 11.4, 2.2, 11.4, "d")
+    k.box(7, 9.2, 7, 9, 12.2, 9, "n").box(6.4, 12.0, 6.4, 9.6, 12.8, 9.6, "n").box(7.2, 12.8, 7.2, 8.8, 14.4, 8.8, "c")
+    k.box(6.6, 9.8, 6.6, 9.4, 10.6, 9.4, "b")
+    for x, z in ((4.2, 8), (11.8, 8), (8, 4.2), (8, 11.8)):
+        k.box(x - .5, 1.6, z - .5, x + .5, 6.4, z + .5, "d")
+    return k
+
+
+@item
+def stillmind_tonic(n):
+    """Deep blue, with one slow ring of light standing still in it and a silver bead on the cord."""
+    k = _travel_flask(n, 0x3A4CC8, 0x9ED0FF, 0xC8CCD8)
+    k.box(5.2, 5.2, 12.0, 10.8, 5.8, 12.5, "l", glow=True).box(5.2, 7.6, 12.0, 10.8, 8.0, 12.4, "l", glow=True)
+    k.box(5.0, 5.8, 12.0, 5.6, 7.6, 12.4, "l", glow=True).box(10.4, 5.8, 12.0, 11.0, 7.6, 12.4, "l", glow=True)
+    return k.ball(10, 10.0, 9.8, .8, .8, .8, "b")
+
+
+@item
+def cloudbreath_tea(n):
+    """Pale jade tea under a cap of white vapour, a windplume tied to the neck."""
+    k = _travel_flask(n, 0x8FD0B8, 0xFFFFFF, 0x4E8A5A, w=(0xF4FAFF, "fur"), g=(0x74B06A, "fur"))
+    k.ball(8, 7.8, 8, 3.8, 1.2, 3.8, "w")
+    k.tube([(9.4, 10.2, 9.4), (11.6, 11.6, 10.0), (13.2, 14.4, 10.2)], [.5, .8, .4], "w").c(10.2, 10.8, 9.8, .8, .8, .6, "g")
+    return k
+
+
+@item
+def emberheart_broth(n):
+    """Thick red broth with coals of light turning in it, wrapped in fur against the cold."""
+    k = _travel_flask(n, 0xB8401C, 0xFFB040, 0x8A2A1A, f=(0xE8DCC8, "fur"))
+    k.ball(8, 3.2, 8, 4.7, 1.7, 4.7, "f")
+    for x, y, z in ((6.4, 6.6, 11.9), (9.6, 7.6, 11.4), (11.9, 6.4, 9.2), (4.2, 6.8, 7.0), (8.2, 5.6, 12.1)):
+        k.c(x, y, z, 1.0, 1.0, .8, "l", ("z", 45), glow=True)
+    return k
+
+
 ICONLESS = {n for n in ITEMS if n.endswith("_egg")} | {"drake_scale", "serpent_scale", "koi_pellet"}
 
 

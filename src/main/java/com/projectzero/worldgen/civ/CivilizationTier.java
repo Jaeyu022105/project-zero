@@ -64,6 +64,16 @@ public record CivilizationTier(
         return buildingMix.getOrDefault(buildingTypeId, new CountRange(0, 0));
     }
 
+    /** This tier with the shabby sheds and the mentor's cottage of a town that players awaken in. */
+    public CivilizationTier starter() {
+        if (tier != 1 || mixFor("shabby_shed").max() >= 3) return this;
+        Map<String, CountRange> mix = new LinkedHashMap<>(buildingMix);
+        mix.put("shabby_shed", new CountRange(3, 3));
+        mix.put("ysolde_cottage", new CountRange(1, 1));
+        return new CivilizationTier(tier, id, name, minDiameter, maxDiameter, minBuildings, maxBuildings, minPopulation, maxPopulation,
+                spacingChunks, roadStyle, wallStyle, associationTier, services, districts, Collections.unmodifiableMap(mix), implemented, continent, modern);
+    }
+
     public Continent continentOf() {
         Continent c = Continent.byNumber(continent);
         return c == null ? Continent.FIRST : c;

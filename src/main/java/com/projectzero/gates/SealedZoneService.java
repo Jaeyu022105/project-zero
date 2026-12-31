@@ -240,6 +240,7 @@ public final class SealedZoneService {
             boolean near = SealedZoneRules.horizontalDistance(zone.center, p.getX(), p.getZ()) <= zone.radius + 64;
             if (credited.contains(p.getUUID()) || near) {
                 MilestoneTracker.recordGateCleared(p);
+                com.projectzero.continent.ContinentProgress.onGateCleared(p, level.dimension().location(), zone.rank);
                 p.connection.send(new ClientboundSetTitleTextPacket(title));
                 p.connection.send(new ClientboundSetSubtitleTextPacket(body));
                 SystemNotices.system(p, NoticeType.GATE, Component.literal("ZONE CLEARED"), body, body);

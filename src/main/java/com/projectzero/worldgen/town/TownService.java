@@ -198,29 +198,65 @@ public final class TownService {
     }
 
     /**
-     * Places a first-time player inside an assigned shabby shed of the spawn Frontier Town,
+     * The starter town of another continent than the first (§16i): built like the spawn town, but the world's spawn stays
+     * where it is. {@code spot} comes from {@link #findStartSpot}, or is null to look for it here and now.
+     */
+    public static @Nullable TownSavedData.TownRecord ensureStartTown(ServerLevel level, @Nullable BlockPos spot) {
+        if (level.dimension().equals(Level.OVERWORLD)) return ensureSpawnTown(level);
+        TownSavedData data = TownSavedData.get(level);
+        TownSavedData.TownRecord existing = data.startTown();
+        if (existing != null) return existing;
+        if (!level.getGameRules().getBoolean(TownRules.RULE_FRONTIER_START) || data.spawnTownAttempted()) return null;
+        data.setSpawnTownAttempted(true);
+        if (spot == null) spot = findStartSpot(level);
+        long seed = level.getSeed() ^ 0x46524F4E54494552L;
+        String name = data.pickUniqueName(seed, com.projectzero.worldgen.continent.Continent.orFirst(level));
+        ProjectZero.LOGGER.info("Placing starter town '{}' on {} at {}", name, level.dimension().location(), spot.toShortString());
+        return SettlementBuilder.buildLive(level, spot, 1, name, true, seed).record();
+    }
+
+    /** Room for a starter town near the hamlet nearest the middle of the continent, so that it lies on dry land. */
+    public static BlockPos findStartSpot(ServerLevel level) {
+        com.projectzero.worldgen.rail.RailNetwork.Town t =
+                com.projectzero.worldgen.rail.RailNetwork.nearestTown(level, 1, 0, 0, 0, START_REACH);
+        return findSuitableSpawnSpot(level, t == null ? BlockPos.ZERO : new BlockPos(t.x(), 0, t.z()));
+    }
+
+    private static final int START_REACH = 8000;
+
+    /**
+     * Places a first-time player inside an assigned shabby shed of the starter town of their continent,
      * sets their respawn point there, attunes their shed waypoint stone, and nudges a brand-new
      * world to night-to-dawn light.
      */
     public static void handleFirstJoinShedStart(ServerPlayer player) {
-        ServerLevel overworld = player.server.overworld();
-        if (!overworld.getGameRules().getBoolean(TownRules.RULE_FRONTIER_START)) return;
         if (player.getPersistentData().getBoolean(TAG_FRONTIER_STARTED)) return;
-
-        TownSavedData.TownRecord town = ensureSpawnTown(overworld);
-        if (town == null) return;
-
-        TownSavedData data = TownSavedData.get(overworld);
-        TownSavedData.ShedAssignment shed = data.assignShed(player.getUUID(), town);
-        if (shed == null) return;
-
-        BlockPos pos = shed.shedPos();
-        if (overworld.getDayTime() < 200L) {
-            overworld.setDayTime(TownRules.FIRST_JOIN_DAWN_TIME);
+        com.projectzero.continent.StartContinent.onFirstJoin(player);
+        ServerLevel home = com.projectzero.continent.StartContinent.homeLevel(player);
+        if (!home.getGameRules().getBoolean(TownRules.RULE_FRONTIER_START)) {
+            player.getPersistentData().putBoolean(TAG_FRONTIER_STARTED, true);
+            if (home != player.serverLevel()) com.projectzero.continent.StartContinent.moveWithoutTown(player, home);
+            return;
         }
 
-        player.teleportTo(overworld, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, -90.0F, 0.0F);
-        player.setRespawnPosition(overworld.dimension(), pos, -90.0F, true, false);
+        TownSavedData.TownRecord town = ensureStartTown(home, null);
+        if (town != null) putInShed(player, home, town);
+    }
+
+    /** Gives a player a shed of this starter town and puts them in it. */
+    public static boolean putInShed(ServerPlayer player, ServerLevel level, TownSavedData.TownRecord town) {
+        TownSavedData data = TownSavedData.get(level);
+        TownSavedData.ShedAssignment shed = data.assignShed(player.getUUID(), town);
+        if (shed == null) return false;
+
+        BlockPos pos = shed.shedPos();
+        ServerLevel clock = player.server.overworld();
+        if (clock.getDayTime() < 200L) {
+            clock.setDayTime(TownRules.FIRST_JOIN_DAWN_TIME);
+        }
+
+        player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, -90.0F, 0.0F);
+        player.setRespawnPosition(level.dimension(), pos, -90.0F, true, false);
         player.getPersistentData().putBoolean(TAG_FRONTIER_STARTED, true);
 
         // Auto-attune the player to their own shed's waypoint stone (works for both v1 and v2 towns).
@@ -232,23 +268,24 @@ public final class TownService {
             BlockPos off = FrontierTownBuilder.SHED_ORIGINS[shedIdx];
             wpPos = town.center().offset(off.getX() + 1, 1, off.getZ() + 4);
         }
-        if (wpPos != null && WaypointSavedData.get(overworld).get(wpPos) != null) {
-            PlayerWaypoints.add(player, overworld.dimension().location(), wpPos.asLong());
+        if (wpPos != null && WaypointSavedData.get(level).get(wpPos) != null) {
+            PlayerWaypoints.add(player, level.dimension().location(), wpPos.asLong());
         }
+        return true;
     }
 
     /** Returns a respawning player to their assigned shed if they have no bed set. */
     public static void handleRespawnFallback(ServerPlayer player) {
-        ServerLevel overworld = player.server.overworld();
-        if (!overworld.getGameRules().getBoolean(TownRules.RULE_FRONTIER_START)) return;
+        ServerLevel home = com.projectzero.continent.StartContinent.homeLevel(player);
+        if (!home.getGameRules().getBoolean(TownRules.RULE_FRONTIER_START)) return;
         if (player.getRespawnPosition() != null) return;
 
-        TownSavedData.ShedAssignment shed = TownSavedData.get(overworld).shedFor(player.getUUID());
+        TownSavedData.ShedAssignment shed = TownSavedData.get(home).shedFor(player.getUUID());
         if (shed == null) return;
 
         BlockPos pos = shed.shedPos();
-        player.teleportTo(overworld, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, -90.0F, 0.0F);
-        player.setRespawnPosition(overworld.dimension(), pos, -90.0F, true, false);
+        player.teleportTo(home, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, -90.0F, 0.0F);
+        player.setRespawnPosition(home.dimension(), pos, -90.0F, true, false);
     }
 
     /** Finalizes any worldgen Frontier Towns (v1 or v2) once their surrounding chunks load on the server thread. */

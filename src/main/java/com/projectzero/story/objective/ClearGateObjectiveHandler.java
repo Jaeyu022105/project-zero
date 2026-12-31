@@ -76,7 +76,7 @@ public final class ClearGateObjectiveHandler implements StoryObjectiveHandler {
     }
 
     private static void ensureQuietGateNearTown(ServerPlayer player, PlayerStory state, GateRank minRank) {
-        ServerLevel overworld = player.server.getLevel(Level.OVERWORLD);
+        ServerLevel overworld = com.projectzero.continent.StartContinent.homeLevel(player);
         ServerLevel dungeon = player.server.getLevel(GateService.DUNGEON);
         if (overworld == null || dungeon == null) return;
 
@@ -87,7 +87,7 @@ public final class ClearGateObjectiveHandler implements StoryObjectiveHandler {
         boolean hasNearby = DungeonSavedData.get(dungeon).records().stream()
                 .anyMatch(r -> !r.cleared
                         && r.rank.ordinal() >= minRank.ordinal()
-                        && r.originDim.equals(Level.OVERWORLD.location())
+                        && r.originDim.equals(overworld.dimension().location())
                         && r.gateAnchor.distSqr(anchor) <= maxExistSq);
         if (hasNearby) return;
 

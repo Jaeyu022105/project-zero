@@ -360,7 +360,12 @@ public final class SkillService {
         if (player.tickCount % 20 == 0) {
             int max = maxMana(player);
             int beforeInt = data.currentMana();
-            if (data.rawMana() < max) {
+            double pressed = com.projectzero.continent.HostileTraits.manaDrain(player, data.rawMana(), max);
+            if (pressed > 0.0) {
+                data.setMana(data.rawMana() - pressed, max);
+                changed = true;
+                if (data.currentMana() != beforeInt) syncNow = true;
+            } else if (data.rawMana() < max) {
                 double regen = SkillRules.manaRegenPerSecond(max)
                         + com.projectzero.equipment.EquipmentService.manaRegenBonus(player);
                 if (com.projectzero.sect.SectSkillBehaviors.isStillWaterActive(player)) {
@@ -372,6 +377,7 @@ public final class SkillService {
                 }
                 // Calm bonus, mana veins and mana-dead areas (MAGIC-COMBAT-PLAN §4a).
                 regen *= com.projectzero.magic.ManaControl.regenMult(player);
+                regen *= com.projectzero.continent.HostileTraits.manaRegen(player);
                 data.setMana(data.rawMana() + regen, max);
                 changed = true;
                 if (data.currentMana() != beforeInt) syncNow = true;

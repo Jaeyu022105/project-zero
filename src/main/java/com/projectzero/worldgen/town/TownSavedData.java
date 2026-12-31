@@ -152,6 +152,12 @@ public final class TownSavedData extends SavedData {
         return towns.values().stream().findFirst().orElse(null);
     }
 
+    /** The town new players awaken in, or null: unlike {@link #spawnTown} never just any town. */
+    public @Nullable TownRecord startTown() {
+        for (TownRecord t : towns.values()) if (t.spawnTown()) return t;
+        return null;
+    }
+
     public @Nullable TownRecord byId(String id) {
         return towns.get(id);
     }

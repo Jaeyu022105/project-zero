@@ -58,7 +58,7 @@ public final class Act3RedGateController {
     public static void ensureVeskRecruiter(ServerPlayer player) {
         MinecraftServer server = player.getServer();
         if (server == null) return;
-        ServerLevel overworld = server.getLevel(Level.OVERWORLD);
+        ServerLevel overworld = com.projectzero.continent.StartContinent.homeLevel(player);
         if (overworld == null) return;
 
         BlockPos spot = AssociationSiteData.get(overworld).nearest(player.blockPosition());
@@ -85,7 +85,7 @@ public final class Act3RedGateController {
     public static @Nullable RedGateSavedData.RedGateRecord ensureScriptedRedGate(ServerPlayer player) {
         MinecraftServer server = player.getServer();
         if (server == null) return null;
-        ServerLevel overworld = server.getLevel(Level.OVERWORLD);
+        ServerLevel overworld = com.projectzero.continent.StartContinent.homeLevel(player);
         ServerLevel redLevel = server.getLevel(RedGateService.RED_GATE);
         if (overworld == null || redLevel == null) return null;
 
@@ -217,7 +217,7 @@ public final class Act3RedGateController {
         if (tick % 1200L != 300L) return; // Check once per minute
 
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-            if (!sp.serverLevel().dimension().equals(Level.OVERWORLD)) continue;
+            if (!com.projectzero.continent.StartContinent.isHome(sp)) continue;
             PlayerStory story = PlayerStory.get(sp);
             if (!story.hasFlag("ashen_hand_exposed")) continue;
 

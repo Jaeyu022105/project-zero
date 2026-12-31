@@ -154,7 +154,7 @@ public final class AffinityService {
         if (tags.isEmpty()) return;
 
         AffinityProfile profile = profileOf(target);
-        float mult = profile.multiplier(tags);
+        float mult = com.projectzero.continent.HostileTraits.lean(target, profile, tags, profile.multiplier(tags));
         if (Math.abs(mult - 1.0F) > 0.01F) {
             event.setAmount(event.getAmount() * mult);
             if (event.getSource().getEntity() instanceof ServerPlayer player) {

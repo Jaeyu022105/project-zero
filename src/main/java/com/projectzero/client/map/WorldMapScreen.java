@@ -124,8 +124,7 @@ public final class WorldMapScreen extends Screen {
         g.enableScissor(mapX, mapY, mapX + mapW, mapY + mapH);
         g.fill(mapX, mapY, mapX + mapW, mapY + mapH, relief() ? 0xFFAEBBCD : 0xFF050B13);
         if (isContinentView()) {
-            String label = Component.translatable("screen.projectzero.world_map.continent_stub").getString();
-            g.drawCenteredString(font, label, mapX + mapW / 2, mapY + mapH / 2, LABEL);
+            hoverTooltip = WorldChart.draw(g, font, mapX, mapY, mapW, mapH, inside(mouseX, mouseY, mapX, mapY, mapX + mapW, mapY + mapH) ? mouseX : -999, mouseY);
         } else if (mc.level != null) {
             if (relief()) {
                 relief.look(mapX, mapY, mapW, mapH, centerX, centerZ, zoom());
@@ -139,6 +138,7 @@ public final class WorldMapScreen extends Screen {
             drawPlayerArrow(g, mc.player);
         }
         g.disableScissor();
+        if (isContinentView()) return;
         if (!relief()) drawScale(g);
         drawPlaceUnderMouse(g, mc, mouseX, mouseY);
         String layer = Component.translatable(caveLayer ? "screen.projectzero.world_map.cave_layer" : "screen.projectzero.world_map.surface_layer").getString();
@@ -320,7 +320,7 @@ public final class WorldMapScreen extends Screen {
                 g.drawCenteredString(font, town.name(), p[0], p[1] + 7, 0xFFEAF7FF);
                 if (near(mouseX, mouseY, p[0], p[1], 8)) {
                     hoverTooltip = List.of(Component.literal(town.name()),
-                            Component.literal("Frontier Town").withStyle(net.minecraft.ChatFormatting.GRAY));
+                            Component.translatable("screen.projectzero.world_map.town_tier." + net.minecraft.util.Mth.clamp(town.tier(), 1, 4)).withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             }
             for (var waypoint : ClientWaypointCache.entries()) {
@@ -330,16 +330,17 @@ public final class WorldMapScreen extends Screen {
                 HudShapes.diamond(g, p[0], p[1], 3F, MARKER_COLORS[2], NAVY);
                 if (near(mouseX, mouseY, p[0], p[1], 6)) hoverTooltip = List.of(Component.literal(waypoint.name()));
             }
-            // Train station & halt markers (§16f) — TODO(claude-art): dedicated rail station icon.
+            // Where a journey starts (§16f): stations, airports, docks and piers, each in its own color.
             for (var route : WorldMapMarkers.routes(level.dimension().location())) {
-                if (!("train_halt".equals(route.kind()) || "train_station".equals(route.kind()))) continue;
                 if (route.points().isEmpty()) continue;
                 BlockPos pos = route.points().get(0);
                 int[] p = screen(pos.getX(), pos.getZ());
-                HudShapes.diamond(g, p[0], p[1], 3.2F, 0xFFFFB84D, NAVY);
+                boolean plane = "airport".equals(route.kind());
+                HudShapes.diamond(g, p[0], p[1], plane ? 4F : 3.2F, hubColor(route.kind()), NAVY);
+                if (plane) HudShapes.arrow(g, p[0], p[1], 0F, 2.4F, 0xFFFFFFFF, 0xFFFFFFFF, 0);
                 if (near(mouseX, mouseY, p[0], p[1], 6)) {
                     hoverTooltip = List.of(Component.literal(route.name()),
-                            Component.literal("Rail Line").withStyle(net.minecraft.ChatFormatting.GOLD));
+                            Component.translatable("screen.projectzero.world_map.hub." + route.kind()).withStyle(net.minecraft.ChatFormatting.GOLD));
                 }
             }
         }
@@ -369,6 +370,17 @@ public final class WorldMapScreen extends Screen {
                 hoverTooltip = List.of(Component.literal("◆ ").withStyle(net.minecraft.ChatFormatting.GOLD).append(storyTip));
             }
         }
+    }
+
+    private static int hubColor(String kind) {
+        return switch (kind) {
+            case "airport" -> 0xFF4C9BE8;
+            case "airship" -> 0xFFD88AE0;
+            case "ferry" -> 0xFF4FD0B8;
+            case "cable_car" -> 0xFFE06A5A;
+            case "subway" -> 0xFF9AA6FF;
+            default -> 0xFFFFB84D;
+        };
     }
 
     /** Same outlined chevron as the minimap; the world map is north-up, so it turns with the player. */
@@ -420,11 +432,14 @@ public final class WorldMapScreen extends Screen {
         }
         g.fill(sideX + 7, viewY - GAP - 1, sideRight - 7, viewY - GAP, 0x403FD0FF);
         boolean model = com.projectzero.config.ClientConfig.MAP_RELIEF.get();
-        int left = sideX + 7, right = sideRight - 7, middle = (left + right) / 2;
-        button(g, left, viewY, middle, "screen.projectzero.world_map.view_model", model, mouseX, mouseY);
-        button(g, middle, viewY, right, "screen.projectzero.world_map.view_flat", !model, mouseX, mouseY);
+        int left = sideX + 7, right = sideRight - 7;
+        int third = (right - left) / 3;
+        boolean chart = isContinentView();
+        button(g, left, viewY, left + third, "screen.projectzero.world_map.view_model", model && !chart, mouseX, mouseY);
+        button(g, left + third, viewY, left + 2 * third, "screen.projectzero.world_map.view_flat", !model && !chart, mouseX, mouseY);
+        button(g, left + 2 * third, viewY, right, "screen.projectzero.world_map.view_world", chart, mouseX, mouseY);
         button(g, left, homeY, right, "screen.projectzero.world_map.center", true, mouseX, mouseY);
-        String zoomText = Component.translatable("screen.projectzero.world_map.zoom", zoom() < 1D ? "1/" + Math.round(1D / zoom()) : String.valueOf((int) zoom())).getString();
+        String zoomText = isContinentView() ? "" : Component.translatable("screen.projectzero.world_map.zoom", zoom() < 1D ? "1/" + Math.round(1D / zoom()) : String.valueOf((int) zoom())).getString();
         g.drawString(font, fit(zoomText, right - left), left + 1, homeY + BUTTON + GAP + 1, MUTED, false);
     }
 
@@ -520,7 +535,13 @@ public final class WorldMapScreen extends Screen {
             }
             int left = sideX + 7, right = sideRight - 7;
             if (inside(mouseX, mouseY, left, viewY, right, viewY + BUTTON)) {
-                com.projectzero.config.ClientConfig.MAP_RELIEF.set(mouseX < (left + right) / 2);
+                int pick = (int) ((mouseX - left) / ((right - left) / 3));
+                if (pick >= 2) {
+                    zoomIndex = zoomLevels.length - 1;
+                    return true;
+                }
+                if (isContinentView()) zoomIndex = 2;
+                com.projectzero.config.ClientConfig.MAP_RELIEF.set(pick == 0);
                 com.projectzero.config.ClientConfig.MAP_RELIEF.save();
                 return true;
             }
@@ -574,6 +595,7 @@ public final class WorldMapScreen extends Screen {
         double was = zoom();
         zoomIndex = Math.max(0, Math.min(zoomLevels.length - 1, zoomIndex + (scrollY > 0 ? -1 : 1)));
         // The place under the mouse stays under it.
+        if (isContinentView() || was == zoomLevels[zoomLevels.length - 1]) return true; // the chart has no place under the mouse
         double[] pull = relief() ? relief.drag(pullX, pullY) : new double[]{pullX / was, pullY / was};
         double keep = 1D - was / zoom();
         centerX += pull[0] * keep;
@@ -594,6 +616,7 @@ public final class WorldMapScreen extends Screen {
     @Override public void onClose() { Minecraft.getInstance().setScreen(null); }
 
     private void centerOnPlayer() {
+        if (isContinentView()) zoomIndex = 2;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) { centerX = mc.player.getX(); centerZ = mc.player.getZ(); }
     }

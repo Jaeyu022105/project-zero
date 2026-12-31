@@ -5,6 +5,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.projectzero.ProjectZero;
 import com.projectzero.association.AssociationService;
 import com.projectzero.association.HunterRank;
+import com.projectzero.continent.ContinentProgress;
+import com.projectzero.continent.ContinentRules;
 import com.projectzero.economy.WalletService;
 import com.projectzero.registry.ModBlocks;
 import com.projectzero.ui.NoticeType;
@@ -57,8 +59,7 @@ public final class FlightService {
     private FlightService() {}
 
     public static final long FARE = 600L;
-    /** Flying out to a further continent needs the rank that brings a hunter to the capital; flying back only a license. */
-    // TODO(seals): §16g asks for the current continent's seal on the license; use it here once seals exist.
+    /** Without the seals of §16g (gamerule continentSeals off) flying out needs this rank; flying back only a license. */
     public static final HunterRank OUTBOUND_RANK = HunterRank.C;
     private static final int COUNTDOWN_TICKS = 20 * 15;
     private static final int SEARCH_CHUNKS = 4000;
@@ -236,7 +237,7 @@ public final class FlightService {
             List<Way> ways = ways(level, a, List.of(player));
             if (ways.isEmpty()) return true;
             Way to = b != null ? b.to : ways.get(0);
-            Component refusal = refusal(player, level, to.continent());
+            Component refusal = refusal(player, level, to.continent(), seated(level, a));
             if (refusal != null) {
                 SystemNotices.system(player, NoticeType.WARNING, refusal);
                 return true;
@@ -286,18 +287,31 @@ public final class FlightService {
     }
 
     /** Why this player may not fly from here, or null. Money is checked again when the plane leaves. */
-    private static @Nullable Component refusal(ServerPlayer player, ServerLevel level, int to) {
+    private static @Nullable Component refusal(ServerPlayer player, ServerLevel level, int to, List<ServerPlayer> aboard) {
         if (player.isCreative()) return null;
         if (!AssociationService.registered(player) || !AssociationService.hasLicense(player)) {
             return Component.translatable("dialogue.projectzero.flight.need_license");
         }
         boolean outbound = to > Continent.orFirst(level).number();
+        boolean seals = level.getGameRules().getBoolean(ContinentRules.RULE_SEALS);
+        if (outbound && seals && !ContinentProgress.open(player, to) && !withSomebody(aboard, to)) {
+            ContinentRules need = ContinentRules.byNumber(to - 1);
+            int[] at = ContinentProgress.progress(player, need);
+            return Component.translatable(need.bossTypes().isEmpty() ? "dialogue.projectzero.flight.need_seal_gates" : "dialogue.projectzero.flight.need_seal",
+                    need.name(), at[0], at[1]);
+        }
         HunterRank rank = AssociationService.rank(player);
-        if (outbound && rank.ordinal() < OUTBOUND_RANK.ordinal()) {
+        if (outbound && !seals && rank.ordinal() < OUTBOUND_RANK.ordinal()) {
             return Component.translatable("dialogue.projectzero.flight.rank_too_low", OUTBOUND_RANK.name(), rank.name());
         }
         if (WalletService.balance(player) < FARE) return Component.translatable("dialogue.projectzero.train.not_enough_marks", FARE);
         return null;
+    }
+
+    /** A guest may fly along with somebody aboard who has earned the way (§16i); the bosses there stay locked to them. */
+    private static boolean withSomebody(List<ServerPlayer> aboard, int to) {
+        for (ServerPlayer p : aboard) if (ContinentProgress.open(p, to)) return true;
+        return false;
     }
 
     private static List<ServerPlayer> seated(ServerLevel level, AirportSavedData.Airport a) {
@@ -362,7 +376,7 @@ public final class FlightService {
         }
         List<ServerPlayer> flying = new ArrayList<>();
         for (ServerPlayer p : riders) {
-            Component refusal = b.free ? null : refusal(p, level, b.to.continent());
+            Component refusal = b.free ? null : refusal(p, level, b.to.continent(), riders);
             if (refusal != null) {
                 p.stopRiding();
                 SystemNotices.system(p, NoticeType.WARNING, refusal);

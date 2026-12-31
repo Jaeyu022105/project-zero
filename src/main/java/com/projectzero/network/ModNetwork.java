@@ -77,7 +77,8 @@ public final class ModNetwork {
     // 81: The far view starts at single blocks (every level one up, §43).
     // 82: Whirlpools (WhirlPacket, §36o).
     // 84: Layers in the far view's tiles, and its landmarks (FarMarksPacket, §43).
-    private static final int PROTOCOL_VERSION = 85;
+    // 86: The continents: progress, the starting choice and the world chart (SyncContinents-, OpenAwakening-, ChooseStart-, RequestChart- and ContinentChartPacket, §16k).
+    private static final int PROTOCOL_VERSION = 86;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -85,6 +86,11 @@ public final class ModNetwork {
             .simpleChannel();
 
     public static void register() {
+        CHANNEL.messageBuilder(SyncContinentsPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(SyncContinentsPacket::encode).decoder(SyncContinentsPacket::decode).consumerMainThread(SyncContinentsPacket::handle).add();
+        CHANNEL.messageBuilder(OpenAwakeningPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(OpenAwakeningPacket::encode).decoder(OpenAwakeningPacket::decode).consumerMainThread(OpenAwakeningPacket::handle).add();
+        CHANNEL.messageBuilder(ContinentChartPacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(ContinentChartPacket::encode).decoder(ContinentChartPacket::decode).consumerMainThread(ContinentChartPacket::handle).add();
+        CHANNEL.messageBuilder(ChooseStartPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(ChooseStartPacket::encode).decoder(ChooseStartPacket::decode).consumerMainThread(ChooseStartPacket::handle).add();
+        CHANNEL.messageBuilder(RequestChartPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(RequestChartPacket::encode).decoder(RequestChartPacket::decode).consumerMainThread(RequestChartPacket::handle).add();
         CHANNEL.messageBuilder(FarWantPacket.class, NetworkDirection.PLAY_TO_SERVER).encoder(FarWantPacket::encode).decoder(FarWantPacket::decode).consumerMainThread(FarWantPacket::handle).add();
         CHANNEL.messageBuilder(FarTilePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(FarTilePacket::encode).decoder(FarTilePacket::decode).consumerMainThread(FarTilePacket::handle).add();
         CHANNEL.messageBuilder(FarStalePacket.class, NetworkDirection.PLAY_TO_CLIENT).encoder(FarStalePacket::encode).decoder(FarStalePacket::decode).consumerMainThread(FarStalePacket::handle).add();

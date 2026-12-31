@@ -327,6 +327,15 @@ public final class ModItems {
     // Icons and the helm's worn layer: tools/textures/sea_items.py.
     public static final RegistryObject<Item> TIDEGLASS_HELM = ITEMS.register("tideglass_helm",
             com.projectzero.sea.TideglassHelmItem::new);
+    /** Drinks against the continents' hostile traits; art from tools/textures/continent_items.py. */
+    public static final RegistryObject<Item> STILLMIND_TONIC = ward("stillmind_tonic", com.projectzero.continent.HostileTrait.MANA_PRESSURE);
+    public static final RegistryObject<Item> CLOUDBREATH_TEA = ward("cloudbreath_tea", com.projectzero.continent.HostileTrait.THIN_AIR);
+    public static final RegistryObject<Item> EMBERHEART_BROTH = ward("emberheart_broth", com.projectzero.continent.HostileTrait.BITTER_COLD);
+
+    private static RegistryObject<Item> ward(String name, com.projectzero.continent.HostileTrait trait) {
+        return ITEMS.register(name, () -> new com.projectzero.continent.WardDrinkItem(name, trait));
+    }
+
     public static final RegistryObject<Item> EAR_WAX = ITEMS.register("ear_wax", com.projectzero.mobs.siren.EarWaxItem::new);
     public static final RegistryObject<Item> GILLROOT_DRAUGHT = ITEMS.register("gillroot_draught",
             com.projectzero.sea.GillrootDraughtItem::new);

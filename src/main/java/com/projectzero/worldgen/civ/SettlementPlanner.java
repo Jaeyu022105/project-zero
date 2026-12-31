@@ -1180,7 +1180,7 @@ public final class SettlementPlanner {
                     gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 22, false);
         }
 
-        if (tierNum == 1 && tier.continent() == 1) { // where the story starts
+        if (tierNum == 1 && (tier.continent() == 1 || tier.mixFor("shabby_shed").max() > 0)) { // where the story starts
             int shedCount = Math.max(3, tier.mixFor("shabby_shed").roll(rng));
             int shedClusterX = cartWX - (int) Math.round(perpDirX * 14);
             int shedClusterZ = cartWZ - (int) Math.round(perpDirZ * 14);

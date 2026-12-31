@@ -52,6 +52,7 @@ public final class SettlementBuilder {
                                      String townName, boolean isSpawnTown, long seed) {
         long startNs = System.nanoTime();
         CivilizationTier tier = CivilizationTierRegistry.tier(com.projectzero.worldgen.continent.Continent.orFirst(level), tierNumber);
+        if (isSpawnTown) tier = tier.starter();
         SettlementPlanner.TerrainSampler sampler = SettlementPlanner.fromGenerator(
                 level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState());
         SettlementPlan plan = SettlementPlanner.plan(sampler, anchor.getX(), anchor.getZ(), seed, tier);

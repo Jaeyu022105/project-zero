@@ -302,6 +302,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TIDEGLASS_HELM.get());
                         output.accept(ModItems.GILLROOT_DRAUGHT.get());
                         output.accept(ModItems.EAR_WAX.get());
+                        output.accept(ModItems.STILLMIND_TONIC.get());
+                        output.accept(ModItems.CLOUDBREATH_TEA.get());
+                        output.accept(ModItems.EMBERHEART_BROTH.get());
                         output.accept(com.projectzero.gods.GodContent.SEA_KINGS_TINE.get());
                         output.accept(com.projectzero.gods.GodContent.THUNDER_HAMMERHEAD.get());
                         output.accept(com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD.get());

@@ -106,6 +106,27 @@
       "price": 320,
       "stock_per_day": 1,
       "minimum_rank": "D"
+    },
+    {
+      "item": "projectzero:stillmind_tonic",
+      "count": 1,
+      "price": 90,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:cloudbreath_tea",
+      "count": 1,
+      "price": 110,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:emberheart_broth",
+      "count": 1,
+      "price": 130,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
     }
   ]
 }

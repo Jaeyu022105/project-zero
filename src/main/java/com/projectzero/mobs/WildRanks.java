@@ -52,6 +52,10 @@ public final class WildRanks {
         return ranks;
     }
 
+    public static boolean has(EntityType<?> type) {
+        return ranks().containsKey(type);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof LivingEntity mob)) return;

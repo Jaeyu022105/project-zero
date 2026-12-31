@@ -876,6 +876,7 @@ public final class RedGateService {
         for (ServerPlayer sp : inRegion) {
             MilestoneTracker.recordGateCleared(sp);
             GuildService.onGateCleared(sp, rec.rank);
+            com.projectzero.continent.ContinentProgress.onGateCleared(sp, rec.originDim, rec.rank);
             if (Act3RedGateController.STORY_RED_GATE_ID.equals(rec.storyId)) {
                 SystemNotices.system(sp, NoticeType.QUEST, Component.literal("EXIT CONDITION MET"),
                         Component.translatable("story.projectzero.act3.magistrate.kill_1").withStyle(ChatFormatting.GOLD), null);

@@ -29,7 +29,7 @@ public final class TrainingEvents {
 
     static {
         TownService.registerOnTownBuilt((level, town) -> {
-            if (town.spawnTown() && level.dimension().equals(Level.OVERWORLD)) {
+            if (town.spawnTown() && com.projectzero.worldgen.continent.Continent.isContinent(level)) {
                 TrainingYardBuilder.buildForTown(level, town);
             }
         });
@@ -38,7 +38,7 @@ public final class TrainingEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        ServerLevel overworld = player.server.overworld();
+        ServerLevel overworld = com.projectzero.continent.StartContinent.homeLevel(player);
         TownSavedData.TownRecord town = TownSavedData.get(overworld).spawnTown();
         if (town != null && !TrainingYardData.get(overworld).attempted(town.id())) {
             TrainingYardBuilder.buildForTown(overworld, town);
@@ -47,7 +47,7 @@ public final class TrainingEvents {
 
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent.Post event) {
-        if (!(event.level instanceof ServerLevel level) || !level.dimension().equals(Level.OVERWORLD)) return;
+        if (!(event.level instanceof ServerLevel level) || !com.projectzero.worldgen.continent.Continent.isContinent(level)) return;
         if (level.getGameTime() % 200 != 37) return;
         for (TrainingYardData.Yard yard : TrainingYardData.get(level).yards()) {
             if (level.getNearestPlayer(yard.center().getX(), yard.center().getY(), yard.center().getZ(), 48, false) != null) {

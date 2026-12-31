@@ -184,7 +184,7 @@ public final class TownCommands {
     private static int tpShed(CommandSourceStack src)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = src.getPlayerOrException();
-        ServerLevel overworld = player.server.overworld();
+        ServerLevel overworld = com.projectzero.continent.StartContinent.homeLevel(player);
         TownSavedData data = TownSavedData.get(overworld);
         TownSavedData.ShedAssignment shed = data.shedFor(player.getUUID());
         if (shed == null) {

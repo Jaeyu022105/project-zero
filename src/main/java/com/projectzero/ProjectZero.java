@@ -59,6 +59,7 @@ public final class ProjectZero {
         com.projectzero.myth.MythEntities.register(modBus);
         com.projectzero.den.DenEntities.register(modBus);
         com.projectzero.mobs.siren.SirenEffects.init();
+        com.projectzero.continent.HostileTrait.init();
         com.projectzero.gods.GodContent.init();
         com.projectzero.myth.MythEffects.register(modBus);
         ModMenus.MENUS.register(modBus);
@@ -73,6 +74,7 @@ public final class ProjectZero {
         modBus.addListener(com.projectzero.worldgen.ModWorldgen::onCommonSetup);
 
         GateRules.init();
+        com.projectzero.continent.ContinentRules.init();
         com.projectzero.gates.red.RedGateRules.init();
         com.projectzero.gates.hidden.HiddenDungeonRules.init();
         com.projectzero.gates.HardStartRules.init();

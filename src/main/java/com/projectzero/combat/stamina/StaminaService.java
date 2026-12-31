@@ -155,7 +155,8 @@ public final class StaminaService {
         // Sprint drain: 2/s (scaled by armor weight); cannot sprint while exhausted or at 0.
         boolean sprinting = player.isSprinting() && !player.isPassenger() && !player.getAbilities().flying;
         if (sprinting) {
-            float sprintTickCost = StaminaRules.scaledCost(player, StaminaRules.SPRINT_COST_PER_TICK);
+            float sprintTickCost = StaminaRules.scaledCost(player, StaminaRules.SPRINT_COST_PER_TICK)
+                    * com.projectzero.continent.HostileTraits.sprintCost(player);
             if (st.exhausted() || st.current() < sprintTickCost) {
                 player.setSprinting(false);
                 sprinting = false;
@@ -176,7 +177,8 @@ public final class StaminaService {
         if (!sprinting && !rolling && st.current() < st.max()
                 && now - st.lastSpendTick() >= StaminaRules.REGEN_DELAY_TICKS) {
             boolean guarding = ParryService.isGuarding(player) || player.isBlocking();
-            float regen = StaminaRules.REGEN_PER_TICK * (guarding ? StaminaRules.GUARD_REGEN_MULT : 1.0F);
+            float regen = StaminaRules.REGEN_PER_TICK * (guarding ? StaminaRules.GUARD_REGEN_MULT : 1.0F)
+                    * com.projectzero.continent.HostileTraits.staminaRegen(player);
             st.setCurrent(st.current() + regen);
             if (st.exhausted() && st.current() >= st.max() * StaminaRules.EXHAUSTED_RECOVERY_FRACTION) {
                 st.setExhausted(false);

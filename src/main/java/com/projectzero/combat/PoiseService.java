@@ -120,6 +120,7 @@ public final class PoiseService {
         if (!target.isAlive() || target.level().isClientSide() || amount <= 0.0) {
             return false;
         }
+        if (com.projectzero.continent.BossLock.holdsStance(target, source)) return false;
         com.projectzero.sea.SeaGrab.onPoiseDamage(target, amount);
         long now = target.level().getGameTime();
         PoiseState s = state(target);
@@ -241,6 +242,7 @@ public final class PoiseService {
     /** Immediately staggers {@code target} for {@code durationTicks} (e.g. knocking a boss off a wall or perch). */
     public static void forceStagger(LivingEntity target, @Nullable ServerPlayer source, int durationTicks) {
         if (target instanceof Player || !target.isAlive() || target.level().isClientSide()) return;
+        if (com.projectzero.continent.BossLock.holdsStance(target, source)) return;
         long now = target.level().getGameTime();
         PoiseState s = state(target);
         int dur = Math.max(10, durationTicks);

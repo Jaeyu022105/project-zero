@@ -54,7 +54,7 @@ public class AncientGateFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos ground = new BlockPos(origin.getX(), max - 1, origin.getZ());
         if (ground.getY() <= level.getMinBuildHeight() + 4 || ground.getY() > level.getMaxBuildHeight() - 24) return false;
 
-        GateRank rank = GateRules.randomRank(random);
+        GateRank rank = com.projectzero.continent.BandRanks.worldgenGate(com.projectzero.worldgen.continent.Continent.of(ctx.chunkGenerator()), random);
         GateSize size = GateRules.randomSize(random);
         boolean alongX = random.nextBoolean();
         AncientGatePlan plan = AncientGate.plan(size, random, null);

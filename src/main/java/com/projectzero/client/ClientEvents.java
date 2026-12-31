@@ -41,6 +41,7 @@ public final class ClientEvents {
         TrainFadeOverlay.reset();
         com.projectzero.client.map.ClientExploration.clear();
         com.projectzero.client.map.WorldMapMarkers.clear();
+        com.projectzero.client.map.WorldChart.clear();
         com.projectzero.client.map.MapTileCache.clear(net.minecraft.client.Minecraft.getInstance());
         com.projectzero.client.anim.MeleeAttackClient.resetDrawState();
         ClientStaminaCache.reset();

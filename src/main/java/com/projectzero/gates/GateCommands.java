@@ -156,7 +156,7 @@ public final class GateCommands {
         int nearbyOpen = GateService.countOpenGatesWithin(level, pos, GateRules.SPAWN_PLAYER_CAP_RADIUS);
         boolean capped = nearbyOpen >= GateRules.SPAWN_PLAYER_CAP_COUNT;
         GateService.RankShiftInfo shiftInfo = GateService.computeRankShift(level, pos);
-        int[] rankOdds = GateRules.shiftedRankWeights(shiftInfo.shift());
+        int[] rankOdds = com.projectzero.continent.BandRanks.gateOdds(level, pos, shiftInfo.shift());
 
         String shiftLabel = (shiftInfo.shift() > 0 ? "+" : "") + shiftInfo.shift() + " (" + shiftInfo.reason() + ")";
         source.sendSuccess(() -> Component.literal("Gate Spawn Rates (projectzero:gateSpawning=" + enabled + "):"), false);

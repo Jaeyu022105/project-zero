@@ -882,6 +882,7 @@ public final class GateService {
         for (ServerPlayer questPlayer : playersWithin(dungeonLevel, GateDungeonArena.origin(slot), GateRules.AGING_MESSAGE_RADIUS)) {
             com.projectzero.association.QuestService.gateClear(questPlayer, rec.rank.name());
             com.projectzero.guilds.GuildService.onGateCleared(questPlayer, rec.rank);
+            com.projectzero.continent.ContinentProgress.onGateCleared(questPlayer, rec.originDim, rec.rank);
             com.projectzero.story.StoryService.onGateClear(questPlayer, rec.rank);
         }
         if (rec.built) {
@@ -1059,7 +1060,8 @@ public final class GateService {
         }
 
         for (var town : com.projectzero.worldgen.town.TownSavedData.get(level).all()) {
-            if (town.tier() != 1) continue;
+            // the harder continents have their own gentler ring round these towns (BandRanks)
+            if (town.tier() != 1 || level.dimension() != net.minecraft.world.level.Level.OVERWORLD) continue;
             double safeR = town.radius() + GateRules.TIER1_TOWN_SAFE_MARGIN;
             double dx = pos.getX() - town.center().getX();
             double dz = pos.getZ() - town.center().getZ();
@@ -1070,8 +1072,6 @@ public final class GateService {
                 break;
             }
         }
-
-        // TODO(continents): apply continent level band shift (§16g) once continents exist.
 
         return new RankShiftInfo(shift, reasons.isEmpty() ? "none" : reasons.toString());
     }
@@ -1285,7 +1285,7 @@ public final class GateService {
             }
 
             RankShiftInfo shiftInfo = computeRankShift(level, pos);
-            GateRank rank = GateRules.randomRank(random, shiftInfo.shift());
+            GateRank rank = com.projectzero.continent.BandRanks.gate(level, pos, random, shiftInfo.shift());
             if (spawnNaturalGateOrSealedZone(level, anchor, pos, rank, size, sea, random, alongX)) {
                 openGates.add(pos.immutable());
             }

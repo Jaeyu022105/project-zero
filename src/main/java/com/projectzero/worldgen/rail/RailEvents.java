@@ -47,10 +47,16 @@ public final class RailEvents {
 
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
-        ServerLevel level = event.getServer().overworld();
+        for (com.projectzero.worldgen.continent.Continent c : com.projectzero.worldgen.continent.Continent.values()) {
+            ServerLevel level = event.getServer().getLevel(c.dimension());
+            if (level != null) linkStartTown(level);
+        }
+    }
+
+    private static void linkStartTown(ServerLevel level) {
         try {
-            TownSavedData.TownRecord spawn = TownSavedData.get(level).spawnTown();
-            if (spawn != null && spawn.spawnTown()) RailNetwork.addTown(level, asNetworkTown(spawn));
+            TownSavedData.TownRecord spawn = TownSavedData.get(level).startTown();
+            if (spawn != null) RailNetwork.addTown(level, asNetworkTown(spawn));
         } catch (RuntimeException e) {
             ProjectZero.LOGGER.warn("Rail network: could not link the spawn town", e);
         }

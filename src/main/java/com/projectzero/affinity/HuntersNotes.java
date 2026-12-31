@@ -58,6 +58,11 @@ public final class HuntersNotes {
         }
     }
 
+    /** How many of this kind the player has killed so far. */
+    public static int kills(Player player, EntityType<?> type) {
+        return player.getPersistentData().getCompound(DATA_KEY).getCompound("Kills").getInt(EntityType.getKey(type).toString());
+    }
+
     public static boolean unlockDirect(ServerPlayer player, ResourceLocation entityId) {
         CompoundTag root = player.getPersistentData().getCompound(DATA_KEY);
         Set<String> unlocked = readUnlocked(root);
