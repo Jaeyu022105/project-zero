@@ -1,0 +1,31 @@
+{
+  "id": "underside",
+  "name_key": "red_world.projectzero.underside.name",
+  "civilization_key": "red_world.projectzero.underside.civilization",
+  "palette": "underside",
+  "terrain_style": "underside",
+  "radius": 320,
+  "ruin_set": [
+    "gate_square",
+    "last_light",
+    "hollow_market",
+    "cable_yard",
+    "leaning_tower",
+    "fallen_block",
+    "the_loom"
+  ],
+  "mob_set": [
+    "projectzero:lattice_husk",
+    "projectzero:lamp_husk",
+    "projectzero:wire_crawler"
+  ],
+  "boss": "projectzero:suspended_saint",
+  "loot_tier": "S",
+  "min_rank": "S",
+  "max_rank": "S",
+  "hazard": {
+    "type": "gaze",
+    "active": "always",
+    "strength": 1.0
+  }
+}

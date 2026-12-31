@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "CSC",
+    "CCC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:calcite"
+    },
+    "S": {
+      "item": "projectzero:pale_straw"
+    }
+  },
+  "result": {
+    "id": "projectzero:faded_plaster",
+    "count": 8
+  }
+}

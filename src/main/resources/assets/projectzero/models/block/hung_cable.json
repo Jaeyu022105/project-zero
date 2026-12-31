@@ -1,0 +1,241 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "t": "projectzero:block/hung_cable",
+    "particle": "projectzero:block/hung_cable"
+  },
+  "elements": [
+    {
+      "from": [
+        6.6,
+        0,
+        7.2
+      ],
+      "to": [
+        9.4,
+        16,
+        8.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.6,
+        0,
+        7.2
+      ],
+      "to": [
+        9.4,
+        16,
+        8.8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#t",
+          "uv": [
+            8,
+            0,
+            12,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#t",
+          "uv": [
+            8,
+            0,
+            12,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.2,
+        0,
+        6.6
+      ],
+      "to": [
+        8.8,
+        16,
+        9.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.2,
+        0,
+        6.6
+      ],
+      "to": [
+        8.8,
+        16,
+        9.4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#t",
+          "uv": [
+            8,
+            0,
+            12,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#t",
+          "uv": [
+            8,
+            0,
+            12,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.2,
+        7,
+        6.2
+      ],
+      "to": [
+        9.8,
+        8.6,
+        9.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#t",
+          "uv": [
+            1,
+            4,
+            6,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#t",
+          "uv": [
+            1,
+            4,
+            6,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#t",
+          "uv": [
+            1,
+            4,
+            6,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#t",
+          "uv": [
+            1,
+            4,
+            6,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#t",
+          "uv": [
+            1,
+            4,
+            6,
+            7
+          ]
+        },
+        "down": {
+          "texture": "#t",
+          "uv": [
+            1,
+            4,
+            6,
+            7
+          ]
+        }
+      }
+    }
+  ]
+}

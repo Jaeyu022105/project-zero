@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LGL",
+    "GLG",
+    "LGL"
+  ],
+  "key": {
+    "L": {
+      "item": "projectzero:lens_shard"
+    },
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    }
+  },
+  "result": {
+    "id": "minecraft:sea_lantern",
+    "count": 6
+  }
+}

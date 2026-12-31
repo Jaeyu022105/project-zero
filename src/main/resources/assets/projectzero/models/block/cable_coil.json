@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "projectzero:block/cable_coil",
+    "end": "projectzero:block/cable_coil_end"
+  }
+}

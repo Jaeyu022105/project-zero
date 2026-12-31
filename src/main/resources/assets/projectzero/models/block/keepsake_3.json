@@ -1,0 +1,163 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "t": "projectzero:block/keepsake",
+    "particle": "projectzero:block/keepsake"
+  },
+  "elements": [
+    {
+      "from": [
+        3.6,
+        0.4,
+        7
+      ],
+      "to": [
+        12.4,
+        9.4,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#t",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#t",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#t",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#t",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#t",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#t",
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        7.4,
+        0,
+        8.4
+      ],
+      "to": [
+        8.6,
+        5.4,
+        9.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#t",
+          "uv": [
+            8,
+            9,
+            9,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#t",
+          "uv": [
+            8,
+            9,
+            9,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#t",
+          "uv": [
+            8,
+            9,
+            9,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#t",
+          "uv": [
+            8,
+            9,
+            9,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#t",
+          "uv": [
+            8,
+            9,
+            9,
+            14
+          ]
+        },
+        "down": {
+          "texture": "#t",
+          "uv": [
+            8,
+            9,
+            9,
+            14
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          5.4,
+          9
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    }
+  ]
+}

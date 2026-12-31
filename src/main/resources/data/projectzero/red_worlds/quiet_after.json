@@ -1,0 +1,30 @@
+{
+  "id": "quiet_after",
+  "name_key": "red_world.projectzero.quiet_after.name",
+  "civilization_key": "red_world.projectzero.quiet_after.civilization",
+  "palette": "quiet_after",
+  "terrain_style": "quiet_after",
+  "radius": 320,
+  "ruin_set": [
+    "crossing",
+    "farm",
+    "chapel",
+    "halt",
+    "fair",
+    "harbour",
+    "lighthouse"
+  ],
+  "mob_set": [
+    "projectzero:pale_walker",
+    "projectzero:wire_shrike"
+  ],
+  "boss": "projectzero:last_keeper",
+  "loot_tier": "A",
+  "min_rank": "A",
+  "max_rank": "A",
+  "hazard": {
+    "type": "fade",
+    "active": "always",
+    "strength": 1.0
+  }
+}

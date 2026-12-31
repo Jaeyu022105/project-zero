@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IWI",
+    "WIW",
+    "IWI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "W": {
+      "item": "projectzero:husk_wire"
+    }
+  },
+  "result": {
+    "id": "projectzero:lattice_plate",
+    "count": 16
+  }
+}

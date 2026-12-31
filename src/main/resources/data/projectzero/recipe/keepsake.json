@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WPW",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:birch_planks"
+    },
+    "P": {
+      "item": "projectzero:faded_photo"
+    }
+  },
+  "result": {
+    "id": "projectzero:keepsake",
+    "count": 1
+  }
+}

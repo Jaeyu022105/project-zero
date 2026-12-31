@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BKB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:chiseled_stone_bricks"
+    },
+    "K": {
+      "item": "projectzero:keepers_bell"
+    }
+  },
+  "result": {
+    "id": "minecraft:lodestone",
+    "count": 2
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WW ",
+    "WS ",
+    "  W"
+  ],
+  "key": {
+    "W": {
+      "item": "projectzero:husk_wire"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "id": "minecraft:lead",
+    "count": 3
+  }
+}

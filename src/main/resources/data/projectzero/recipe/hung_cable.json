@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "W",
+    "C",
+    "W"
+  ],
+  "key": {
+    "W": {
+      "item": "projectzero:husk_wire"
+    },
+    "C": {
+      "item": "minecraft:chain"
+    }
+  },
+  "result": {
+    "id": "projectzero:hung_cable",
+    "count": 6
+  }
+}

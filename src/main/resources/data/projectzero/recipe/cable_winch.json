@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "PPP"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "projectzero:cable_coil"
+    },
+    "P": {
+      "item": "projectzero:lattice_plate"
+    }
+  },
+  "result": {
+    "id": "projectzero:cable_winch",
+    "count": 1
+  }
+}

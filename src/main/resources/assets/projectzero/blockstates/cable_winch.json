@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/cable_winch"
+    },
+    "facing=east": {
+      "model": "projectzero:block/cable_winch",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/cable_winch",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/cable_winch",
+      "y": 270
+    }
+  }
+}

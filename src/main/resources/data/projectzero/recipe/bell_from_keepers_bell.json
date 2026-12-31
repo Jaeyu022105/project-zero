@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SKS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stone"
+    },
+    "K": {
+      "item": "projectzero:keepers_bell"
+    }
+  },
+  "result": {
+    "id": "minecraft:bell",
+    "count": 2
+  }
+}

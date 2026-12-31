@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CC",
+    "CC"
+  ],
+  "key": {
+    "C": {
+      "item": "projectzero:hung_cable"
+    }
+  },
+  "result": {
+    "id": "projectzero:cable_coil",
+    "count": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DDD",
+    "DSD",
+    "DDD"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:coarse_dirt"
+    },
+    "S": {
+      "item": "projectzero:pale_straw"
+    }
+  },
+  "result": {
+    "id": "projectzero:faded_turf",
+    "count": 8
+  }
+}

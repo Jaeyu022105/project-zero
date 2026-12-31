@@ -106,6 +106,13 @@
     "projectzero:pyre_cantor",
     "projectzero:tollkeeper",
     "projectzero:izkarath",
-    "projectzero:tallyback"
+    "projectzero:tallyback",
+    "projectzero:lattice_husk",
+    "projectzero:lamp_husk",
+    "projectzero:wire_crawler",
+    "projectzero:suspended_saint",
+    "projectzero:pale_walker",
+    "projectzero:wire_shrike",
+    "projectzero:last_keeper"
   ]
 }

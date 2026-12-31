@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "PWP"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:birch_slab"
+    },
+    "P": {
+      "item": "projectzero:pale_straw"
+    },
+    "W": {
+      "item": "minecraft:light_blue_dye"
+    }
+  },
+  "result": {
+    "id": "projectzero:faded_shingles",
+    "count": 6
+  }
+}

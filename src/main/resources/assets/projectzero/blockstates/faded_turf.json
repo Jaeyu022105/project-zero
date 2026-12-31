@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/faded_turf"
+      },
+      {
+        "model": "projectzero:block/faded_turf",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/faded_turf",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/faded_turf",
+        "y": 270
+      }
+    ]
+  }
+}

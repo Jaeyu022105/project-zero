@@ -164,6 +164,11 @@
     "projectzero:shingle_roof_tile_stairs",
     "projectzero:turf_roof_tile_slab",
     "projectzero:shingle_roof_tile_slab",
-    "projectzero:pond_lantern"
+    "projectzero:pond_lantern",
+    "projectzero:lattice_plate",
+    "projectzero:hung_cable",
+    "projectzero:cable_coil",
+    "projectzero:cable_winch",
+    "projectzero:faded_plaster"
   ]
 }

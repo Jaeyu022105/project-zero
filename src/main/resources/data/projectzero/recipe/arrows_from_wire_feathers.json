@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "F",
+    "S",
+    "W"
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:flint"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "W": {
+      "item": "projectzero:wire_feather"
+    }
+  },
+  "result": {
+    "id": "minecraft:arrow",
+    "count": 10
+  }
+}

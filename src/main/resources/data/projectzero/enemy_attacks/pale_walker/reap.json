@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 14,
+  "signal": 7,
+  "strike": 3,
+  "end_pose": 7,
+  "recover": 22,
+  "reach": 3.4,
+  "arc": 170,
+  "damage": 1.05,
+  "poise_damage": 13,
+  "knockback": 0.4,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 0,
+  "max_range": 3.6,
+  "weight": 40,
+  "cooldown": 36,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:block.grass.break",
+    "signal": "minecraft:item.armor.equip_leather",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.player.attack.strong"
+  }
+}

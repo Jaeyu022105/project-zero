@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "projectzero:block/hung_cable"
+    },
+    "axis=x": {
+      "model": "projectzero:block/hung_cable",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "projectzero:block/hung_cable",
+      "x": 90
+    }
+  }
+}
