@@ -39,7 +39,9 @@ public final class ModFlammability {
                 ModStreetscape.RED_AWNING, ModStreetscape.GREEN_AWNING, ModStreetscape.BLUE_AWNING,
                 ModStreetscape.GREEN_PARASOL, ModStreetscape.OCHRE_PARASOL, ModStreetscape.GRAIN_SACKS);
         plants(ModNature.BLOOD_GRASS, ModNature.TALL_BLOOD_GRASS, ModNature.THORNWOOD_THORNS, ModNature.FIREFLY_BUSH,
-                ModNature.ELFBELL, ModNature.SNOWCOTTON, ModNature.WINDPLUME, ModNature.RICE);
+                ModNature.ELFBELL, ModNature.SNOWCOTTON, ModNature.WINDPLUME, ModNature.RICE,
+                ModNature.BRACKEN, ModNature.EMBERLEAF, ModNature.DOGROSE, ModNature.MOORBELL,
+                ModNature.SILVERBRUSH, ModNature.JUNIPER, ModNature.BROADFAN, ModNature.MIREWILLOW);
     }
 
     @SafeVarargs

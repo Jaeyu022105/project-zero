@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:forest",
+    "minecraft:windswept_forest",
+    "minecraft:plains",
+    "minecraft:grove",
+    "projectzero:amberwood",
+    "projectzero:redmaple_woods",
+    "projectzero:birkshade",
+    "projectzero:bloodmoon_steppe",
+    "projectzero:copper_steppe",
+    "projectzero:crater_lake",
+    "projectzero:prayer_steppe"
+  ]
+}

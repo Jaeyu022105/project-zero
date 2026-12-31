@@ -33,6 +33,8 @@ public final class HiddenDungeonEvents {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         StillWaterRoom.clearCaches();
+        com.projectzero.gates.hidden.rules.LastLightRoom.clearCaches();
+        com.projectzero.gates.hidden.rules.OpenHandRoom.clearCaches();
         HiddenDungeonService.setForceNext(false);
     }
 }

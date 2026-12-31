@@ -107,7 +107,7 @@ public class CasketItem extends Item {
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
             ItemStack s = p.getInventory().getItem(i);
             if (s.is(Items.POTION)) potions += s.getCount();
-            if (s.getFoodProperties(p) != null) food += s.getCount();
+            if (s.has(net.minecraft.core.component.DataComponents.FOOD)) food += s.getCount();
             if (s.isDamageableItem()) worn = Math.max(worn, s.getDamageValue() / (double) s.getMaxDamage());
         }
         List<Runnable> gifts = new ArrayList<>();
@@ -164,7 +164,7 @@ public class CasketItem extends Item {
     private static ItemStack book(ServerPlayer p) {
         var known = SkillService.get(p);
         List<Skill> open = SkillRegistry.all().stream().filter(s -> !s.isSpell() && s.job().isEmpty() && !known.hasLearned(s.id())
-                && s.source() == com.projectzero.skills.SkillSource.BOOK).toList();
+                && s.source() == com.projectzero.skills.SkillSource.SKILLBOOK).toList();
         return open.isEmpty() ? ShardVesselService.createShardStack(1, 1) : SkillbookItem.createFor(open.get(p.getRandom().nextInt(open.size())).id());
     }
 

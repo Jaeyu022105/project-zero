@@ -37,6 +37,18 @@ public final class PvpService {
     /** Bidirectional active duel mapping: playerA -> playerB and playerB -> playerA. */
     private static final Map<UUID, UUID> ACTIVE_DUELS = new ConcurrentHashMap<>();
 
+    /** Duels with a Monarch's authority at stake; these are fought whatever the server's PvP mode is, because both agreed (§24c). */
+    private static final java.util.Set<UUID> FOR_A_CROWN = ConcurrentHashMap.newKeySet();
+
+    /** Both said yes already. */
+    public static boolean startCrownDuel(ServerPlayer a, ServerPlayer b) {
+        if (a == b || inDuel(a) || inDuel(b) || a.level() != b.level()) return false;
+        begin(a, b);
+        FOR_A_CROWN.add(a.getUUID());
+        FOR_A_CROWN.add(b.getUUID());
+        return true;
+    }
+
     public static boolean inDuel(ServerPlayer player) {
         return ACTIVE_DUELS.containsKey(player.getUUID());
     }
@@ -47,6 +59,7 @@ public final class PvpService {
 
     public static boolean canAttackPlayer(ServerPlayer attacker, ServerPlayer victim) {
         if (attacker == victim) return false;
+        if (areDueling(attacker.getUUID(), victim.getUUID()) && FOR_A_CROWN.contains(attacker.getUUID())) return true;
         ServerConfig.PvpMode mode = ServerConfig.pvpMode();
         return switch (mode) {
             case OFF -> false;
@@ -118,6 +131,12 @@ public final class PvpService {
             return;
         }
 
+        begin(challenger, target);
+    }
+
+    private static void begin(ServerPlayer challenger, ServerPlayer target) {
+        FOR_A_CROWN.remove(challenger.getUUID());
+        FOR_A_CROWN.remove(target.getUUID());
         ACTIVE_DUELS.put(challenger.getUUID(), target.getUUID());
         ACTIVE_DUELS.put(target.getUUID(), challenger.getUUID());
 
@@ -142,6 +161,7 @@ public final class PvpService {
 
         ACTIVE_DUELS.remove(victim.getUUID());
         ACTIVE_DUELS.remove(oppId);
+        boolean crown = FOR_A_CROWN.remove(victim.getUUID()) & FOR_A_CROWN.remove(oppId);
 
         victim.setHealth(1.0F);
         victim.clearFire();
@@ -161,6 +181,7 @@ public final class PvpService {
                     SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.65F, 1.1F);
             victim.serverLevel().playSound(null, victim.getX(), victim.getY(), victim.getZ(),
                     SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.55F, 0.85F);
+            if (crown) com.projectzero.den.shade.CrownService.onDuelWon(winner, victim);
         }
         return true;
     }
@@ -198,6 +219,7 @@ public final class PvpService {
     public static void clearAll() {
         REQUESTS.clear();
         ACTIVE_DUELS.clear();
+        FOR_A_CROWN.clear();
     }
 
     private static void sendSystem(ServerPlayer player, Component body) {

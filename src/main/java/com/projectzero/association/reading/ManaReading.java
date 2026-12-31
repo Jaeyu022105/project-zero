@@ -80,7 +80,7 @@ public final class ManaReading {
     /** The figure read out. It says how strong a hunter is and decides nothing. */
     static int figure(ServerPlayer p) {
         var s = LevelingService.get(p);
-        return s.level() * s.level() + s.level() * 12 + s.get(Stat.INT) * 25;
+        return s.level() * s.level() + s.level() * 12 + s.get(Stat.INTELLIGENCE) * 25;
     }
 
     private static int colour(HunterRank rank) {

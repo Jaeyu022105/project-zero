@@ -218,6 +218,23 @@ public final class PlayerAnimEvents {
         ClientSkillVisuals.Visual v = ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM);
         boolean weaponAnimation = MeleeAttackClient.isWeaponAnimation(v);
         PlayerAnim activeAnim = v == null ? null : PlayerAnim.byId(v.rgb);
+        // A gesture (§49): empty hands make it themselves, a held item only goes along with it.
+        var doing = com.projectzero.client.manners.FirstPersonManners.doing(player, player.tickCount + partial);
+        if (doing != null && (activeAnim != null || player.swinging || player.isUsingItem())) {
+            com.projectzero.client.manners.PlayerManners.drop(player);
+            doing = null;
+        }
+        if (doing != null && !player.isInvisible()) {
+            float age = player.tickCount + partial, w = doing.weight(age);
+            float[] to = com.projectzero.client.manners.FirstPersonManners.fist(doing.gesture, arm == HumanoidArm.RIGHT, doing.elapsed(age));
+            if (to != null && stack.isEmpty()) {
+                event.setCanceled(true);
+                drawFist(pose, event.getMultiBufferSource(), event.getPackedLight(), player, arm,
+                        lerp6(mainHand ? FIST_REST : FIST_AWAY, to, w));
+                return;
+            }
+            if (to != null) pose.translate(i * (to[0] - FIST_REST[0]) * 0.45F * w, (to[1] - FIST_REST[1]) * 0.6F * w, 0F);
+        }
         boolean interacting = activeAnim == PlayerAnim.INTERACT || activeAnim == PlayerAnim.INTERACT_BLOCK
                 || activeAnim == PlayerAnim.INTERACT_ENTITY;
         if (mainHand && interacting && stack.isEmpty()) {
@@ -556,6 +573,13 @@ public final class PlayerAnimEvents {
         float lag = Mth.clamp(turn, -30F, 30F);
         tx -= lag * 0.005F;
         float ry = -lag * 0.52F;
+        // Your own way of walking (§49).
+        float[] style = com.projectzero.client.manners.FirstPersonManners.walk(p, phase, speed * (1F - 0.5F * sprint) * (1F - crouch), i);
+        tx += style[0];
+        ty += style[1];
+        tz += style[2];
+        rx += style[3];
+        rz += style[4];
         pose.translate(tx, ty, tz);
         pose.mulPose(Axis.XP.rotationDegrees(rx));
         pose.mulPose(Axis.YP.rotationDegrees(ry));

@@ -32,6 +32,8 @@ public final class DialogueService {
         final @Nullable DialogueSpeaker speakerOverride;
         Set<String> validOptions;
         long lastActivityTick;
+        /** What each option says, so the player's hands can go with the words. */
+        Map<String, String> optionWords = Map.of();
 
         Session(ResourceKey<Level> dimension, int entityId, @Nullable DialogueSpeaker speakerOverride,
                 Set<String> validOptions, long tick) {
@@ -92,10 +94,11 @@ public final class DialogueService {
                 valid,
                 now
         ));
+        SESSIONS.get(player.getUUID()).optionWords = words(view);
         ModNetwork.sendToPlayer(player, new OpenDialoguePacket(view));
         facePlayer(entity, player);
         if (entity instanceof net.minecraft.world.entity.PathfinderMob mob) {
-            com.projectzero.npc.anim.NpcAnimController.onDialogueLine(mob, view.mood());
+            com.projectzero.npc.anim.NpcAnimController.onDialogueLine(mob, view.mood(), view.line().getString());
         }
         return true;
     }
@@ -123,6 +126,9 @@ public final class DialogueService {
             return;
         }
 
+        if (session.optionWords.get(optionId) instanceof String words) {
+            com.projectzero.manners.MannersService.onPlayerSpeaks(player, words);
+        }
         DialogueView next;
         if (StoryDialogueHook.isStoryOption(optionId)) {
             next = StoryDialogueHook.handleChoice(player, entity, speaker, optionId);
@@ -146,11 +152,12 @@ public final class DialogueService {
             next = com.projectzero.association.reading.ManaReading.onOpen(player, speaker, com.projectzero.hired.HireDialogue.onOpen(player, speaker, next));
         }
         session.validOptions = collectOptionIds(next);
+        session.optionWords = words(next);
         session.lastActivityTick = player.serverLevel().getGameTime();
         ModNetwork.sendToPlayer(player, new OpenDialoguePacket(next));
         facePlayer(entity, player);
         if (entity instanceof net.minecraft.world.entity.PathfinderMob mob) {
-            com.projectzero.npc.anim.NpcAnimController.onDialogueLine(mob, next.mood());
+            com.projectzero.npc.anim.NpcAnimController.onDialogueLine(mob, next.mood(), next.line().getString());
         }
     }
 
@@ -205,6 +212,12 @@ public final class DialogueService {
             ids.add(opt.id());
         }
         return ids;
+    }
+
+    private static Map<String, String> words(DialogueView view) {
+        Map<String, String> words = new java.util.HashMap<>();
+        for (DialogueOption opt : view.options()) words.put(opt.id(), opt.label().getString());
+        return words;
     }
 
     private static boolean tooFar(Entity entity, ServerPlayer player) {

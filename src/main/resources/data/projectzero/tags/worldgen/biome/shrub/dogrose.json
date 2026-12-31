@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:meadow",
+    "minecraft:flower_forest",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:cherry_grove",
+    "projectzero:emerald_downs",
+    "projectzero:blossom_vale",
+    "projectzero:peachbloom_hollow",
+    "projectzero:jade_vale",
+    "projectzero:birkshade",
+    "projectzero:ladder_fields"
+  ]
+}

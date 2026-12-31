@@ -55,6 +55,7 @@ public final class MindGoal<T extends PathfinderMob & NpcMind.Holder> extends Go
     public boolean canUse() {
         if (npc.level().isClientSide()) return false;
         if (!npc.isAlive()) return false;
+        if (npc instanceof TownsfolkEntity folk && com.projectzero.transport.DutyGoal.onDuty(folk)) return false;
         if (thinkCooldown > 0) {
             thinkCooldown--;
             return false;

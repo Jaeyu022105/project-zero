@@ -618,6 +618,23 @@
       }
     ]
   },
+  "guard.whistle": {
+    "subtitle": "subtitles.projectzero.guard.whistle",
+    "sounds": [
+      {
+        "name": "projectzero:guard/whistle_0",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "projectzero:guard/whistle_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "projectzero:guard/whistle_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
   "train.whistle": {
     "subtitle": "subtitles.projectzero.train.whistle",
     "sounds": [

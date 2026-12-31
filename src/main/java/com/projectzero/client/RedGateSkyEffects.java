@@ -87,6 +87,7 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
 
     @Override
     public @Nullable float[] getSunriseColor(float unusedFixedTimeOfDay, float partialTicks) {
+        if (!RedWorldSkies.current().bodies()) return null;
         float angle = ClientRedGateCache.celestialAngle(partialTicks);
         float f1 = Mth.cos(angle * Mth.TWO_PI);
         if (f1 >= -0.4F && f1 <= 0.4F) {
@@ -112,6 +113,13 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
                                      int pixelX, int pixelY, Vector3f colors) {
         float day = ClientRedGateCache.skyBrightness(partialTicks);
         float nightBlend = 1.0F - day; // 0.0 at day, 1.0 at deep night
+        RedWorldSkies sky = RedWorldSkies.current();
+        if (sky.floorLight() > 0F) {
+            // A world with a roof over it: the open air gives an even, sunless light whatever the sky light says.
+            float least = sky.floorLight() * Mth.lerp(day, sky.nightDark(), 1F) * (1F - blockLightShare(pixelX) * 0.35F);
+            colors.set(Math.max(colors.x, least * 0.94F), Math.max(colors.y, least * 0.97F), Math.max(colors.z, least));
+            return;
+        }
         if (nightBlend <= 0.01F) return;
 
         float skyShare = pixelY / 15.0F;
@@ -120,7 +128,7 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
         float skyDom = skyShare * (1.0F - blockShare * 0.92F);
         if (skyDom <= 0.01F) return;
 
-        float factor = Mth.lerp(nightBlend * skyDom, 1.0F, 0.15F);
+        float factor = Mth.lerp(nightBlend * skyDom, 1.0F, sky.nightDark());
         float coolR = Mth.lerp(nightBlend * skyDom, 1.0F, 0.72F);
         float coolG = Mth.lerp(nightBlend * skyDom, 1.0F, 0.84F);
         float coolB = Mth.lerp(nightBlend * skyDom, 1.0F, 1.12F);
@@ -129,6 +137,15 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
                 Mth.clamp(colors.y * factor * coolG, 0.04F, 1.0F),
                 Mth.clamp(colors.z * factor * coolB, 0.07F, 1.0F)
         );
+    }
+
+    private static float blockLightShare(int pixelX) { return pixelX / 15F; }
+
+    /** No clouds over the worlds that have something else up there. */
+    @Override
+    public boolean renderClouds(ClientLevel level, int ticks, float partialTick, PoseStack poseStack, double camX, double camY, double camZ,
+                                Matrix4f modelViewMatrix) {
+        return !RedWorldSkies.current().clouds();
     }
 
     /** Renders the red gate's own day/night sky dome, dusk/dawn glow, stars, sun, and moon from insideTicks. */
@@ -143,12 +160,12 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
         float starAlpha = Mth.clamp(1.0F - day * 1.6F, 0.0F, 0.85F);
 
         // Sky dome color: pale turquoise-blue at day, deep dark navy-black at night
-        float skyR = Mth.lerp(day, 0.025F, 0.42F);
-        float skyG = Mth.lerp(day, 0.045F, 0.76F);
-        float skyB = Mth.lerp(day, 0.095F, 0.88F);
+        RedWorldSkies sky = RedWorldSkies.current();
+        int top = RedWorldSkies.mix(day, sky.topNight(), sky.topDay()), edge = RedWorldSkies.mix(day, sky.edgeNight(), sky.edgeDay());
+        float skyR = RedWorldSkies.r(top), skyG = RedWorldSkies.g(top), skyB = RedWorldSkies.b(top);
         // Subtle sunset/sunrise warmth near horizon
         float[] dusk = getSunriseColor(angle, partialTick);
-        if (dusk != null) {
+        if (dusk != null && sky.bodies()) {
             float dAmt = dusk[3] * 0.35F;
             skyR = Mth.lerp(dAmt, skyR, dusk[0]);
             skyG = Mth.lerp(dAmt, skyG, dusk[1]);
@@ -169,10 +186,8 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
         BufferBuilder buf = tess.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         float domeR = 96.0F;
         int segs = 24;
-        float topR = skyR * 0.85F, topG = skyG * 0.88F, topB = skyB * 0.96F;
-        float horR = Mth.lerp(day, 0.04F, 0.56F);
-        float horG = Mth.lerp(day, 0.07F, 0.85F);
-        float horB = Mth.lerp(day, 0.13F, 0.90F);
+        float topR = skyR, topG = skyG, topB = skyB;
+        float horR = RedWorldSkies.r(edge), horG = RedWorldSkies.g(edge), horB = RedWorldSkies.b(edge);
         for (int i = 0; i < segs; i++) {
             float a0 = (float) (i * Math.PI * 2.0 / segs);
             float a1 = (float) ((i + 1) * Math.PI * 2.0 / segs);
@@ -190,6 +205,12 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
             buf.addVertex(mat, 0.0F, domeR, 0.0F).setColor(topR, topG, topB, 1.0F);
         }
         BufferUploader.drawWithShader(buf.buildOrThrow());
+
+        if (!sky.bodies()) {
+            RenderSystem.disableBlend();
+            RenderSystem.depthMask(true);
+            return true;
+        }
 
         // 2. Rotate celestial sphere by inside clock angle
         pose.pushPose();
@@ -268,9 +289,11 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.dimension().equals(RedGateService.RED_GATE)) return;
         float day = ClientRedGateCache.skyBrightness((float) event.getPartialTick());
-        event.setRed(Mth.lerp(day, 0.04F, 0.46F));
-        event.setGreen(Mth.lerp(day, 0.07F, 0.78F));
-        event.setBlue(Mth.lerp(day, 0.13F, 0.86F));
+        RedWorldSkies sky = RedWorldSkies.current();
+        int fog = RedWorldSkies.mix(day, sky.fogNight(), sky.fogDay());
+        event.setRed(RedWorldSkies.r(fog));
+        event.setGreen(RedWorldSkies.g(fog));
+        event.setBlue(RedWorldSkies.b(fog));
     }
 
     @SubscribeEvent
@@ -280,6 +303,13 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
         float far = event.getFarPlaneDistance();
         float near = event.getNearPlaneDistance();
         boolean changed = false;
+
+        RedWorldSkies sky = RedWorldSkies.current();
+        if (sky.fogFar() > 0F) {
+            far = Math.min(far, sky.fogFar());
+            near = Math.min(near, sky.fogNear());
+            changed = true;
+        }
 
         // Night lagoon mist (chill hazard)
         if ("chill".equals(ClientRedGateCache.hazardType())) {
@@ -297,12 +327,12 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
         Vec3 cam = event.getCamera().getPosition();
         double cx = Math.round(cam.x / RedGateRules.REGION_STRIDE) * (double) RedGateRules.REGION_STRIDE;
         double dist = Math.hypot(cam.x - cx, cam.z);
-        double start = RedGateRules.DEFAULT_WORLD_RADIUS - EDGE_MIST_RANGE;
+        double start = ClientRedGateCache.radius() - EDGE_MIST_RANGE;
         if (dist > start) {
             float k = (float) Mth.clamp((dist - start) / EDGE_MIST_RANGE, 0.0, 1.0);
             k = k * k * (3.0F - 2.0F * k);
-            far = Math.min(far, Mth.lerp(k, event.getFarPlaneDistance(), EDGE_MIST_FAR));
-            near = Math.min(near, Mth.lerp(k, event.getNearPlaneDistance(), EDGE_MIST_NEAR));
+            far = Math.min(far, Mth.lerp(k, far, EDGE_MIST_FAR));
+            near = Math.min(near, Mth.lerp(k, near, EDGE_MIST_NEAR));
             changed = true;
         }
 

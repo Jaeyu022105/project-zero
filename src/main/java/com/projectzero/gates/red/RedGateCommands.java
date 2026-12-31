@@ -18,7 +18,6 @@ import net.minecraft.server.level.ServerPlayer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 
 /**
  * Op debug commands for Red Gate Worlds (§9):
@@ -62,16 +61,17 @@ public final class RedGateCommands {
                                 .then(Commands.argument("rank", StringArgumentType.word())
                                         .executes(ctx -> spawn(ctx.getSource(), StringArgumentType.getString(ctx, "rank"), null))
                                         .then(Commands.argument("world", StringArgumentType.word())
+                                                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(RedWorlds.all().stream().map(RedWorld::id), b))
                                                 .executes(ctx -> spawn(ctx.getSource(),
                                                         StringArgumentType.getString(ctx, "rank"),
                                                         StringArgumentType.getString(ctx, "world"))))))
                         .then(Commands.literal("tp")
                                 .then(Commands.argument("world", StringArgumentType.word())
+                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggest(RedWorlds.all().stream().map(RedWorld::id), b))
                                         .executes(ctx -> tp(ctx.getSource(), StringArgumentType.getString(ctx, "world"), null))
                                         .then(Commands.argument("district", StringArgumentType.word())
                                                 .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
-                                                        Arrays.stream(DrownedColonnadePlan.DistrictId.values())
-                                                                .map(DrownedColonnadePlan.DistrictId::id), b))
+                                                        RedWorlds.byId(StringArgumentType.getString(ctx, "world")).districts(), b))
                                                 .executes(ctx -> tp(ctx.getSource(),
                                                         StringArgumentType.getString(ctx, "world"),
                                                         StringArgumentType.getString(ctx, "district"))))))
