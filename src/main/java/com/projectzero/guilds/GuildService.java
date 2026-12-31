@@ -97,7 +97,7 @@ public final class GuildService {
         }
         StandingRequirement req = new StandingRequirement(StandingService.FACTION_ASSOCIATION, GuildRules.MIN_FOUNDING_STANDING);
         if (!req.isMet(player)) {
-            return "Requires " + GuildRules.MIN_FOUNDING_STANDING.displayName() + " standing with the Hunter's Association.";
+            return "Requires " + GuildRules.MIN_FOUNDING_STANDING.plainName() + " standing with the Hunter's Association.";
         }
         if (WalletService.balance(player) < GuildRules.FOUNDING_FEE) {
             return "Requires " + GuildRules.FOUNDING_FEE + " Marks to register a guild.";

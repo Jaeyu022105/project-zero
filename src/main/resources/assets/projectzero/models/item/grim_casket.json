@@ -1,0 +1,29 @@
+{
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "projectzero:item/detail/grim_casket"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "projectzero:item/grim_casket"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "projectzero:lid": 0.5
+      },
+      "model": "projectzero:item/grim_casket_ajar"
+    },
+    {
+      "predicate": {
+        "projectzero:lid": 1.0
+      },
+      "model": "projectzero:item/grim_casket_open"
+    }
+  ]
+}

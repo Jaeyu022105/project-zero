@@ -3287,3 +3287,20 @@ The owner sent pictures of medieval houses: *"learn from this the best you can"*
 - **Checking:** `tools/scene/HouseDump.java` builds the houses without the game and walks through them. 300 versions (12 designs, 5 biomes, 5 seeds, all facings, by chunk pieces too) had every bed and waypoint stone within reach.
 - **Open:** a mill that grinds, sails that follow the wind, the same care for the ordinary houses.
 
+---
+
+## 51. What the System itself offers: Rift Keys, Sudden Quests, a store, hunters for hire (owner, 2026-12-30) **[Built 2026-12-31, not yet seen by the owner]**
+
+Owner: *"we should also implement everything we can from solo leveling"*. The story was compared with the mod; these five were missing and fit. Names, numbers and texts are ours and Claude's choice. Raising the staged lords, swapping places with a shade and a domain for the host belong to the Monarch path (§8, §24).
+
+**51a. Rift Keys** (`gates/keyed/`, numbers in `KeyRules`). One key for each rank, E to S. Held out and turned for a moment it opens an ordinary gate of that rank in front of you, with a second golden lip. Only the owner and whoever stood within 8 blocks may enter. Up to one rank above your own; one open gate for each hunter. It never grows, never breaks, and shuts when the boss has fallen or after a day with nobody inside. From: gate bosses (10%), Sudden Quests, caskets, the store.
+
+**51b. Sudden Quests** (`sudden/`, `SuddenRules`). The System names a goal and a clock out of nowhere, in a small window at the left edge. Doing it pays 1 or 2 stat points, 8% of the next level, Marks by rank and now and then a casket or a key. Letting it pass costs nothing. *Ambush*: monsters or Ashen Hand cutthroats out in the wild, from level 8, about once an hour. Inside four gates in ten: *swift* (boss before the clock), *cull* (8 to 13 kills), *unbroken* (boss without dropping below a third of your health). *Hold*: help at a gate that broke nearby. *Betrayed*: see 51d.
+
+**51c. The System store and the two caskets** (`store/`, `StoreRules`). A button in the status window from level 10, usable anywhere. Eight wares, the same all day for one hunter, each with a daily limit; one is the special of the day. It buys monster materials for 40% of what an Appraiser gives, so towns stay the better place to sell. The **Kind Casket** looks at what you are short of (worn gear, food, potions, an empty accessory slot). The **Grim Casket** holds what you want: a key one rank up, epic gear, a skillbook, stat points, shards, or in one case out of eight an ambush.
+
+**51d. Hunters for hire** (`hired/`, `HireRules`). Hunters in an Association lounge take work: two or a full team of four (tank, striker, healer, mage), of your rank or one above, paid up front, for one gate or two days. They follow, fight, heal and draw monsters off you; a kill of theirs gives you half its XP, and bosses take half damage from them. After the boss they dig crystals out of the walls for 36 seconds. From the second team on, at D rank and up, one in eight belongs to the Ashen Hand: they turn on you when the boss is down. The only warning is what they say when you ask how they are. Beat them and you get your fee back and half as much again.
+
+**51e. The mana reading** (`association/reading/`). Ask a Receptionist about your rank and have your mana measured: a ring rises for every rank you hold and a figure is counted up. It decides nothing. The first reading at each rank pays Marks and standing, and a first S is told to the whole server.
+
+Tests: `/pz key <rank>`, `/pz sudden <kind>|finish|drop|info`, `/pz hire team|traitors <rank>|end|info`. Art: `tools/textures/system_icons.py`, `items_3d.py`, `townsfolk_skins.py`.

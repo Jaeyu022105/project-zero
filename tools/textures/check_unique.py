@@ -34,6 +34,7 @@ SAME_NATURE = [
     r"(?:(?:red|green|blue)_awning_valance|(?:green|ochre)_parasol_fringe)",  # one scalloped hem, by dye
     r"(?:green|ochre)_parasol",              # one parasol, two dyes
     r"emu_front_(?:azure|ember)(?:_dust)?",  # one train front, two line liveries
+    r"rift_key_[a-es]",                      # one key, by rank
     r"monster_crystal_[a-es]",               # one crystal, recolored per rank
     r"(?:kohaku|sanke|showa|tancho|bekko|utsuri|asagi|ogon|platinum|chagoi|karasu|manakoi)_[0-2]",  # one fish, its colour kinds
 ]

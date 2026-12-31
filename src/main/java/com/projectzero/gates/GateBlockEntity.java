@@ -43,6 +43,7 @@ public class GateBlockEntity extends BlockEntity {
     private int redSlot = -1;
     private String redWorldId = "";
     private @Nullable java.util.UUID provingOwner = null;
+    private @Nullable java.util.UUID keyOwner = null;
     private boolean entered = false;
 
     public GateBlockEntity(BlockPos pos, BlockState state) {
@@ -69,6 +70,8 @@ public class GateBlockEntity extends BlockEntity {
     public int redSlot() { return redSlot; }
     public String redWorldId() { return redWorldId; }
     public @Nullable java.util.UUID provingOwner() { return provingOwner; }
+    /** Whoever opened this gate with a Rift Key, or null. */
+    public @Nullable java.util.UUID keyOwner() { return keyOwner; }
     public boolean hasBeenEntered() { return entered; }
 
     public void markEntered() {
@@ -81,6 +84,12 @@ public class GateBlockEntity extends BlockEntity {
     public void setProvingOwner(@Nullable java.util.UUID owner) {
         this.provingOwner = owner;
         setChanged();
+    }
+
+    public void setKeyOwner(@Nullable java.util.UUID owner) {
+        this.keyOwner = owner;
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
     }
 
     public void configureRedGate(int redSlot, String redWorldId) {
@@ -217,6 +226,10 @@ public class GateBlockEntity extends BlockEntity {
         if (!(level instanceof ServerLevel serverLevel)) return;
         if (state.getValue(GateBlock.EXIT)) return;
         if (!pos.equals(be.anchorPos)) return;
+        if (be.keyOwner != null) {
+            com.projectzero.gates.keyed.KeyGateService.tick(serverLevel, pos, be);
+            return;
+        }
         if (!state.getValue(GateBlock.PROVING)) {
             GateTravelTracker.trackLoadedAnchor(serverLevel, pos);
         }
@@ -252,6 +265,7 @@ public class GateBlockEntity extends BlockEntity {
         if (redSlot >= 0) tag.putInt("RedSlot", redSlot);
         if (!redWorldId.isEmpty()) tag.putString("RedWorldId", redWorldId);
         if (provingOwner != null) tag.putUUID("ProvingOwner", provingOwner);
+        if (keyOwner != null) tag.putUUID("KeyOwner", keyOwner);
         if (entered) tag.putBoolean("Entered", true);
     }
 
@@ -281,6 +295,7 @@ public class GateBlockEntity extends BlockEntity {
         this.redSlot = tag.contains("RedSlot") ? tag.getInt("RedSlot") : -1;
         this.redWorldId = tag.getString("RedWorldId");
         this.provingOwner = tag.hasUUID("ProvingOwner") ? tag.getUUID("ProvingOwner") : null;
+        this.keyOwner = tag.hasUUID("KeyOwner") ? tag.getUUID("KeyOwner") : null;
         this.entered = tag.getBoolean("Entered");
     }
 
