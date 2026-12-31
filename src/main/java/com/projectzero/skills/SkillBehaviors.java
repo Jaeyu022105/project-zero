@@ -78,6 +78,7 @@ public final class SkillBehaviors {
         // Advanced job form signature skills (§5)
         AdvancedSkillBehaviors.registerAll();
         com.projectzero.jobs.legendary.LegendarySkillBehaviors.registerAll();
+        com.projectzero.den.shade.CrownPowers.registerAll();
         com.projectzero.gods.GodSkills.registerAll();
     }
 

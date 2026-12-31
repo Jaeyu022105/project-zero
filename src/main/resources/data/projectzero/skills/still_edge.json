@@ -1,0 +1,15 @@
+{
+  "id": "projectzero:still_edge",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:severance_monarch",
+  "mana_cost": 90,
+  "cooldown_ticks": 900,
+  "unlock_level": 1,
+  "behavior": "projectzero:still_edge",
+  "params": {
+    "radius": 12,
+    "power": 0.5,
+    "duration_ticks": 240
+  }
+}

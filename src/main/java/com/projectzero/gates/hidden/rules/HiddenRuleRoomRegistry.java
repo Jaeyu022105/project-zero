@@ -23,7 +23,17 @@ public final class HiddenRuleRoomRegistry {
         register(new TurnedFacesRoom());
         register(new StillWaterRoom());
         register(new LowArchRoom());
+        register(new CountedStepsRoom());
+        register(new LastLightRoom());
+        register(new OpenHandRoom());
     }
+
+    /** How many of them stand between the great door and the trial. */
+    public static final int ROOMS_PER_SECTION = 3;
+    /** A room the next ordinary section has to contain, for {@code /pz hidden room}. */
+    private static String wanted;
+
+    public static void want(String id) { wanted = id; }
 
     public static void register(HiddenRuleRoom room) {
         ROOMS.put(room.id(), room);
@@ -43,7 +53,7 @@ public final class HiddenRuleRoomRegistry {
 
     /**
      * Picks the ordered sequence of rule rooms for a Hidden Section.
-     * The Kneeling Court always uses the scripted order: Turned Faces -> Still Water -> Low Arch.
+     * An ordinary section gets three of them at random. The Kneeling Court always uses the scripted order: Turned Faces -> Still Water -> Low Arch.
      */
     public static List<HiddenRuleRoom> pickRooms(RandomSource random, boolean kneelingCourt) {
         if (kneelingCourt) {
@@ -59,6 +69,9 @@ public final class HiddenRuleRoomRegistry {
             int j = random.nextInt(i + 1);
             Collections.swap(list, i, j);
         }
-        return list;
+        String id = wanted;
+        wanted = null;
+        if (id != null) list.sort(java.util.Comparator.comparing(r -> !r.id().equals(id)));
+        return List.copyOf(list.subList(0, Math.min(ROOMS_PER_SECTION, list.size())));
     }
 }

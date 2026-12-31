@@ -77,7 +77,8 @@ public final class ModNetwork {
     // 81: The far view starts at single blocks (every level one up, §43).
     // 82: Whirlpools (WhirlPacket, §36o).
     // 84: Layers in the far view's tiles, and its landmarks (FarMarksPacket, §43).
-    private static final int PROTOCOL_VERSION = 85;
+    // 86: The Monarchs' crown window (OpenCrownPacket, CrownActionPacket, §24c).
+    private static final int PROTOCOL_VERSION = 86;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -439,6 +440,12 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(CableLinesPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(CableLinesPacket::encode).decoder(CableLinesPacket::decode)
                 .consumerMainThread(CableLinesPacket::handle).add();
+        CHANNEL.messageBuilder(OpenCrownPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(OpenCrownPacket::encode).decoder(OpenCrownPacket::decode)
+                .consumerMainThread(OpenCrownPacket::handle).add();
+        CHANNEL.messageBuilder(CrownActionPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CrownActionPacket::encode).decoder(CrownActionPacket::decode)
+                .consumerMainThread(CrownActionPacket::handle).add();
     }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {

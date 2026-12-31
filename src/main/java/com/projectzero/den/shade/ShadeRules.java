@@ -47,6 +47,15 @@ public final class ShadeRules {
     /** Real days without the holder before the authority is free again. */
     public static final int OFFLINE_DAYS = 30;
 
+    // ---- the authorities (§24c)
+    /** A Monarch's own class and one more. */
+    public static final int MOST_AUTHORITIES = 2;
+    /** An heir stands before the Monarch, and has this level. */
+    public static final double HEIR_RANGE = 16;
+    public static final int HEIR_LEVEL = 40;
+    /** How long an heir or a challenged Monarch can think about it. */
+    public static final int ASK_TICKS = 30 * 20;
+
     public enum Grade {
         THRALL("thrall", 0, 0.55, ChatFormatting.GRAY),
         VANGUARD("vanguard", 20, 0.60, ChatFormatting.BLUE),
