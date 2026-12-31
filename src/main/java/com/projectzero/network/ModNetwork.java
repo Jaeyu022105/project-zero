@@ -77,7 +77,7 @@ public final class ModNetwork {
     // 81: The far view starts at single blocks (every level one up, §43).
     // 82: Whirlpools (WhirlPacket, §36o).
     // 84: Layers in the far view's tiles, and its landmarks (FarMarksPacket, §43).
-    private static final int PROTOCOL_VERSION = 85;
+    private static final int PROTOCOL_VERSION = 86;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -439,6 +439,15 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(CableLinesPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(CableLinesPacket::encode).decoder(CableLinesPacket::decode)
                 .consumerMainThread(CableLinesPacket::handle).add();
+        CHANNEL.messageBuilder(SyncSuddenPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncSuddenPacket::encode).decoder(SyncSuddenPacket::decode)
+                .consumerMainThread(SyncSuddenPacket::handle).add();
+        CHANNEL.messageBuilder(SyncStorePacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncStorePacket::encode).decoder(SyncStorePacket::decode)
+                .consumerMainThread(SyncStorePacket::handle).add();
+        CHANNEL.messageBuilder(StoreActionPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(StoreActionPacket::encode).decoder(StoreActionPacket::decode)
+                .consumerMainThread(StoreActionPacket::handle).add();
     }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {

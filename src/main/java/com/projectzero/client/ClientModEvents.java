@@ -68,6 +68,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.TOWNSFOLK.get(), TownsfolkRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_PERSON.get(), TownsfolkRenderer::new);
         event.registerEntityRenderer(ModEntities.MENTOR.get(), MentorRenderer::new);
+        event.registerEntityRenderer(com.projectzero.registry.ModSystemContent.HIRED_HUNTER.get(), HiredHunterRenderer::new);
         event.registerEntityRenderer(ModEntities.STORY_HUNTER.get(), StoryHunterRenderer::new);
         event.registerEntityRenderer(ModEntities.NPC_GUILD_MEMBER.get(), NpcGuildMemberRenderer::new);
         event.registerEntityRenderer(ModEntities.ASHEN_ROGUE.get(), AshenRogueRenderer::new);
@@ -423,6 +424,9 @@ public final class ClientModEvents {
                 });
             }
             // Charged shards: tier / 10. Picks awakening_shard_t<tier>.
+            for (var casket : java.util.List.of(com.projectzero.registry.ModSystemContent.KIND_CASKET, com.projectzero.registry.ModSystemContent.GRIM_CASKET)) {
+                ItemProperties.register(casket.get(), ProjectZero.id("lid"), (stack, level, entity, seed) -> com.projectzero.store.CasketItem.lid(stack, entity));
+            }
             ItemProperties.register(ModItems.AWAKENING_SHARD.get(), ProjectZero.id("tier"), (stack, level, entity, seed) -> {
                 Integer tier = stack.get(ModDataComponents.SHARD_CHARGE_TIER.get());
                 return tier == null ? 0F : tier / 10F;

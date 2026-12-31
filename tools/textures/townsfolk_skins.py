@@ -1104,6 +1104,74 @@ def story_party():
     return out
 
 
+HIRED = ("tank", "striker", "healer", "mage")
+PER_HIRED = 3
+
+
+def hired_hunter(role, n):
+    """Hunters for hire. The role shows at a glance: plate, bare quick leathers, a white tabard, a hooded long coat."""
+    seed = 7000 + HIRED.index(role) * 131 + n * 17
+    rnd, slim, skin, hair, iris, look = person(seed, slim=(n == 1) if role in ("tank", "striker") else n != 2, age=(0, 1, 1)[n])
+    s = Npc(slim, seed)
+    boot = H(rnd, BOOTS)
+    hat = None
+    hc = hexc("3a3a44")
+    if role == "tank":
+        cloth = hexc(("5a2a2a", "2e4a5a", "4a5230")[n])
+        chainmail(s, hexc("7a828c"))
+        tabard(s, cloth, emblem=lambda q: (q.rect("body", "front", 3, 2, 4, 5, hexc("d8c080")), q.dot("body", "front", 3, 6, hexc("b89a50"))))
+        pauldrons(s, hexc("9aa2ac"))
+        for a in ("rarm", "larm"):
+            s.bands(a, 5, 9, hexc("6a727c"))
+            s.bands(a, 7, 7, hexc("a8b0ba"))
+            s.bands(a, 10, 11, hexc("4a525c"))
+        belt(s, hexc("3a2a1e"), row=8, buckle=hexc("d8c080"))
+        trousers(s, hexc("3a3c44"), hexc("565e68"), 6)
+        hat, hc = (None, None, "helm")[n], hexc("8a929c")
+    elif role == "striker":
+        base = hexc(("3a4a3a", "4a3a4e", "3a3a3e")[n])
+        shirt(s, hexc("2a2a2e"), "short", skin)
+        vest(s, base, trim=hexc("c08a4a"), buttons=hexc("c8ccd2"))
+        for y in range(0, 9):
+            s.dot("body", "front", y * 7 // 8, y, hexc("5a3a24"))
+        s.rect("body", "front", 1, 2, 1, 4, hexc("c8ccd2"))
+        for a in ("rarm", "larm"):
+            s.bands(a, 6, 9, hexc("5a3a24"))
+            s.bands(a, 7, 7, hexc("8a5a34"))
+        gloves(s, hexc("2e2018"), 10)
+        belt(s, hexc("2e2018"), row=8, buckle=hexc("c08a4a"))
+        s.rect("jacket", "right", 1, 7, 1, 11, hexc("c8ccd2"))
+        trousers(s, hexc("2e3036"), boot, 6)
+        scarf(s, hexc(("b8443a", "3a7a9a", "c08a2a")[n]))
+    elif role == "healer":
+        shirt(s, hexc("e6e2d8"), "full", skin)
+        sash = hexc(("4a9a6a", "3a8a9a", "8a6aa8")[n])
+        tabard(s, hexc("f4f0e6"), emblem=lambda q: (q.rect("body", "front", 3, 2, 4, 5, sash), q.rect("body", "front", 2, 3, 5, 4, sash)))
+        for a in ("rarm", "larm"):
+            s.bands(a, 9, 9, sash)
+        belt(s, sash, row=7, buckle=hexc("e8d08a"))
+        satchel(s, hexc("7a5434"))
+        if n != 2:
+            skirt(s, hexc("e6e2d8"))
+        else:
+            trousers(s, hexc("8a8272"), boot, 8)
+    else:
+        robe = hexc(("2e3a6a", "4a2e5e", "2a4a4e")[n])
+        shirt(s, hexc("d8d2c4"), "full", skin)
+        coat(s, robe, trim=hexc("d8b45a"), open_front=True, tails=True, skin=skin, inner=hexc("2a2838"))
+        cloak(s, mul(robe, 0.85), trim=hexc("d8b45a"))
+        belt(s, hexc("5a3a24"), row=7, buckle=hexc("6ad0ff"))
+        s.dot("body", "front", 3, 3, hexc("6ad0ff"))
+        s.dot("body", "front", 4, 3, hexc("bff0ff"))
+        gloves(s, hexc("2a2838"), 10)
+        trousers(s, hexc("2a2838"), boot, 8)
+        hat, hc = (None, "hood", None)[n], mul(robe, 1.1)
+    head(s, skin, hair, iris, look, hat)
+    if hat:
+        headwear(s, hat, hc, hexc("d8b45a"))
+    return s
+
+
 # ---------------------------------------------------------------- output
 
 JOBS = ["farmer", "well_keeper", "carter", "smith_helper", "shopkeep", "tavernkeep", "baker", "carpenter",
@@ -1124,10 +1192,15 @@ def build():
             s = guild_member(gid, 5000 + g * 53 + n * 211)
             guild[f"{gid}_{n}"] = (s.finish(), s.slim)
     party = {k: (s.finish(), slim) for k, (s, slim) in story_party().items()}
-    return town, guild, party
+    hired = {}
+    for role in HIRED:
+        for n in range(PER_HIRED):
+            s = hired_hunter(role, n)
+            hired[f"{role}_{n}"] = (s.finish(), s.slim)
+    return town, guild, party, hired
 
 
-def java(town, guild, party):
+def java(town, guild, party, hired):
     def arr(prefix, names):
         return ",\n".join(f'            ProjectZero.id("textures/entity/{prefix}/{n}.png")' for n in names)
 
@@ -1144,6 +1217,11 @@ def java(town, guild, party):
         names = [f"{gid}_{n}" for n in range(PER_GUILD)]
         guilds.append(f'        GUILD.put("{gid}", new Pool(new ResourceLocation[]{{\n{arr("npc_guild", names)}\n'
                       f'        }}, new boolean[]{{{flags(guild, names)}}}));')
+    hires = []
+    for role in HIRED:
+        names = [f"{role}_{n}" for n in range(PER_HIRED)]
+        hires.append(f'        HIRED.put("{role}", new Pool(new ResourceLocation[]{{\n{arr("hired", names)}\n'
+                     f'        }}, new boolean[]{{{flags(hired, names)}}}));')
     pnames = list(party)
     return f"""package com.projectzero.client;
 
@@ -1167,6 +1245,8 @@ public final class NpcSkins {{
 
     public static final Map<String, Pool> TOWN = new HashMap<>();
     public static final Map<String, Pool> GUILD = new HashMap<>();
+    /** Hunters for hire, by role. */
+    public static final Map<String, Pool> HIRED = new HashMap<>();
     /** Corwin, Tamsin, Garrick, Wren, in StoryHunterEntity.Role order. */
     public static final List<ResourceLocation> PARTY = List.of(
 {arr("story_party", pnames)});
@@ -1175,6 +1255,7 @@ public final class NpcSkins {{
     static {{
 {chr(10).join(jobs)}
 {chr(10).join(guilds)}
+{chr(10).join(hires)}
     }}
 
     private NpcSkins() {{
@@ -1184,13 +1265,13 @@ public final class NpcSkins {{
 
 
 def main():
-    town, guild, party = build()
-    for folder, d in (("townsfolk", town), ("npc_guild", guild), ("story_party", party)):
+    town, guild, party, hired = build()
+    for folder, d in (("townsfolk", town), ("npc_guild", guild), ("story_party", party), ("hired", hired)):
         out = TEX / folder
         out.mkdir(parents=True, exist_ok=True)
         for n, (im, _) in d.items():
             save(im, out / f"{n}.png")
-    JAVA.write_text(java(town, guild, party))
+    JAVA.write_text(java(town, guild, party, hired))
     print(f"wrote {len(town)} townsfolk, {len(guild)} guild, {len(party)} party skins")
     if "--preview" in sys.argv:
         path = Path(sys.argv[sys.argv.index("--preview") + 1])

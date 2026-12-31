@@ -66,6 +66,7 @@ public final class DialogueService {
         }
         view = StoryDialogueHook.injectStoryOption(player, speaker, view);
         view = com.projectzero.standing.StandingDialogueHook.onDialogueOpen(player, entity, speaker, view);
+        view = com.projectzero.association.reading.ManaReading.onOpen(player, speaker, com.projectzero.hired.HireDialogue.onOpen(player, speaker, view));
         long now = player.serverLevel().getGameTime();
         if (entity instanceof com.projectzero.npc.mind.NpcMind.Holder mindHolder) {
             com.projectzero.npc.mind.NpcMind.onDialogueStarted(entity, player);
@@ -127,6 +128,10 @@ public final class DialogueService {
             next = StoryDialogueHook.handleChoice(player, entity, speaker, optionId);
         } else if (com.projectzero.standing.StandingDialogueHook.isStandingOption(optionId)) {
             next = com.projectzero.standing.StandingDialogueHook.handleChoice(player, entity, speaker, optionId);
+        } else if (com.projectzero.association.reading.ManaReading.isOption(optionId)) {
+            next = com.projectzero.association.reading.ManaReading.choose(player, entity, speaker);
+        } else if (com.projectzero.hired.HireDialogue.isHireOption(optionId)) {
+            next = com.projectzero.hired.HireDialogue.choose(player, entity, speaker, optionId);
         } else {
             next = speaker.choose(player, optionId);
         }
@@ -138,6 +143,7 @@ public final class DialogueService {
                 && "back".equals(optionId)) {
             next = StoryDialogueHook.injectStoryOption(player, speaker, next);
             next = com.projectzero.standing.StandingDialogueHook.onDialogueOpen(player, entity, speaker, next);
+            next = com.projectzero.association.reading.ManaReading.onOpen(player, speaker, com.projectzero.hired.HireDialogue.onOpen(player, speaker, next));
         }
         session.validOptions = collectOptionIds(next);
         session.lastActivityTick = player.serverLevel().getGameTime();
