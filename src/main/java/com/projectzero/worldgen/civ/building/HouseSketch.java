@@ -845,7 +845,7 @@ final class HouseSketch {
     /** Ivy down a wall from (x, y): {@code out} away from it. */
     void ivy(int x, int y, int z, Direction out, int len) {
         for (int k = 0; k < len; k++) {
-            if (!free(x, y - k, z) || !full(x - out.getStepX(), y - k, z - out.getStepZ())) return;
+            if (!free(x, y - k, z) || indoors(x, y - k, z) || !full(x - out.getStepX(), y - k, z - out.getStepZ())) return;
             set(x, y - k, z, Blocks.VINE.defaultBlockState().setValue(VineBlock.getPropertyForFace(out.getOpposite()), true));
         }
     }

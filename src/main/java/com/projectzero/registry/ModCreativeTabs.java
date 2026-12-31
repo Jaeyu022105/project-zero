@@ -109,6 +109,8 @@ public final class ModCreativeTabs {
                         output.accept(com.projectzero.koi.KoiContent.POND_LANTERN.get());
                         output.accept(com.projectzero.koi.KoiContent.BAMBOO_TIPPER.get());
                         output.accept(com.projectzero.koi.KoiContent.RIVER_PEBBLES.get());
+                        output.accept(ModMill.WINDMILL_SAILS.get());
+                        output.accept(ModMill.WATER_WHEEL.get());
                         output.accept(com.projectzero.koi.KoiContent.KOI_BUCKET.get());
                         output.accept(com.projectzero.koi.KoiContent.KOI_FEED.get());
                         output.accept(ModNature.LIGHT_SHAFT.get());

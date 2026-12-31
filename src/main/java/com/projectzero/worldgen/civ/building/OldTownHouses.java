@@ -1,5 +1,7 @@
 package com.projectzero.worldgen.civ.building;
 
+import com.projectzero.city.MillWheelBlock;
+import com.projectzero.registry.ModMill;
 import com.projectzero.worldgen.civ.BiomeCivPalette;
 import com.projectzero.worldgen.civ.SettlementPlan;
 import com.projectzero.worldgen.civ.building.HouseFittings.Kind;
@@ -152,7 +154,9 @@ public final class OldTownHouses {
             if (p < 1 - much) continue;
             int y = Math.min(top, 4 + (int) (h.hash(x, 0, z, 273) * (top - 3)));
             while (y > 2 && !(h.free(x, y, z) && h.full(x - out.getStepX(), y, z - out.getStepZ()))) y--;
-            if (y > 2) h.ivy(x, y, z, out, 1 + (int) (h.hash(x, 1, z, 277) * 6));
+            if (y <= 2 || h.indoors(x, y, z)) continue;
+            if (h.hash(x, 2, z, 279) < 0.3) h.set(x, y--, z, h.look.bush());
+            h.ivy(x, y, z, out, 1 + (int) (h.hash(x, 1, z, 277) * 6));
         }
     }
 
@@ -461,7 +465,7 @@ public final class OldTownHouses {
     }
 
     private static void rotor(HouseSketch h, int x, int y, int z, boolean sails) {
-        h.set(x, y, z, along(h.look.beam(), sails ? S : E));
+        h.set(x, y, z, (sails ? ModMill.WINDMILL_SAILS.get() : ModMill.WATER_WHEEL.get()).defaultBlockState().setValue(MillWheelBlock.FACING, sails ? N : E));
     }
 
     /** Two houses with a water wheel turning in the gap, fed by a trough from the back. */
@@ -492,8 +496,8 @@ public final class OldTownHouses {
         h.set(10, 10, 1, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 1));
         for (int y = 1; y <= 8; y++) h.set(10, y, 1, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8));
         for (int i = 9; i <= 11; i += 2) h.set(i, 10, 1, h.look.fence().defaultBlockState());
-        rotor(h, 10, 5, 6, false);
-        for (int i = 9; i <= 11; i += 2) h.set(i, 5, 6, along(h.look.beam(), E));
+        rotor(h, 10, 4, 5, false);
+        for (int i = 9; i <= 11; i += 2) h.set(i, 4, 5, along(h.look.beam(), E));
         h.door(16, 1, 5, N);
         h.steps(16, 5, N, 1);
         h.door(5, 1, 6, N);

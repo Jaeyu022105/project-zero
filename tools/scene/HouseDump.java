@@ -76,10 +76,23 @@ public final class HouseDump {
                 for (int x = -rx; x <= rx; x++) for (int z = -rz; z <= rz; z++) for (int y = G - 1; y < G + 60; y++) {
                     BlockState s = get(new BlockPos(x, y, z));
                     if (!s.isAir()) w.println(x + " " + y + " " + z + " " + str.invoke(null, s));
+                    if (s.getBlock() instanceof com.projectzero.city.MillWheelBlock b) wheel(w, x, y, z, 180 - s.getValue(HorizontalDirectionalBlock.FACING).toYRot(), b.sails);
                 }
             }
         }
         System.exit(0);
+    }
+
+    /** The turning parts as client.city.MillWheelClient draws them, stopped at 20 degrees. */
+    static void wheel(PrintWriter w, int x, int y, int z, float yaw, boolean sails) {
+        String at = "@" + x + " " + y + " " + z + " " + yaw + " ", m = " projectzero:block/";
+        if (sails) for (int i = 0; i < 4; i++) {
+            w.println(at + (20 + 90 * i) + " 0 -0.62 0.7" + m + "windmill_spar");
+            for (int k = 0; k < 3; k++) w.println(at + (20 + 90 * i) + " 11 -0.62 " + (2.4 + 2 * k) + m + "windmill_cloth");
+        } else for (int i = 0; i < 12; i++) {
+            w.println(at + (20 + 30 * i) + " 0 0 3.5" + m + "water_wheel_rim");
+            if (i % 2 == 0) w.println(at + (20 + 30 * i) + " 0 0 1.9" + m + "water_wheel_spoke");
+        }
     }
 
     // -------------------------------------------------- walking

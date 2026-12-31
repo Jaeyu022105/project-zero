@@ -84,6 +84,8 @@ def matches(when, props):
 
 
 def variants(assets, name, props):
+    if name.startswith("@"):  # a model by itself
+        return [{"model": name[1:]}]
     ns, path = assets.split(name)
     raw = assets.read(f"assets/{ns}/blockstates/{path}.json")
     if not raw:
@@ -173,7 +175,11 @@ def main():
     src, out, jar, three = sys.argv[1:5]
     assets = Assets(jar)
     world = {}
+    turning = []
     for ln in Path(src).read_text().splitlines():
+        if ln.startswith("@"):
+            turning.append(ln[1:].split(" "))
+            continue
         x, y, z, st = ln.split(" ", 3)
         world[(int(x), int(y), int(z))] = st
     baked = {st: bake(assets, st) for st in set(world.values())}
@@ -191,6 +197,19 @@ def main():
                 pos.append(c[i] + (x, y, z))
                 uvs.append(uv[i])
                 col.append(tint or (1, 1, 1))
+    # "@x y z yaw roll slant forward up model": a model drawn round its middle by a block entity renderer
+    for *nums, m in turning:
+        x, y, z, yaw, roll, slant, fwd, up = map(float, nums)
+        rot = lambda i, j, a: np.array([[math.cos(math.radians(a)) if p == q and p in (i, j) else 1.0 if p == q else -math.sin(math.radians(a)) if (p, q) == (i, j)
+                                         else math.sin(math.radians(a)) if (p, q) == (j, i) else 0.0 for q in range(3)] for p in range(3)])
+        for c, uv, layer, _, _, _ in bake(assets, "@" + m)[0]:
+            q = (c - 0.5 + (0, up, 0)) @ rot(2, 0, slant).T @ rot(0, 1, roll).T + (0, 0, fwd)
+            q = q @ rot(2, 0, yaw).T + (x + 0.5, y + 0.5, z + 0.5)
+            pos, uvs, col, _ = buf[layer]
+            for i in (0, 3, 2, 0, 2, 1):
+                pos.append(q[i])
+                uvs.append(uv[i])
+                col.append((1, 1, 1))
     img = io.BytesIO()
     assets.atlas.save(img, "PNG")
     enc = lambda a: base64.b64encode(np.asarray(a, np.float32).tobytes()).decode()
