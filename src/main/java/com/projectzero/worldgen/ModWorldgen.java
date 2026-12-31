@@ -25,6 +25,10 @@ public final class ModWorldgen {
                     com.projectzero.registry.ModNature.CRYSTAL_MOSS.get(), 0.65F);
             net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.put(
                     com.projectzero.registry.ModNature.CRYSTAL_MOSS_CARPET.get(), 0.5F);
+            for (var shrub : java.util.List.of(com.projectzero.registry.ModNature.BRACKEN, com.projectzero.registry.ModNature.EMBERLEAF, com.projectzero.registry.ModNature.DOGROSE, com.projectzero.registry.ModNature.MOORBELL,
+                    com.projectzero.registry.ModNature.SILVERBRUSH, com.projectzero.registry.ModNature.JUNIPER, com.projectzero.registry.ModNature.BROADFAN, com.projectzero.registry.ModNature.MIREWILLOW)) {
+                net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.put(shrub.get(), 0.65F);
+            }
         });
     }
 }

@@ -130,6 +130,9 @@ public final class ModFeatures {
             FEATURES.register("koi_pond", com.projectzero.koi.KoiPondFeature::new);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> MANA_CRATER =
             FEATURES.register("mana_crater", com.projectzero.worldgen.ManaCraterFeature::new);
+    /** Thickets of the wild shrubs, by biome (§48). */
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> WILD_SHRUBS =
+            FEATURES.register("wild_shrubs", com.projectzero.worldgen.WildShrubFeature::new);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FAIRY_RING =
             FEATURES.register("fairy_ring", com.projectzero.worldgen.FairyRingFeature::new);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> ELVEN_RUIN =

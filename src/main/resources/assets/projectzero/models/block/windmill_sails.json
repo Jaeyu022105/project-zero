@@ -1,0 +1,107 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "projectzero:block/mill_axle",
+    "end": "projectzero:block/mill_axle_end",
+    "spar": "projectzero:block/windmill_spar",
+    "particle": "projectzero:block/mill_axle"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        4,
+        2
+      ],
+      "to": [
+        12,
+        12,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "rotation": 0
+        },
+        "west": {
+          "texture": "#side",
+          "rotation": 0
+        },
+        "up": {
+          "texture": "#side",
+          "rotation": 90
+        },
+        "down": {
+          "texture": "#side",
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        5.5,
+        0
+      ],
+      "to": [
+        10.5,
+        10.5,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#end",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "rotation": 0
+        },
+        "west": {
+          "texture": "#side",
+          "rotation": 0
+        },
+        "up": {
+          "texture": "#side",
+          "rotation": 90
+        },
+        "down": {
+          "texture": "#side",
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "projectzero:ten_paces",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:severance_monarch",
+  "mana_cost": 45,
+  "cooldown_ticks": 120,
+  "unlock_level": 1,
+  "behavior": "projectzero:ten_paces",
+  "params": {
+    "range": 10,
+    "damage_mult": 1.9,
+    "poise_damage": 30
+  }
+}

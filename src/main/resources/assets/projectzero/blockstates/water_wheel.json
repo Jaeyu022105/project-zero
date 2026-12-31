@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "projectzero:block/water_wheel"
+    },
+    "facing=east": {
+      "model": "projectzero:block/water_wheel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "projectzero:block/water_wheel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "projectzero:block/water_wheel",
+      "y": 270
+    }
+  }
+}
