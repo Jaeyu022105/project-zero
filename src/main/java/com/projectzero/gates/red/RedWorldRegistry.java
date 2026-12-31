@@ -53,15 +53,17 @@ public final class RedWorldRegistry extends SimpleJsonResourceReloadListener {
         return List.copyOf(worlds.values());
     }
 
-    public static RedWorldDefinition pickRandom(RandomSource random) {
-        List<RedWorldDefinition> list = new ArrayList<>(worlds.values());
-        if (list.isEmpty()) {
-            return new RedWorldDefinition(DROWNED_COLONNADE, "red_world.projectzero.drowned_colonnade.name",
-                    "red_world.projectzero.drowned_colonnade.civilization", "aurelline_marble", "lagoon_ruins",
-                    RedGateRules.DEFAULT_WORLD_RADIUS, List.of(), List.of(),
-                    ProjectZero.id("last_magistrate"), com.projectzero.gates.GateRank.A,
-                    new RedWorldDefinition.HazardSpec("chill", "night", 1.0F));
-        }
-        return list.get(random.nextInt(list.size()));
+    /** A world for a gate of this rank; the Colonnade when nothing else suits (E, D and C gates only turn red by command or story). */
+    public static RedWorldDefinition pickFor(com.projectzero.gates.GateRank rank, RandomSource random) {
+        List<RedWorldDefinition> list = new ArrayList<>();
+        for (RedWorldDefinition d : worlds.values()) if (d.suits(rank) && RedWorlds.has(d.id())) list.add(d);
+        if (!list.isEmpty()) return list.get(random.nextInt(list.size()));
+        RedWorldDefinition first = worlds.get(DROWNED_COLONNADE);
+        return first != null ? first : new RedWorldDefinition(DROWNED_COLONNADE, "red_world.projectzero.drowned_colonnade.name",
+                "red_world.projectzero.drowned_colonnade.civilization", "aurelline_marble", "lagoon_ruins",
+                RedGateRules.DEFAULT_WORLD_RADIUS, List.of(), List.of(),
+                ProjectZero.id("last_magistrate"), com.projectzero.gates.GateRank.A,
+                new RedWorldDefinition.HazardSpec("chill", "night", 1.0F),
+                com.projectzero.gates.GateRank.B, com.projectzero.gates.GateRank.S);
     }
 }
