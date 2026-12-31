@@ -209,7 +209,7 @@ public final class TownService {
         if (!level.getGameRules().getBoolean(TownRules.RULE_FRONTIER_START) || data.spawnTownAttempted()) return null;
         data.setSpawnTownAttempted(true);
         if (spot == null) spot = findStartSpot(level);
-        long seed = level.getSeed() ^ 0x46524F4E54494552L;
+        long seed = startSeed(level);
         String name = data.pickUniqueName(seed, com.projectzero.worldgen.continent.Continent.orFirst(level));
         ProjectZero.LOGGER.info("Placing starter town '{}' on {} at {}", name, level.dimension().location(), spot.toShortString());
         return SettlementBuilder.buildLive(level, spot, 1, name, true, seed).record();
@@ -223,6 +223,22 @@ public final class TownService {
     }
 
     private static final int START_REACH = 8000;
+
+    /** Told apart by continent, or their starter towns would share a name. */
+    private static long startSeed(ServerLevel level) {
+        return level.getSeed() ^ 0x46524F4E54494552L + com.projectzero.worldgen.continent.Continent.orFirst(level).number() * 0x9E37L;
+    }
+
+    /**
+     * Finds the spot of a continent's starter town and works its plan out, which {@link SettlementBuilder} then finds
+     * ready. Its railway station waits for the line to the next town, and that search can take minutes: never on the
+     * server thread while somebody plays.
+     */
+    public static BlockPos planStartTown(ServerLevel level) {
+        BlockPos spot = findStartSpot(level);
+        SettlementBuilder.planAhead(level, spot, 1, startSeed(level));
+        return spot;
+    }
 
     /**
      * Places a first-time player inside an assigned shabby shed of the starter town of their continent,

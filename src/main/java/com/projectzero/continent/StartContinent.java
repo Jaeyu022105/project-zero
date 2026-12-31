@@ -42,7 +42,7 @@ public final class StartContinent {
     /** Half the ground a starter town needs, in chunks. */
     private static final int SITE = 9;
 
-    /** The making of a starter town: its spot is searched off the server thread, then its land loads, then it is built. */
+    /** The making of a starter town: it is planned off the server thread, then its land loads, then it is built. */
     private static final class Work {
         BlockPos spot;
         int waited;
@@ -115,7 +115,7 @@ public final class StartContinent {
         if (WORK.containsKey(c)) return;
         Work w = new Work();
         WORK.put(c, w);
-        CompletableFuture.supplyAsync(() -> TownService.findStartSpot(there), RailNetwork.planner()).whenComplete((spot, ex) -> p.server.execute(() -> {
+        CompletableFuture.supplyAsync(() -> TownService.planStartTown(there), RailNetwork.planner()).whenComplete((spot, ex) -> p.server.execute(() -> {
             if (ex != null) {
                 ProjectZero.LOGGER.error("No starter town spot found on continent {}", c.number(), ex);
                 WORK.remove(c);

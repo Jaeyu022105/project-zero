@@ -42,6 +42,13 @@ public final class SettlementBuilder {
 
     public record BuildTiming(TownSavedData.TownRecord record, SettlementPlan plan, long totalMs) {}
 
+    /** Works out the plan of a town players will awaken in; {@link #buildLive} with the same spot and seed then uses it. */
+    public static void planAhead(ServerLevel level, BlockPos anchor, int tierNumber, long seed) {
+        CivilizationTier tier = CivilizationTierRegistry.tier(com.projectzero.worldgen.continent.Continent.orFirst(level), tierNumber).starter();
+        SettlementPlanner.plan(SettlementPlanner.fromGenerator(level.getChunkSource().getGenerator(), level, level.getChunkSource().randomState()),
+                anchor.getX(), anchor.getZ(), seed, tier);
+    }
+
     /** Plans and builds a complete settlement live on {@code level} (used for spawn town &amp; {@code /pz town build}). */
     public static BuildTiming buildLive(ServerLevel level, BlockPos anchor, int tierNumber,
                                         String townName, boolean isSpawnTown, long seed) {

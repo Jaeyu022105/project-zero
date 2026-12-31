@@ -4079,7 +4079,7 @@
   "screen.projectzero.world_map.chart.closed": "Closed until you earn the seal of the %s",
   "notice.projectzero.awakening.registered": "PLAYER REGISTERED",
   "notice.projectzero.awakening.chosen": "You awaken on the %s.",
-  "notice.projectzero.awakening.preparing": "The System is preparing your place on the %s. This can take a minute.",
+  "notice.projectzero.awakening.preparing": "The System is preparing your place on the %s. This can take a few minutes. You are safe in the shed.",
   "screen.projectzero.awakening.title": "Awakening",
   "screen.projectzero.awakening.line.detected": "Player detected.",
   "screen.projectzero.awakening.line.registering": "Registering...",
