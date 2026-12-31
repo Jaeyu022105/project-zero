@@ -33,6 +33,8 @@ public final class FolkRules {
     public static final double DUEL_RADIUS = 14, DUEL_HP = 280, DUEL_ATTACK = 15, DUEL_ARMOR = 12;
     public static final float DUEL_YIELD = 0.15F;
     /** Circles that bloom (elves) or burst with fire (dwarves) under the challenger from the second bar on. */
+    /** When the thane is on the rune ring: 07:00 to 09:00 and 15:30 to 17:00. */
+    public static final long PRACTICE_UNTIL = 3000, PRACTICE_AGAIN = 9500;
     public static final int CIRCLE_EVERY = 110, CIRCLE_WARNING = 28;
     public static final double CIRCLE_RADIUS = 2.6;
     public static final float CIRCLE_DAMAGE = 9;

@@ -462,9 +462,9 @@ public final class FolkTrials {
             if (to == 20 || to == 10) {
                 sound(p, iron, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 1, to == 20 ? 0.8F : 1.1F);
                 puff(p.serverLevel(), ParticleTypes.SMALL_FLAME, iron, to == 20 ? 3 : 6, 0.12);
-                p.displayClientMessage(Component.literal(to == 20 ? "▪" : "▪ ▪").withStyle(ChatFormatting.GOLD), true);
+                p.displayClientMessage(FolkDialogue.tr(to == 20 ? "trial.dwarves.1.one" : "trial.dwarves.1.two").withStyle(ChatFormatting.GOLD), true);
             }
-            if (to == 0) p.displayClientMessage(Component.literal("▪ ▪ ◆").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD), true);
+            if (to == 0) p.displayClientMessage(FolkDialogue.tr("trial.dwarves.1.strike").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD), true);
             boolean swing = p.swinging && armed;
             armed = !p.swinging;
             if (swing && Math.abs(to) <= FolkRules.BLOW_WINDOW) {

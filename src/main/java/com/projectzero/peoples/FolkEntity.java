@@ -120,7 +120,19 @@ public class FolkEntity extends TownsfolkEntity implements EnemyAttackMob {
 
     @Override
     public NpcActivity resolveActivity(ScheduleBlock block, long dayTime) {
+        if (practising(block, dayTime)) return NpcActivity.DRILL_YARD;
         return block == ScheduleBlock.WORK ? role().work() : npcSchedule().defaultActivityFor(block, dayTime);
+    }
+
+    /** Somebody with a place to practise (the thane, on the rune ring) spends the first and the last hours of work there. */
+    private boolean practising(ScheduleBlock block, long dayTime) {
+        long t = Math.floorMod(dayTime, 24000L);
+        return block == ScheduleBlock.WORK && npcPlaces().dawnSpot() != null && (t < FolkRules.PRACTICE_UNTIL || t >= FolkRules.PRACTICE_AGAIN);
+    }
+
+    @Override
+    public @Nullable BlockPos resolveDestination(ScheduleBlock block, long dayTime) {
+        return practising(block, dayTime) ? npcPlaces().dawnSpot() : super.resolveDestination(block, dayTime);
     }
 
     @Override
