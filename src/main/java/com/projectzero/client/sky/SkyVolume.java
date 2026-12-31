@@ -108,7 +108,7 @@ public final class SkyVolume {
         float haze = Math.max(mc.options.getEffectiveRenderDistance() * 16F, 96F);
         int land = FarRenderer.depth();
         // with the far view on, the air is clear for as far as its land is
-        if (land != 0) haze = Math.max(haze, FarRenderer.haze() * 0.55F);
+        if (land != 0) haze = Math.max(haze, FarRenderer.haze() * 1.35F);
 
         shader.setSampler("FarSampler", land != 0 ? land : main.getDepthTextureId());
         shader.safeGetUniform("Far").set(land != 0 ? FarRenderer.depthA() : 0F, FarRenderer.depthB());
