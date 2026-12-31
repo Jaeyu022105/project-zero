@@ -68,7 +68,20 @@ public enum BuildingType {
     RESEARCH_INSTITUTE("research_institute", "high_town", 25, 21, 0, false, 'i'),
     LOTUS_PARK("lotus_park", "park", 27, 23, 0, false, 'l'),
     /** Towns and cities of the second and third continents (§46): a koi pond with its bridge, and a pavilion behind it. */
-    KOI_GARDEN("koi_garden", "park", 25, 25, 0, false, 'x');
+    KOI_GARDEN("koi_garden", "park", 25, 25, 0, false, 'x'),
+    // The old houses of the first continent's towns (§48), drawn by OldTownHouses; keep them together and in this order
+    LANTERNSTAIR("lanternstair_house", "residential", 17, 17, 4, true, 'u'),
+    BROADEAVE("broadeave_lodge", "residential", 19, 16, 3, true, 'u'),
+    CROOKRIDGE("crookridge_house", "residential", 19, 17, 4, true, 'u'),
+    THREESKIRT("threeskirt_hall", "residential", 21, 20, 3, true, 'u'),
+    MOSSWAIN("mosswain_lodge", "residential", 21, 18, 4, true, 'u'),
+    THRESHWICK("threshwick_mill", "farms", 25, 19, 3, true, 'u'),
+    RUSHWATER("rushwater_house", "farms", 23, 18, 5, true, 'u'),
+    UNDERWAY("underway_house", "residential", 25, 18, 5, true, 'u'),
+    RIMEHEARTH("rimehearth_lodge", "residential", 21, 18, 5, true, 'u'),
+    TWINSPIRE("twinspire_perch", "high_town", 27, 21, 4, true, 'u'),
+    GILDENMOOR("gildenmoor_manor", "high_town", 29, 22, 6, true, 'u'),
+    WHITLOW("whitlow_house", "high_town", 41, 34, 8, true, 'u');
 
     private final String id;
     private final String defaultDistrict;
@@ -115,6 +128,7 @@ public enum BuildingType {
             case CLOCK_TOWER -> 50;
             case KEEP, AIRSHIP_DOCK, FERRY_DOCK -> 56;
             case CABLE_STATION -> 32;
+            case TWINSPIRE -> 50;
             default -> 42;
         };
     }
@@ -140,6 +154,8 @@ public enum BuildingType {
             case YSOLDE_COTTAGE -> new int[]{w / 2 + 1, -1};
             case TEMPLE -> new int[]{w / 2 - 1, -1};
             case TRAIN_STATION, TRAIN_HALT -> new int[]{stationDoorX(w, d), -1};
+            case RUSHWATER -> new int[]{16, -1};
+            case TWINSPIRE -> new int[]{18, -1};
             default -> new int[]{w / 2, -1};
         };
     }

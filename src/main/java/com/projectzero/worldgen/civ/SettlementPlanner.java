@@ -2051,7 +2051,8 @@ public final class SettlementPlanner {
             // Big buildings on a deep drop get a walk-out cellar door in the middle of that side
             // (BuildingKit.prepareLotFoundation): leave that stretch of the terrace open.
             boolean cellarLot = l.width() >= 7 && l.depth() >= 7 && l.type() != BuildingType.GUILD_HALL
-                    && l.type() != BuildingType.SHABBY_SHED;
+                    && l.type() != BuildingType.SHABBY_SHED
+                    && !com.projectzero.worldgen.civ.building.OldTownHouses.is(l.type());
             int midX = (r[0] + r[2]) / 2, midZ = (r[1] + r[3]) / 2;
             for (int wx = r[0] - 2; wx <= r[2] + 2; wx++) {
                 for (int wz = r[1] - 2; wz <= r[3] + 2; wz++) {

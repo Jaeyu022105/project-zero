@@ -41,7 +41,7 @@ final class HouseSketch {
     Look look;
     final RandomSource rng;
     private final Map<Integer, BlockState> cells = new LinkedHashMap<>();
-    private final List<Storey> storeys = new ArrayList<>();
+    final List<Storey> storeys = new ArrayList<>();
     private final List<Layer> layers = new ArrayList<>();
     private final int ox, oz;
 
