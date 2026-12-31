@@ -111,7 +111,7 @@ public enum NpcAnimId {
     TRAIN_STOKE("train_stoke", true),
     TRAIN_PUNCH("train_punch", true),
 
-    // ---- Everyday gestures (§48): keyed in client.manners.HumanClips, shared with the players. ----
+    // ---- Everyday gestures (§49): keyed in client.manners.HumanClips, shared with the players. ----
     // Start them with manners.Gestures.play. Arms a gesture doesn't use keep swinging, so they work on the walk too.
     GESTURE_WHISTLE("gesture_whistle", false),
     GESTURE_HALT("gesture_halt", false),

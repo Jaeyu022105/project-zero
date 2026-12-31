@@ -21,7 +21,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The Manners window (§48): pick how you walk, seen on yourself as you point at it, and make a gesture. */
+/** The Manners window (§49): pick how you walk, seen on yourself as you point at it, and make a gesture. */
 public class MannersScreen extends Screen {
     private static final int W = 364, H = 206, ROW = 18;
     private static final int WALK_X = 12, WALK_W = 92, DOLL_X = 112, DOLL_W = 78, GEST_X = 198, GEST_W = 76;

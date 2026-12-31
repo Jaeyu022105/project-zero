@@ -1,6 +1,6 @@
 package com.projectzero.manners;
 
-/** How somebody carries themselves on the move (§48). The ordinal goes over the network and into the save. */
+/** How somebody carries themselves on the move (§49). The ordinal goes over the network and into the save. */
 public enum WalkStyle {
     NORMAL,
     /** Leaning back, one hand in the pocket, no hurry at all. */

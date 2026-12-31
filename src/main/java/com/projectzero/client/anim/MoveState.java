@@ -16,7 +16,7 @@ import java.util.WeakHashMap;
  * and turn speed for first-person weapon sway. Blends are smoothed so poses never pop.
  */
 public final class MoveState {
-    /** Ticks of standing still on the ground (small habits, §48). */
+    /** Ticks of standing still on the ground (small habits, §49). */
     public int still;
     public float air, airO;          // 0 grounded .. 1 fully airborne
     public float sprint, sprintO;    // 0 .. 1

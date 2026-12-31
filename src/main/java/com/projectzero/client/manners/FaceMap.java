@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Where the eyes are on a skin and what colours they have (§48), worked out from the picture itself, so it holds for
+ * Where the eyes are on a skin and what colours they have (§49), worked out from the picture itself, so it holds for
  * every townsperson and for any skin a player brings: a white pixel with a coloured one beside it, on both halves of the
  * face. A skin without such eyes (a mask, a helmet, plain dots) gets blinking only if it has a clear pair of dots, or nothing.
  */

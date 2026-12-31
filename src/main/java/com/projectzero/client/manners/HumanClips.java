@@ -7,7 +7,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Keyed poses for everyday gestures and small habits (§48), shared by townspeople and players. Keys are in ticks. A
+ * Keyed poses for everyday gestures and small habits (§49), shared by townspeople and players. Keys are in ticks. A
  * clip only takes the body parts its keys set, so somebody can point with one arm while the other keeps swinging.
  *
  * <p>Arm angles come from {@code tools/anim/arm_reach.py}, which works out shoulder and elbow for a hand at a given

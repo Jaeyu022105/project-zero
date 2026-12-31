@@ -16,7 +16,7 @@ import java.util.Random;
 import java.util.WeakHashMap;
 
 /**
- * Where somebody's eyes are (§48): little jumps from one thing to the next, resting on people more than on walls. Look
+ * Where somebody's eyes are (§49): little jumps from one thing to the next, resting on people more than on walls. Look
  * straight at someone and they notice, turn their head and look back, for as long as their nature allows: a shy one
  * looks away again, a grumpy one stares you down. Drawn only, on each client for itself.
  */

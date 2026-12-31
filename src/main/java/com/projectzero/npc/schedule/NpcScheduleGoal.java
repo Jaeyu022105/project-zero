@@ -110,7 +110,7 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
     }
 
     private void performActivity(ScheduleBlock block, NpcActivity activity, BlockPos anchor) {
-        // Having a word with a neighbour: stand still and turn to them (§48).
+        // Having a word with a neighbour: stand still and turn to them (§49).
         net.minecraft.world.entity.PathfinderMob partner = com.projectzero.npc.anim.NpcTalk.partner(npc);
         if (partner != null) {
             npc.getNavigation().stop();

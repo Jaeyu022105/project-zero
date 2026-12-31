@@ -5,7 +5,7 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.util.Mth;
 
 /**
- * Ways of walking (§48), laid over the plain walk of players and townspeople. The legs keep the pace of the ground;
+ * Ways of walking (§49), laid over the plain walk of players and townspeople. The legs keep the pace of the ground;
  * a style changes what the rest of the body does with each step.
  */
 public final class WalkStyles {

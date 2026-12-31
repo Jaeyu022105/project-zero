@@ -78,7 +78,7 @@ public final class ModNetwork {
     // 82: Whirlpools (WhirlPacket, §36o).
     // 84: Layers in the far view's tiles, and its landmarks (FarMarksPacket, §43).
     // 86: Several red gate worlds (which world, its size and how far its hazard has come in SyncRedGateClockPacket, §9).
-    // 87: gestures and walking styles (GesturePacket, WalkStylePacket, both ways, §48).
+    // 87: gestures and walking styles (GesturePacket, WalkStylePacket, both ways, §49).
     private static final int PROTOCOL_VERSION = 87;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder

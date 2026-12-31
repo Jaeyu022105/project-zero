@@ -9,7 +9,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Hands and heads in a conversation (§48): the hands go on for as long as the line takes to say, then the speaker waits
+ * Hands and heads in a conversation (§49): the hands go on for as long as the line takes to say, then the speaker waits
  * and listens; two neighbours chatting take turns, one talking while the other nods along.
  */
 public final class NpcTalk {

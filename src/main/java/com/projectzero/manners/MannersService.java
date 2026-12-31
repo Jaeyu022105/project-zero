@@ -18,7 +18,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
-/** Players' own manners (§48): the walk they picked, gestures they ask for, and hands that move when they chat. */
+/** Players' own manners (§49): the walk they picked, gestures they ask for, and hands that move when they chat. */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class MannersService {
     private MannersService() {}

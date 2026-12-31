@@ -143,7 +143,7 @@ public final class ModKeyBindings {
             GLFW.GLFW_KEY_L,
             CATEGORY);
 
-    /** Walking styles and gestures (§48). */
+    /** Walking styles and gestures (§49). */
     public static final KeyMapping OPEN_MANNERS = new KeyMapping(
             "key." + ProjectZero.MOD_ID + ".manners",
             InputConstants.Type.KEYSYM,

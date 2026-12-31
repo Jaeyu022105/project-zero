@@ -61,7 +61,7 @@ public final class NpcAnimController {
         TRACKERS.clear();
     }
 
-    /** Starts the hands moving for a dialogue line; they go on for as long as {@code line} takes to say (§48). */
+    /** Starts the hands moving for a dialogue line; they go on for as long as {@code line} takes to say (§49). */
     public static void onDialogueLine(PathfinderMob mob, DialogueMood mood, @Nullable String line) {
         if (!(mob instanceof AnimatedNpc anim)) return;
         if (anim.isForcedAnim()) return;

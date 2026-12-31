@@ -9,7 +9,7 @@ import net.minecraft.util.Mth;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** Players' walking styles, gestures and small habits on the player model (§48). */
+/** Players' walking styles, gestures and small habits on the player model (§49). */
 public final class PlayerLife {
     private PlayerLife() {}
 
