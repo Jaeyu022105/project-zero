@@ -1,0 +1,14 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "titans_pit"
+  ],
+  "base": "median",
+  "max_relief": 22,
+  "blend": 12,
+  "water_share": 4,
+  "biomes": "#projectzero:has_structure/titans_pit",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

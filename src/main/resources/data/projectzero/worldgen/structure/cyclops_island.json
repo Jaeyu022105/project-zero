@@ -1,0 +1,12 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "cyclops_island"
+  ],
+  "site": "island",
+  "max_relief": 52,
+  "biomes": "#projectzero:has_structure/cyclops_island",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}
