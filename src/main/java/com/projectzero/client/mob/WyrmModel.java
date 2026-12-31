@@ -4,10 +4,14 @@ import com.projectzero.client.life.CreatureLife;
 import com.projectzero.combat.enemy.EnemyAttackPhase;
 import com.projectzero.mobs.drake.AbstractWyrmEntity;
 import com.projectzero.mobs.drake.WyrmKind;
+import com.projectzero.mobs.drake.habits.WyrmHabit;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +19,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * One animated rig for the five winged wild kinds (DESIGN-DOCUMENT §26d), built in {@code tools/mobs/wyrms.py}
+ * One animated rig for the winged wild kinds (DESIGN-DOCUMENT §26d, §26h), built in {@code tools/mobs/wyrms.py}
  * ({@link WyrmRigs}). Wyverns walk on their wing-arms, which arch high and reach ahead (unlike the Ember
  * Wyvern's own walk); drakes walk on four legs with the wings folded on the back. All of them breathe, look
  * round, lag their neck and tail through turns (the entity's spring chain), beat and glide in the air,
@@ -114,7 +118,23 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
             leftFront = rightFront = null;
         }
         collect();
+        saddle = body.hasChild("saddle") ? body.getChild("saddle") : null;
+        bell = body.hasChild("bell") ? body.getChild("bell") : null;
+        ModelPart last = neck[neck.length - 1], before = neck[Math.max(0, neck.length - 2)];
+        cowls = last.hasChild("left_cowl") ? new ModelPart[]{last.getChild("left_cowl"), last.getChild("right_cowl"),
+                before.getChild("left_cowl_back"), before.getChild("right_cowl_back")} : null;
+        float[] low = {0F};
+        body.visit(new com.mojang.blaze3d.vertex.PoseStack(), (pose, path, index, cube) -> {
+            if (path.isEmpty()) low[0] = Math.max(low[0], cube.maxY);
+        });
+        belly = low[0];
     }
+
+    /** Parts only some kinds have: the saddle (shown when worn), the Bellmane's bell, the Suncowl's hood. */
+    private final @Nullable ModelPart saddle, bell;
+    private final ModelPart @Nullable [] cowls;
+    /** The underside of the trunk, below the body's own joint. */
+    private final float belly;
 
     private static Leg hindLeg(ModelPart hips, String s) {
         ModelPart thigh = hips.getChild(s + "_thigh");
@@ -242,6 +262,8 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
                           float netHeadYaw, float headPitch) {
         pose(e, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         CreatureLife.animate(root, e, ageInTicks, netHeadYaw, headPitch);
+        Mood m = MOOD.get(e);
+        if (m != null && m.sleep > 0.05F && e.deathTime == 0) CreatureLife.shut(root, m.sleep);
     }
 
     private void pose(AbstractWyrmEntity e, float limbSwing, float limbSwingAmount, float ageInTicks,
@@ -249,6 +271,8 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         root.getAllParts().forEach(ModelPart::resetPose);
         applyGenes(e.genes());
         float partial = ageInTicks - e.tickCount;
+        if (saddle != null) saddle.visible = e.isSaddled();
+        Mood mood = mood(e, ageInTicks, limbSwingAmount);
         float fold = fold(e, ageInTicks);
         float open = 1F - fold;
         WyrmKind.MoveState ms = e.moveState();
@@ -262,7 +286,7 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         body.xRot += breathOut * 0.025F;
         body.y -= (breathOut * 0.5F + 0.5F) * 0.4F * fold;
         neck[0].xRot -= breathOut * 0.02F;
-        float still = fold * (1F - walk);
+        float still = fold * (1F - walk) * (1F - mood.hold);
         float look = Mth.sin(ageInTicks * 0.021F + e.getId()) * Mth.sin(ageInTicks * 0.013F) * 0.5F * still;
         float yaw = netHeadYaw * Mth.DEG_TO_RAD, pitch = headPitch * Mth.DEG_TO_RAD;
         float springYaw = e.neckYaw(partial) * Mth.DEG_TO_RAD, springPitch = e.neckPitch(partial) * Mth.DEG_TO_RAD;
@@ -300,18 +324,22 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         float[] f = rig.fold();
         // the menace loom half-opens the folded wings (a mantle of membrane), the arms stay planted
         float loom = smooth(loomBlend(e, ageInTicks)) * fold;
-        float wingFold = fold * (1F - 0.4F * loom);
         for (Wing w : new Wing[]{left, right}) {
             float s = w.side;
+            // basking, startled or preening it opens the wings on the ground as well
+            float wide = (s > 0 ? mood.wideLeft : mood.wideRight) * fold;
+            float wingFold = fold * (1F - 0.4F * loom) * (1F - wide);
+            float armFold = fold * (rig.drake() ? 1F - wide : 1F - wide * mood.lie);
             // fold layout: arm, arm2, forearm, fore2, hand (xyz each), thumb x; fitted for the left wing
             ModelPart[] bones = w.bones;
             for (int b = 0; b < bones.length; b++) {
                 // the arm itself keeps its planted fold; the bones past the elbow open up
-                float bf = b < 2 ? fold : wingFold;
+                float bf = b < 2 ? armFold : wingFold;
                 bones[b].xRot += f[b * 3] * bf;
                 bones[b].yRot += s * f[b * 3 + 1] * bf;
                 bones[b].zRot += s * f[b * 3 + 2] * bf;
             }
+            w.arm.zRot += s * wide * 0.12F;                      // the tips rest on the ground
             w.thumb.xRot += f[15] * fold;
             for (int k = 0; k < w.fingers.length; k++) w.fingers[k].yRot += s * rig.foldFingers()[k] * wingFold;
 
@@ -376,7 +404,7 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         // opens it too.
         if (leftRear != null) {
             float[] rf = rig.rearFold(), rff = rig.rearFoldFingers();
-            float rearFold = fold * (1F - 0.35F * loom);
+            float rearFold = fold * (1F - 0.35F * loom) * (1F - Math.min(mood.wideLeft, mood.wideRight));
             float rp = p - Mth.HALF_PI;
             float rAmp = flapAmp * 0.75F;
             for (Wing w : new Wing[]{leftRear, rightRear}) {
@@ -539,6 +567,9 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
             if (climbing) tail[i].yRot += Mth.sin(gait - i * 0.6F) * limbSwingAmount * 0.12F;
         }
 
+        habitPose(e, mood, ageInTicks, partial, limbSwing, limbSwingAmount, fold);
+        ornaments(e, mood, ageInTicks, partial, gait, limbSwingAmount, loom);
+
         // ---- swimming: rows with half-open wings, sculls with the tail, head held up
         if (ms == WyrmKind.MoveState.SWIMMING) {
             float st = ageInTicks * 0.22F;
@@ -626,6 +657,36 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
                 head.zRot += side * (0.25F * coil - 0.45F * strike);
             }
             if (id.contains("shriek")) head.zRot += Mth.sin(ageInTicks * 2.3F) * 0.06F * strike;
+        } else if (id.startsWith("bell") || id.startsWith("cowl") || id.startsWith("vent")) {
+            // up on its hind legs with the chest out, then the forefeet come down and everything lets go at once
+            float shake = Mth.sin(ageInTicks * 2.2F) * 0.05F * held;
+            body.xRot -= 0.34F * coil - 0.10F * strike;
+            body.y -= 2.0F * coil - 1.0F * strike;
+            for (int i = 0; i < neck.length; i++) {
+                float t = i / (float) Math.max(1, neck.length - 1);
+                neck[i].xRot += (-0.30F + 0.50F * t) * coil + (0.10F - 0.05F * t) * strike + shake;
+            }
+            jaw.xRot += 0.15F * coil + (0.85F + shake) * strike;
+            if (rig.drake()) {
+                leftFront.thigh().xRot -= 0.55F * coil;
+                rightFront.thigh().xRot -= 0.40F * coil;
+                leftFront.shin().xRot -= 0.4F * coil;
+                rightFront.shin().xRot -= 0.3F * coil;
+            }
+            for (int i = 0; i < tail.length; i++) tail[i].xRot += (0.05F * coil - 0.09F * strike) * (1F - i * 0.06F);
+        } else if (id.contains("claw") && rig.drake()) {
+            // one paw goes up and back with the weight on the other, and comes across
+            boolean second = id.endsWith("2");
+            Leg paw = second ? rightFront : leftFront;
+            float side = second ? -1F : 1F;
+            paw.thigh().xRot += -1.15F * coil - 0.75F * strike;
+            paw.thigh().zRot += side * (-0.55F * coil + 0.65F * strike);
+            paw.shin().xRot += 0.35F * coil - 0.25F * strike;
+            paw.ankle().xRot += 0.6F * coil - 0.35F * strike;
+            body.yRot += side * (-0.16F * coil + 0.24F * strike);
+            body.zRot += side * (0.10F * coil - 0.08F * strike);
+            for (ModelPart n : neck) n.yRot += side * (0.10F * coil - 0.12F * strike) / neck.length * 2F;
+            jaw.xRot += 0.2F * coil + 0.4F * strike;
         } else if (id.startsWith("tail")) {
             for (int i = 0; i < tail.length; i++) {
                 float lag = Mth.clamp(strike * 1.6F - i * 0.12F, 0F, 1F);
@@ -656,6 +717,382 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
             if (rig.drake()) {
                 leftFront.thigh().xRot -= 0.6F * strike;
                 rightFront.thigh().xRot -= 0.6F * strike;
+            }
+        }
+    }
+
+    // ---- habits, sitting and lying (DESIGN §26d, §26h)
+
+    /** What an animal is up to, eased in and out so one pose flows into the next. */
+    private static final class Mood {
+        WyrmHabit habit = WyrmHabit.NONE;
+        boolean sit, calm;
+        /** How far into the pose, how still it stands, and since when (its own clock, for poses that unfold in time). */
+        float k, still = 1F, clock, last = Float.NaN;
+        float wideLeft, wideRight, lie, hold, sleep, cowl, cowlNow;
+    }
+
+    private static final Map<AbstractWyrmEntity, Mood> MOOD = new WeakHashMap<>();
+
+    private static Mood mood(AbstractWyrmEntity e, float age, float walking) {
+        Mood m = MOOD.computeIfAbsent(e, x -> new Mood());
+        float dt = Float.isNaN(m.last) ? 1F : Mth.clamp(age - m.last, 0F, 5F);
+        m.last = age;
+        boolean quiet = !e.isVehicle() && e.syncedAttackId().isEmpty() && e.hurtTime == 0;
+        WyrmHabit now = quiet && e.habit() != WyrmHabit.THREAT_LOOM ? e.habit() : WyrmHabit.NONE;
+        boolean sit = quiet && e.isSitting(), calm = quiet && e.isCalm();
+        boolean same = now == m.habit && sit == m.sit && calm == m.calm;
+        float to = same && (now != WyrmHabit.NONE || sit || calm) ? 1F : 0F;
+        m.k = Mth.approach(m.k, to, dt * (to > 0 ? 0.055F : quiet ? 0.09F : 0.25F));
+        if (!same && m.k <= 0.001F) {
+            m.habit = now;
+            m.sit = sit;
+            m.calm = calm;
+            m.clock = 0F;
+        }
+        m.clock += dt;
+        m.still += ((walking > 0.08F ? 0F : 1F) - m.still) * (1F - (float) Math.pow(0.88F, dt));
+        float k = smooth(m.k) * m.still;
+        float wide = 0F, left = 0F, lie = 0F, hold = 0F, sleep = 0F, cowl = 0F;
+        if (m.habit != WyrmHabit.NONE) {
+            switch (m.habit) {
+                case SUN_BASK -> { wide = 0.92F; lie = 1F; sleep = 0.75F; }
+                case REST -> { lie = 1F; sleep = 1F; hold = 1F; }
+                case NEST_CIRCLE, WARM_THE_BED -> { lie = 1F; sleep = 0.6F; hold = 0.6F; }
+                case EMBER_SIT -> { lie = 1F; sleep = 0.45F; }
+                case PREEN -> { left = 0.5F; hold = 1F; sleep = 0.3F; }
+                case STARTLE -> { wide = 0.75F * Mth.clamp(1.8F - m.clock / 26F, 0F, 1F); cowl = 1F; }
+                case STATUE -> hold = 1F;
+                case SNOW_ROLL, DUST_BATH -> { lie = 1F; wide = 0.25F; sleep = 0.4F; }
+                case PURR, BACK_SCRATCH -> sleep = 0.6F;
+                default -> { }
+            }
+        } else if (m.calm) {
+            lie = 1F;
+            sleep = 0.5F;
+            hold = 1F;
+        }
+        m.wideLeft = Math.max(wide, left) * k;
+        m.wideRight = wide * k;
+        m.lie = lie * k;
+        m.hold = hold * k;
+        m.sleep = Math.max(0F, sleep * k * 1.2F - 0.2F * sleep);
+        m.cowl = cowl * k;
+        return m;
+    }
+
+    private void habitPose(AbstractWyrmEntity e, Mood m, float age, float partial, float limbSwing, float limbAmount, float fold) {
+        if (m.k <= 0.001F || fold < 0.3F) return;
+        float k = smooth(m.k) * fold, s = k * m.still, t = m.clock;
+        float side = (e.getId() & 1) == 0 ? 1F : -1F;
+        int links = neck.length;
+        // where the feet are before the body moves: they stay there
+        float[] feet = {footY(leftLeg, true), footY(rightLeg, true), rig.drake() ? footY(leftFront, false) : 0F, rig.drake() ? footY(rightFront, false) : 0F};
+        float handL = rig.drake() ? 0F : handY(left), handR = rig.drake() ? 0F : handY(right);
+        float room = Math.max(0F, 24F - body.y - belly - 0.6F);      // from the belly to the ground
+        boolean planted = true;
+        float down = 0F, tilt = 0F;                                  // share of that room, and nose-down lean
+        if (m.habit == WyrmHabit.NONE) {
+            if (m.calm) {                                            // beaten: down on its belly, chin on the ground, blowing
+                down = s;
+                neckTo(0.30F * s, -0.10F * s, 0.10F * s);
+                jaw.xRot += (0.14F + 0.07F * Mth.sin(age * 0.35F)) * s;
+            } else {                                                 // told to stay: sits on its haunches, looking about
+                down = 0.34F * s;
+                tilt = -0.36F * s;
+                neckTo(0.10F * s, 0.10F * s, 0.12F * s);
+                curlTail(side * 0.16F * s);
+            }
+        } else switch (m.habit) {
+            case CURIOUS_SNIFF -> {
+                float sniff = Math.max(0F, Mth.sin(age * 0.12F)) * Mth.sin(age * 1.5F);
+                down = 0.10F * s;
+                tilt = 0.08F * s;
+                neckTo(0.34F * k, -0.12F * k, (-0.12F + 0.05F * sniff) * k);
+                head.zRot += Mth.sin(age * 0.05F) * 0.38F * k;
+                for (int i = 0; i < tail.length; i++) tail[i].yRot += Mth.sin(age * 0.18F - i * 0.4F) * 0.05F * k;
+            }
+            case SHINY_GRAB -> {
+                // down with the snout to pick it up; then off with the head held high
+                float dip = Mth.clamp(1F - Math.abs(t - 26F) / 16F, 0F, 1F) * s;
+                down = 0.28F * dip;
+                tilt = 0.20F * dip;
+                neckTo(0.42F * dip - 0.12F * (k - dip), 0.10F * dip, 0.25F * dip - 0.05F * k);
+                jaw.xRot += 0.28F * dip + 0.10F * k;
+            }
+            case SUN_BASK -> {
+                down = s;
+                neckTo(0.27F * s, -0.08F * s, 0.02F * s);
+                head.zRot += side * 0.12F * s;
+                for (int i = 0; i < tail.length; i++) tail[i].yRot += Mth.sin(age * 0.045F - i * 0.5F) * 0.07F * s;
+            }
+            case PREEN -> {
+                // the neck comes round to the shoulder and the teeth work along the skin of the half-open wing
+                float nibble = Mth.sin(age * 0.9F) * (Mth.sin(age * 0.11F) > -0.3F ? 1F : 0F);
+                for (int i = 0; i < links; i++) {
+                    neck[i].yRot -= 2.1F / links * s;
+                    neck[i].xRot -= (0.16F - 0.05F * i) * s;
+                }
+                head.yRot -= 0.55F * s;
+                head.xRot += (0.30F + 0.06F * nibble) * s;
+                jaw.xRot += (0.16F + 0.12F * nibble) * s;
+            }
+            case NEST_CIRCLE, REST, WARM_THE_BED -> {
+                float blowing = 0F;
+                if (m.habit == WyrmHabit.WARM_THE_BED) {             // first it blows its bed warm
+                    blowing = Mth.clamp((t - 8F) / 8F, 0F, 1F) * Mth.clamp((62F - t) / 14F, 0F, 1F) * s;
+                    neckTo(0.32F * blowing, 0.04F * blowing, 0.30F * blowing);
+                    jaw.xRot += 0.55F * blowing;
+                    s *= Mth.clamp((t - 50F) / 26F, 0F, 1F);
+                }
+                if (m.habit == WyrmHabit.NEST_CIRCLE) neckTo(0.24F * (k - s), 0F, 0.1F * (k - s));   // nose to the ground on its rounds
+                // nose to tail
+                down = s;
+                for (int i = 0; i < links; i++) {
+                    neck[i].yRot -= side * 1.9F / links * s;
+                    neck[i].xRot += (i == 0 ? 0.42F : 0.06F) * s;
+                }
+                head.yRot -= side * 0.45F * s;
+                head.xRot += 0.10F * s;
+                head.zRot += side * 0.16F * s;
+                curlTail(-side * 2.5F / tail.length * s);
+            }
+            case EMBER_SIT -> {
+                down = s;
+                neckTo(0.02F * s, 0.04F * s, 0.08F * s);
+                for (ModelPart n : neck) n.yRot += Mth.sin(age * 0.03F) * 0.10F * s;
+                curlTail(side * 0.13F * s);
+            }
+            case CHASE_LIGHT -> {
+                // a cat at a mouse hole: flat, hindquarters going, tail tip twitching
+                down = 0.42F * s;
+                tilt = 0.10F * s;
+                float wiggle = Mth.sin(age * 1.1F) * Math.max(0F, Mth.sin(age * 0.13F));
+                hips.yRot += 0.09F * wiggle * s;
+                neckTo(0.18F * k, 0.02F * k, -0.12F * k);
+                for (int i = 0; i < tail.length; i++) tail[i].yRot += Mth.sin(age * 0.6F - i * 0.5F) * 0.03F * (i + 1) * k;
+            }
+            case PURR -> {
+                down = 0.30F * s;
+                tilt = 0.12F * s;
+                neckTo(0.24F * s, 0.02F * s, 0.05F * s);
+                head.zRot += side * (0.34F + 0.05F * Mth.sin(age * 0.16F)) * s;
+                body.zRot += side * 0.05F * s;
+                body.x += Mth.sin(age * 1.9F) * 0.09F * s;           // you can feel it
+                curlTail(side * 0.12F * s);
+            }
+            case PLAY_BOW -> {
+                float bow = s * Mth.clamp(1.6F - Math.abs((t % 34F) - 17F) / 12F, 0F, 1F);
+                down = 0.52F * bow;
+                tilt = 0.36F * bow;
+                neckTo(-0.10F * bow, -0.16F * bow, -0.10F * bow);
+                jaw.xRot += 0.22F * k;
+                for (int i = 0; i < tail.length; i++) {
+                    tail[i].xRot += 0.10F * bow * (1F - i / (float) tail.length);
+                    tail[i].yRot += Mth.sin(age * 0.75F - i * 0.5F) * 0.10F * k;
+                }
+            }
+            case STARTLE -> {
+                float shock = Mth.clamp(1.8F - t / 18F, 0F, 1F) * k, look = k - shock;
+                tilt = -0.22F * shock + 0.06F * look;
+                neckTo(-0.22F * shock + 0.22F * look, 0.10F * shock - 0.08F * look, 0.16F * shock);
+                jaw.xRot += 0.40F * shock;
+                head.zRot += Mth.sin(age * 0.09F) * 0.22F * look;
+                for (int i = 0; i < tail.length; i++) tail[i].xRot += 0.09F * shock * (1F - i / (float) tail.length);
+            }
+            case TRUST_BOW -> {
+                down = 0.34F * s;
+                tilt = 0.20F * s;
+                neckTo(0.34F * s, 0F, 0.16F * s);
+                curlTail(side * 0.08F * s);
+            }
+            case SHADE_SHUFFLE -> {
+                down = 0.36F * k * (0.5F + 0.5F * m.still);
+                neckTo(0.30F * k, 0.02F * k, 0.20F * k);
+                for (ModelPart n : neck) n.yRot -= side * 0.16F * k;
+            }
+            case FISHING -> {
+                // watches the water over a bent neck, then the head goes in
+                float strike = Mth.clamp(1F - Math.abs(t - 76F) / 6F, 0F, 1F) * s, wait = s - strike;
+                down = 0.25F * s;
+                tilt = 0.10F * s + 0.12F * strike;
+                neckTo(0.05F * wait + 0.50F * strike, 0.16F * wait + 0.05F * strike, 0.30F * wait + 0.10F * strike);
+                jaw.xRot += 0.45F * strike;
+            }
+            case SNOW_ROLL, DUST_BATH -> {
+                // down, over on its back with the legs in the air, a good rub, and round again
+                float over = smooth(Mth.clamp((t - 22F) / 16F, 0F, 1F)) * smooth(Mth.clamp((96F - t) / 16F, 0F, 1F)) * m.still * fold;
+                float rub = Mth.sin(age * 0.55F) * over;
+                down = s;
+                neckTo(0.20F * s * (1F - over), 0F, 0F);
+                for (int i = 0; i < links; i++) neck[i].yRot += rub * 0.16F;
+                if (over > 0.01F) {
+                    planted = false;
+                    fold(leftLeg, s * (0.75F + 0.25F * Mth.sin(age * 0.5F)));
+                    fold(rightLeg, s * (0.75F - 0.25F * Mth.sin(age * 0.5F)));
+                    if (rig.drake()) {
+                        foldFront(leftFront, s * (0.7F - 0.3F * Mth.sin(age * 0.45F)));
+                        foldFront(rightFront, s * (0.7F + 0.3F * Mth.sin(age * 0.45F)));
+                    }
+                    float angle = side * (2.85F * over + 0.18F * rub);
+                    body.y += room * s + (belly * 0.25F) * Mth.sin(Math.abs(angle));
+                    body.zRot += angle;
+                    body.yRot += rub * 0.10F;
+                    jaw.xRot += 0.25F * over;
+                }
+            }
+            case BACK_SCRATCH -> {
+                float rub = Mth.sin(age * 0.42F);
+                down = (0.16F + 0.12F * rub) * s;
+                body.zRot += side * (0.16F + 0.04F * rub) * s;
+                body.z += rub * 1.3F * s;
+                neckTo(-0.16F * s, 0.02F * s, -0.10F * s);
+                head.zRot -= side * 0.25F * s;
+                jaw.xRot += (0.14F + 0.05F * rub) * s;
+            }
+            case STATUE -> {
+                // haunches down, chest out, chin in
+                down = 0.36F * s;
+                tilt = -0.40F * s;
+                neckTo(0.06F * s, 0.12F * s, 0.16F * s);
+                curlTail(side * 0.20F * s);
+            }
+            case SPLASH_PLAY -> {
+                planted = false;
+                float beat = age * 0.26F;
+                body.zRot += Mth.sin(beat * 0.5F) * 0.55F * k;
+                for (int i = 0; i < tail.length; i++) tail[i].xRot += Mth.sin(beat - i * 0.35F) * 0.13F * k;
+                neckTo(-0.12F * k, 0F, -0.12F * k);
+                jaw.xRot += 0.2F * k;
+            }
+            default -> planted = false;
+        }
+        if (!planted) return;
+        body.y += room * down;
+        body.xRot += tilt;
+        // leaning forward or back about the shoulders lifts or drops the hips: neck and tail stay level with the ground
+        neck[0].xRot -= tilt * 0.7F;
+        tail[0].xRot -= tilt * 0.8F;
+        if (down > 0.6F) for (ModelPart part : tail) part.xRot += 0.018F * down;
+        if (Math.abs(down) + Math.abs(tilt) < 0.004F) return;
+        plant(leftLeg, true, feet[0]);
+        plant(rightLeg, true, feet[1]);
+        if (rig.drake()) {
+            plant(leftFront, false, feet[2]);
+            plant(rightFront, false, feet[3]);
+        } else {
+            plant(left, handL);
+            plant(right, handR);
+        }
+    }
+
+    /** Bends the neck: {@code base} at its first link, {@code rest} shared by the others, {@code nose} at the head. */
+    private void neckTo(float base, float rest, float nose) {
+        neck[0].xRot += base * 1.6F;
+        for (int i = 1; i < neck.length; i++) neck[i].xRot += (rest * 3F + base * 0.4F) / (neck.length - 1);
+        head.xRot += nose;
+    }
+
+    private void curlTail(float each) {
+        for (int i = 0; i < tail.length; i++) tail[i].yRot += each * (0.5F + i / (float) tail.length);
+    }
+
+    // The leg folds by one number: 0 as it stands, 1 folded flat under the body, below 0 stretched.
+    private static void fold(Leg leg, float f) {
+        leg.thigh().xRot -= 0.85F * f;
+        leg.shin().xRot += 1.20F * f;
+        leg.ankle().xRot -= 1.35F * f;
+        leg.foot().xRot += 1.00F * f;
+    }
+
+    private static void foldFront(Leg leg, float f) {
+        leg.thigh().xRot += 0.90F * f;
+        leg.shin().xRot -= 1.85F * f;
+        leg.ankle().xRot += 0.95F * f;
+    }
+
+    private static final Matrix4f CHAIN = new Matrix4f();
+    private static final Vector3f POINT = new Vector3f();
+
+    private static void walk(ModelPart part) {
+        CHAIN.translate(part.x, part.y, part.z).rotateZYX(part.zRot, part.yRot, part.xRot);
+    }
+
+    private float footY(Leg leg, boolean hind) {
+        CHAIN.identity();
+        walk(body);
+        if (hind) walk(hips);
+        walk(leg.thigh());
+        walk(leg.shin());
+        walk(leg.ankle());
+        if (leg.foot() != null) walk(leg.foot());
+        return CHAIN.transformPosition(POINT.set(0F, 0F, 0F)).y;
+    }
+
+    private float handY(Wing w) {
+        CHAIN.identity();
+        walk(body);
+        for (ModelPart b : w.bones) walk(b);
+        return CHAIN.transformPosition(POINT.set(0F, 0F, 0F)).y;
+    }
+
+    /** Finds the fold that puts the foot back on the ground it stood on. */
+    private void plant(Leg leg, boolean hind, float ground) {
+        float lo = -0.35F, hi = 1.05F, at = 0F;
+        for (int i = 0; i < 9; i++) {
+            float mid = (lo + hi) * 0.5F;
+            if (hind) fold(leg, mid - at); else foldFront(leg, mid - at);
+            at = mid;
+            if (footY(leg, hind) > ground) lo = mid; else hi = mid;
+        }
+        // the sole stays level however the body leans
+        ModelPart sole = leg.foot() != null ? leg.foot() : leg.ankle();
+        sole.xRot -= body.xRot;
+    }
+
+    /** The wyverns' wing-arms spread until the wrist claw is back on the ground. */
+    private void plant(Wing w, float ground) {
+        float x = w.arm.xRot, y = w.arm.yRot, z = w.arm.zRot, lo = -0.3F, hi = 1.4F;
+        for (int i = 0; i < 9; i++) {
+            float mid = (lo + hi) * 0.5F;
+            w.arm.setRotation(x, y, z);
+            preRotate(w.arm, 0F, -w.side * mid);
+            if (handY(w) > ground) lo = mid; else hi = mid;
+        }
+    }
+
+    /** The bell swings with its step and rings out in the roar; the hood opens at whatever it means to scare. */
+    private void ornaments(AbstractWyrmEntity e, Mood m, float age, float partial, float gait, float limbAmount, float loom) {
+        String id = e.syncedAttackId();
+        EnemyAttackPhase phase = e.syncedAttackPhase();
+        boolean striking = phase == EnemyAttackPhase.STRIKE || phase == EnemyAttackPhase.END_POSE;
+        if (bell != null) {
+            float ring = id.startsWith("bell") && striking ? 1F : 0F;
+            bell.xRot += -body.xRot + Mth.sin(gait * 2F + 0.6F) * limbAmount * 0.5F + Mth.sin(age * 1.5F) * 0.6F * ring
+                    + Mth.sin(age * 0.05F) * 0.03F * (1F - m.hold) - e.neckPitch(partial) * 0.012F;
+            bell.zRot += Mth.sin(gait + 1.1F) * limbAmount * 0.25F + e.neckYaw(partial) * 0.02F;
+        }
+        if (cowls != null) {
+            float tick = e.syncedPhaseTick() + partial, open = Math.max(loom, m.cowl);
+            if (id.startsWith("cowl")) {
+                open = Math.max(open, switch (phase) {
+                    case WINDUP -> 0.35F * Mth.clamp(tick / 8F, 0F, 1F);
+                    case SIGNAL, STRIKE, END_POSE -> 1F;
+                    case RECOVER -> Mth.clamp(1F - tick / 14F, 0F, 1F);
+                    default -> 0F;
+                });
+            } else if (id.contains("breath") || e.isBreathing()) {
+                open = Math.max(open, 0.7F);
+            } else if (!id.isEmpty()) {
+                open = Math.max(open, 0.3F);
+            }
+            m.cowlNow += (open - m.cowlNow) * 0.35F;
+            float flutter = Mth.sin(age * 1.3F) * 0.05F * m.cowlNow + Mth.sin(age * 0.07F) * 0.03F;
+            for (int i = 0; i < cowls.length; i++) {
+                float s = i % 2 == 0 ? 1F : -1F;
+                cowls[i].yRot += s * (m.cowlNow * 1.05F + flutter);
+                cowls[i].xScale = cowls[i].zScale = 1F + 0.18F * m.cowlNow;
+                cowls[i].yScale = 1F + 0.45F * m.cowlNow;
             }
         }
     }

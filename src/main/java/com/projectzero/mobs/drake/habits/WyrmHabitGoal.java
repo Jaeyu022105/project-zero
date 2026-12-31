@@ -30,7 +30,7 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * Idle and reactive animal habits goal for all six {@link AbstractWyrmEntity} kinds
+ * Idle and reactive animal habits goal for all {@link AbstractWyrmEntity} kinds
  * (DESIGN-DOCUMENT.md §26d Task 4).
  *
  * <p>Runs when idle (no combat target, not ridden), sets synced {@link WyrmHabit} + {@code habitTick}
@@ -83,7 +83,6 @@ public final class WyrmHabitGoal extends Goal {
     /** Triggers {@link WyrmHabit#PURR} immediately when the owner sneaks and touches with empty hand. */
     public void triggerPurr(Player owner) {
         if (wyrm.isVehicle() || wyrm.getTarget() != null) return;
-        // TODO(claude-art): pose for PURR
         startSpecific(WyrmHabit.PURR, WyrmHabit.PURR.defaultDurationTicks, owner, BlockPos.ZERO);
         if (wyrm.level() instanceof ServerLevel sl) {
             sl.playSound(null, wyrm.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL,
@@ -93,6 +92,12 @@ public final class WyrmHabitGoal extends Goal {
                     5, 0.4, 0.3, 0.4, 0.02);
         }
         wyrm.setTrust(Math.min(WyrmRules.TRUST_MAX, wyrm.trust() + 1));
+    }
+
+    /** Starts a habit where it stands (/pz wyvern habit), whether or not the place is right for it. */
+    public void force(WyrmHabit habit) {
+        pendingStartlePos = null;
+        startSpecific(habit, habit.defaultDurationTicks, null, BlockPos.ZERO);
     }
 
     private void updateOwnerAbsenceTracking() {
@@ -138,7 +143,6 @@ public final class WyrmHabitGoal extends Goal {
         if (pendingStartlePos != null) {
             BlockPos pos = pendingStartlePos;
             pendingStartlePos = null;
-            // TODO(claude-art): pose for STARTLE
             startSpecific(WyrmHabit.STARTLE, WyrmHabit.STARTLE.defaultDurationTicks, null, pos);
             return true;
         }
@@ -148,7 +152,6 @@ public final class WyrmHabitGoal extends Goal {
             pendingPlayBow = false;
             Player owner = wyrm.owner();
             if (owner != null && owner.isAlive()) {
-                // TODO(claude-art): pose for PLAY_BOW
                 startSpecific(WyrmHabit.PLAY_BOW, WyrmHabit.PLAY_BOW.defaultDurationTicks, owner, BlockPos.ZERO);
                 return true;
             }
@@ -158,7 +161,6 @@ public final class WyrmHabitGoal extends Goal {
         if (wyrm.isTamed()) {
             BlockPos lightSpot = findOwnerLightSpot();
             if (lightSpot != null) {
-                // TODO(claude-art): pose for CHASE_LIGHT
                 startSpecific(WyrmHabit.CHASE_LIGHT, WyrmHabit.CHASE_LIGHT.defaultDurationTicks, wyrm.owner(), lightSpot);
                 return true;
             }
@@ -167,7 +169,8 @@ public final class WyrmHabitGoal extends Goal {
         // Already running a direct reactive habit (e.g. PURR).
         if (active != WyrmHabit.NONE && ticksLeft > 0) return true;
 
-        // 4. Weighted random idle habit on 30–90 s cooldown.
+        // 4. Weighted random idle habit on 30–90 s cooldown, with the ground under its feet.
+        if (wyrm.wyrmKind().bodyPlan() != WyrmKind.BodyPlan.SERPENT && !wyrm.canIdleHabit()) return false;
         if (--randomCooldown > 0) return false;
         randomCooldown = WyrmRules.HABIT_COOLDOWN_MIN_TICKS
                 + wyrm.getRandom().nextInt(WyrmRules.HABIT_COOLDOWN_MAX_TICKS - WyrmRules.HABIT_COOLDOWN_MIN_TICKS + 1);
@@ -220,6 +223,10 @@ public final class WyrmHabitGoal extends Goal {
             case EMBER_SIT -> tickEmberSit();
             case STORM_DANCE -> tickStormDance(elapsed);
             case THREAT_LOOM -> tickLoom(elapsed);
+            case REST -> tickRest();
+            case DUST_BATH -> tickDustBath(elapsed);
+            case STATUE -> wyrm.getNavigation().stop();
+            case SPLASH_PLAY -> tickSplash(elapsed);
             default -> {}
         }
     }
@@ -482,6 +489,41 @@ public final class WyrmHabitGoal extends Goal {
         }
     }
 
+    /** Sleeps where it lies; a step close by wakes it. */
+    private void tickRest() {
+        wyrm.getNavigation().stop();
+        if (wyrm.isTamed() || wyrm.tickCount % 10 != 0) return;
+        Player near = wyrm.level().getNearestPlayer(wyrm, 9.0);
+        if (near != null && !near.isSpectator() && !near.isCreative() && !near.isShiftKeyDown()) ticksLeft = 0;
+    }
+
+    private void tickDustBath(int elapsed) {
+        if (targetPos != null && wyrm.blockPosition().distSqr(targetPos) > 6.0) {
+            wyrm.getNavigation().moveTo(targetPos.getX() + 0.5, targetPos.getY(), targetPos.getZ() + 0.5, 0.95);
+            return;
+        }
+        wyrm.getNavigation().stop();
+        BlockState under = wyrm.level().getBlockState(wyrm.blockPosition().below());
+        if (elapsed % 5 == 0 && !under.isAir() && wyrm.level() instanceof ServerLevel sl) {
+            sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, under),
+                    wyrm.getX(), wyrm.getY() + 0.3, wyrm.getZ(), 10, 1.2, 0.2, 1.2, 0.1);
+            if (elapsed % 20 == 0) sl.playSound(null, wyrm.blockPosition(), SoundEvents.SAND_BREAK, SoundSource.NEUTRAL, 0.8F, 0.7F);
+        }
+    }
+
+    private void tickSplash(int elapsed) {
+        wyrm.getNavigation().stop();
+        if (!wyrm.isInWater()) {
+            ticksLeft = 0;
+            return;
+        }
+        if (elapsed % 24 == 12 && wyrm.level() instanceof ServerLevel sl) {
+            Vec3 back = wyrm.position().subtract(Vec3.directionFromRotation(0F, wyrm.yBodyRot).scale(wyrm.getBbWidth() * 1.1));
+            sl.sendParticles(ParticleTypes.SPLASH, back.x, wyrm.getY() + wyrm.getBbHeight() * 0.6, back.z, 40, 0.9, 0.3, 0.9, 0.2);
+            sl.playSound(null, wyrm.blockPosition(), SoundEvents.GENERIC_SPLASH, SoundSource.NEUTRAL, 0.9F, 0.7F);
+        }
+    }
+
     private void tickEmberSit() {
         if (targetPos != null && wyrm.blockPosition().distSqr(targetPos) > 4.0) {
             wyrm.getNavigation().moveTo(targetPos.getX() + 0.5, targetPos.getY(), targetPos.getZ() + 0.5, 0.9);
@@ -517,7 +559,9 @@ public final class WyrmHabitGoal extends Goal {
         addWeighted(pool, WyrmHabit.PREEN, 3, tamed);
         addWeighted(pool, WyrmHabit.SHINY_GRAB, 2, tamed);
         addWeighted(pool, WyrmHabit.NEST_CIRCLE, 2, tamed);
-        if (k == WyrmKind.CINDERHORN_DRAKE) addWeighted(pool, WyrmHabit.WARM_THE_BED, 3, tamed);
+        boolean dark = wyrm.level().isNight() && !wyrm.level().isThundering();
+        if (k.bodyPlan() != WyrmKind.BodyPlan.SERPENT) addWeighted(pool, WyrmHabit.REST, dark ? 16 : 2, tamed);
+        if (k == WyrmKind.CINDERHORN_DRAKE || k == WyrmKind.KILNHEART_DRAKE) addWeighted(pool, WyrmHabit.WARM_THE_BED, 3, tamed);
 
         // Per-kind quirks get higher weight so each species feels distinct.
         switch (k) {
@@ -528,6 +572,13 @@ public final class WyrmHabitGoal extends Goal {
             case CINDERHORN_DRAKE -> addWeighted(pool, WyrmHabit.EMBER_SIT, 4, tamed);
             case STORMTHREAD_SERPENT -> addWeighted(pool, WyrmHabit.STORM_DANCE, 5, tamed);
             case HAILWING -> addWeighted(pool, WyrmHabit.SNOW_ROLL, 4, tamed);
+            case SUNCOWL_DRAKE -> addWeighted(pool, WyrmHabit.DUST_BATH, 4, tamed);
+            case BELLMANE_DRAKE -> addWeighted(pool, WyrmHabit.STATUE, 6, tamed);
+            case SKERRYFIN_DRAKE -> {
+                addWeighted(pool, WyrmHabit.SPLASH_PLAY, 6, tamed);
+                addWeighted(pool, WyrmHabit.FISHING, 3, tamed);
+            }
+            case KILNHEART_DRAKE -> addWeighted(pool, WyrmHabit.EMBER_SIT, 6, tamed);
         }
 
         if (pool.isEmpty()) return false;
@@ -553,14 +604,12 @@ public final class WyrmHabitGoal extends Goal {
             case CURIOUS_SNIFF -> {
                 Entity interesting = findCuriousTarget();
                 if (interesting == null) yield false;
-                // TODO(claude-art): pose for CURIOUS_SNIFF
                 startSpecific(h, h.defaultDurationTicks, interesting, BlockPos.ZERO);
                 yield true;
             }
             case SHINY_GRAB -> {
                 ItemEntity shiny = findShinyItem();
                 if (shiny == null) yield false;
-                // TODO(claude-art): pose for SHINY_GRAB
                 startSpecific(h, h.defaultDurationTicks, shiny, BlockPos.ZERO);
                 yield true;
             }
@@ -569,23 +618,19 @@ public final class WyrmHabitGoal extends Goal {
                 BlockPos sun = findSunlitBlock();
                 if (sun == null) yield false;
                 int dur = 400 + wyrm.getRandom().nextInt(401); // 20-40 s
-                // TODO(claude-art): pose for SUN_BASK
                 startSpecific(h, dur, null, sun);
                 yield true;
             }
             case PREEN -> {
-                // TODO(claude-art): pose for PREEN
                 startSpecific(h, h.defaultDurationTicks, null, BlockPos.ZERO);
                 yield true;
             }
             case NEST_CIRCLE -> {
                 restSpot = wyrm.blockPosition().immutable();
-                // TODO(claude-art): pose for NEST_CIRCLE
                 startSpecific(h, h.defaultDurationTicks, null, restSpot);
                 yield true;
             }
             case WARM_THE_BED -> {
-                // TODO(claude-art): pose for WARM_THE_BED
                 startSpecific(h, h.defaultDurationTicks, null, wyrm.blockPosition());
                 yield true;
             }
@@ -594,14 +639,12 @@ public final class WyrmHabitGoal extends Goal {
                 BlockPos shade = findNearbyBlock(8, p -> wyrm.level().getMaxLocalRawBrightness(p) <= 5
                         && wyrm.level().getBlockState(p).isAir());
                 if (shade == null) yield false;
-                // TODO(claude-art): pose for SHADE_SHUFFLE
                 startSpecific(h, h.defaultDurationTicks, null, shade);
                 yield true;
             }
             case FISHING -> {
                 BlockPos water = findNearbyBlock(10, p -> wyrm.level().getFluidState(p).is(FluidTags.WATER));
                 if (water == null) yield false;
-                // TODO(claude-art): pose for FISHING
                 startSpecific(h, h.defaultDurationTicks, null, water);
                 yield true;
             }
@@ -610,14 +653,12 @@ public final class WyrmHabitGoal extends Goal {
                         || wyrm.level().getBlockState(p.below()).is(BlockTags.SNOW)
                         || wyrm.level().getBlockState(p.below()).is(BlockTags.ICE));
                 if (snow == null) yield false;
-                // TODO(claude-art): pose for SNOW_ROLL
                 startSpecific(h, h.defaultDurationTicks, null, snow);
                 yield true;
             }
             case BACK_SCRATCH -> {
                 BlockPos stone = findNearbyBlock(8, p -> wyrm.level().getBlockState(p).is(BlockTags.BASE_STONE_OVERWORLD));
                 if (stone == null) yield false;
-                // TODO(claude-art): pose for BACK_SCRATCH
                 startSpecific(h, h.defaultDurationTicks, null, stone);
                 yield true;
             }
@@ -627,13 +668,34 @@ public final class WyrmHabitGoal extends Goal {
                     return st.getFluidState().is(FluidTags.LAVA) || st.is(BlockTags.FIRE) || st.is(Blocks.MAGMA_BLOCK);
                 });
                 if (ember == null) yield false;
-                // TODO(claude-art): pose for EMBER_SIT
                 startSpecific(h, h.defaultDurationTicks, null, ember);
+                yield true;
+            }
+            case REST -> {
+                if (wyrm.isInWater()) yield false;
+                boolean night = wyrm.level().isNight();
+                startSpecific(h, (night ? 1600 : 500) + wyrm.getRandom().nextInt(600), null, BlockPos.ZERO);
+                yield true;
+            }
+            case DUST_BATH -> {
+                BlockPos sand = findNearbyBlock(8, p -> wyrm.level().getBlockState(p).isAir()
+                        && (wyrm.level().getBlockState(p.below()).is(BlockTags.SAND) || wyrm.level().getBlockState(p.below()).is(BlockTags.TERRACOTTA)
+                        || wyrm.level().getBlockState(p.below()).is(BlockTags.DIRT)));
+                if (sand == null) yield false;
+                startSpecific(h, h.defaultDurationTicks, null, sand);
+                yield true;
+            }
+            case STATUE -> {
+                startSpecific(h, 400 + wyrm.getRandom().nextInt(500), null, BlockPos.ZERO);
+                yield true;
+            }
+            case SPLASH_PLAY -> {
+                if (!wyrm.isInWater()) yield false;
+                startSpecific(h, h.defaultDurationTicks, null, BlockPos.ZERO);
                 yield true;
             }
             case STORM_DANCE -> {
                 if (!wyrm.level().isRaining() && !wyrm.level().isThundering()) yield false;
-                // TODO(claude-art): pose for STORM_DANCE
                 startSpecific(h, h.defaultDurationTicks, wyrm.owner(), BlockPos.ZERO);
                 yield true;
             }

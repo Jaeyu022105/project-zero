@@ -52,6 +52,7 @@ LIVES = {
     'cinderhorn_drake_nest': ['cinderlands'],
     'hailwing_drake_nest': ['whitefell', 'hoarcap'],
     'cragback_drake_nest': ['greyfell'],
+    # skerryfin_drake_* and kilnheart_drake_* are kept by hand; the Kilnheart's biomes are the tag kilnheart_lives
 }
 
 

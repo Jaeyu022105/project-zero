@@ -2741,10 +2741,46 @@ def _egg_hail(k):
     _spots("g", ((6.8, 6.4, 12.4), (9.4, 6.6, 12.4), (8, 8.8, 12)), .7, True)(k)
 
 
+def _egg_sun(k):
+    # banded like the mesas, with the hood's eyespots
+    k.ring(8, 5.2, 8, 5.0, .7, .9, "l", axis="y", n=16).ring(8, 9.2, 8, 4.0, .7, .9, "g", axis="y", n=16)
+    for x, y, z in ((6.2, 7.2, 12.4), (9.8, 7.2, 12.4), (12.2, 7.2, 8), (3.8, 7.2, 8)):
+        k.c(x, y, z, 1.8, 1.8, .8, "l", ("z", 45)).c(x, y, z + .3, 1, 1, .8, "g", ("z", 45), glow=True)
+
+
+def _egg_mane(k):
+    # rows of tight curls, a bronze band and a little bell
+    for row, (y, r, n) in enumerate(((11.6, 2.6, 6), (9.8, 3.8, 9), (8.0, 4.4, 11))):
+        for i in range(n):
+            a = 2 * math.pi * (i + .5 * row) / n
+            k.c(8 + r * math.cos(a), y, 8 + r * math.sin(a), 1.9, 1.7, 1.9, "g", ("y", 45))
+    k.ring(8, 5.6, 8, 4.7, .8, 1, "l", axis="y", n=16)
+    k.c(8, 4.2, 12.6, 1.8, 1.8, 1.8, "l").c(8, 3.1, 12.6, 2.4, .6, 2.4, "l")
+
+
+def _egg_sea(k):
+    # white below, a sail of fins over the top, barnacles
+    for i, (z, h) in enumerate(((5.2, 1.6), (6.6, 2.4), (8, 2.8), (9.4, 2.3), (10.8, 1.5))):
+        k.box(7.7, 11.4 - abs(8 - z) * .5, z - .5, 8.3, 11.8 - abs(8 - z) * .5 + h, z + .5, "g", ("x", 22.5, (8, 11.4, z)))
+    _spots("l", ((5.4, 4.4, 11.4), (6.6, 3.6, 11.8), (10.6, 4.8, 11.4), (11.8, 5.6, 9.6), (4.2, 5.8, 9.2)), 1.2)(k)
+
+
+def _egg_kiln(k):
+    # crusted slabs with the fire showing between them, and three vents
+    for x, y, z, sx, sy in ((5.4, 5, 11.6, 2.6, 2.2), (10.4, 5.4, 11.6, 2.8, 2.6), (7.8, 8.6, 11.8, 3.2, 2), (12, 7.6, 8, 1.6, 3), (4, 7.8, 8, 1.6, 2.8)):
+        k.c(x, y, z, sx, sy, 1.2, "l")
+    for x, y in ((7.9, 5.4), (6, 7.1), (9.6, 7.3)):
+        k.c(x, y, 12.1, .7, 2, .6, "g", ("z", 22.5), glow=True)
+    for x, z in ((6.4, 8), (9.6, 7), (8.4, 9.8)):
+        k.c(x, 12.9, z, 1.8, 1.8, 1.8, "l").c(x, 13.8, z, 1, .4, 1, "g", glow=True)
+
+
 for _n, *_c in (("cinderhorn_drake", 0x4A2A26, 0x2E1A1A, 0xC8B090, 0xFF7A2A, _egg_ember), ("cragback_drake", 0x7A7266, 0x56504A, 0x9A9488, 0x7A9A4A, _egg_stone),
                 ("rimecrest_wyvern", 0x8AC0E0, 0x5A90B8, 0xE8FAFF, 0xC8FFFF, _egg_ice), ("reedmire_wyvern", 0x6A7A3E, 0x46542A, 0xC8B87A, 0x9AB84A, _egg_reed),
                 ("gloomhollow_wyvern", 0x3A2A52, 0x241A36, 0x8A6AB0, 0x7AF0E0, _egg_gloom), ("stormthread_serpent", 0x2E5080, 0x1E3458, 0x9AC0E0, 0xE0F8FF, _egg_storm),
-                ("hailwing_drake", 0xB0B8C4, 0x7E8896, 0xF4F8FC, 0x9AD8FF, _egg_hail)):
+                ("hailwing_drake", 0xB0B8C4, 0x7E8896, 0xF4F8FC, 0x9AD8FF, _egg_hail),
+                ("suncowl_drake", 0xD0A070, 0xA0603C, 0xF0D8A8, 0x1F9A8E, _egg_sun), ("bellmane_drake", 0xB8442C, 0x7E2A20, 0xD0A04A, 0x1E8A6E, _egg_mane),
+                ("skerryfin_drake", 0x24384C, 0x16222E, 0xE8EEEE, 0x4AA8A4, _egg_sea), ("kilnheart_drake", 0x4C4644, 0x2E2A2A, 0x6A625E, 0xFF9A2E, _egg_kiln)):
     ITEMS[f"{_n}_egg"] = lambda n, c=_c: _egg(n, *c)
 
 

@@ -237,6 +237,8 @@ public final class BreathStreamRenderer {
             case FIRE -> 0.022 * lift;
             case FROST -> -0.008 * lift;
             case VENOM -> -0.035 * lift;
+            case DUST -> -0.012 * lift;
+            case BRINE -> -0.045 * lift;
         }, 0);
         t.turn += t.spin;
         return true;

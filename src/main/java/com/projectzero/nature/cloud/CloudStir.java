@@ -186,7 +186,7 @@ public final class CloudStir {
         byte kind = switch (b.breathElement()) {
             case FIRE -> CloudStirPacket.FIRE;
             case FROST -> CloudStirPacket.FROST;
-            case VENOM -> CloudStirPacket.FORCE;
+            case VENOM, DUST, BRINE -> CloudStirPacket.FORCE;
         };
         Vec3 mouth = b.breathMouth();
         // the heat carries well past the flames

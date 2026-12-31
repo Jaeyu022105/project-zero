@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_features",
+  "biomes": [
+    "projectzero:copper_steppe",
+    "projectzero:glasswind_desert",
+    "projectzero:painted_mesas"
+  ],
+  "features": "projectzero:suncowl_drake_nest",
+  "step": "surface_structures"
+}

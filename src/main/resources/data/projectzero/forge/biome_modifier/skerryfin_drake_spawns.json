@@ -1,0 +1,16 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:fjord",
+    "projectzero:black_strand",
+    "projectzero:basalt_shore"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:skerryfin_drake",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

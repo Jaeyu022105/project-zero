@@ -24,6 +24,7 @@ import java.util.Locale;
  * Op debug commands for the six new wyvern, drake, and serpent kinds (§26d):
  * <ul>
  *     <li>{@code /pz wyvern spawn <kind>}</li>
+ *     <li>{@code /pz wyvern habit <habit>}, {@code /pz wyvern land} (tests)</li>
  *     <li>{@code /pz wyvern info} (looked-at wyrm: kind, rank, HP, moveState, surface normal, current attack)</li>
  * </ul>
  */
@@ -36,6 +37,12 @@ public final class WyrmCommands {
                 // Owner 2026-12-14: one command family for every wyvern, drake and serpent. tame / grow / info
                 // live in WyvernCommands and hand the new kinds to the methods below; this only adds spawn.
                 .then(Commands.literal("wyvern")
+                        .then(Commands.literal("habit")
+                                .then(Commands.argument("habit", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(
+                                                com.projectzero.mobs.drake.habits.WyrmHabit.values()).map(h -> h.name().toLowerCase(Locale.ROOT)), b))
+                                        .executes(ctx -> habitNearest(ctx.getSource(), StringArgumentType.getString(ctx, "habit")))))
+                        .then(Commands.literal("land").executes(ctx -> landNearby(ctx.getSource())))
                         .then(Commands.literal("spawn")
                                 .then(Commands.argument("kind", StringArgumentType.word())
                                         .suggests((c, b) -> {
@@ -45,6 +52,29 @@ public final class WyrmCommands {
                                         })
                                         .executes(ctx -> spawnKind(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "kind")))))));
+    }
+
+    /** Every wyrm within 40 blocks shows the habit. */
+    private static int habitNearest(CommandSourceStack src, String raw) {
+        com.projectzero.mobs.drake.habits.WyrmHabit habit;
+        try {
+            habit = com.projectzero.mobs.drake.habits.WyrmHabit.valueOf(raw.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            src.sendFailure(Component.literal("Unknown habit '" + raw + "'."));
+            return 0;
+        }
+        var near = src.getLevel().getEntitiesOfClass(AbstractWyrmEntity.class, AABB.ofSize(src.getPosition(), 80, 80, 80));
+        for (AbstractWyrmEntity w : near) w.forceHabit(habit);
+        src.sendSuccess(() -> Component.literal(near.size() + " show " + habit.name().toLowerCase(Locale.ROOT)), false);
+        return near.size();
+    }
+
+    /** Flying wild ones within 80 blocks come down now. */
+    private static int landNearby(CommandSourceStack src) {
+        var near = src.getLevel().getEntitiesOfClass(RoamingWyrmEntity.class, AABB.ofSize(src.getPosition(), 160, 200, 160));
+        for (RoamingWyrmEntity w : near) w.landSoon();
+        src.sendSuccess(() -> Component.literal(near.size() + " will look for a place to land."), false);
+        return near.size();
     }
 
     private static int spawnKind(CommandSourceStack src, String rawKind)

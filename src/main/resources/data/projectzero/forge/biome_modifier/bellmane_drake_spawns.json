@@ -1,0 +1,18 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "projectzero:cloud_columns",
+    "projectzero:cloud_sea_peaks",
+    "projectzero:prayer_steppe",
+    "projectzero:stillsnow_plateau",
+    "projectzero:mistpine_slopes"
+  ],
+  "spawners": [
+    {
+      "type": "projectzero:bellmane_drake",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

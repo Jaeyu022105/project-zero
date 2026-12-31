@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "minecraft:block/dragon_egg"
+      "model": "projectzero:item/detail/stormthread_serpent_egg"
     }
   }
 }

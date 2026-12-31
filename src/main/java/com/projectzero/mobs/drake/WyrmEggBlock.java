@@ -33,8 +33,7 @@ import java.util.List;
  * <p>Hatches after 3 in-game days ({@value WyrmRules#EGG_HATCH_TICKS} ticks) when kept in the
  * environmental condition its kind requires, bonding the newborn hatchling to the nearest player.
  *
- * <p>TODO(claude-art): replace placeholder vanilla dragon_egg block model &amp; egg item icon with
- * per-kind egg textures and models.
+ * <p>Looks like its item: blockstates point at the item's own model (tools/textures/items_3d.py).
  */
 public class WyrmEggBlock extends BaseEntityBlock {
     private static final VoxelShape SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 14.0, 13.0);

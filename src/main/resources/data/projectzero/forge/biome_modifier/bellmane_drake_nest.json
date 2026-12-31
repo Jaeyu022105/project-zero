@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_features",
+  "biomes": [
+    "projectzero:cloud_columns",
+    "projectzero:cloud_sea_peaks",
+    "projectzero:prayer_steppe",
+    "projectzero:stillsnow_plateau",
+    "projectzero:mistpine_slopes"
+  ],
+  "features": "projectzero:bellmane_drake_nest",
+  "step": "surface_structures"
+}

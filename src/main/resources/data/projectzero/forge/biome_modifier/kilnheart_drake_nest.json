@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#projectzero:kilnheart_lives",
+  "features": "projectzero:kilnheart_drake_nest",
+  "step": "surface_structures"
+}

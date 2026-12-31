@@ -897,20 +897,20 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
      * (tools/mobs/wyrms.py fits each rig so); the torso middle is (depth/2 - 8) px ahead of the origin,
      * times the rig's scale.
      */
-    private static final float SEAT_HEIGHT = 0.87F;
+    private static final float SEAT_HEIGHT = 0.90F;
 
     private float seatForward() {
         return switch (kind) {
             case GLOOMHOLLOW_WYVERN -> 0.0F;
             case REEDMIRE_WYVERN -> 0.114F;
             case RIMECREST_WYVERN -> 0.059F;
-            case CRAGBACK_DRAKE -> 0.187F;
-            case CINDERHORN_DRAKE -> 0.272F;
-            case HAILWING -> 0.14F;
-            case SUNCOWL_DRAKE -> 0.2F;
-            case BELLMANE_DRAKE -> 0.2F;
-            case SKERRYFIN_DRAKE -> 0.2F;
-            case KILNHEART_DRAKE -> 0.2F;
+            case CRAGBACK_DRAKE -> 0.17F;
+            case CINDERHORN_DRAKE -> 0.289F;
+            case HAILWING -> 0.103F;
+            case SUNCOWL_DRAKE -> 0.158F;
+            case BELLMANE_DRAKE -> 0.183F;
+            case SKERRYFIN_DRAKE -> 0.447F;
+            case KILNHEART_DRAKE -> 0.371F;
             default -> 0.0F;
         };
     }
@@ -1033,6 +1033,9 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     public boolean canAutoAggroPlayer(LivingEntity candidate) {
         if (isTamed()) return false;
         if (growth() == Growth.HATCHLING || growth() == Growth.YOUNG || growth() == Growth.JUVENILE) return false;
+        // asleep: only a step close by wakes it, and a crouching one can come much closer
+        if (habit() == WyrmHabit.REST && this.getLastHurtByMob() == null
+                && this.distanceToSqr(candidate) > (candidate.isShiftKeyDown() ? 9.0 : 81.0)) return false;
         if (nestPos != null && this.getLastHurtByMob() == null) {
             return candidate.blockPosition().distSqr(nestPos) <= WyrmRules.NEST_GUARD_RADIUS * WyrmRules.NEST_GUARD_RADIUS;
         }
@@ -1089,6 +1092,11 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         this.entityData.set(DATA_HABIT_TICK, 0);
         this.entityData.set(DATA_HABIT_LOOK_ENTITY, -1);
         this.entityData.set(DATA_HABIT_LOOK_POS, BlockPos.ZERO);
+    }
+
+    /** For tests: poses the habit at once. */
+    public void forceHabit(WyrmHabit habit) {
+        habitGoal.force(habit);
     }
 
     public void triggerStartle(BlockPos sourcePos) {
