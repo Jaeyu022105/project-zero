@@ -316,7 +316,8 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
                 else anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_RECEPTION_WRITE);
             } else if (folk.job() == com.projectzero.worldgen.town.TownJob.FISHMONGER
                     || folk.job() == com.projectzero.worldgen.town.TownJob.SHOPKEEP
-                    || folk.job() == com.projectzero.worldgen.town.TownJob.TICKET_MASTER) {
+                    || folk.job() == com.projectzero.worldgen.town.TownJob.TICKET_MASTER
+                    || folk.job() == com.projectzero.worldgen.town.TownJob.CHECK_IN_CLERK) {
                 anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_SHOPKEEP_ARRANGE);
                 if (sl != null && npc.getRandom().nextFloat() < 0.25F) {
                     sl.playSound(null, anchor, SoundEvents.WOOD_STEP, SoundSource.NEUTRAL, 0.2F, 1.1F);

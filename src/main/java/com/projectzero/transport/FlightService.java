@@ -236,15 +236,17 @@ public final class FlightService {
             List<Way> ways = ways(level, a, List.of(player));
             if (ways.isEmpty()) return true;
             Way to = b != null ? b.to : ways.get(0);
-            Component refusal = refusal(player, level, to.continent());
+            Component refusal = refusal(player, level, a, to.continent());
             if (refusal != null) {
                 SystemNotices.system(player, NoticeType.WARNING, refusal);
                 return true;
             }
+            if (BorderControl.refuseSeat(player, level, a)) return true;
             sit(player, level, pos, a.lot(), seatId(a), seat);
             if (b == null) BOARDING.put(key(level, a), new Boarding(to));
             findRoute(level, a, to);
-            SystemNotices.system(player, NoticeType.QUEST, Component.translatable("notice.projectzero.flight.boarded", seat + 1, FARE));
+            SystemNotices.system(player, NoticeType.QUEST, BorderControl.hasPass(player, a)
+                    ? Component.translatable("notice.projectzero.flight.boarded_pass", seat + 1) : Component.translatable("notice.projectzero.flight.boarded", seat + 1, FARE));
             if (to.strip()) {
                 SystemNotices.system(player, NoticeType.QUEST, Component.translatable("notice.projectzero.flight.to_strip",
                         Component.translatable("continent.projectzero." + to.continent())));
@@ -286,7 +288,7 @@ public final class FlightService {
     }
 
     /** Why this player may not fly from here, or null. Money is checked again when the plane leaves. */
-    private static @Nullable Component refusal(ServerPlayer player, ServerLevel level, int to) {
+    private static @Nullable Component refusal(ServerPlayer player, ServerLevel level, AirportSavedData.Airport from, int to) {
         if (player.isCreative()) return null;
         if (!AssociationService.registered(player) || !AssociationService.hasLicense(player)) {
             return Component.translatable("dialogue.projectzero.flight.need_license");
@@ -296,8 +298,21 @@ public final class FlightService {
         if (outbound && rank.ordinal() < OUTBOUND_RANK.ordinal()) {
             return Component.translatable("dialogue.projectzero.flight.rank_too_low", OUTBOUND_RANK.name(), rank.name());
         }
-        if (WalletService.balance(player) < FARE) return Component.translatable("dialogue.projectzero.train.not_enough_marks", FARE);
+        // A boarding pass is paid for; without one the fare is taken in the plane, or the border officer steps in.
+        if (!BorderControl.hasPass(player, from) && BorderControl.officer(level, from) == null && WalletService.balance(player) < FARE) return Component.translatable("dialogue.projectzero.train.not_enough_marks", FARE);
         return null;
+    }
+
+    /** Why no plane from here takes this player, money aside, or null when one does. */
+    static @Nullable Component mayNotFly(ServerPlayer player, ServerLevel level, AirportSavedData.Airport a) {
+        if (player.isCreative()) return null;
+        if (!AssociationService.registered(player) || !AssociationService.hasLicense(player)) {
+            return Component.translatable("dialogue.projectzero.flight.need_license");
+        }
+        HunterRank rank = AssociationService.rank(player);
+        int here = Continent.orFirst(level).number();
+        for (Way w : ways(level, a, List.of(player))) if (w.continent() < here || rank.ordinal() >= OUTBOUND_RANK.ordinal()) return null;
+        return Component.translatable("dialogue.projectzero.flight.rank_too_low", OUTBOUND_RANK.name(), rank.name());
     }
 
     private static List<ServerPlayer> seated(ServerLevel level, AirportSavedData.Airport a) {
@@ -362,7 +377,7 @@ public final class FlightService {
         }
         List<ServerPlayer> flying = new ArrayList<>();
         for (ServerPlayer p : riders) {
-            Component refusal = b.free ? null : refusal(p, level, b.to.continent());
+            Component refusal = b.free ? null : refusal(p, level, a, b.to.continent());
             if (refusal != null) {
                 p.stopRiding();
                 SystemNotices.system(p, NoticeType.WARNING, refusal);
@@ -379,7 +394,7 @@ public final class FlightService {
             }
             return true;
         }
-        for (ServerPlayer p : flying) if (!b.free && !p.isCreative()) WalletService.charge(p, FARE);
+        for (ServerPlayer p : flying) if (!b.free && !p.isCreative() && !BorderControl.usePass(p, a)) WalletService.charge(p, FARE);
         level.playSound(null, planeToWorld(a.lot(), 0, 6, 0), SoundEvents.ELYTRA_FLYING, SoundSource.AMBIENT, 1.0F, 0.6F);
         return true;
     }
