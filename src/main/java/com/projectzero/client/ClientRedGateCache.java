@@ -15,7 +15,14 @@ public final class ClientRedGateCache {
     private static volatile String worldNameKey = "";
     private static volatile String hazardType = "none";
 
-    public static void update(boolean active, long ticks, int ratio, String nameKey, String hazard) {
+    private static volatile String worldId = "";
+    private static volatile int radius = RedGateRules.DEFAULT_WORLD_RADIUS;
+    private static volatile float hazardLevel = 0F, shownHazard = 0F, lastHazard = 0F;
+
+    public static void update(boolean active, long ticks, int ratio, String nameKey, String hazard, String world, int worldRadius, float level) {
+        worldId = world == null ? "" : world;
+        radius = worldRadius > 0 ? worldRadius : RedGateRules.DEFAULT_WORLD_RADIUS;
+        hazardLevel = level;
         inRedGate = active;
         insideTicks = Math.max(0L, ticks);
         timeRatio = Math.max(1, ratio);
@@ -24,6 +31,9 @@ public final class ClientRedGateCache {
     }
 
     public static void clear() {
+        worldId = "";
+        radius = RedGateRules.DEFAULT_WORLD_RADIUS;
+        hazardLevel = shownHazard = lastHazard = 0F;
         inRedGate = false;
         insideTicks = 0L;
         timeRatio = RedGateRules.DEFAULT_TIME_RATIO;
@@ -33,6 +43,8 @@ public final class ClientRedGateCache {
 
     /** Advances local interpolation smoothly by 1 tick per client tick while inside a red gate. */
     public static void clientTick() {
+        lastHazard = shownHazard;
+        shownHazard += (hazardLevel - shownHazard) * 0.06F;
         if (inRedGate) {
             insideTicks++;
         }
@@ -43,6 +55,10 @@ public final class ClientRedGateCache {
     public static int timeRatio() { return timeRatio; }
     public static String worldNameKey() { return worldNameKey; }
     public static String hazardType() { return hazardType; }
+    public static String worldId() { return inRedGate ? worldId : ""; }
+    public static int radius() { return radius; }
+    /** How far a hazard that builds up has got, 0 to 1, eased so the once-a-second updates do not show. */
+    public static float hazardLevel(float partialTick) { return inRedGate ? lastHazard + (shownHazard - lastHazard) * partialTick : 0F; }
 
     public static double interpolatedTicks(float partialTick) {
         return insideTicks + Math.max(0.0F, Math.min(1.0F, partialTick));
