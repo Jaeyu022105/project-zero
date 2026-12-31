@@ -94,6 +94,12 @@ public final class ModEntities {
                             .updateInterval(1)
                             .build("longship"));
 
+    /** A piece of a broken ship on the water (§36r). */
+    public static final RegistryObject<EntityType<com.projectzero.sea.ship.ShipWreckEntity>> SHIP_WRECK =
+            ENTITIES.register("ship_wreck",
+                    () -> EntityType.Builder.<com.projectzero.sea.ship.ShipWreckEntity>of(com.projectzero.sea.ship.ShipWreckEntity::new, MobCategory.MISC)
+                            .sized(1.1F, 0.22F).clientTrackingRange(12).updateInterval(2).build("ship_wreck"));
+
     /** Invisible seat a player rides while sitting on a chair (furniture); never saved. */
     public static final RegistryObject<EntityType<com.projectzero.furniture.SeatEntity>> FURNITURE_SEAT =
             ENTITIES.register("furniture_seat",

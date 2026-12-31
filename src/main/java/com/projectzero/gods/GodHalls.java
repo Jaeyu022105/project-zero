@@ -37,8 +37,11 @@ public final class GodHalls {
     }
 
     /** Finds the hall nearest to {@code from} and hands it over on the server thread; null when none is in reach. */
-    public static void find(ServerLevel level, God god, BlockPos from, Consumer<@Nullable BlockPos> then) {
-        Holder<Structure> hall = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(structure(god)).orElse(null);
+    public static void find(ServerLevel level, God god, BlockPos from, Consumer<@Nullable BlockPos> then) { find(level, structure(god), from, then); }
+
+    /** The same for any lone build of the islands (the Cyclops' island and the titan's pit, §36t and §36u). */
+    public static void find(ServerLevel level, ResourceKey<Structure> what, BlockPos from, Consumer<@Nullable BlockPos> then) {
+        Holder<Structure> hall = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(what).orElse(null);
         if (hall == null) {
             then.accept(null);
             return;
@@ -57,7 +60,7 @@ public final class GodHalls {
                 for (int dx = -ring; dx <= ring; dx++) for (int dz = -ring; dz <= ring; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
                     ChunkPos at = grid.getPotentialStructureChunk(seed, (cx + dx) * grid.spacing(), (cz + dz) * grid.spacing());
-                    BlockPos p = stands(level, hall.value(), god, at, seed);
+                    BlockPos p = stands(level, hall.value(), what, at, seed);
                     if (p != null && (best == null || flat(p, from) < flat(best, from))) best = p;
                 }
                 // one more ring could still hold a nearer one only while the ring is closer than what was found
@@ -65,7 +68,7 @@ public final class GodHalls {
             }
             return best;
         }, Util.backgroundExecutor()).whenCompleteAsync((p, error) -> {
-            if (error != null) ProjectZero.LOGGER.warn("Search for the hall of {} failed", god.key(), error);
+            if (error != null) ProjectZero.LOGGER.warn("Search for {} failed", what.location(), error);
             then.accept(p);
         }, level.getServer());
     }
@@ -74,8 +77,8 @@ public final class GodHalls {
         return Math.pow(a.getX() - b.getX(), 2) + Math.pow(a.getZ() - b.getZ(), 2);
     }
 
-    private static @Nullable BlockPos stands(ServerLevel level, Structure hall, God god, ChunkPos at, long seed) {
-        long key = at.toLong() * 31 + god.ordinal() + seed;
+    private static @Nullable BlockPos stands(ServerLevel level, Structure hall, ResourceKey<Structure> what, ChunkPos at, long seed) {
+        long key = at.toLong() * 31 + what.location().hashCode() + seed;
         BlockPos known = FOUND.get(key);
         if (known != null) return known.equals(BlockPos.ZERO) ? null : known;
         var source = level.getChunkSource();

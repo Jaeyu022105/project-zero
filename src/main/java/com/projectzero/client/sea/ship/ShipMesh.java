@@ -3,6 +3,7 @@ package com.projectzero.client.sea.ship;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.projectzero.sea.ship.ShipKind;
+import com.projectzero.sea.ship.ShipPiece;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
@@ -36,6 +37,8 @@ final class ShipMesh {
     private final ShipKind kind;
     private final boolean big;
     private final List<Quad> quads = new ArrayList<>();
+    /** The same planks, sorted by the piece they go with when she breaks. */
+    private final java.util.Map<ShipPiece, List<Quad>> pieces = new java.util.EnumMap<>(ShipPiece.class);
     /** The steering oar, about its own pivot. */
     private final List<Quad> oar = new ArrayList<>();
     final Vector3f oarAt;
@@ -59,7 +62,15 @@ final class ShipMesh {
         hull(stations, strakes);
         ends();
         inside(stations);
+        int hull = quads.size();
         rig();
+        for (int i = 0; i < quads.size(); i++) {
+            Quad q = quads.get(i);
+            // ropes have nothing left to hold
+            if (i >= hull && q.u0 * SHEET < ROPE[0] + 16 && q.v1 * SHEET >= ROPE[1] && q.v1 * SHEET < ROPE[1] + 16) continue;
+            ShipPiece piece = i >= hull ? ShipPiece.MAST : ShipPiece.at(kind, (q.a.x + q.c.x) / 2, (q.a.z + q.c.z) / 2);
+            pieces.computeIfAbsent(piece, k -> new ArrayList<>()).add(q);
+        }
         oarAt = p(-0.62F, 0.93F, 0).add(-0.12F, 0.1F, 0);
         into = oar;
         steeringOar();
@@ -353,6 +364,27 @@ final class ShipMesh {
     // ------------------------------------------------------------------ drawing
 
     void draw(PoseStack pose, VertexConsumer out, int light) { draw(quads, pose, out, light); }
+
+    /** One piece of the broken ship, still where it was in the whole one. */
+    void drawPiece(ShipPiece piece, PoseStack pose, VertexConsumer out, int light) { draw(pieces.getOrDefault(piece, List.of()), pose, out, light); }
+
+    /** A loose plank or a barrel, about its own middle. */
+    static void drawLoose(ShipPiece piece, boolean big, PoseStack pose, VertexConsumer out, int light) {
+        ShipMesh t = SCRATCH;
+        t.quads.clear();
+        if (piece == ShipPiece.BARREL) {
+            t.box(-0.34F, -0.34F, -0.42F, 0.34F, 0.34F, 0.42F, CHEST, false);
+            t.box(-0.39F, -0.27F, -0.36F, 0.39F, 0.27F, 0.36F, CHEST, false);
+            t.box(-0.27F, -0.39F, -0.36F, 0.27F, 0.39F, 0.36F, CHEST, false);
+            for (float z : new float[]{-0.3F, 0.2F}) t.box(-0.37F, -0.37F, z, 0.37F, 0.37F, z + 0.09F, IRON, false);
+        } else {
+            float l = big ? 1.5F : 0.9F;
+            t.box(-0.2F, -0.05F, -l, 0.2F, 0.05F, l * 0.8F, DECK, false);
+            t.box(-0.2F, -0.05F, l * 0.8F, 0.03F, 0.05F, l, DECK, false);
+            t.box(0.21F, -0.07F, -l * 0.55F, 0.5F, 0.03F, l * 0.6F, TAR, false);
+        }
+        draw(t.quads, pose, out, light);
+    }
 
     void drawOar(PoseStack pose, VertexConsumer out, int light) { draw(oar, pose, out, light); }
 

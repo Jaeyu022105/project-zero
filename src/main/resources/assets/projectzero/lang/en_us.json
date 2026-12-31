@@ -2974,6 +2974,7 @@
   "item.projectzero.longship": "Longship",
   "entity.projectzero.faering": "Faering",
   "entity.projectzero.longship": "Longship",
+  "entity.projectzero.ship_wreck": "Wreckage",
   "tooltip.projectzero.ship.seats": "Room for %s",
   "tooltip.projectzero.ship.helm": "Forward raises the sail, back lowers it and rows, left and right steer",
   "message.projectzero.ship.no_room": "No room for the hull here",

@@ -218,6 +218,12 @@ public final class WaveLayers {
         JOINTS.put("ares", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
         PATHS.put("hel", new String[]{"body", "body/head", "body/head/jaw", "body/head/mane", "body/head/horn_l", "body/head/horn_l/horn_l_tip", "body/head/horn_r", "body/head/horn_r/horn_r_tip", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "body/arm_r/arm_r_j1/arm_r_j2/hand_r/strap0", "body/arm_r/arm_r_j1/arm_r_j2/hand_r/f2_edge", "body/coat_l", "body/mantle_l", "body/coat_r", "body/mantle_r", "body/f2_orb1", "body/f2_orb2", "body/f2_orb3", "leg_l", "leg_l/leg_l_j1", "leg_r", "leg_r/leg_r_j1"});
         JOINTS.put("hel", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1", "leg_r:leg_r_j1"});
+        PATHS.put("frost_giant", new String[]{"body", "body/head", "body/head/jaw", "body/head/mane", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "body/coat_l", "body/coat_r", "body/f2_edge", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2"});
+        JOINTS.put("frost_giant", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("fire_giant", new String[]{"body", "body/head", "body/head/horn_l", "body/head/horn_r", "body/head/jaw", "body/head/mane", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "body/arm_r/arm_r_j1/arm_r_j2/hand_r/f2_edge", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2"});
+        JOINTS.put("fire_giant", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("polyphemus", new String[]{"body", "body/head", "body/head/core", "body/head/jaw", "body/head/mane", "body/head/f2_bandage", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2"});
+        JOINTS.put("polyphemus", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
     }
 
     public static LayerDefinition inkling() {
@@ -650,5 +656,17 @@ public final class WaveLayers {
 
     public static LayerDefinition hel() {
         return WaveMeshes22.hel();
+    }
+
+    public static LayerDefinition frost_giant() {
+        return WaveMeshes22.frost_giant();
+    }
+
+    public static LayerDefinition fire_giant() {
+        return WaveMeshes22.fire_giant();
+    }
+
+    public static LayerDefinition polyphemus() {
+        return WaveMeshes23.polyphemus();
     }
 }

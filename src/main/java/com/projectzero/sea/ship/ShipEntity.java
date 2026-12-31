@@ -261,7 +261,9 @@ public class ShipEntity extends Entity {
             roll = Mth.lerp(0.35, roll, entityData.get(ROLL));
             Vec3 f = Vec3.directionFromRotation(0, getYRot());
             double went = level().isClientSide() ? (getX() - x) * f.x + (getZ() - z) * f.z : (getX() - xo) * f.x + (getZ() - zo) * f.z;
+            double before = speed;
             if (Math.abs(went) < 3) speed = Mth.lerp(0.4, speed, went);
+            if (helm) ram(before);
         }
         for (ShipPart part : parts) {
             Vec3 p = world(0, 0, part.along);
@@ -514,11 +516,35 @@ public class ShipEntity extends Entity {
         level().playSound(null, blockPosition(), SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.NEUTRAL, 0.5F, 0.8F + random.nextFloat() * 0.2F);
         if (left > 0 && !creative) {
             entityData.set(HEALTH, left);
+            if (amount >= LOOSENS && level() instanceof ServerLevel level) ShipWreckEntity.loosen(level, this, ShipPiece.PLANK);
             return true;
         }
         breakUp(!creative && source.getEntity() instanceof Player);
         return true;
     }
+
+    private boolean afloat() {
+        return !Double.isNaN(water(SeaService.of(level()), getX(), getY() + kind.draft, getZ()));
+    }
+
+    /** Server: driven onto rocks at speed. The helmsman's own game stops her, so the server sees only that she stood still. */
+    private void ram(double before) {
+        if (ramRest > 0) ramRest--;
+        if (before < RAM_SPEED || Math.abs(speed) > before * 0.45 || ramRest > 0 || !(level() instanceof ServerLevel level)) return;
+        Vec3 ahead = Vec3.directionFromRotation(0, getYRot()).scale(1.2);
+        for (int i = 6; i < HULL_POINTS; i++) {
+            if (!solid(hullPoint(i)) && !solid(hullPoint(i).add(ahead))) continue;
+            ramRest = 30;
+            level.playSound(null, blockPosition(), SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.NEUTRAL, 1F, 0.5F);
+            hurt(damageSources().flyIntoWall(), (float) (before * RAM_DAMAGE));
+            return;
+        }
+    }
+
+    /** A blow this hard knocks a plank off her; ways over the ground (blocks a tick) that break wood, and the damage for each. */
+    private static final float LOOSENS = 6;
+    private static final double RAM_SPEED = 0.24, RAM_DAMAGE = 42;
+    private int ramRest;
 
     /** The ship goes to pieces. Whoever is aboard is in the water. */
     public void breakUp(boolean keep) {
@@ -531,7 +557,9 @@ public class ShipEntity extends Entity {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SPRUCE_PLANKS.defaultBlockState()), p.x, p.y, p.z, 4, 0.2, 0.3, 0.2, 0.15);
         }
         level.playSound(null, blockPosition(), SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.NEUTRAL, 1.2F, 0.6F);
-        if (keep) spawnAtLocation(kind.item());
+        // taken apart by hand on land she can be carried off; lost at sea she is only wood on the water
+        if (keep && !afloat()) spawnAtLocation(kind.item());
+        else ShipWreckEntity.scatter(level, this);
         discard();
     }
 

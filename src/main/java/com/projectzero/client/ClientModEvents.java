@@ -189,6 +189,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.BICYCLE.get(), com.projectzero.client.city.BicycleRenderer::new);
         event.registerEntityRenderer(ModEntities.FAERING.get(), com.projectzero.client.sea.ship.ShipRenderer::new);
         event.registerEntityRenderer(ModEntities.LONGSHIP.get(), com.projectzero.client.sea.ship.ShipRenderer::new);
+        event.registerEntityRenderer(ModEntities.SHIP_WRECK.get(), com.projectzero.client.sea.ship.ShipWreckRenderer::new);
         event.registerEntityRenderer(net.minecraft.world.entity.EntityType.BOAT, c -> new com.projectzero.client.sea.swell.SwellBoatRenderer(c, false));
         event.registerEntityRenderer(net.minecraft.world.entity.EntityType.CHEST_BOAT, c -> new com.projectzero.client.sea.swell.SwellBoatRenderer(c, true));
         // Sea wave and Mire Hydra renderers: client/wave/WaveClient (small sea life) and client/sea/SeaGiantClient.
