@@ -27,7 +27,7 @@ import java.util.List;
  * <ul>
  *   <li>{@code /pz hidden place <rank>} — place an overworld ruin Hidden Seal</li>
  *   <li>{@code /pz hidden force} — guarantee the next built gate dungeon gets a physical hidden section</li>
- *   <li>{@code /pz hidden room <id>} — teleport to a rule room ({@code turned_faces}, {@code still_water}, {@code low_arch}, {@code trial}, {@code door}) in a test build</li>
+ *   <li>{@code /pz hidden room <id>} — teleport to a rule room (any rule room's id, {@code trial}, {@code door}) in a test build</li>
  *   <li>{@code /pz hidden reset} — reset the active or test hidden section</li>
  * </ul>
  */
@@ -96,7 +96,7 @@ public final class HiddenDungeonCommands {
         boolean ok = HiddenDungeonService.teleportToTestRoom(player, roomId);
         if (!ok) {
             source.sendFailure(Component.literal("Unknown room id '" + roomId
-                    + "'. Try: turned_faces, still_water, low_arch, trial, or door."));
+                    + "'. Try: " + String.join(", ", HiddenRuleRoomRegistry.ids()) + ", trial, or door."));
             return 0;
         }
         source.sendSuccess(() -> Component.literal("[Hidden] Teleported to test room '" + roomId + "'."), false);

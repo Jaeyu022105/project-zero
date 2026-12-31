@@ -1,0 +1,15 @@
+{
+  "id": "projectzero:red_tithe",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:sanguine_monarch",
+  "mana_cost": 80,
+  "cooldown_ticks": 900,
+  "unlock_level": 1,
+  "behavior": "projectzero:red_tithe",
+  "params": {
+    "radius": 12,
+    "power": 0.8,
+    "duration_ticks": 240
+  }
+}

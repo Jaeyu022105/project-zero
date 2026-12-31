@@ -498,12 +498,10 @@ public final class HiddenDungeonService {
                         .withStyle(ChatFormatting.AQUA));
     }
 
-    /** The rare second awakening of a Gravewarden, only while nobody on the server holds the authority (§8, §24c). */
+    /** The rare second awakening of a legendary job, only while nobody on the server holds the authority above it (§8, §24c). */
     private static boolean monarchAwakens(ServerPlayer player, com.projectzero.gates.GateRank rank) {
-        Job monarch = com.projectzero.jobs.JobRegistry.get(MonarchAuthority.UMBRAL_MONARCH);
-        Job base = JobService.currentJob(player), now = JobService.advancedJob(player);
-        if (monarch == null || base == null || !monarch.advancedFrom().filter(base.id()::equals).isPresent() || now != null && now.monarch()
-                || !MonarchAuthority.get(player.server).freeFor(player)
+        Job monarch = MonarchAuthority.crownOver(JobService.currentJob(player)), now = JobService.advancedJob(player);
+        if (monarch == null || now != null && now.monarch() || !MonarchAuthority.get(player.server).freeFor(player, monarch.id())
                 || player.getRandom().nextDouble() >= ShadeRules.awakeningChance(rank, now != null)) return false;
         JobService.assign(player, monarch);
         return true;
@@ -614,12 +612,19 @@ public final class HiddenDungeonService {
 
         HiddenDungeonSavedData data = HiddenDungeonSavedData.get(dungeonLevel);
         HiddenDungeonSavedData.HiddenSection section = testDebugSlot >= 0 ? data.get(testDebugSlot) : null;
+        // The scripted court has the first three rooms; the others are looked for in an ordinary section of their own.
+        boolean special = HiddenRuleRoomRegistry.get(roomId) != null && !List.of("turned_faces", "still_water", "low_arch").contains(roomId);
+        if (section != null && special && section.rooms.stream().noneMatch(r -> r.ruleId.equals(roomId))) section = null;
         if (section == null) {
             DungeonSavedData dData = DungeonSavedData.get(dungeonLevel);
             DungeonSavedData.DungeonRecord rec = dData.allocate(
                     GateRank.D, GateSize.SMALL, player.serverLevel().dimension().location(),
                     player.blockPosition(), true, false);
-            rec.scriptedKneelingCourt = true;
+            rec.scriptedKneelingCourt = !special;
+            if (special) {
+                HiddenRuleRoomRegistry.want(roomId);
+                forceNextHidden = true;
+            }
             GateDungeonArena.buildAndPopulate(dungeonLevel, rec.slot, rec.rank, rec.size, false, 0);
             dData.markBuilt(rec.slot);
             testDebugSlot = rec.slot;
