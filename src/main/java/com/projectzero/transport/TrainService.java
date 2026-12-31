@@ -431,6 +431,11 @@ public final class TrainService {
         }
 
         @Override
+        public String outsideName() {
+            return "The ticket window";
+        }
+
+        @Override
         public float outsideYaw() {
             return away().toYRot();
         }

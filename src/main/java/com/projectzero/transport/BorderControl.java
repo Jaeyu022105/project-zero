@@ -160,7 +160,7 @@ public final class BorderControl {
         BlockPos feet = p.blockPosition();
         if (!airside(a.lot(), feet)) {
             CAME_IN.put(p.getUUID(), a.townId());
-            if (feet.distSqr(gate) <= 16 && Math.abs(feet.getY() - gate.getY()) <= 1) greet(level, a, p);
+            if (feet.distSqr(gate) <= 25 && Math.abs(feet.getY() - gate.getY()) <= 1) greet(level, a, p);
             return;
         }
         // Seated passengers were looked at when they sat down; one not seen in the lounge came off a plane.
@@ -290,6 +290,11 @@ public final class BorderControl {
         @Override
         public BlockPos outside() {
             return airport.lot().toWorld(GATE_X, FLOOR, WALL_Z - 4);
+        }
+
+        @Override
+        public String outsideName() {
+            return "The lounge";
         }
 
         @Override

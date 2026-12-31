@@ -22,6 +22,8 @@ import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,7 +45,7 @@ final class TicketStop implements DialogueSpeaker {
     private static final int WHISTLE_AT = 8, WALK_AT = 24;
     /** The chase is given up, and the way out no longer waited for, after this long. */
     private static final int CHASE_TICKS = 20 * 20, ESCORT_TICKS = 20 * 15, ALONE_TICKS = 20 * 6;
-    private static final int WHISTLE_AGAIN = 70, FADE_BLACK = 28, HEAD_START = 25;
+    private static final int WHISTLE_AGAIN = 70, FADE_BLACK = 28, HEAD_START = 45;
     private static final double REACH = 2.5, WALK = 1.35, RUN = 2.2;
     /** From the second time on a ticket bought here costs half as much again, and running away costs a fine. */
     private static final double REPEAT_PRICE = 1.5;
@@ -108,6 +110,7 @@ final class TicketStop implements DialogueSpeaker {
             return;
         }
         if (staff.isSleeping()) staff.stopSleeping();
+        staff.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);      // free hands; the day's routine gives the sword or papers back
         staff.getNavigation().stop();
         staff.getLookControl().setLookAt(player, 60.0F, 40.0F);
     }
@@ -174,6 +177,7 @@ final class TicketStop implements DialogueSpeaker {
             face(p);
             StaffGestures.HALT.play(staff);
             if (!DialogueService.openWithSpeaker(staff, this, p)) return false;     // tried again next tick
+            lookAtStaff(p);
             outcome = Outcome.NONE;
             go(Phase.TALK);
             return false;
@@ -257,7 +261,7 @@ final class TicketStop implements DialogueSpeaker {
 
     private void startFade(ServerPlayer p) {
         DialogueService.close(p, true);
-        ModNetwork.sendToPlayer(p, new TrainFadePacket(place.place(), "Shown out", TrainRules.FADE_TICKS));
+        ModNetwork.sendToPlayer(p, new TrainFadePacket(place.outsideName(), "Shown out", TrainRules.FADE_TICKS));
         go(Phase.FADE);
     }
 
@@ -294,7 +298,7 @@ final class TicketStop implements DialogueSpeaker {
             case "run" -> outcome = Outcome.RUN;
             case "lost" -> {
                 toldLost = true;
-                return view(p, "lost", DialogueMood.WORRIED);
+                return view(p, place.offers(p).isEmpty() ? "barred" : "lost", DialogueMood.WORRIED);
             }
             default -> {
                 for (Checkpoint.Offer o : place.offers(p)) {
@@ -321,7 +325,8 @@ final class TicketStop implements DialogueSpeaker {
                 l.add(new DialogueOption(o.id(), Component.translatable(price(o) > o.price() ? "dialogue.projectzero.stop.option.buy_dear"
                         : "dialogue.projectzero.stop.option.buy", o.label(), price(o)), OptionKind.TRADE));
             }
-            if (!toldLost) l.add(option("lost", OptionKind.TALK));
+            // at the airport it is a boarding pass that went missing
+            if (!toldLost) l.add(option("lost", place.lines().equals("border") ? "lost_pass" : "lost", OptionKind.TALK));
             if (!ran) l.add(option("run", OptionKind.ACTION));
         }
         l.add(option("leave", OptionKind.LEAVE));
@@ -330,7 +335,11 @@ final class TicketStop implements DialogueSpeaker {
     }
 
     private static DialogueOption option(String id, OptionKind kind) {
-        return new DialogueOption(id, Component.translatable("dialogue.projectzero.stop.option." + id), kind);
+        return option(id, id, kind);
+    }
+
+    private static DialogueOption option(String id, String label, OptionKind kind) {
+        return new DialogueOption(id, Component.translatable("dialogue.projectzero.stop.option." + label), kind);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -357,6 +366,14 @@ final class TicketStop implements DialogueSpeaker {
         StaffGestures.WHISTLE.play(staff);
         place.level().playSound(null, staff.getX(), staff.getEyeY(), staff.getZ(), ModSounds.GUARD_WHISTLE.get(), SoundSource.NEUTRAL,
                 1.0F, 0.96F + staff.getRandom().nextFloat() * 0.08F);
+    }
+
+    /** Caught from behind, the player turns round to whoever is talking to them. */
+    private void lookAtStaff(ServerPlayer p) {
+        Vec3 d = staff.getEyePosition().subtract(p.getEyePosition());
+        if (d.normalize().dot(p.getLookAngle()) > 0.7) return;
+        float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance()));
+        p.connection.teleport(p.getX(), p.getY(), p.getZ(), yaw, pitch);
     }
 
     private void face(ServerPlayer p) {

@@ -39,6 +39,9 @@ interface Checkpoint {
 
     float outsideYaw();
 
+    /** That spot by name, for the dark screen: "Bound for ...". */
+    String outsideName();
+
     /** Opens the gate, if there is one, for the staff to come through and the player to leave by. */
     default void openWay() {}
 
