@@ -58,6 +58,9 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.mobs.ruinhorn.RuinhornEntity) return Blood.VOID;
         if (e instanceof com.projectzero.mobs.varghast.VarghastEntity) return Blood.RED;
         if (e instanceof com.projectzero.mobs.trimaw.TrimawEntity) return Blood.RED;
+        if (e instanceof com.projectzero.giants.titan.TitanEntity) return Blood.STONE;
+        if (e instanceof com.projectzero.giants.CyclopsEntity) return Blood.RED;
+        if (e instanceof com.projectzero.giants.ElementGiantEntity g) return g.isFire() ? Blood.EMBER : Blood.SNOW;
         if (e instanceof com.projectzero.mobs.nithrak.NithrakEntity) return Blood.STONE;
         if (e instanceof com.projectzero.mobs.glasswing.GlasswingEntity) return Blood.SNOW;
         if (e instanceof com.projectzero.mobs.rainmane.RainmaneEntity) return Blood.ICHOR;

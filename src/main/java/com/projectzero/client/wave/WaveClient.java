@@ -109,6 +109,11 @@ public final class WaveClient {
         addGod(com.projectzero.gods.GodContent.THOR, "thor", WaveLayers::thor, striding, 1.4F, 2.5F);
         addGod(com.projectzero.gods.GodContent.ARES, "ares", WaveLayers::ares, striding, 1.3F, 2.5F);
         addGod(com.projectzero.gods.GodContent.HEL, "hel", WaveLayers::hel, striding, 1.2F, 2.5F);
+        // §36s and §36t, the giants (models: tools/mobs/giants.py).
+        WaveRig trudging = new WaveRig(0.4F, 0.42F, 0.6F, 0.1F, 0.9F, 0.9F, 0F, false, 0.05F, 8F, false);
+        addSea(com.projectzero.giants.GiantContent.FROST_GIANT, "frost_giant", WaveLayers::frost_giant, trudging, 2.0F, 3.2F);
+        addSea(com.projectzero.giants.GiantContent.FIRE_GIANT, "fire_giant", WaveLayers::fire_giant, trudging, 2.0F, 3.2F);
+        addSea(com.projectzero.giants.GiantContent.POLYPHEMUS, "polyphemus", WaveLayers::polyphemus, trudging, 2.6F, 4.0F);
         addSea(com.projectzero.registry.ModEntities.SIREN, "siren", WaveLayers::siren, WaveRig.bird(0.5F, 0.55F, 0.55F), 0.6F, 1.45F);
         addSea(MythEntities.ONESTILT, "onestilt", WaveLayers::onestilt, WaveRig.hopper(0.6F, 0F), 0.4F, 0.84F);
         addSea(MythEntities.HOOKWING, "hookwing", WaveLayers::hookwing, WaveRig.walker(0.6F, 0.4F, 0.6F), 0.9F, 1.3F);

@@ -100,6 +100,7 @@ public class TitanEntity extends DenBossEntity {
                 new TitanPart(this, "seal_l", 3, 2.4F, false), new TitanPart(this, "seal_r", 3, 2.4F, false), new TitanPart(this, "seal_nape", 3.4F, 3, false), new TitanPart(this, "brow", 3.6F, 2.6F, false)};
         setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1);
         setNoGravity(true);
+        getPersistentData().putString("pz_boss_kind", com.projectzero.combat.BossAffinity.Kind.CONSTRUCT.name());
         noCulling = true;
         setPersistenceRequired();
         goals(pose);

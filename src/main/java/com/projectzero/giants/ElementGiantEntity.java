@@ -47,6 +47,7 @@ public class ElementGiantEntity extends GiantEntity {
     private ElementGiantEntity(EntityType<? extends Monster> type, Level level, boolean fire) {
         super(type, level, fire ? "fire_giant" : "frost_giant", GiantRules.XP, fire ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.BLUE);
         this.fire = fire;
+        if (fire) getPersistentData().putString("pz_boss_kind", com.projectzero.combat.BossAffinity.Kind.INFERNAL.name());
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, ElementGiantEntity.class, 20, true, false, this::isRival));
     }
 

@@ -48,7 +48,7 @@ public final class WildSpacing {
      */
     private static final java.util.Set<String>
             SCARCE = java.util.Set.of("dead_world_tree", "chainpit", "scalding_gate", "mire_hydra_temple", "mismane_den", "marblewidow_garden", "mistfall_cave"),
-            LAIRS = java.util.Set.of("world_tree", "glass_hollow", "hall_of_ares", "hall_of_hel", "hall_of_poseidon", "hall_of_thor"),
+            LAIRS = java.util.Set.of("world_tree", "glass_hollow", "hall_of_ares", "hall_of_hel", "hall_of_poseidon", "hall_of_thor", "cyclops_island", "titans_pit"),
             COMMON = java.util.Set.of("broken_span", "hidden_ruins", "thornkeep", "tiered_hollow", "fernfall_gorge", "rimewatch", "hanging_cloister", "lantern_pagoda");
 
     private static long precedence(String set) {

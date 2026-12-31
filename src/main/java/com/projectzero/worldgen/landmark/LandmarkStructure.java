@@ -34,7 +34,8 @@ import java.util.Optional;
  *   <li>{@code site}: {@code ground} (default) as above; {@code cliff} looks around the chunk for a steep face and hangs
  *   the build on it, its local south in the rock; {@code summit} looks for the highest ground nearby and builds on top,
  *   its local north toward the gentlest slope. {@code min_y} is the lowest ground either will take. {@code water} stands
- *   the build in a lake or the sea, y = 0 on the surface, turned so its local north end is the one nearest land.</li>
+ *   the build in a lake or the sea, y = 0 on the surface, turned so its local north end is the one nearest land;
+ *   {@code island} takes open sea with no shore near.</li>
  *   <li>{@code hang}: how far over the highest ground in front of a cliff the build hangs (default 6).</li>
  * </ul>
  */
@@ -86,6 +87,7 @@ public class LandmarkStructure extends com.projectzero.worldgen.WildBuild {
 
         if (site.equals("cliff")) return onCliff(ctx, id, t, cx, cz);
         if (site.equals("summit")) return onSummit(ctx, id, t, cx, cz);
+        if (site.equals("island")) return inOpenSea(ctx, id, t, rot, cx, cz);
         if (site.equals("water")) return inWater(ctx, id, t, cx, cz);
 
         // Sample the ground under the footprint (every 8 blocks).
@@ -175,6 +177,22 @@ public class LandmarkStructure extends com.projectzero.worldgen.WildBuild {
         int[] o = LandmarkPiece.originFor(cx, cz, t, best);
         BlockPos origin = new BlockPos(o[0], sea, o[1]);
         Rotation rot = best;
+        return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new LandmarkPiece(id, origin, rot, 0, false))));
+    }
+
+    /** A rock of its own in the sea: water under all of it and round it, no deeper in the middle than {@code max_relief}; y = 0 on the surface. */
+    private Optional<GenerationStub> inOpenSea(GenerationContext ctx, String id, LandmarkTemplate t, Rotation rot, int cx, int cz) {
+        int sea = ctx.chunkGenerator().getSeaLevel(), half = Math.max(t.width, t.depth) / 2;
+        for (int ring = 0; ring <= 3; ring++) {
+            double r = half * ring / 2.0;
+            for (int i = 0; i < Math.max(1, ring * 6); i++) {
+                double a = i * Math.PI * 2 / Math.max(1, ring * 6);
+                int floor = floorAt(ctx, cx + (int) (Math.cos(a) * r), cz + (int) (Math.sin(a) * r));
+                if (floor > sea - (ring == 3 ? 3 : 6) || ring < 2 && floor < sea - maxRelief) return Optional.empty();
+            }
+        }
+        int[] o = LandmarkPiece.originFor(cx, cz, t, rot);
+        BlockPos origin = new BlockPos(o[0], sea, o[1]);
         return Optional.of(new GenerationStub(origin, builder -> builder.addPiece(new LandmarkPiece(id, origin, rot, 0, false))));
     }
 

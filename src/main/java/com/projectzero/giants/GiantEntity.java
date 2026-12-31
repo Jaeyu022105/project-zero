@@ -26,6 +26,7 @@ public abstract class GiantEntity extends DenBossEntity {
 
     protected GiantEntity(EntityType<? extends Monster> type, Level level, String key, int xp, BossEvent.BossBarColor color) {
         super(type, level, key, xp, color);
+        getPersistentData().putString("pz_boss_kind", com.projectzero.combat.BossAffinity.Kind.BEAST.name());
     }
 
     @Override protected boolean leavesBody() { return false; }

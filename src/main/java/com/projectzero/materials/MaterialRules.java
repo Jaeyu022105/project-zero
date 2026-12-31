@@ -88,7 +88,11 @@ public final class MaterialRules {
                 com.projectzero.gods.GodContent.POSEIDON.get(), List.of(new PartDrop(com.projectzero.gods.GodContent.SEA_KINGS_TINE, 1.0F)),
                 com.projectzero.gods.GodContent.THOR.get(), List.of(new PartDrop(com.projectzero.gods.GodContent.THUNDER_HAMMERHEAD, 1.0F)),
                 com.projectzero.gods.GodContent.ARES.get(), List.of(new PartDrop(com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD, 1.0F)),
-                com.projectzero.gods.GodContent.HEL.get(), List.of(new PartDrop(com.projectzero.gods.GodContent.HELS_HALF_MASK, 1.0F)));
+                com.projectzero.gods.GodContent.HEL.get(), List.of(new PartDrop(com.projectzero.gods.GodContent.HELS_HALF_MASK, 1.0F)),
+                com.projectzero.giants.GiantContent.FROST_GIANT.get(), List.of(new PartDrop(com.projectzero.giants.GiantContent.GLACIER_HEART, 1.0F)),
+                com.projectzero.giants.GiantContent.FIRE_GIANT.get(), List.of(new PartDrop(com.projectzero.giants.GiantContent.SLAG_CROWN, 1.0F)),
+                com.projectzero.giants.GiantContent.POLYPHEMUS.get(), List.of(new PartDrop(com.projectzero.giants.GiantContent.CYCLOPS_EYE, 1.0F)),
+                com.projectzero.giants.GiantContent.KRONOS.get(), List.of(new PartDrop(com.projectzero.giants.GiantContent.HOUR_OF_KRONOS, 1.0F)));
     }
 
     private static final List<PartDrop> GOBLIN_COMMON_DROPS =
@@ -231,6 +235,10 @@ public final class MaterialRules {
                 Map.entry(com.projectzero.gods.GodContent.THUNDER_HAMMERHEAD.get(), 1000),
                 Map.entry(com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD.get(), 1000),
                 Map.entry(com.projectzero.gods.GodContent.HELS_HALF_MASK.get(), 1000),
+                Map.entry(com.projectzero.giants.GiantContent.GLACIER_HEART.get(), 420),
+                Map.entry(com.projectzero.giants.GiantContent.SLAG_CROWN.get(), 420),
+                Map.entry(com.projectzero.giants.GiantContent.CYCLOPS_EYE.get(), 800),
+                Map.entry(com.projectzero.giants.GiantContent.HOUR_OF_KRONOS.get(), 1500),
                 Map.entry(ModMaterials.GOBLIN_EAR.get(), 3),
                 Map.entry(ModMaterials.HEXERS_CHARM.get(), 12),
                 Map.entry(ModMaterials.TOTEM_SHARD.get(), 10),

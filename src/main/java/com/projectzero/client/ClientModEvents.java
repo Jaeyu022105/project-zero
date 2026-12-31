@@ -189,6 +189,8 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.BICYCLE.get(), com.projectzero.client.city.BicycleRenderer::new);
         event.registerEntityRenderer(ModEntities.FAERING.get(), com.projectzero.client.sea.ship.ShipRenderer::new);
         event.registerEntityRenderer(ModEntities.LONGSHIP.get(), com.projectzero.client.sea.ship.ShipRenderer::new);
+        event.registerEntityRenderer(com.projectzero.giants.GiantContent.BOULDER.get(), com.projectzero.client.giants.BoulderRenderer::new);
+        event.registerEntityRenderer(com.projectzero.giants.GiantContent.KRONOS.get(), com.projectzero.client.giants.TitanRenderer::new);
         event.registerEntityRenderer(ModEntities.SHIP_WRECK.get(), com.projectzero.client.sea.ship.ShipWreckRenderer::new);
         event.registerEntityRenderer(net.minecraft.world.entity.EntityType.BOAT, c -> new com.projectzero.client.sea.swell.SwellBoatRenderer(c, false));
         event.registerEntityRenderer(net.minecraft.world.entity.EntityType.CHEST_BOAT, c -> new com.projectzero.client.sea.swell.SwellBoatRenderer(c, true));
@@ -234,6 +236,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(GauntletLayer.WIDE, () -> GauntletLayer.create(false));
+        event.registerLayerDefinition(com.projectzero.client.giants.TitanRenderer.LAYER, com.projectzero.client.wave.WaveLayers::kronos);
         event.registerLayerDefinition(GauntletLayer.SLIM, () -> GauntletLayer.create(true));
         event.registerLayerDefinition(BackpackLayer.WIDE, () -> BackpackLayer.create(false));
         event.registerLayerDefinition(BackpackLayer.SLIM, () -> BackpackLayer.create(true));

@@ -1003,6 +1003,72 @@ def thunder_hammerhead(n):
 
 
 @item
+def glacier_heart(n):
+    """A heart as big as a head, of blue ice, rime on its shoulders and one vein still lit."""
+    k = Kit(n, a=(0x5C9ED8, "metal"), d=(0x3A6EAC, "worn"), r=(0xE8F6FF, "plain"), g=(0xA8F0FF, "glow"))
+    k.box(3, 6.4, 5, 13, 11, 11, "a").box(4.2, 4, 5.4, 11.8, 6.4, 10.6, "d").box(5.8, 2, 6.2, 10.2, 4, 9.8, "a").box(7, .8, 7, 9, 2, 9, "d")
+    k.box(3.4, 11, 5.6, 7.4, 13, 10.4, "a").box(8.6, 11, 5.6, 12.6, 13, 10.4, "a").box(3.2, 12.4, 5.4, 7, 13.6, 10.6, "r").box(9, 12.4, 5.4, 12.8, 13.6, 10.6, "r")
+    for x, y, r in ((7.4, 9.4, 22.5), (8.4, 7.2, -22.5), (7.6, 5, 22.5)):
+        k.c(x, y, 11, .8, 2.8, .5, "g", ("z", r), glow=True).c(x, y, 5, .8, 2.8, .5, "g", ("z", -r), glow=True)
+    return k
+
+
+@item
+def slag_crown(n):
+    """The rim of the fire giant's helm: black points round a band that is still molten."""
+    k = Kit(n, a=(0x4A3E42, "worn"), d=(0x2C2428, "worn"), g=(0xFF8A2C, "glow"))
+    k.box(2.6, 4, 2.6, 13.4, 7, 4, "a").box(2.6, 4, 12, 13.4, 7, 13.4, "a").box(2.6, 4, 4, 4, 7, 12, "a").box(12, 4, 4, 13.4, 7, 12, "a")
+    k.box(2.4, 5.2, 2.4, 13.6, 5.8, 13.6, "g", glow=True).box(4, 5, 4, 12, 6, 12, "d")
+    for x, z, h in ((3.3, 3.3, 5), (8, 3.3, 7), (12.7, 3.3, 5), (3.3, 8, 4), (12.7, 8, 4), (3.3, 12.7, 5), (8, 12.7, 6), (12.7, 12.7, 5)):
+        k.box(x - .9, 7, z - .9, x + .9, 7 + h * .6, z + .9, "d").box(x - .5, 7 + h * .6, z - .5, x + .5, 7 + h, z + .5, "a")
+    return k
+
+
+@item
+def cyclops_eye(n):
+    """As big as a cartwheel: white, a yellow iris with a slit of black, red veins and the stump of the nerve."""
+    k = Kit(n, w=(0xEADFCB, "plain"), i=(0xD49C30, "plain"), b=(0x181214, "plain"), r=(0xB63E36, "plain"), h=(0xFFFFFF, "plain"))
+    k.box(3, 4, 4, 13, 12, 12, "w").box(4, 3, 4.6, 12, 13, 11.4, "w").box(4, 4, 3, 12, 12, 13, "w")
+    k.box(5.4, 5.4, 12.6, 10.6, 10.6, 13.6, "i").box(7.2, 5.8, 13.2, 8.8, 10.2, 13.9, "b").box(9, 9, 13.4, 10, 10, 14, "h")
+    k.box(7, 7, .6, 9, 9, 3, "r").box(6.6, 5.4, 0, 8, 7, 1, "r")
+    for x, y, z, w, h in ((2.9, 6, 8, .3, 3), (13, 7, 7, .3, 3.4), (3, 9, 6, .3, 2), (13, 10, 9.6, .3, 2)):
+        k.c(x, y, z, w, h, .6, "r")
+    return k
+
+
+@item
+def hour_of_kronos(n):
+    """One hour out of the titan: a cracked glass in bronze, the sand in it lying at the top."""
+    k = Kit(n, b=(0x9A7C42, "metal"), d=(0x5E4C2C, "worn"), g=(0xF8CC60, "glow"), w=(0xB4C8CE, "plain"))
+    k.box(3, 1, 3, 13, 2.4, 13, "b").box(3, 13.6, 3, 13, 15, 13, "b").box(4, 2.4, 4, 12, 3, 12, "d").box(4, 13, 4, 12, 13.6, 12, "d")
+    for x in (3.6, 11.4):
+        for z in (3.6, 11.4):
+            k.box(x, 2.4, z, x + 1, 13.6, z + 1, "b")
+    k.box(5, 10.4, 5, 11, 13, 11, "g", glow=True).box(6.2, 9, 6.2, 9.8, 10.4, 9.8, "g", glow=True).box(7.6, 3, 7.6, 8.4, 9, 8.4, "g", glow=True)
+    k.box(5.6, 3, 5.6, 10.4, 4.6, 10.4, "w").box(6.6, 4.6, 6.6, 9.4, 6.6, 9.4, "w").box(7.2, 6.6, 7.2, 8.8, 9, 8.8, "w")
+    return k
+
+
+def _stake(n, tip, glow):
+    k = Kit(n, w=(0x80684A, "wood"), d=(0x5C4832, "wood"), t=(tip, "glow" if glow else "plain"), l=(0xFFF0B4 if glow else 0x5C4A38, "glow" if glow else "plain"))
+    k.box(6.9, -4, 6.9, 9.1, 13, 9.1, "w").box(6.6, -5, 6.6, 9.4, -4, 9.4, "d").box(6.7, 3, 6.7, 9.3, 4, 9.3, "d").box(9.1, 7, 7.4, 10, 8.2, 8.6, "d")
+    k.box(7.1, 13, 7.1, 8.9, 16, 8.9, "t", glow=glow).box(7.4, 16, 7.4, 8.6, 18, 8.6, "t", glow=glow).box(7.7, 18, 7.7, 8.3, 19.4, 8.3, "l", glow=glow)
+    return k
+
+
+@item
+def olive_stake(n):
+    """A straight olive branch as long as an arm, sharpened and black at the point."""
+    return _stake(n, 0x4A3C30, False)
+
+
+@item
+def glowing_stake(n):
+    """The same with its point fresh from the fire."""
+    return _stake(n, 0xFF9430, True)
+
+
+@item
 def war_gods_spearhead(n):
     """A broad leaf of red bronze, notched on one edge, on a stub of its own shaft with a red rag round it."""
     k = Kit(n, a=(0xA8482E, "metal"), e=(0xF0C078, "metal"), d=(0x74281E, "worn"), w=(0x5E4030, "wood"), r=(0xB02A28, "wrap"), g=(0xFF7A3A, "glow"))

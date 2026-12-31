@@ -47,6 +47,10 @@ public final class WildRanks {
             m.put(ModEntities.RIME_HUSK.get(), GateRank.C);
             m.put(ModEntities.SALT_WALKER.get(), GateRank.C);
             m.put(ModEntities.SIREN.get(), GateRank.C);
+            // The giants of the Nordic islands (§36s, §36t).
+            m.put(com.projectzero.giants.GiantContent.FROST_GIANT.get(), com.projectzero.giants.GiantRules.RANK);
+            m.put(com.projectzero.giants.GiantContent.FIRE_GIANT.get(), com.projectzero.giants.GiantRules.RANK);
+            m.put(com.projectzero.giants.GiantContent.POLYPHEMUS.get(), com.projectzero.giants.GiantRules.CYCLOPS_RANK);
             ranks = m;
         }
         return ranks;

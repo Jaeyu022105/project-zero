@@ -111,6 +111,8 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
         }
         Joints.Angles cycling = com.projectzero.client.city.BicycleRiderPose.apply(this, player, partial);
         if (cycling != null) joints = cycling;
+        Joints.Angles climbing = com.projectzero.client.giants.TitanClimb.apply(this, player, partial);
+        if (climbing != null) joints = climbing;
         attachHips();
         copySkins();
         applyJoints();
