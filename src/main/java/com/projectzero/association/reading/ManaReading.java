@@ -59,11 +59,11 @@ public final class ManaReading {
 
     public static boolean isOption(String option) { return OPTION.equals(option); }
 
-    public static DialogueView onOpen(ServerPlayer p, DialogueSpeaker speaker, DialogueView view) {
-        if (!"association_receptionist".equals(speaker.storyId()) || !AssociationService.registered(p) || view.options().size() >= DialogueRules.MAX_OPTIONS
-                || view.options().stream().noneMatch(o -> o.id().equals("rank"))) return view;
+    /** Asked for their rank, the Receptionist offers to measure it. Her first page is full as it is. */
+    public static DialogueView onRank(ServerPlayer p, DialogueSpeaker speaker, DialogueView view) {
+        if (!"association_receptionist".equals(speaker.storyId()) || !AssociationService.registered(p) || view.options().size() >= DialogueRules.MAX_OPTIONS) return view;
         List<DialogueOption> options = new ArrayList<>(view.options());
-        options.add(options.size() - 1, new DialogueOption(OPTION, Component.translatable("reading.projectzero.option"), DialogueOption.OptionKind.ACTION));
+        options.add(0, new DialogueOption(OPTION, Component.translatable("reading.projectzero.option"), DialogueOption.OptionKind.ACTION));
         return new DialogueView(view.entityId(), view.speakerName(), view.speakerTitle(), view.line(), options, view.mood());
     }
 
@@ -127,7 +127,6 @@ public final class ManaReading {
         long marks = 50L * (rank.ordinal() + 1) * (rank.ordinal() + 1);
         WalletService.pay(p, marks);
         StandingService.addStanding(p, StandingService.FACTION_ASSOCIATION, 5);
-        SystemNotices.system(p, NoticeType.ITEM, Component.translatable("reading.projectzero.reward", marks));
         if (rank == HunterRank.S) p.server.getPlayerList().broadcastSystemMessage(Component.translatable("reading.projectzero.s_rank", p.getDisplayName()).withStyle(ChatFormatting.GOLD), false);
     }
 

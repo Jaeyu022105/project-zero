@@ -26,6 +26,8 @@ public class StoreScreen extends Screen {
     private boolean selling;
     private int left, top;
     private final long opened = Util.getMillis();
+    /** The last one opened: it may float in the air instead of being the game's screen. */
+    private static StoreScreen shown;
     private int bought = -1;
     private long boughtAt;
 
@@ -36,11 +38,12 @@ public class StoreScreen extends Screen {
 
     public static void receive(SyncStorePacket m) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof StoreScreen s) {
+        StoreScreen s = shown;
+        if (s != null && (mc.screen == s || FloatingPanel.hosts(s))) {
             // whichever line went down is the one that was sold: its card flashes
             for (int i = 0; i < Math.min(m.left().length, s.data.left().length); i++) if (m.left()[i] < s.data.left()[i]) { s.bought = i; s.boughtAt = Util.getMillis(); }
             s.data = m;
-        } else if (m.show()) FloatingPanel.show(new StoreScreen(m), W, H);
+        } else if (m.show()) FloatingPanel.show(shown = new StoreScreen(m), W, H);
     }
 
     @Override
@@ -94,11 +97,18 @@ public class StoreScreen extends Screen {
             g.renderItem(o.stack(), -8, -8);
             g.renderItemDecorations(font, o.stack(), -8, -8);
             g.pose().popPose();
-            String name = font.plainSubstrByWidth(o.stack().getHoverName().getString(), CARD_W - 8);
+            // long names are written smaller before anything is cut off
+            String name = o.stack().getHoverName().getString();
+            float small = Mth.clamp((CARD_W - 8F) / Math.max(1, font.width(name)), 0.7F, 1);
+            name = font.plainSubstrByWidth(name, (int) ((CARD_W - 8) / small));
             g.pose().pushPose();
             g.pose().translate(0, 0, 160);
-            g.drawCenteredString(font, name, x + CARD_W / 2, y + 44, gone ? SystemUi.LOCKED : SystemUi.VALUE);
-            g.drawString(font, o.price() + " M", x + 5, y + 58, gone ? SystemUi.LOCKED : rich ? SystemUi.HIGHLIGHT : SystemUi.DANGER, false);
+            g.pose().pushPose();
+            g.pose().translate(x + CARD_W / 2F, y + 48, 0);
+            g.pose().scale(small, small, 1);
+            g.drawCenteredString(font, name, 0, -4, gone ? SystemUi.LOCKED : SystemUi.VALUE);
+            g.pose().popPose();
+            if (!gone) g.drawString(font, o.price() + " M", x + 5, y + 58, rich ? SystemUi.HIGHLIGHT : SystemUi.DANGER, false);
             String n = gone ? Component.translatable("screen.projectzero.store.gone").getString() : data.left()[i] + "/" + o.daily();
             g.drawString(font, n, x + CARD_W - 5 - font.width(n), y + 58, gone ? SystemUi.LOCKED : SystemUi.LABEL, false);
             float flash = bought == i ? 1 - (now - boughtAt) / 500F : 0;

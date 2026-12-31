@@ -37,6 +37,9 @@ public enum StandingBand {
         return "standing.projectzero.band." + id;
     }
 
+    /** For sentences put together on a server, which knows no translations of ours. */
+    public String plainName() { return Character.toUpperCase(id.charAt(0)) + id.substring(1); }
+
     public Component displayName() {
         return Component.translatable(displayKey());
     }

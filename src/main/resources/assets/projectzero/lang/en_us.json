@@ -4209,6 +4209,5 @@
   "reading.projectzero.moved": "You moved. The reading is void.",
   "reading.projectzero.counting": "Mana: %s",
   "reading.projectzero.result": "%s mana, rank %s",
-  "reading.projectzero.reward": "First reading at this rank: %s Marks",
   "reading.projectzero.s_rank": "The Association has measured a new rank S hunter: %s!"
 }
