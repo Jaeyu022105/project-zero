@@ -1,0 +1,19 @@
+{
+  "style": "pyre",
+  "core": "FFF2C8",
+  "edge": "FF6A1E",
+  "attacks": {
+    "flue_rain": [
+      {
+        "at": "overhead",
+        "radius": 3.4,
+        "height": 2.0,
+        "hold": 34
+      },
+      {
+        "at": "feet",
+        "radius": 4.6
+      }
+    ]
+  }
+}

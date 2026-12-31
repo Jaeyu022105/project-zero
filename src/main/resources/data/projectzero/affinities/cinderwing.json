@@ -1,0 +1,10 @@
+{
+  "kind": "infernal",
+  "weak": [
+    "frost",
+    "storm"
+  ],
+  "resist": [
+    "hex"
+  ]
+}

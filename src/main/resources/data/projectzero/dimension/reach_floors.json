@@ -1,0 +1,21 @@
+{
+  "type": "projectzero:reach_floors",
+  "generator": {
+    "type": "projectzero:reach",
+    "land": "floors",
+    "biome_source": {
+      "type": "minecraft:checkerboard",
+      "scale": 6,
+      "biomes": [
+        "projectzero:dawn_orchard",
+        "projectzero:bell_shallows",
+        "projectzero:storm_stair",
+        "projectzero:hall_of_hours",
+        "projectzero:ash_barrows",
+        "projectzero:chain_foundry",
+        "projectzero:drowned_dark",
+        "projectzero:black_hall"
+      ]
+    }
+  }
+}

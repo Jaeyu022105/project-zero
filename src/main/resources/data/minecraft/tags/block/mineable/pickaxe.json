@@ -164,6 +164,23 @@
     "projectzero:shingle_roof_tile_stairs",
     "projectzero:turf_roof_tile_slab",
     "projectzero:shingle_roof_tile_slab",
-    "projectzero:pond_lantern"
+    "projectzero:pond_lantern",
+    "projectzero:vigil_marble",
+    "projectzero:vigil_bricks",
+    "projectzero:vigil_tiles",
+    "projectzero:vigil_pillar",
+    "projectzero:vigil_stairs",
+    "projectzero:vigil_slab",
+    "projectzero:cloudstone",
+    "projectzero:gilded_cloudstone",
+    "projectzero:halo_lamp",
+    "projectzero:cinder_rock",
+    "projectzero:cinder_bricks",
+    "projectzero:cinder_tiles",
+    "projectzero:cinder_pillar",
+    "projectzero:cinder_stairs",
+    "projectzero:cinder_slab",
+    "projectzero:ember_vein",
+    "projectzero:soot_lantern"
   ]
 }

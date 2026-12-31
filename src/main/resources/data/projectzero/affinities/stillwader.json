@@ -1,0 +1,11 @@
+{
+  "kind": "spirit",
+  "weak": [
+    "storm",
+    "hex"
+  ],
+  "resist": [
+    "frost",
+    "sun"
+  ]
+}

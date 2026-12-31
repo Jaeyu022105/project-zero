@@ -1,0 +1,39 @@
+{
+  "id": "under_reach_devils",
+  "display_name": "faction.projectzero.under_reach_devils",
+  "description": "faction.projectzero.under_reach_devils.desc",
+  "speaker_factions": [
+    "under_reach_devils"
+  ],
+  "entity_types": [],
+  "entity_tags": [],
+  "rivals": {
+    "upper_reach_angels": 0.5
+  },
+  "gifts": [
+    {
+      "item": "projectzero:cinder_link",
+      "standing": 10
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "standing": 4
+    },
+    {
+      "item": "minecraft:powder_snow_bucket",
+      "standing": 12
+    },
+    {
+      "item": "projectzero:keepers_ember",
+      "standing": 60
+    }
+  ],
+  "band_unlocks": {
+    "wary": "standing.projectzero.unlock.under_reach_devils.wary",
+    "neutral": "standing.projectzero.unlock.under_reach_devils.neutral",
+    "friendly": "standing.projectzero.unlock.under_reach_devils.friendly",
+    "honored": "standing.projectzero.unlock.under_reach_devils.honored",
+    "revered": "standing.projectzero.unlock.under_reach_devils.revered",
+    "exalted": "standing.projectzero.unlock.under_reach_devils.exalted"
+  }
+}

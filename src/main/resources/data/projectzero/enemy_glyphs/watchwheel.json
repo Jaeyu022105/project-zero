@@ -1,0 +1,14 @@
+{
+  "style": "sun",
+  "core": "FFFFFF",
+  "edge": "FFD98A",
+  "attacks": {
+    "gaze_lance": [
+      {
+        "at": "overhead",
+        "radius": 1.0,
+        "height": 0.6
+      }
+    ]
+  }
+}

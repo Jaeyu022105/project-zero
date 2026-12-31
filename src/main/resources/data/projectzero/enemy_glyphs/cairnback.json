@@ -1,0 +1,15 @@
+{
+  "style": "bones",
+  "core": "EDE3C8",
+  "edge": "8A6A4A",
+  "attacks": {
+    "grave_rise": [
+      {
+        "at": "feet",
+        "radius": 5.0,
+        "wall": true,
+        "hold": 20
+      }
+    ]
+  }
+}

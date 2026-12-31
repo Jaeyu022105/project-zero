@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#n",
+    "n#"
+  ],
+  "key": {
+    "#": {
+      "item": "projectzero:vigil_marble"
+    },
+    "n": {
+      "item": "minecraft:gold_nugget"
+    }
+  },
+  "result": {
+    "id": "projectzero:vigil_tiles",
+    "count": 2
+  }
+}

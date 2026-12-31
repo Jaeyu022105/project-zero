@@ -1,0 +1,27 @@
+{
+  "style": "frost",
+  "core": "FFFFFF",
+  "edge": "7FB0E8",
+  "attacks": {
+    "bell_toll": [
+      {
+        "at": "feet",
+        "radius": 4.6
+      }
+    ],
+    "still_water": [
+      {
+        "at": "feet",
+        "radius": 6.0,
+        "wall": true,
+        "hold": 40
+      },
+      {
+        "at": "overhead",
+        "radius": 2.6,
+        "height": 2.0,
+        "hold": 40
+      }
+    ]
+  }
+}

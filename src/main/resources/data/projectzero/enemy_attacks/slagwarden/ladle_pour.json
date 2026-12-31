@@ -1,0 +1,28 @@
+{
+  "type": "melee",
+  "windup": 21,
+  "signal": 9,
+  "strike": 3,
+  "end_pose": 8,
+  "recover": 30,
+  "reach": 6.6,
+  "arc": 60,
+  "damage": 1.4,
+  "poise_damage": 29,
+  "knockback": 0.7,
+  "parryable": false,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 0,
+  "max_range": 8,
+  "weight": 34,
+  "cooldown": 90,
+  "min_phase": 1,
+  "ripple": 7.0,
+  "sounds": {
+    "windup": "minecraft:block.blastfurnace.fire_crackle",
+    "signal": "minecraft:block.lava.extinguish",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:block.netherite_block.break"
+  }
+}

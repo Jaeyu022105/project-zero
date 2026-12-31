@@ -1,0 +1,68 @@
+{
+  "offers": [
+    {
+      "item": "projectzero:ashwater_flask",
+      "count": 1,
+      "price": 140,
+      "stock_per_day": 12
+    },
+    {
+      "item": "projectzero:soot_lantern",
+      "count": 4,
+      "price": 220,
+      "stock_per_day": 6
+    },
+    {
+      "item": "projectzero:cinder_bricks",
+      "count": 32,
+      "price": 240,
+      "stock_per_day": 6
+    },
+    {
+      "item": "minecraft:fire_charge",
+      "count": 8,
+      "price": 160,
+      "stock_per_day": 6
+    },
+    {
+      "item": "projectzero:downward_ember",
+      "count": 1,
+      "price": 2600,
+      "stock_per_day": 2,
+      "min_standing": {
+        "faction": "under_reach_devils",
+        "band": "friendly"
+      }
+    },
+    {
+      "item": "minecraft:netherite_scrap",
+      "count": 1,
+      "price": 5200,
+      "stock_per_day": 2,
+      "min_standing": {
+        "faction": "under_reach_devils",
+        "band": "revered"
+      }
+    },
+    {
+      "item": "projectzero:cindral_shackle",
+      "count": 1,
+      "price": 26000,
+      "stock_per_day": 1,
+      "min_standing": {
+        "faction": "under_reach_devils",
+        "band": "honored"
+      }
+    },
+    {
+      "item": "projectzero:grudgehook",
+      "count": 1,
+      "price": 48000,
+      "stock_per_day": 1,
+      "min_standing": {
+        "faction": "under_reach_devils",
+        "band": "exalted"
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "projectzero:plumb_warden",
+    "projectzero:vigil_lion",
+    "projectzero:watchwheel",
+    "projectzero:dawnhart",
+    "projectzero:stillwader",
+    "projectzero:stormwright",
+    "projectzero:veilkeeper"
+  ]
+}

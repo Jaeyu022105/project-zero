@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "projectzero:vigil_bricks"
+    }
+  },
+  "result": {
+    "id": "projectzero:vigil_slab",
+    "count": 6
+  }
+}

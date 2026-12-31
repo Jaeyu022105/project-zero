@@ -1,0 +1,27 @@
+{
+  "style": "tide",
+  "core": "D8FFF0",
+  "edge": "3FA088",
+  "attacks": {
+    "lure_light": [
+      {
+        "at": "feet",
+        "radius": 4.0
+      }
+    ],
+    "lights_out": [
+      {
+        "at": "feet",
+        "radius": 6.4,
+        "wall": true,
+        "hold": 20
+      }
+    ],
+    "call_the_deep": [
+      {
+        "at": "feet",
+        "radius": 4.6
+      }
+    ]
+  }
+}

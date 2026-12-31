@@ -1,0 +1,11 @@
+{
+  "type": "projectzero:upper_reach",
+  "generator": {
+    "type": "projectzero:reach",
+    "land": "upper",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "projectzero:upper_reach"
+    }
+  }
+}

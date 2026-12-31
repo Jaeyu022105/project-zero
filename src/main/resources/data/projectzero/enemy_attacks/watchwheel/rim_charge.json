@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 16,
+  "signal": 7,
+  "strike": 9,
+  "end_pose": 8,
+  "recover": 22,
+  "reach": 2.6,
+  "arc": 360,
+  "damage": 1.15,
+  "poise_damage": 26,
+  "knockback": 1.1,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 1.4,
+  "min_range": 3,
+  "max_range": 14,
+  "weight": 30,
+  "cooldown": 110,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:block.grindstone.use",
+    "signal": "minecraft:block.amethyst_block.resonate",
+    "strike": "minecraft:entity.illusioner.cast_spell",
+    "impact": "minecraft:block.amethyst_block.break"
+  }
+}

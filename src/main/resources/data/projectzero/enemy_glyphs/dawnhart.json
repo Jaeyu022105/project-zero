@@ -1,0 +1,26 @@
+{
+  "style": "sun",
+  "core": "FFFBEA",
+  "edge": "F4C98A",
+  "attacks": {
+    "petal_fall": [
+      {
+        "at": "feet",
+        "radius": 4.2
+      },
+      {
+        "at": "overhead",
+        "radius": 2.4,
+        "height": 2.0
+      }
+    ],
+    "call_the_watch": [
+      {
+        "at": "feet",
+        "radius": 5.0,
+        "wall": true,
+        "hold": 20
+      }
+    ]
+  }
+}

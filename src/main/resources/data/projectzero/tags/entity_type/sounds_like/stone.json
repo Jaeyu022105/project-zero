@@ -20,6 +20,9 @@
     "projectzero:poseidon",
     "projectzero:thor",
     "projectzero:ares",
-    "projectzero:hel"
+    "projectzero:hel",
+    "projectzero:plumb_warden",
+    "projectzero:veilkeeper",
+    "projectzero:stormwright"
   ]
 }

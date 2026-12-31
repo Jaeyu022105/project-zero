@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#",
+    "#"
+  ],
+  "key": {
+    "#": {
+      "item": "projectzero:vigil_marble"
+    }
+  },
+  "result": {
+    "id": "projectzero:vigil_pillar",
+    "count": 2
+  }
+}

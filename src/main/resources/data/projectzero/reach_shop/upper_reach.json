@@ -1,0 +1,68 @@
+{
+  "offers": [
+    {
+      "item": "projectzero:halo_lamp",
+      "count": 4,
+      "price": 260,
+      "stock_per_day": 6
+    },
+    {
+      "item": "projectzero:vigil_bricks",
+      "count": 32,
+      "price": 240,
+      "stock_per_day": 6
+    },
+    {
+      "item": "projectzero:cloudbank",
+      "count": 16,
+      "price": 220,
+      "stock_per_day": 6
+    },
+    {
+      "item": "minecraft:golden_apple",
+      "count": 1,
+      "price": 380,
+      "stock_per_day": 4
+    },
+    {
+      "item": "projectzero:skyward_feather",
+      "count": 1,
+      "price": 2600,
+      "stock_per_day": 2,
+      "min_standing": {
+        "faction": "upper_reach_angels",
+        "band": "friendly"
+      }
+    },
+    {
+      "item": "minecraft:enchanted_golden_apple",
+      "count": 1,
+      "price": 9000,
+      "stock_per_day": 1,
+      "min_standing": {
+        "faction": "upper_reach_angels",
+        "band": "revered"
+      }
+    },
+    {
+      "item": "projectzero:halcyar_circlet",
+      "count": 1,
+      "price": 26000,
+      "stock_per_day": 1,
+      "min_standing": {
+        "faction": "upper_reach_angels",
+        "band": "honored"
+      }
+    },
+    {
+      "item": "projectzero:dawnmeasure",
+      "count": 1,
+      "price": 48000,
+      "stock_per_day": 1,
+      "min_standing": {
+        "faction": "upper_reach_angels",
+        "band": "exalted"
+      }
+    }
+  ]
+}

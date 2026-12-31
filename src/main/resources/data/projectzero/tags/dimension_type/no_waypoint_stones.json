@@ -3,6 +3,9 @@
   "values": [
     "projectzero:dungeon",
     "projectzero:library",
-    "projectzero:reckoning"
+    "projectzero:reckoning",
+    "projectzero:upper_reach",
+    "projectzero:under_reach",
+    "projectzero:reach_floors"
   ]
 }

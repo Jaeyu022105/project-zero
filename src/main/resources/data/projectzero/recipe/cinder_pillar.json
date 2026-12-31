@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#",
+    "#"
+  ],
+  "key": {
+    "#": {
+      "item": "projectzero:cinder_rock"
+    }
+  },
+  "result": {
+    "id": "projectzero:cinder_pillar",
+    "count": 2
+  }
+}

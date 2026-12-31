@@ -1,0 +1,30 @@
+{
+  "style": "storm",
+  "core": "FFFFFF",
+  "edge": "8FC4FF",
+  "attacks": {
+    "bolt_cast": [
+      {
+        "at": "weapon",
+        "radius": 1.3,
+        "part": "hand_r",
+        "along": 1.0
+      }
+    ],
+    "held_storm": [
+      {
+        "at": "overhead",
+        "radius": 3.6,
+        "height": 2.2,
+        "count": 2,
+        "dist": 0.9,
+        "hold": 30
+      },
+      {
+        "at": "feet",
+        "radius": 5.0,
+        "wall": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "projectzero:cinder_bricks"
+  },
+  "result": {
+    "id": "projectzero:cinder_stairs",
+    "count": 1
+  }
+}

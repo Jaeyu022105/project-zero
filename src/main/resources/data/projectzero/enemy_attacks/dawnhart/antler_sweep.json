@@ -1,0 +1,27 @@
+{
+  "type": "melee",
+  "windup": 14,
+  "signal": 7,
+  "strike": 3,
+  "end_pose": 8,
+  "recover": 16,
+  "reach": 6.0,
+  "arc": 170,
+  "damage": 1.0,
+  "poise_damage": 24,
+  "knockback": 1.0,
+  "parryable": true,
+  "ground_only": false,
+  "lunge": 0.0,
+  "min_range": 0,
+  "max_range": 6.2,
+  "weight": 42,
+  "cooldown": 34,
+  "min_phase": 1,
+  "sounds": {
+    "windup": "minecraft:entity.horse.breathe",
+    "signal": "minecraft:entity.goat.prepare_ram",
+    "strike": "minecraft:entity.player.attack.sweep",
+    "impact": "minecraft:entity.goat.ram_impact"
+  }
+}

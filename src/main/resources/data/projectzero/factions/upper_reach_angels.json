@@ -1,0 +1,39 @@
+{
+  "id": "upper_reach_angels",
+  "display_name": "faction.projectzero.upper_reach_angels",
+  "description": "faction.projectzero.upper_reach_angels.desc",
+  "speaker_factions": [
+    "upper_reach_angels"
+  ],
+  "entity_types": [],
+  "entity_tags": [],
+  "rivals": {
+    "under_reach_devils": 0.5
+  },
+  "gifts": [
+    {
+      "item": "projectzero:vigil_feather",
+      "standing": 10
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "standing": 6
+    },
+    {
+      "item": "minecraft:glow_ink_sac",
+      "standing": 6
+    },
+    {
+      "item": "projectzero:keepers_halo",
+      "standing": 60
+    }
+  ],
+  "band_unlocks": {
+    "wary": "standing.projectzero.unlock.upper_reach_angels.wary",
+    "neutral": "standing.projectzero.unlock.upper_reach_angels.neutral",
+    "friendly": "standing.projectzero.unlock.upper_reach_angels.friendly",
+    "honored": "standing.projectzero.unlock.upper_reach_angels.honored",
+    "revered": "standing.projectzero.unlock.upper_reach_angels.revered",
+    "exalted": "standing.projectzero.unlock.upper_reach_angels.exalted"
+  }
+}
