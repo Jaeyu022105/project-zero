@@ -671,6 +671,15 @@
       }
     ]
   },
+  "wyrm.breath_storm": {
+    "subtitle": "subtitles.projectzero.wyrm.breath",
+    "sounds": [
+      {
+        "name": "projectzero:wyrm/breath_storm",
+        "attenuation_distance": 48
+      }
+    ]
+  },
   "combat.slash.flesh.1": {
     "subtitle": "subtitles.projectzero.combat.slash.flesh",
     "sounds": [

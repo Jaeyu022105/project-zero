@@ -301,6 +301,7 @@ public final class WyrmTrust {
             case CINDERHORN_DRAKE -> ModBlocks.CINDERHORN_DRAKE_EGG.get();
             case STORMTHREAD_SERPENT -> ModBlocks.STORMTHREAD_SERPENT_EGG.get();
             case HAILWING -> ModBlocks.HAILWING_DRAKE_EGG.get();
+            case ASHKARRON, MERROWGAST, CAELTHRAX, ISVARTH -> net.minecraft.world.level.block.Blocks.AIR;     // they were all laid long ago
         };
     }
 }

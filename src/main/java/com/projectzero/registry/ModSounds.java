@@ -62,6 +62,7 @@ public final class ModSounds {
     private static final RegistryObject<SoundEvent> BREATH_FIRE = reg("wyrm.breath_fire");
     private static final RegistryObject<SoundEvent> BREATH_FROST = reg("wyrm.breath_frost");
     private static final RegistryObject<SoundEvent> BREATH_VENOM = reg("wyrm.breath_venom");
+    private static final RegistryObject<SoundEvent> BREATH_STORM = reg("wyrm.breath_storm");
     public static final RegistryObject<SoundEvent> HYDRA_ROAR = reg("boss.hydra.roar");
 
     /** The loop under a dragon's held breath. */
@@ -70,6 +71,7 @@ public final class ModSounds {
             case FIRE -> BREATH_FIRE;
             case FROST -> BREATH_FROST;
             case VENOM -> BREATH_VENOM;
+            case STORM -> BREATH_STORM;
         };
     }
 

@@ -52,6 +52,7 @@ public final class AdvancedSkillBehaviors {
         SkillBehaviors.register(ProjectZero.id("radiant_anvil"), AdvancedSkillBehaviors::castRadiantAnvil);
         SkillBehaviors.register(ProjectZero.id("rouse"), com.projectzero.den.shade.ShadeService::castRouse);
         SkillBehaviors.register(ProjectZero.id("muster"), com.projectzero.den.shade.ShadeService::castMuster);
+        SkillBehaviors.register(ProjectZero.id("wings_of_the_fallen"), com.projectzero.den.shade.ShadeService::castWings);
     }
 
     private static float scaledAttack(ServerPlayer player, double mult, Stat scaleStat, double statRatio) {

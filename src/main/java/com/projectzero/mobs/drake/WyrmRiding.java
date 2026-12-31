@@ -25,6 +25,8 @@ public final class WyrmRiding {
     public static final double ADULT_TAKEOFF_LIFT = 0.70;
     public static final double ADULT_TAKEOFF_SPEED = 0.78;
     public static final float TAKEOFF_STAMINA_COST = 15.0F;
+    /** Airspeed out of the dive in which the raised dragon catches its rider. */
+    public static final double CAUGHT_SPEED = 1.35;
 
     // ---- Free-flight momentum constants ----
     public static final double CRUISE_SPEED = 0.98;
@@ -109,6 +111,8 @@ public final class WyrmRiding {
     private boolean recovering = false;
     /** True while S slows free flight into a hover (wings cupped, nose up). */
     private boolean flaring = false;
+
+    private int ticksRidden;
 
     public WyrmRiding(AbstractWyrmEntity wyrm) {
         this.wyrm = wyrm;
@@ -210,6 +214,7 @@ public final class WyrmRiding {
     }
 
     public void resetOnDismount() {
+        ticksRidden = 0;
         flapHeld = false;
         brakeHeld = false;
         prevFlapHeld = false;
@@ -249,6 +254,28 @@ public final class WyrmRiding {
 
         boolean canFly = wyrm.canFlyMounted();
         float stam = wyrm.flightStamina();
+
+        // Caught in the air (the raised dragon): it is flying already, out of its dive.
+        if (canFly && !airborneFlying && ticksRidden++ < 5 && wyrm.fliesOnMount() && !wyrm.nearGroundOrWater(5.0)) {
+            airborneFlying = true;
+            freeFlying = true;
+            takeoffCooldown = 10;
+            airspeed = CAUGHT_SPEED;
+            wyrm.setNoGravity(true);
+            wyrm.setYRot(rider.getYRot());
+            wyrm.yBodyRot = wyrm.yHeadRot = wyrm.getYRot();
+            aim.identity()
+                    .rotationY(-rider.getYRot() * Mth.DEG_TO_RAD)
+                    .rotateX(Mth.clamp(rider.getXRot(), -45.0F, 30.0F) * Mth.DEG_TO_RAD);
+            aimInitialized = true;
+            bodyQuat.rotationY(-wyrm.getYRot() * Mth.DEG_TO_RAD).rotateX(35.0F * Mth.DEG_TO_RAD);
+            prevBodyQuat.set(bodyQuat);
+            orientLive = true;
+            yawVel = pitchVel = rollVel = 0.0F;
+            Vec3 fwd = Vec3.directionFromRotation(35.0F, wyrm.getYRot());
+            wyrm.setDeltaMovement(fwd.scale(CAUGHT_SPEED));
+            wyrm.setMoveState(WyrmKind.MoveState.FLYING);
+        }
 
         // Adult takeoff when pressing jump on ground or while falling.
         if (canFly && !airborneFlying && flapHeld && !prevFlapHeld && takeoffCooldown <= 0

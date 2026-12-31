@@ -92,6 +92,10 @@ public final class ModSpawnEggs {
     public static final RegistryObject<Item> CINDERHORN_DRAKE_SPAWN_EGG = egg("cinderhorn_drake", ModEntities.CINDERHORN_DRAKE, 0x282020, 0xE65C1C);
     public static final RegistryObject<Item> STORMTHREAD_SERPENT_SPAWN_EGG = egg("stormthread_serpent", ModEntities.STORMTHREAD_SERPENT, 0x1E3A4C, 0x7CE8FF);
     public static final RegistryObject<Item> HAILWING_DRAKE_SPAWN_EGG = egg("hailwing_drake", ModEntities.HAILWING_DRAKE, 0xA8C0D0, 0xDCEEF8);
+    public static final RegistryObject<Item> ASHKARRON_SPAWN_EGG = egg("ashkarron", ModEntities.ASHKARRON, 0x1E1A1C, 0xFF6A1E);
+    public static final RegistryObject<Item> MERROWGAST_SPAWN_EGG = egg("merrowgast", ModEntities.MERROWGAST, 0x2E3A24, 0xB6D83A);
+    public static final RegistryObject<Item> CAELTHRAX_SPAWN_EGG = egg("caelthrax", ModEntities.CAELTHRAX, 0x34324E, 0xC0A4FF);
+    public static final RegistryObject<Item> ISVARTH_SPAWN_EGG = egg("isvarth", ModEntities.ISVARTH, 0xD6E6F2, 0x5AB4F0);
     public static final RegistryObject<Item> MONOLITH_GIANT_SPAWN_EGG = egg("monolith_giant", ModEntities.MONOLITH_GIANT, 0x6E6A62, 0xE0B050);
     public static final RegistryObject<Item> SKYRIDGE_COLOSSUS_SPAWN_EGG = egg("skyridge_colossus", ModEntities.SKYRIDGE_COLOSSUS, 0x8A8E96, 0x9AD0F0);
     public static final RegistryObject<Item> HOLLOW_CHORISTER_SPAWN_EGG = egg("hollow_chorister", ModEntities.HOLLOW_CHORISTER, 0x5A1E1E, 0xD8D0C0);
@@ -210,6 +214,10 @@ public final class ModSpawnEggs {
             CINDERHORN_DRAKE_SPAWN_EGG::get,
             STORMTHREAD_SERPENT_SPAWN_EGG::get,
             HAILWING_DRAKE_SPAWN_EGG::get,
+            ASHKARRON_SPAWN_EGG::get,
+            MERROWGAST_SPAWN_EGG::get,
+            CAELTHRAX_SPAWN_EGG::get,
+            ISVARTH_SPAWN_EGG::get,
             MONOLITH_GIANT_SPAWN_EGG::get,
             SKYRIDGE_COLOSSUS_SPAWN_EGG::get,
             HOLLOW_CHORISTER_SPAWN_EGG::get,

@@ -388,9 +388,15 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     /** Adult size for the kind (WyrmRules.adultSize) times the growth stage, on the SCALE attribute. */
     private void applySize() {
         var scale = this.getAttribute(Attributes.SCALE);
-        if (scale != null) scale.setBaseValue(WyrmRules.adultSize(kind) * growth().scale);
+        if (scale != null) scale.setBaseValue(fullSize() * growth().scale);
         this.refreshDimensions();
     }
+
+    /** Its size full grown; a kind that is not always the same size answers for itself. */
+    protected float fullSize() { return WyrmRules.adultSize(kind); }
+
+    /** True for a mount that is flying the moment it is mounted in the air, instead of falling until the first wing beat. */
+    public boolean fliesOnMount() { return false; }
 
     @Override
     public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
@@ -907,6 +913,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             case CRAGBACK_DRAKE -> 0.187F;
             case CINDERHORN_DRAKE -> 0.272F;
             case HAILWING -> 0.14F;
+            case ASHKARRON, MERROWGAST, CAELTHRAX, ISVARTH -> 0.42F;
             default -> 0.0F;
         };
     }
@@ -996,6 +1003,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             case CINDERHORN_DRAKE -> "tail_slam";
             case STORMTHREAD_SERPENT -> "bite_dive";
             case HAILWING -> "wing_buffet";
+            case ASHKARRON, MERROWGAST, CAELTHRAX, ISVARTH -> "tail_slam";
         };
     }
 
@@ -1008,6 +1016,7 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             case CINDERHORN_DRAKE -> "fire_breath";
             case STORMTHREAD_SERPENT -> "lightning_arcs";
             case HAILWING -> "frost_puff_breath";
+            case ASHKARRON, MERROWGAST, CAELTHRAX, ISVARTH -> "short_breath";
         };
     }
 
@@ -1284,7 +1293,9 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         Vec3 look = breathDirection();
         this.entityData.set(DATA_BREATH_PITCH, (float) (-Math.asin(Mth.clamp(look.y, -1.0, 1.0)) * Mth.RAD_TO_DEG));
         if (phase != EnemyAttackPhase.WINDUP && phase != EnemyAttackPhase.SIGNAL) return;
-        var spark = kind == WyrmKind.CINDERHORN_DRAKE ? ParticleTypes.FLAME : ParticleTypes.SNOWFLAKE;
+        BreathStream.Element element = breathElement();
+        var spark = element == BreathStream.Element.FIRE ? ParticleTypes.FLAME : element == BreathStream.Element.STORM ? ParticleTypes.ELECTRIC_SPARK
+                : element == BreathStream.Element.VENOM ? ParticleTypes.ITEM_SLIME : ParticleTypes.SNOWFLAKE;
         Vec3 mouth = this.getEyePosition().add(look.scale(this.getBbWidth() * 0.55));
         float k = phase == EnemyAttackPhase.SIGNAL ? 1F : Math.min(1F, attackController.phaseTick() / 10F);
         double r = 0.7 * (1.2 - k);

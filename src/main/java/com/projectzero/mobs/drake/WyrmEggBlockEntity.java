@@ -104,6 +104,7 @@ public class WyrmEggBlockEntity extends BlockEntity {
             case GLOOMHOLLOW_WYVERN -> level.getMaxLocalRawBrightness(pos) <= 4;
             case CRAGBACK_DRAKE -> pos.getY() < 40 && isStoneFloor(level.getBlockState(pos.below()));
             case STORMTHREAD_SERPENT -> pos.getY() > 120 && level.canSeeSky(pos);
+            case ASHKARRON, MERROWGAST, CAELTHRAX, ISVARTH -> false;
         };
     }
 
@@ -115,6 +116,7 @@ public class WyrmEggBlockEntity extends BlockEntity {
             case GLOOMHOLLOW_WYVERN -> "needs darkness (light <= 4)";
             case CRAGBACK_DRAKE -> "needs stone below y=40";
             case STORMTHREAD_SERPENT -> "needs open sky above y=120";
+            case ASHKARRON, MERROWGAST, CAELTHRAX, ISVARTH -> "";
         };
     }
 

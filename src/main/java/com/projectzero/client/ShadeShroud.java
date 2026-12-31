@@ -72,6 +72,9 @@ public final class ShadeShroud {
 
     private static ResourceLocation paint(ResourceLocation skin, boolean glow) {
         Minecraft mc = Minecraft.getInstance();
+        // A monster with a painted dark skin beside its living one wears that (the ancient dragons).
+        ResourceLocation painted = skin.withPath(p -> p.endsWith("_glow.png") ? p.replace("_glow.png", "_raised_glow.png") : p.replace(".png", "_raised.png"));
+        if (mc.getResourceManager().getResource(painted).isPresent()) return painted;
         var resource = mc.getResourceManager().getResource(skin);
         if (resource.isEmpty()) return null;
         try (InputStream in = resource.get().open()) {

@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 public final class BreathStream {
     /** What comes out, and what it does to whatever it touches. */
     public enum Element {
-        FIRE(DamageTag.SUN), FROST(DamageTag.FROST), VENOM(DamageTag.BLIGHT);
+        FIRE(DamageTag.SUN), FROST(DamageTag.FROST), VENOM(DamageTag.BLIGHT), STORM(DamageTag.STORM);
 
         public final DamageTag tag;
 
@@ -45,6 +45,9 @@ public final class BreathStream {
         Vec3 breathMouth();
 
         Vec3 breathAim();
+
+        /** How much bigger than a wyvern's the stream is: its reach, and on the client its girth. */
+        default float breathScale() { return 1F; }
 
         /** Riders, owners and their other pets are never burnt. */
         boolean breathSpares(Entity other);
@@ -135,7 +138,7 @@ public final class BreathStream {
     private void pulse(ServerLevel level) {
         float strength = strength(reserve / MAX);
         Vec3 from = user.breathMouth(), aim = user.breathAim().normalize();
-        double reach = reach(strength) * Math.min(1.0, (blowing + 1.0) / RUN_OUT);
+        double reach = reach(strength) * user.breathScale() * Math.min(1.0, (blowing + 1.0) / RUN_OUT);
         HitResult wall = level.clip(new ClipContext(from, from.add(aim.scale(reach)), ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, self));
         // the stream washes a little round whatever it hits
@@ -148,7 +151,7 @@ public final class BreathStream {
             double along = to.dot(aim), body = e.getBbWidth() * 0.5;
             if (along < -body || along > reach + body) continue;
             double off = to.subtract(aim.scale(along)).length();
-            if (off > 0.55 + Math.max(0.0, along) * 0.1 + Math.max(body, e.getBbHeight() * 0.4)) continue;
+            if (off > 0.55 * user.breathScale() + Math.max(0.0, along) * 0.1 + Math.max(body, e.getBbHeight() * 0.4)) continue;
             if (!clear(level, from, e)) continue;
             burn(level, e, aim, amount, afflict);
         }

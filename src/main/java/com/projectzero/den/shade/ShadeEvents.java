@@ -2,11 +2,15 @@ package com.projectzero.den.shade;
 
 import com.projectzero.ProjectZero;
 import com.projectzero.den.mob.DenBossEntity;
+import com.projectzero.mobs.elder.AncientDragonEntity;
+import com.projectzero.mobs.elder.AncientDragonRules;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.ShadeLookPacket;
 import com.projectzero.skills.SkillEffects;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -59,7 +63,7 @@ public final class ShadeEvents {
     public static void onTick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || mob instanceof DenBossEntity || !(mob.level() instanceof ServerLevel level)) return;
         if (Shades.is(mob)) Shades.tick(mob, level);
-        else if (mob.deathTime == 17 && Shades.leavesBody(mob)) FallenBossEntity.leave(mob, level);
+        else if (mob.deathTime == (mob instanceof AncientDragonEntity ? AncientDragonRules.DEATH_TICKS - 3 : 17) && Shades.leavesBody(mob)) FallenBossEntity.leave(mob, level);
     }
 
     /** Town guards, golems and pets leave the host alone, and the host never turns on its Monarch; monsters do not care. */
@@ -98,6 +102,8 @@ public final class ShadeEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || !MonarchAuthority.isMonarch(p)) return;
         MonarchAuthority.onSeen(p);
+        // the dragon goes with its rider's last breath of this world; they must not fall from where it was when they come back
+        if (p.getVehicle() instanceof AncientDragonEntity) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20 * 30));
         for (Mob b : ShadeService.out(p)) Shades.goBackNow(b);
     }
 

@@ -1,0 +1,11 @@
+{
+  "id": "projectzero:wings_of_the_fallen",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:umbral_monarch",
+  "mana_cost": 60,
+  "cooldown_ticks": 100,
+  "unlock_level": 1,
+  "behavior": "projectzero:wings_of_the_fallen",
+  "params": {}
+}

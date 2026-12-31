@@ -1,6 +1,7 @@
 package com.projectzero.mobs.drake;
 
 import com.projectzero.gates.GateRank;
+import com.projectzero.mobs.elder.AncientDragonRules;
 import com.projectzero.registry.ModEntities;
 import net.minecraft.world.entity.EntityType;
 import org.jetbrains.annotations.Nullable;
@@ -55,7 +56,32 @@ public enum WyrmKind {
             WyrmRules.HAILWING_WIDTH, WyrmRules.HAILWING_HEIGHT,
             WyrmRules.HAILWING_HP, WyrmRules.HAILWING_ATTACK, WyrmRules.HAILWING_ARMOR, WyrmRules.HAILWING_SPEED,
             false, true, false, 0.0F,
-            () -> ModEntities.HAILWING_DRAKE.get());
+            () -> ModEntities.HAILWING_DRAKE.get()),
+    // The four ancient dragons (§22k): world bosses, never tamed; raised by the Umbral Monarch they are flown like drakes.
+    ASHKARRON(
+            "ashkarron", "Ashkarron", BodyPlan.DRAKE, GateRank.S,
+            AncientDragonRules.WIDTH, AncientDragonRules.HEIGHT,
+            AncientDragonRules.BASE_HEALTH, AncientDragonRules.BASE_ATTACK_DAMAGE, AncientDragonRules.ARMOR, AncientDragonRules.MOVEMENT_SPEED,
+            false, true, false, 0.0F,
+            () -> ModEntities.ASHKARRON.get()),
+    MERROWGAST(
+            "merrowgast", "Merrowgast", BodyPlan.DRAKE, GateRank.S,
+            AncientDragonRules.WIDTH, AncientDragonRules.HEIGHT,
+            AncientDragonRules.BASE_HEALTH, AncientDragonRules.BASE_ATTACK_DAMAGE, AncientDragonRules.ARMOR, AncientDragonRules.MOVEMENT_SPEED,
+            false, true, false, 0.0F,
+            () -> ModEntities.MERROWGAST.get()),
+    CAELTHRAX(
+            "caelthrax", "Caelthrax", BodyPlan.DRAKE, GateRank.S,
+            AncientDragonRules.WIDTH, AncientDragonRules.HEIGHT,
+            AncientDragonRules.BASE_HEALTH, AncientDragonRules.BASE_ATTACK_DAMAGE, AncientDragonRules.ARMOR, AncientDragonRules.MOVEMENT_SPEED,
+            false, true, false, 0.0F,
+            () -> ModEntities.CAELTHRAX.get()),
+    ISVARTH(
+            "isvarth", "Isvarth", BodyPlan.DRAKE, GateRank.S,
+            AncientDragonRules.WIDTH, AncientDragonRules.HEIGHT,
+            AncientDragonRules.BASE_HEALTH, AncientDragonRules.BASE_ATTACK_DAMAGE, AncientDragonRules.ARMOR, AncientDragonRules.MOVEMENT_SPEED,
+            false, true, false, 0.0F,
+            () -> ModEntities.ISVARTH.get());
 
     /** Structural anatomy read by placeholder renderers and Claude's upcoming 3D models. */
     public enum BodyPlan {
@@ -126,6 +152,9 @@ public enum WyrmKind {
         this.defaultWingReach = defaultWingReach;
         this.entityType = entityType;
     }
+
+    /** One of the four world bosses of §22k: no eggs, no nests, no taming. */
+    public boolean isAncient() { return this == ASHKARRON || this == MERROWGAST || this == CAELTHRAX || this == ISVARTH; }
 
     public String id() { return id; }
     public String displayName() { return displayName; }

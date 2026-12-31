@@ -45,6 +45,7 @@ public class WyrmNestFeature extends Feature<NoneFeatureConfiguration> {
 
     private Palette palette() {
         return switch (kind) {
+            case ASHKARRON, MERROWGAST, CAELTHRAX, ISVARTH -> throw new IllegalStateException("The ancient dragons do not nest");
             case GLOOMHOLLOW_WYVERN -> new Palette(Blocks.COBBLED_DEEPSLATE.defaultBlockState(), Blocks.TUFF.defaultBlockState(),
                     Blocks.ROOTED_DIRT.defaultBlockState(), Blocks.DARK_OAK_LOG, Blocks.COBWEB.defaultBlockState(), 4);
             case REEDMIRE_WYVERN -> new Palette(Blocks.MUDDY_MANGROVE_ROOTS.defaultBlockState(), Blocks.PACKED_MUD.defaultBlockState(),

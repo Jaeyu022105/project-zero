@@ -141,6 +141,7 @@ public final class WyrmRules {
             case CINDERHORN_DRAKE -> CINDERHORN_SIZE;
             case STORMTHREAD_SERPENT -> SERPENT_SIZE;
             case HAILWING -> HAILWING_SIZE;
+            case ASHKARRON, MERROWGAST, CAELTHRAX, ISVARTH -> com.projectzero.mobs.elder.AncientDragonRules.SIZE;
         };
     }
 
@@ -239,6 +240,7 @@ public final class WyrmRules {
             case CINDERHORN_DRAKE -> net.minecraft.world.item.Items.BEEF;
             case STORMTHREAD_SERPENT -> net.minecraft.world.item.Items.PHANTOM_MEMBRANE;
             case HAILWING -> net.minecraft.world.item.Items.COD;
+            case ASHKARRON, MERROWGAST, CAELTHRAX, ISVARTH -> net.minecraft.world.item.Items.AIR;     // nothing a hand can hold
         };
     }
 

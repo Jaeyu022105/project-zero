@@ -1,4 +1,4 @@
-"""Tongues of the held dragon breath (BreathStreamRenderer): fire, frost, venom, and the soft glow behind them.
+"""Tongues of the held dragon breath (BreathStreamRenderer): fire, frost, venom, storm, and the soft glow behind them.
 
 Each sheet is 8 ages across and 4 shapes down, 32x32 each: hard-edged pixels in a few flat colours. Young tongues are
 small, whole and pale-hot; old ones are wide, torn full of holes and dark. Needs numpy and Pillow.
@@ -17,6 +17,7 @@ PALETTE = {
     "fire": [(255, 250, 214), (255, 226, 112), (255, 186, 48), (247, 131, 24), (214, 74, 14), (140, 36, 14), (66, 30, 26)],
     "frost": [(255, 255, 255), (226, 248, 255), (178, 230, 252), (122, 200, 240), (82, 158, 218), (62, 112, 180), (70, 92, 140)],
     "venom": [(246, 255, 196), (214, 246, 110), (164, 222, 62), (110, 182, 40), (70, 138, 38), (44, 94, 38), (38, 62, 34)],
+    "storm": [(255, 255, 255), (238, 226, 255), (206, 178, 255), (158, 124, 250), (112, 84, 224), (72, 56, 160), (48, 42, 96)],
 }
 
 
@@ -38,6 +39,8 @@ def tongue(rng_seed, age, colours, element):
     if element == "frost":  # splinters: the fine noise is stretched into slanting shards
         yy, xx = np.mgrid[0:S, 0:S]
         small = np.abs(((xx * 2 + yy * rng.integers(1, 4)) % 11) / 5.5 - 1) * 0.6 + small * 0.4
+    if element == "storm":  # forked: thin bright ridges where the noise crosses its middle
+        small = small * 0.4 + (1 - np.clip(np.abs(mid - 0.5) * 9, 0, 1)) * 0.6
     k = age / (AGES - 1)
     y, x = (np.mgrid[0:S, 0:S] + 0.5) / S * 2 - 1
     # pointed at the front (top) and full at the back while young, a round billow later

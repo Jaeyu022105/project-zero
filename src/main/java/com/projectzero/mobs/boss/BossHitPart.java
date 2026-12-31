@@ -18,18 +18,34 @@ public class BossHitPart<T extends Mob & BossHitPart.Owner> extends PartEntity<T
     /** A boss with extra hitboxes. */
     public interface Owner {
         boolean hurtFromPart(BossHitPart<?> part, DamageSource source, float amount);
+
+        /** False while blows and clicks should pass through the extra hitboxes, such as a rider's own mount. */
+        default boolean partsTouchable() { return true; }
     }
 
     public final String partName;
     public final float damageMult;
-    private final EntityDimensions size;
+    private final EntityDimensions full;
+    private EntityDimensions size;
 
     public BossHitPart(T parent, String partName, float width, float height, float damageMult) {
         super(parent);
         this.partName = partName;
         this.damageMult = damageMult;
-        this.size = EntityDimensions.scalable(width, height);
+        this.full = this.size = EntityDimensions.scalable(width, height);
         this.refreshDimensions();
+    }
+
+    /** For a boss that is not always the same size. */
+    public void resize(float share) {
+        if (Math.abs(size.width() - full.width() * share) < 0.01F) return;
+        this.size = full.scale(share);
+        this.refreshDimensions();
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResult interact(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        return this.getParent().interact(player, hand);
     }
 
     /** Moves the part, keeping last-tick positions so it interpolates on the client. */
@@ -61,7 +77,7 @@ public class BossHitPart<T extends Mob & BossHitPart.Owner> extends PartEntity<T
 
     @Override
     public boolean isPickable() {
-        return true;
+        return this.getParent().partsTouchable();
     }
 
     @Override

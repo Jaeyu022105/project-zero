@@ -5,6 +5,8 @@ import com.projectzero.den.mob.DenBossEntity;
 import com.projectzero.gates.MobScaling;
 import com.projectzero.lairs.LairLord;
 import com.projectzero.mobs.drake.AbstractWyrmEntity;
+import com.projectzero.mobs.elder.AncientDragonEntity;
+import com.projectzero.mobs.elder.AncientDragonRules;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.ShadeLookPacket;
 import com.projectzero.skills.SkillEffects;
@@ -47,7 +49,7 @@ public final class Shades {
     /** Bosses outside the dens that leave a body for the Umbral Monarch. */
     public static final TagKey<EntityType<?>> BOSSES = TagKey.create(Registries.ENTITY_TYPE, ProjectZero.id("shade_bosses"));
     /** Monsters that never answer: rooted plants, story enemies and bosses with a stage of their own. Sea life and
-     * dragons are left out as well; the raised dragon is a summon of its own (§13). */
+     * the wild wyverns and drakes are left out as well; only the four ancient dragons answer (§22k). */
     public static final TagKey<EntityType<?>> NEVER = TagKey.create(Registries.ENTITY_TYPE, ProjectZero.id("cannot_be_raised"));
 
     private static final class Bond {
@@ -124,6 +126,7 @@ public final class Shades {
         mob.getPersistentData().putBoolean(SkillEffects.SUMMON_TAG, true);          // no XP, no loot, no milestones
         mob.getPersistentData().putLong(SkillEffects.SUMMON_EXPIRE_TAG, Long.MAX_VALUE);
         mob.setPersistenceRequired();
+        if (mob instanceof AncientDragonEntity d) d.becomeRaised(owner);
         setGrade(mob, grade, name, boss, health, attack);
         mob.setHealth(Math.max(1F, mob.getMaxHealth() * whole));
     }
@@ -139,7 +142,7 @@ public final class Shades {
         float share = mob.getHealth() / mob.getMaxHealth();
         base(mob, Attributes.MAX_HEALTH, health);
         base(mob, Attributes.ATTACK_DAMAGE, attack);
-        base(mob, Attributes.SCALE, boss ? grade.size : ShadeRules.SOLDIER_SIZE);
+        base(mob, Attributes.SCALE, mob instanceof AncientDragonEntity ? AncientDragonRules.raisedSize(grade) : boss ? grade.size : ShadeRules.SOLDIER_SIZE);
         mob.setHealth(mob.getMaxHealth() * share);
         mob.setCustomName(name);
         mob.setCustomNameVisible(boss);
@@ -159,7 +162,8 @@ public final class Shades {
         }
         Bond bond = BONDS.get(mob.getUUID());
         if (bond == null || bond.goingBack >= 0) return;
-        bond.goingBack = 14;
+        bond.goingBack = mob instanceof AncientDragonEntity ? AncientDragonRules.SINK_TICKS : 14;
+        if (mob instanceof AncientDragonEntity d) d.sink();
         if (mob instanceof EnemyAttackMob m) m.attackController().cancelCurrentAttack();
         mob.getNavigation().stop();
     }
@@ -208,7 +212,7 @@ public final class Shades {
             }
             return;
         }
-        think(mob, owner, level);
+        if (!(mob instanceof AncientDragonEntity d) || !d.isBusy()) think(mob, owner, level);
     }
 
     private static void wisps(Mob mob, ServerLevel level, int count) {

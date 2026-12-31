@@ -5,6 +5,7 @@ import com.projectzero.ProjectZero;
 import com.projectzero.leveling.LevelingService;
 import com.projectzero.leveling.Stat;
 import com.projectzero.skills.Skill;
+import com.projectzero.mobs.elder.AncientDragonEntity;
 import com.projectzero.network.HostActionPacket;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.SyncHostPacket;
@@ -229,18 +230,91 @@ public final class ShadeService {
         if (!(e.type().create(level) instanceof Mob shade)) return false;
         Shades.raise(shade, player, e.id, e.grade(), e.title(), e.isBoss, e.health * e.healthShare(), e.attack * e.grade().attackShare(), e.wholeNow(level.getGameTime()));
         shade.moveTo(at.x, at.y, at.z, yaw, 0);
-        if (!level.noCollision(shade)) shade.moveTo(player.getX(), player.getY(), player.getZ(), yaw, 0);
+        AncientDragonEntity dragon = shade instanceof AncientDragonEntity d ? d : null;
+        boolean falling = dragon != null && !first && falling(player);
+        if (falling) {
+            Vec3 below = floorBelow(player, 26);
+            shade.moveTo(below.x, below.y, below.z, player.getYRot(), 0);
+        } else if (dragon != null && !room(level, dragon, player)) {
+            Shades.forget(shade);
+            return deny(player, Component.translatable("message.projectzero.ancient.no_room"));
+        } else if (dragon == null && !level.noCollision(shade)) shade.moveTo(player.getX(), player.getY(), player.getZ(), yaw, 0);
         if (!level.addFreshEntity(shade)) {
             Shades.forget(shade);
             return false;
         }
         OUT.put(e.id, shade);
+        if (falling) dragon.catchRider();
+        else if (dragon != null) {
+            SkillFx.sigil(level, shade.position().add(0, 0.1, 0), 5.5, 0x5A34D8);
+            dragon.rise();
+        }
         boolean loud = first && e.isBoss;
         level.playSound(null, shade.blockPosition(), loud ? SoundEvents.WARDEN_EMERGE : SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.PLAYERS, e.isBoss ? 1.6F : 0.5F, loud ? 1.2F : 0.6F);
         SkillFx.sigil(level, shade.position(), loud ? 4.5 : e.isBoss ? 2.6 : 1.2, 0x5A34D8);
         SkillFx.column(level, shade.position(), loud ? 7 : e.isBoss ? 4 : 2.2, e.isBoss ? 1.1 : 0.5, loud ? 90 : e.isBoss ? 40 : 14, ParticleTypes.SQUID_INK);
         if (loud) SkillFx.shockwave(level, shade.position().add(0, 0.2, 0), 1, 9, 14, ParticleTypes.SOUL_FIRE_FLAME);
         return true;
+    }
+
+    // ---------------------------------------------------------------- the raised dragon (§22k)
+
+    private static boolean isDragon(ShadeEntry e) { return AncientDragonEntity.isOne(e.type()); }
+
+    /** Wings of the Fallen: the raised dragon comes, under a falling Monarch if need be, or goes. Sneaking picks another one. */
+    public static boolean castWings(ServerPlayer player, Skill skill, JsonObject params) {
+        if (!holds(player)) return false;
+        List<ShadeEntry> dragons = host(player).stream().filter(ShadeService::isDragon).toList();
+        if (dragons.isEmpty()) return deny(player, Component.translatable("message.projectzero.ancient.none"));
+        for (ShadeEntry e : dragons) if (live(e.id) instanceof AncientDragonEntity d) {
+            if (d.isVehicle() && !d.nearGroundOrWater(3)) return deny(player, Component.translatable("message.projectzero.ancient.land_first"));
+            if (falling(player)) {                                          // it is out already: it comes to them
+                d.catchRider();
+                return true;
+            }
+            Shades.sendBack(d);
+            return false;
+        }
+        String wanted = data(player).getString("Dragon");
+        int at = 0;
+        for (int i = 0; i < dragons.size(); i++) if (dragons.get(i).monster.toString().equals(wanted)) at = i;
+        if (player.isShiftKeyDown() && !falling(player)) {
+            ShadeEntry next = dragons.get((at + 1) % dragons.size());
+            CompoundTag d = data(player);
+            d.putString("Dragon", next.monster.toString());
+            player.getPersistentData().put(KEY, d);
+            player.displayClientMessage(Component.translatable("message.projectzero.ancient.chosen", next.type().getDescription()).withStyle(ChatFormatting.LIGHT_PURPLE), true);
+            return false;
+        }
+        ShadeEntry e = dragons.get(at);
+        long now = player.level().getGameTime();
+        if (now < e.restUntil) return deny(player, Component.translatable("message.projectzero.shade.resting", e.title(), (e.restUntil - now) / 20));
+        makeRoom(player);
+        return spawn(player, e, Shades.floorNear(player.serverLevel(), player.position(), Math.toRadians(player.getYRot() + 90), 7), player.getYRot(), false);
+    }
+
+    /** In the air with nothing close below. */
+    private static boolean falling(ServerPlayer p) {
+        return !p.onGround() && !p.isInWater() && !p.isPassenger() && !p.getAbilities().flying && !p.onClimbable()
+                && p.level().noCollision(p, p.getBoundingBox().expandTowards(0, -7, 0));
+    }
+
+    private static Vec3 floorBelow(ServerPlayer p, int most) {
+        var at = p.blockPosition().mutable();
+        for (int i = 0; i < most && p.level().getBlockState(at).getCollisionShape(p.level(), at).isEmpty(); i++) at.move(0, -1, 0);
+        return new Vec3(p.getX(), at.getY(), p.getZ());
+    }
+
+    /** Ground for its feet and air for its head, where it was called or a little beside it. */
+    private static boolean room(ServerLevel level, AncientDragonEntity dragon, ServerPlayer player) {
+        float yaw = dragon.getYRot();
+        for (double turn : new double[]{0, 35, -35, 75, -75, 180}) for (double far : new double[]{0, 4}) {
+            Vec3 at = turn == 0 && far == 0 ? dragon.position() : Shades.floorNear(level, player.position(), Math.toRadians(player.getYRot() + 90 + turn), 7 + far);
+            if (!level.noCollision(dragon, dragon.getDimensions(dragon.getPose()).makeBoundingBox(at.add(0, 0.05, 0)).expandTowards(0, 3, 0))) continue;
+            dragon.moveTo(at.x, at.y, at.z, yaw, 0);
+            return true;
+        }
+        return false;
     }
 
     // ---------------------------------------------------------------- what the shades report back

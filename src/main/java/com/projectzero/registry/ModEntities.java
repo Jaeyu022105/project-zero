@@ -814,6 +814,21 @@ public final class ModEntities {
                             .clientTrackingRange(14)
                             .build("hailwing_drake"));
 
+    public static final RegistryObject<EntityType<com.projectzero.mobs.elder.AncientDragonEntity>> ASHKARRON = ancient("ashkarron", com.projectzero.mobs.drake.WyrmKind.ASHKARRON);
+    public static final RegistryObject<EntityType<com.projectzero.mobs.elder.AncientDragonEntity>> MERROWGAST = ancient("merrowgast", com.projectzero.mobs.drake.WyrmKind.MERROWGAST);
+    public static final RegistryObject<EntityType<com.projectzero.mobs.elder.AncientDragonEntity>> CAELTHRAX = ancient("caelthrax", com.projectzero.mobs.drake.WyrmKind.CAELTHRAX);
+    public static final RegistryObject<EntityType<com.projectzero.mobs.elder.AncientDragonEntity>> ISVARTH = ancient("isvarth", com.projectzero.mobs.drake.WyrmKind.ISVARTH);
+
+    private static RegistryObject<EntityType<com.projectzero.mobs.elder.AncientDragonEntity>> ancient(String id, com.projectzero.mobs.drake.WyrmKind kind) {
+        return ENTITIES.register(id, () -> EntityType.Builder.<com.projectzero.mobs.elder.AncientDragonEntity>of(
+                        (type, level) -> new com.projectzero.mobs.elder.AncientDragonEntity(type, level, kind), MobCategory.MONSTER)
+                .sized(com.projectzero.mobs.elder.AncientDragonRules.WIDTH, com.projectzero.mobs.elder.AncientDragonRules.HEIGHT)
+                .clientTrackingRange(16)
+                .updateInterval(1)
+                .fireImmune()
+                .build(id));
+    }
+
     public static final RegistryObject<EntityType<com.projectzero.mobs.drake.CragbackDrakeEntity>> CRAGBACK_DRAKE =
             ENTITIES.register("cragback_drake",
                     () -> EntityType.Builder.<com.projectzero.mobs.drake.CragbackDrakeEntity>of(
@@ -1074,6 +1089,9 @@ public final class ModEntities {
         event.put(GLOOMHOLLOW_WYVERN.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.GLOOMHOLLOW_WYVERN).build());
         event.put(REEDMIRE_WYVERN.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.REEDMIRE_WYVERN).build());
         event.put(RIMECREST_WYVERN.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.RIMECREST_WYVERN).build());
+        for (var kind : com.projectzero.mobs.drake.WyrmKind.values()) {
+            if (kind.isAncient()) event.put(kind.entityType(), com.projectzero.mobs.elder.AncientDragonEntity.createAttributes(kind).build());
+        }
         event.put(HAILWING_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.HAILWING).build());
         event.put(CRAGBACK_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.CRAGBACK_DRAKE).build());
         event.put(CINDERHORN_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.CINDERHORN_DRAKE).build());

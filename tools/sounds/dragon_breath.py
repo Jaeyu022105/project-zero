@@ -1,7 +1,7 @@
-"""The held dragon breaths, made from scratch: three loops without a seam (fire roar, frost hiss, venom spray).
+"""The held dragon breaths, made from scratch: four loops without a seam (fire roar, frost hiss, venom spray, storm).
 
 Everything is built in the frequency domain over the loop's length, so the end runs into the start by itself.
-Writes assets/projectzero/sounds/wyrm/breath_{fire,frost,venom}.ogg (mono). Needs numpy and ffmpeg.
+Writes assets/projectzero/sounds/wyrm/breath_{fire,frost,venom,storm}.ogg (mono). Needs numpy and ffmpeg.
 Run:  python tools/sounds/dragon_breath.py
 """
 import subprocess
@@ -62,6 +62,9 @@ def main():
     save("breath_frost", wind + hiss + crackle(60, 3500, 8500) * 0.9 + shaped(hump(120, 0.8)) * 0.3)
     spray = shaped(hump(1500, 1.1)) * flutter(22, 0.45) * 0.6
     save("breath_venom", spray + shaped(hump(170, 0.9)) * flutter(11, 0.4) * 0.6 + crackle(90, 250, 900) * 1.2)
+    hum = np.sign(np.sin(2 * np.pi * 60 * np.arange(N) / RATE)) * flutter(12, 0.5) * 0.25
+    zap = shaped(hump(3200, 1.3)) * np.clip(flutter(30, 1.1) - 0.6, 0, 3) * 0.8
+    save("breath_storm", hum + zap + shaped(hump(80, 0.9)) * flutter(8, 0.4) * 0.8 + crackle(120, 1500, 7000) * 1.5)
 
 
 if __name__ == "__main__":

@@ -38,7 +38,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Draws every held breath (DESIGN §40): ragged tongues of flame, frost or venom torn off the jaws many times a tick,
+ * Draws every held breath (DESIGN §40): ragged tongues of flame, frost, venom or lightning torn off the jaws many times a tick,
  * long and hot near the mouth, swelling and breaking up as they run out, washing sideways over whatever they hit.
  * The shapes are hard-edged pixels from {@code tools/textures/breath_stream.py}, so it reads as Minecraft fire and
  * not as a smooth beam.
@@ -151,10 +151,10 @@ public final class BreathStreamRenderer {
             Minecraft.getInstance().getSoundManager().play(s.sound);
         }
         float strength = BreathStream.strength(b.breathReserve());
-        float scale = Mth.clamp(e.getBbWidth() / 2.0F, 0.7F, 1.7F);
+        float scale = Mth.clamp(e.getBbWidth() / 2.0F, 0.7F, 1.7F) * b.breathScale();
         Vec3 carried = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo);
-        double push = BreathStream.reach(strength) / RUN;
-        Vec3 last = s.mouth == null || s.mouth.distanceToSqr(mouth) > 36.0 ? mouth : s.mouth;
+        double push = BreathStream.reach(strength) * b.breathScale() / RUN;
+        Vec3 last = s.mouth == null || s.mouth.distanceToSqr(mouth) > 36.0 * b.breathScale() * b.breathScale() ? mouth : s.mouth;
         if (s.on == 1) ignite(level, mouth, aim, carried, element, scale);
         for (int i = 0; i < PER_TICK; i++) {
             // Spread over the tick, so a fast flyer leaves one stream and not a clump every tick.
@@ -237,6 +237,7 @@ public final class BreathStreamRenderer {
             case FIRE -> 0.022 * lift;
             case FROST -> -0.008 * lift;
             case VENOM -> -0.035 * lift;
+            case STORM -> 0.0;
         }, 0);
         t.turn += t.spin;
         return true;
@@ -247,6 +248,7 @@ public final class BreathStreamRenderer {
             case FIRE -> ParticleTypes.LAVA;
             case FROST -> ParticleTypes.SNOWFLAKE;
             case VENOM -> ParticleTypes.ITEM_SLIME;
+            case STORM -> ParticleTypes.ELECTRIC_SPARK;
         };
     }
 
@@ -287,7 +289,7 @@ public final class BreathStreamRenderer {
             if (s.on == 0 || !(mc.level.getEntity(entry.getKey()) instanceof BreathStream.Breather b)) continue;
             // the jaws glow, with a flash as it catches
             float f = Math.max(0F, 1F - (s.on + partial) / FLASH);
-            float size = 1.0F + 2.2F * f + 0.12F * Mth.sin((s.on + partial) * 2.3F), bright = 0.5F + 0.5F * f;
+            float size = (1.0F + 2.2F * f + 0.12F * Mth.sin((s.on + partial) * 2.3F)) * b.breathScale(), bright = 0.5F + 0.5F * f;
             BreathStream.Element e = b.breathElement();
             quad(glow, pose, b.breath().mouthOnScreen().subtract(eye), right, up, size, size, 0F, 0F, 1F, 1F,
                     red(e) * bright, green(e) * bright, blue(e) * bright, 1F);
@@ -333,15 +335,15 @@ public final class BreathStreamRenderer {
     }
 
     private static float red(BreathStream.Element e) {
-        return e == BreathStream.Element.FIRE ? 1F : e == BreathStream.Element.FROST ? 0.45F : 0.4F;
+        return switch (e) { case FIRE -> 1F; case FROST -> 0.45F; case VENOM -> 0.4F; case STORM -> 0.62F; };
     }
 
     private static float green(BreathStream.Element e) {
-        return e == BreathStream.Element.FIRE ? 0.5F : e == BreathStream.Element.FROST ? 0.8F : 0.9F;
+        return switch (e) { case FIRE -> 0.5F; case FROST -> 0.8F; case VENOM -> 0.9F; case STORM -> 0.5F; };
     }
 
     private static float blue(BreathStream.Element e) {
-        return e == BreathStream.Element.FIRE ? 0.14F : e == BreathStream.Element.FROST ? 1F : 0.2F;
+        return switch (e) { case FIRE -> 0.14F; case FROST -> 1F; case VENOM -> 0.2F; case STORM -> 1F; };
     }
 
     private static void quad(VertexConsumer vc, PoseStack.Pose pose, Vec3 at, Vector3f across, Vector3f along, float w, float h,
