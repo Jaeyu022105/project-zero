@@ -55,9 +55,10 @@ public final class TitanClimb {
         event.setCanceled(true);
         event.setSwingHand(false);
         if (p.getAttackStrengthScale(0.5F) < 0.85F) return;
+        // before the swing: a swing told to the server empties the strength of the blow there
+        ModNetwork.CHANNEL.send(new ShipInputPacket(0, 0, -1), PacketDistributor.SERVER.noArg());
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         p.resetAttackStrengthTicker();
-        ModNetwork.CHANNEL.send(new ShipInputPacket(0, 0, -1), PacketDistributor.SERVER.noArg());
     }
 
     /** Called by the animated player model after its own pose; null when not hanging on a wall of him. */
