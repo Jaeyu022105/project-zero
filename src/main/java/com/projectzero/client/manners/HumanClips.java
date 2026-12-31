@@ -279,7 +279,7 @@ public final class HumanClips {
                 at(44).head(0.04, -0.55, -0.03), at(64).head(0, -0.62, -0.03), at(78).head(0, 0, 0))),
         LOOK_UP(once(at(0).head(0, 0, 0), at(12).head(-0.42, 0.14, 0.05), at(40).head(-0.48, -0.10, 0.03), at(54).head(0, 0, 0))),
         LOOK_AT_FEET(once(at(0).head(0, 0, 0), at(9).head(0.50, 0.12, 0), at(30).head(0.52, -0.10, 0), at(42).head(0, 0, 0))),
-        LOOSEN_NECK(once(at(0).head(0, 0, 0), at(9).head(0.10, 0, 0.36), at(18).head(0.32, 0, 0), at(27).head(0.10, 0, -0.36),
+        LOOSEN_NECK(once(at(0).head(0, 0, 0), at(9).head(0.10, 0, 0.24), at(18).head(0.32, 0, 0), at(27).head(0.10, 0, -0.24),
                 at(36).head(-0.12, 0, 0), at(44).head(0, 0, 0))),
         // the weight
         LEAN_RIGHT(once(at(0).body(0, 0, 0).legs(0, 0, 0, 0),
