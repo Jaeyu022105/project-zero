@@ -215,7 +215,7 @@ public final class DwarvenHold extends Draw {
         for (int u = STAIR_END + 2; u <= HALL_END; u++) for (int v = -HALF; v <= HALF; v++) {
             int up = (int) Math.round(Math.sqrt(Math.max(0, 1 - v * v / 420.0)) * 9) + 10;     // a barrel roof
             for (int y = up; y < HALL_HEIGHT; y++) p(u, v, y0 + y, y == up && Math.floorMod(u - STAIR_END, 9) < 2 ? st(Blocks.POLISHED_DEEPSLATE) : wall(u, v, y));
-            if (Math.abs(v) <= 3) p(u, v, y0 - 1, Math.abs(v) == 3 ? COPPER : Math.abs(v) == 0 && u % 5 == 0 ? GILT : st(Blocks.POLISHED_DEEPSLATE));
+            if (Math.abs(v) <= 3) p(u, v, y0 - 1, Math.abs(v) == 3 ? (Math.floorMod(u - STAIR_END, 9) == 2 ? GLOW : COPPER) : Math.abs(v) == 0 && u % 5 == 0 ? GILT : st(Blocks.POLISHED_DEEPSLATE));
         }
         // where the stair comes in
         for (int u = STAIR_END; u <= STAIR_END + 1; u++) for (int v = -3; v <= 3; v++) for (int y = 0; y < 8 - Math.abs(v) / 2; y++) p(u, v, y0 + y, st(Blocks.AIR));
@@ -232,10 +232,12 @@ public final class DwarvenHold extends Draw {
             }
         }
         for (int u = STAIR_END + 11; u < HALL_END - 4; u += 9) {
-            for (int y = 13; y < 18; y++) p(u, 0, y0 + y, CHAIN);
+            for (int y = 9; y < 18; y++) p(u, 0, y0 + y, CHAIN);
+            // lamps let into the floor of the side aisles
+            for (int side = -1; side <= 1; side += 2) p(u, side * 14, y0 - 1, GLOW);
             for (int[] c : new int[][]{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}}) {
-                p(u + c[0], c[1], y0 + 12, COPPER);
-                if (Math.abs(c[0]) + Math.abs(c[1]) == 2) p(u + c[0], c[1], y0 + 11, HANG);
+                p(u + c[0], c[1], y0 + 8, c[0] == 0 && c[1] == 0 ? GLOW : COPPER);
+                if (Math.abs(c[0]) + Math.abs(c[1]) == 2) p(u + c[0], c[1], y0 + 7, HANG);
             }
         }
         // stalls along the right wall
@@ -420,6 +422,16 @@ public final class DwarvenHold extends Draw {
             p(a1, a2, y0 + 1, st(Blocks.MAGMA_BLOCK));
             p(a1, a2, y0 + 2, LANTERN);
         }
+        // a wheel of lanterns over the middle, and lamps in the outer rune
+        for (int y = 8; y < 13; y++) p(u, v, y0 + y, CHAIN);
+        for (int du = -4; du <= 4; du++) for (int dv = -4; dv <= 4; dv++) {
+            double r = Math.hypot(du, dv);
+            boolean rim = r > 3.3 && r < 4.3;
+            if (!rim && (du != 0 && dv != 0 || r > 4.3)) continue;
+            p(u + du, v + dv, y0 + 7, du == 0 && dv == 0 ? GLOW : COPPER);
+            if (rim && (du == 0 || dv == 0 || Math.abs(du) == Math.abs(dv))) p(u + du, v + dv, y0 + 6, HANG);
+        }
+        for (int k = 0; k < 8; k++) p(u + (int) Math.round(Math.cos(k * Math.PI / 4) * 9), v + (int) Math.round(Math.sin(k * Math.PI / 4) * 9), y0 - 1, GLOW);
         archV(u, HALF + 1, HALF + 5, y0);
         arena = w(u, v, y0);
     }
