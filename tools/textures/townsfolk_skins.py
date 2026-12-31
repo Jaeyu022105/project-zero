@@ -853,6 +853,43 @@ def dress(job, seed, slim=None, age=None):
                 s.bands(a, 3, 4, hexc("e8c020"))                               # duty armband
             s.dot("body", "front", 6, 4, hexc("c0c0c8"))                       # whistle
         hat, hc = "uniform_cap", navy
+    elif job == "border_officer":                                             # high-collared bottle green greatcoat, brass and a sash
+        coat(s, H(rnd, ["24382c", "2a3a30", "2c3428"]), trim=hexc("c0a04a"), open_front=False, tails=True,
+             buttons=hexc("e0c060"), skin=skin)
+        s.rect("body", "front", 0, 0, 7, 0, hexc("7a2626"))                    # collar
+        for i in range(8):                                                     # sash from shoulder to hip
+            s.dot("body", "front", i, min(7, i + 1), hexc("8e2f2f"))
+        trousers(s, hexc("2a2a2c"), hexc("1a1512"), 6, tuck=False)
+        belt(s, hexc("2a1c12"), row=8, buckle=hexc("e0c060"))
+        s.dot("body", "front", 6, 2, hexc("e8d080"))                           # badge
+        gloves(s, hexc("e4dcc8"), 10)
+        hat, hc = "uniform_cap", hexc("24382c")
+    elif job == "border_officer_modern":                                      # white shirt, dark vest, epaulettes
+        shirt(s, hexc("e6eaee"), "full", skin, collar=hexc("f6f8fa"))
+        vest(s, hexc("20242c"), trim=hexc("3a404c"), buttons=hexc("8a909c"))
+        s.rect("body", "front", 4, 1, 4, 5, hexc("14161c"))                    # tie
+        s.rect("body", "back", 1, 3, 6, 4, hexc("d8dce0"))                     # lettering across the back
+        s.dot("body", "front", 1, 3, hexc("e0c050"))                           # badge
+        s.dot("body", "front", 6, 3, hexc("c0c0c8"))                           # whistle
+        for a in ("rarm", "larm"):
+            s.bands(a, 0, 1, hexc("20242c"))                                   # epaulettes
+            s.bands(a, 1, 1, hexc("e0c050"))
+        trousers(s, hexc("20242c"), hexc("121216"), 10, tuck=False)
+        belt(s, hexc("101014"), row=9, buckle=hexc("a0a0a8"))
+        hat, hc = "uniform_cap", hexc("20242c")
+    elif job == "check_in_clerk":                                             # wine-red travel office livery
+        shirt(s, hexc("e4dcc8"), "full", skin, collar=hexc("f0eadc"))
+        vest(s, H(rnd, ["6a2434", "5e2030", "6e2c2c"]), trim=hexc("c9a85a"))
+        s.rect("body", "front", 3, 1, 4, 2, hexc("c9a85a"))                    # neckerchief
+        trousers(s, hexc("2e2626"), boot, 10, tuck=False)
+        hat, hc = "uniform_cap", hexc("6a2434")
+    elif job == "check_in_clerk_modern":                                      # sky blue blazer and a yellow scarf
+        coat(s, H(rnd, ["2a6a94", "2c7290"]), trim=hexc("d8e4ec"), open_front=True, tails=False, buttons=hexc("e8e8e8"), skin=skin,
+             inner=hexc("f0f4f6"))
+        s.rect("body", "front", 2, 0, 5, 1, hexc("e8c040"))                    # scarf
+        s.rect("body", "front", 3, 2, 3, 3, hexc("e8c040"))
+        s.rect("body", "front", 6, 3, 7, 3, hexc("f0f0f0"))                    # name badge
+        trousers(s, hexc("243a4c"), hexc("16161c"), 10, tuck=False)
     elif job == "alchemist":                                                  # stained smock, bottles on the belt, goggles
         shirt(s, H(rnd, ["5a4a6a", "3e5a4e", "6a4a3a", "4a4a5e"]), "rolled", skin)
         apron(s, H(rnd, ["3a3a34", "4a4038"]), top=1)
@@ -1110,7 +1147,8 @@ JOBS = ["farmer", "well_keeper", "carter", "smith_helper", "shopkeep", "tavernke
         "tanner", "stablehand", "guard", "priest", "ticket_master", "station_guard",
         "ticket_master_modern", "station_guard_modern",
         "alchemist", "healer", "clerk", "scholar", "fishmonger",
-        "conductor", "conductor_modern", "train_driver", "train_driver_modern", "traveller", "commuter"]
+        "conductor", "conductor_modern", "train_driver", "train_driver_modern", "traveller", "commuter",
+        "border_officer", "border_officer_modern", "check_in_clerk", "check_in_clerk_modern"]
 
 
 def build():
