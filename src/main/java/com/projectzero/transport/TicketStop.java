@@ -9,12 +9,14 @@ import com.projectzero.npc.dialogue.DialogueOption.OptionKind;
 import com.projectzero.npc.dialogue.DialogueService;
 import com.projectzero.npc.dialogue.DialogueSpeaker;
 import com.projectzero.npc.dialogue.DialogueView;
+import com.projectzero.npc.schedule.NpcFooting;
 import com.projectzero.registry.ModSounds;
 import com.projectzero.ui.NoticeType;
 import com.projectzero.ui.SystemNotices;
 import com.projectzero.worldgen.town.TownsfolkEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -32,6 +34,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -45,13 +48,16 @@ final class TicketStop implements DialogueSpeaker {
     private static final int WHISTLE_AT = 8, WALK_AT = 24;
     /** The chase is given up, and the way out no longer waited for, after this long. */
     private static final int CHASE_TICKS = 20 * 20, ESCORT_TICKS = 20 * 15, ALONE_TICKS = 20 * 6;
-    private static final int WHISTLE_AGAIN = 70, FADE_BLACK = 28, HEAD_START = 45;
-    private static final double REACH = 2.5, WALK = 1.35, RUN = 2.2;
+    private static final int WHISTLE_AGAIN = 70, FADE_BLACK = 28, HEAD_START = 45, STUCK_TICKS = 40, HOME_TICKS = 20 * 10;
+    private static final double REACH = 2.5, WALK = 1.35, RUN = 2.2, CALL_OUT = 8.0;
     /** From the second time on a ticket bought here costs half as much again, and running away costs a fine. */
     private static final double REPEAT_PRICE = 1.5;
     private static final long FINE = 50L;
 
-    private enum Phase {NOTICE, CHASE, TALK, ESCORT, FADE}
+    /** The short lines that are shouted; the others would not fit the screen in large letters. */
+    private static final Set<String> SHOUTED = Set.of("shout", "shout_again", "chase", "run");
+
+    private enum Phase {NOTICE, CHASE, TALK, ESCORT, FADE, HOME}
 
     private enum Outcome {NONE, LEAVE, RUN, PAID, CLEARED}
 
@@ -65,7 +71,8 @@ final class TicketStop implements DialogueSpeaker {
     private final boolean repeat;
     private Phase phase = Phase.NOTICE;
     private Outcome outcome = Outcome.NONE;
-    private int t, lastWhistle, outsideFor;
+    private int t, lastWhistle, outsideFor, stuckFor;
+    private Vec3 lastSpot = Vec3.ZERO;
     private boolean ran, fined, toldLost;
 
     private TicketStop(Checkpoint place, ServerPlayer player, @Nullable TownsfolkEntity staff, boolean repeat) {
@@ -121,7 +128,7 @@ final class TicketStop implements DialogueSpeaker {
             TicketStop s = it.next();
             if (s.place.level() != level) continue;
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(s.player);
-            if (p == null || !p.isAlive() || p.level() != level || p.isSpectator() || s.staff != null && !s.staff.isAlive() || s.tick(p)) {
+            if (p == null || !p.isAlive() || p.level() != level || p.isSpectator() || s.staff != null && !s.staff.isAlive() || s.tick(p) && !s.goHome()) {
                 it.remove();
             }
         }
@@ -147,6 +154,7 @@ final class TicketStop implements DialogueSpeaker {
             case TALK -> talk(p);
             case ESCORT -> escort(p);
             case FADE -> fade(p);
+            case HOME -> home();
         };
     }
 
@@ -171,8 +179,16 @@ final class TicketStop implements DialogueSpeaker {
             return true;
         }
         if (p.isPassenger() && t % 10 == 0) p.stopRiding();
+        if (ran && t < HEAD_START) return false;        // caught flat-footed: they stood within reach a moment ago
         double d = staff.distanceTo(p);
-        if (d <= REACH && Math.abs(staff.getY() - p.getY()) < 1.6 && staff.hasLineOfSight(p)) {
+        // Something is in the way (a seat row, a crate): then they talk from where they are.
+        if (staff.position().distanceToSqr(lastSpot) > 0.6 || t == 1) {
+            lastSpot = staff.position();
+            stuckFor = 0;
+        } else {
+            stuckFor++;
+        }
+        if (d <= (stuckFor > STUCK_TICKS ? CALL_OUT : REACH) && Math.abs(staff.getY() - p.getY()) < 1.6 && staff.hasLineOfSight(p)) {
             staff.getNavigation().stop();
             face(p);
             StaffGestures.HALT.play(staff);
@@ -186,9 +202,8 @@ final class TicketStop implements DialogueSpeaker {
             startFade(p);
             return false;
         }
-        if (ran && t < HEAD_START) return false;
         boolean fleeing = ran || d > 12 || p.isSprinting();
-        if (t % 8 == 1) staff.getNavigation().moveTo(p, fleeing ? RUN : WALK);
+        walk(place.way(staff, p), fleeing ? RUN : WALK);
         if (t % 60 == 0) place.openWay();        // the gate shuts by itself
         if (d > 5 && t - lastWhistle > WHISTLE_AGAIN) {
             lastWhistle = t;
@@ -252,8 +267,8 @@ final class TicketStop implements DialogueSpeaker {
             StaffGestures.POINT_OUT.play(staff);
         }
         // a step behind them all the way out
-        if (t > 30 && t % 10 == 0) {
-            if (staff.distanceTo(p) > 3.0) staff.getNavigation().moveTo(p, WALK);
+        if (t > 30) {
+            if (staff.distanceTo(p) > 3.0) walk(place.way(staff, p), WALK);
             else staff.getNavigation().stop();
         }
         return false;
@@ -271,6 +286,13 @@ final class TicketStop implements DialogueSpeaker {
         BlockPos out = place.outside();
         p.teleportTo(place.level(), out.getX() + 0.5, out.getY(), out.getZ() + 0.5, place.outsideYaw(), 0.0F);
         p.setYHeadRot(place.outsideYaw());
+        // While it is dark whoever showed them out came along, instead of being left behind at the far end.
+        BlockPos by = staff == null || staff.distanceToSqr(Vec3.atBottomCenterOf(out)) < 64.0 ? null
+                : NpcFooting.nearestStandable(place.level(), out.relative(Direction.fromYRot(place.outsideYaw()).getClockWise(), 2), 1);
+        if (by != null) {
+            staff.getNavigation().stop();
+            staff.teleportTo(by.getX() + 0.5, by.getY(), by.getZ() + 0.5);
+        }
         SystemNotices.system(p, NoticeType.WARNING, Component.translatable("notice.projectzero.train.turned_back"));
         return true;
     }
@@ -348,10 +370,14 @@ final class TicketStop implements DialogueSpeaker {
         return Component.translatable("dialogue.projectzero.stop." + place.lines() + "." + id, place.place());
     }
 
-    /** One line in chat, and large enough on the screen to be noticed in a crowd. */
+    /** One line in chat, and on the screen too: what is shouted in large letters, what is said (longer) above the hotbar. */
     private void say(ServerPlayer p, String id) {
         speak(p, staff, line(id));
         Component name = Component.literal(staff == null ? "" : staff.folkName() + ": ").withStyle(ChatFormatting.AQUA);
+        if (!SHOUTED.contains(id)) {
+            p.displayClientMessage(name.copy().append(line(id).copy().withStyle(ChatFormatting.WHITE)), true);
+            return;
+        }
         p.connection.send(new ClientboundSetTitlesAnimationPacket(4, 44, 8));
         p.connection.send(new ClientboundSetSubtitleTextPacket(name.copy().append(line(id).copy().withStyle(ChatFormatting.WHITE))));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
@@ -374,6 +400,31 @@ final class TicketStop implements DialogueSpeaker {
         if (d.normalize().dot(p.getLookAngle()) > 0.7) return;
         float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance()));
         p.connection.teleport(p.getX(), p.getY(), p.getZ(), yaw, pitch);
+    }
+
+    /** Called every tick: a new path now and then, and the last block straight on, which a path would count as arrived. */
+    private void walk(Vec3 to, double speed) {
+        double dx = to.x - staff.getX(), dz = to.z - staff.getZ();
+        if (dx * dx + dz * dz < 2.0 && Math.abs(to.y - staff.getY()) < 0.6) {
+            staff.getNavigation().stop();
+            staff.getMoveControl().setWantedPosition(to.x, to.y, to.z, speed);
+        } else if (t % 8 == 1) {
+            staff.getNavigation().moveTo(to.x, to.y, to.z, speed);
+        }
+    }
+
+    /** True while the staff still have to be led out of a cramped place, like a plane. */
+    private boolean goHome() {
+        if (staff == null || phase == Phase.HOME || place.homeward(staff) == null) return false;
+        go(Phase.HOME);
+        return true;
+    }
+
+    private boolean home() {
+        Vec3 to = place.homeward(staff);
+        if (to == null || t > HOME_TICKS) return true;
+        walk(to, WALK);
+        return false;
     }
 
     private void face(ServerPlayer p) {

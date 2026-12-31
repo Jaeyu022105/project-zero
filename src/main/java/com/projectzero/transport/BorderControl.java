@@ -31,6 +31,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -300,6 +301,34 @@ public final class BorderControl {
         @Override
         public float outsideYaw() {
             return airport.lot().worldDir(Direction.NORTH).toYRot();
+        }
+
+        /** In the plane: by the front door and along the aisle, not over the seats. */
+        @Override
+        public Vec3 way(TownsfolkEntity staff, ServerPlayer p) {
+            int[] s = cabin(staff.blockPosition()), to = cabin(p.blockPosition());
+            if (s != null && s[1] != 0 && s[0] < Airliner.DOOR_X0) return aisle(s[0]);
+            if (to == null) return s != null && s[0] < Airliner.DOOR_X0 ? aisle(Airliner.DOOR_X0) : p.position();
+            return aisle(s == null || s[1] != 0 ? Airliner.DOOR_X0 : to[0]);
+        }
+
+        @Override
+        public @Nullable Vec3 homeward(TownsfolkEntity staff) {
+            int[] s = cabin(staff.blockPosition());
+            if (s == null) return null;
+            if (s[0] < Airliner.DOOR_X0) return aisle(s[1] != 0 ? s[0] : Airliner.DOOR_X0);
+            return Vec3.atBottomCenterOf(airport.lot().toWorld(GATE_X, FLOOR, WALL_Z + 2));
+        }
+
+        /** Position along and across the cabin (0 is the aisle), or null outside it. */
+        private int @Nullable [] cabin(BlockPos feet) {
+            int[] l = airport.lot().toLocal(feet);
+            int x = l[0] - Airport.PLANE_X, z = l[2] - Airport.PLANE_Z;
+            return l[1] >= FLOOR && l[1] <= FLOOR + 2 && Math.abs(z) <= 2 && Math.abs(x) <= 15 ? new int[]{x, z} : null;
+        }
+
+        private Vec3 aisle(int x) {
+            return Vec3.atBottomCenterOf(airport.lot().toWorld(Airport.PLANE_X + x, FLOOR, Airport.PLANE_Z));
         }
 
         @Override

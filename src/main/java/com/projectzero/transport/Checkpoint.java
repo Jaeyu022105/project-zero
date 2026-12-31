@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -44,6 +45,16 @@ interface Checkpoint {
 
     /** Opens the gate, if there is one, for the staff to come through and the player to leave by. */
     default void openWay() {}
+
+    /** Where the staff walk to next to get to this player: a place with furniture in the way leads them round it. */
+    default Vec3 way(TownsfolkEntity staff, ServerPlayer player) {
+        return player.position();
+    }
+
+    /** When it is over: the next step out of a cramped place, or null where the staff find their own way back to their post. */
+    default @Nullable Vec3 homeward(TownsfolkEntity staff) {
+        return null;
+    }
 
     /** What this player can buy here, at the normal price; empty when they may not travel at all. */
     List<Offer> offers(ServerPlayer player);
