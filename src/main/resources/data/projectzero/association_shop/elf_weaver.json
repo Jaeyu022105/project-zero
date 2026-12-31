@@ -1,0 +1,66 @@
+{
+  "id": "elf_weaver",
+  "offers": [
+    {
+      "item": "minecraft:white_wool",
+      "count": 6,
+      "price": 24,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:string",
+      "count": 8,
+      "price": 24,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 4,
+      "price": 40,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:silkfang_silk",
+      "count": 3,
+      "price": 120,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:swiftweave_stitch",
+      "count": 1,
+      "price": 380,
+      "stock_per_day": 1,
+      "minimum_rank": "D",
+      "min_standing": {
+        "faction": "elves",
+        "band": "friendly"
+      }
+    },
+    {
+      "item": "projectzero:wardthread_stitch",
+      "count": 1,
+      "price": 380,
+      "stock_per_day": 1,
+      "minimum_rank": "D",
+      "min_standing": {
+        "faction": "elves",
+        "band": "friendly"
+      }
+    },
+    {
+      "item": "projectzero:mage_cloak",
+      "count": 1,
+      "price": 650,
+      "stock_per_day": 1,
+      "minimum_rank": "C",
+      "min_standing": {
+        "faction": "elves",
+        "band": "honored"
+      }
+    }
+  ]
+}

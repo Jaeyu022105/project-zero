@@ -1,0 +1,47 @@
+{
+  "id": "elf_tea",
+  "offers": [
+    {
+      "item": "projectzero:green_tea_bottle",
+      "count": 2,
+      "price": 24,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:honey_bottle",
+      "count": 1,
+      "price": 16,
+      "stock_per_day": 10,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:sweet_berries",
+      "count": 8,
+      "price": 14,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:rice_crackers",
+      "count": 3,
+      "price": 22,
+      "stock_per_day": 10,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:glow_berries",
+      "count": 6,
+      "price": 24,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:golden_carrot",
+      "count": 3,
+      "price": 78,
+      "stock_per_day": 5,
+      "minimum_rank": "E"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "id": "elf_bowyer",
+  "offers": [
+    {
+      "item": "minecraft:arrow",
+      "count": 16,
+      "price": 24,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:spectral_arrow",
+      "count": 8,
+      "price": 60,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:bow",
+      "count": 1,
+      "price": 110,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:crossbow",
+      "count": 1,
+      "price": 160,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:bronze_quill_arrow",
+      "count": 8,
+      "price": 140,
+      "stock_per_day": 3,
+      "minimum_rank": "D",
+      "min_standing": {
+        "faction": "elves",
+        "band": "friendly"
+      }
+    },
+    {
+      "item": "minecraft:string",
+      "count": 6,
+      "price": 18,
+      "stock_per_day": 10,
+      "minimum_rank": "E"
+    }
+  ]
+}

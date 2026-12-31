@@ -1,0 +1,47 @@
+{
+  "id": "dwarf_mason",
+  "offers": [
+    {
+      "item": "minecraft:polished_deepslate",
+      "count": 32,
+      "price": 32,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:deepslate_bricks",
+      "count": 32,
+      "price": 36,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:polished_andesite",
+      "count": 32,
+      "price": 26,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:chiseled_copper",
+      "count": 8,
+      "price": 60,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:tuff_bricks",
+      "count": 32,
+      "price": 30,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:lantern",
+      "count": 4,
+      "price": 28,
+      "stock_per_day": 10,
+      "minimum_rank": "E"
+    }
+  ]
+}

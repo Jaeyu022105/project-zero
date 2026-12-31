@@ -1,0 +1,55 @@
+{
+  "id": "dwarf_gems",
+  "offers": [
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 6,
+      "price": 48,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:emerald",
+      "count": 2,
+      "price": 120,
+      "stock_per_day": 5,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 1,
+      "price": 260,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:gold_ring",
+      "count": 1,
+      "price": 360,
+      "stock_per_day": 1,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:sun_core_gem",
+      "count": 1,
+      "price": 1100,
+      "stock_per_day": 1,
+      "minimum_rank": "C",
+      "min_standing": {
+        "faction": "dwarves",
+        "band": "honored"
+      }
+    },
+    {
+      "item": "projectzero:geomancy_core_gem",
+      "count": 1,
+      "price": 1100,
+      "stock_per_day": 1,
+      "minimum_rank": "C",
+      "min_standing": {
+        "faction": "dwarves",
+        "band": "honored"
+      }
+    }
+  ]
+}

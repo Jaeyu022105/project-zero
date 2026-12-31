@@ -275,7 +275,7 @@ public final class GrandmasterService {
         set(player, d);
 
         Component msg = Component.translatable("message.projectzero.grandmaster.started",
-                Component.translatable(path.nameKey())).withStyle(ChatFormatting.GOLD);
+                Component.translatable(path.nameKey()), Component.translatable(path.steps().get(0).nameKey())).withStyle(ChatFormatting.GOLD);
         SystemNotices.system(player, NoticeType.QUEST, Component.literal("GRANDMASTER PATH"), msg, msg);
         return null;
     }

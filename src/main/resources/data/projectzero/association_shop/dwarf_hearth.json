@@ -1,0 +1,47 @@
+{
+  "id": "dwarf_hearth",
+  "offers": [
+    {
+      "item": "minecraft:bread",
+      "count": 4,
+      "price": 20,
+      "stock_per_day": 16,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:cake",
+      "count": 1,
+      "price": 60,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:cooked_porkchop",
+      "count": 4,
+      "price": 44,
+      "stock_per_day": 10,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:pumpkin_pie",
+      "count": 2,
+      "price": 30,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:coal",
+      "count": 16,
+      "price": 28,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:salted_meat",
+      "count": 3,
+      "price": 40,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    }
+  ]
+}

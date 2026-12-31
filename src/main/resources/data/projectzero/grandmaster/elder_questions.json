@@ -1,0 +1,46 @@
+{
+  "questions": [
+    {
+      "question": "The tree drops a branch as thick as a house. Nobody is hurt. What do we do with it?",
+      "answers": [
+        "Cut it up. Good timber should not go to waste.",
+        "Leave it a year, and see what moves in.",
+        "Bind it back, so that the tree stays whole."
+      ],
+      "correct": 1,
+      "replies": [
+        "You counted the planks before you looked at the branch. Rest a while, then come back.",
+        "Yes. Ferns first, then beetles, then a family of foxes. What falls is not finished.",
+        "A tree is not a vase. It knows how to lose something. Come back when you do too."
+      ]
+    },
+    {
+      "question": "You find a seal in the woods, older than our city. It is quiet. A stranger asks you what it holds. What do you say?",
+      "answers": [
+        "Everything I know. A secret kept is a danger grown.",
+        "Nothing at all, and I send them away with my sword drawn.",
+        "That it is a seal, that it holds, and that I will walk with them to the road."
+      ],
+      "correct": 2,
+      "replies": [
+        "Then one of the nine crowns has one more pair of hands that know where to dig.",
+        "Now they know that it matters. They will be back, with friends.",
+        "The truth, and not more of it than they can carry. That is how the Veilkeepers did it."
+      ]
+    },
+    {
+      "question": "One day the last elf will die. Who keeps the tree then?",
+      "answers": [
+        "The tree. It stood here before us, and it was never ours.",
+        "Nobody. So we must not let that day come.",
+        "You, now that you have learned our ways."
+      ],
+      "correct": 0,
+      "replies": [
+        "So you did listen on those nights. There is one lesson left, and I am not the one who teaches it.",
+        "Fear makes a poor gardener. It waters everything twice. Come back in some days.",
+        "Kindly meant, and vain. Ask yourself who kept whom, and return."
+      ]
+    }
+  ]
+}

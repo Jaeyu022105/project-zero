@@ -1,0 +1,62 @@
+{
+  "id": "elf_herbs",
+  "offers": [
+    {
+      "item": "projectzero:pink_lotus",
+      "count": 2,
+      "price": 60,
+      "stock_per_day": 4,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:glow_berries",
+      "count": 6,
+      "price": 24,
+      "stock_per_day": 10,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:gillroot_draught",
+      "count": 1,
+      "price": 130,
+      "stock_per_day": 3,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:stillwater_draught",
+      "count": 1,
+      "price": 320,
+      "stock_per_day": 2,
+      "minimum_rank": "D",
+      "min_standing": {
+        "faction": "elves",
+        "band": "honored"
+      }
+    },
+    {
+      "item": "minecraft:bone_meal",
+      "count": 8,
+      "price": 20,
+      "stock_per_day": 12,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:honey_bottle",
+      "count": 2,
+      "price": 26,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:golden_apple",
+      "count": 1,
+      "price": 420,
+      "stock_per_day": 1,
+      "minimum_rank": "D",
+      "min_standing": {
+        "faction": "elves",
+        "band": "revered"
+      }
+    }
+  ]
+}
