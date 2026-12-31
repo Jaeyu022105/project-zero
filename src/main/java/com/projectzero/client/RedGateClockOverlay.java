@@ -28,6 +28,7 @@ public final class RedGateClockOverlay {
     private static final int OUTER_GLOW = 0x553FD0FF;
     private static final int BORDER_CYAN = 0xFF3FD0FF;
     private static final int BORDER_CHILL = 0xFF7AD8FF;
+    private static final int BORDER_WARN = 0xFFFF6A4A;
     private static final int LABEL_COLOR = 0xFF7FE8FF;
     private static final int VALUE_COLOR = 0xFFFFFFFF;
 
@@ -58,19 +59,22 @@ public final class RedGateClockOverlay {
         if (!mc.level.dimension().equals(RedGateService.RED_GATE) || !ClientRedGateCache.isInRedGate()) return;
 
         String line = ClientRedGateCache.hudLine();
-        boolean nightChill = ClientRedGateCache.isInsideNight() && "chill".equals(ClientRedGateCache.hazardType());
-        String tag = nightChill ? "RED GATE · CHILL" : "RED GATE";
+        String hazard = ClientRedGateCache.hazardType();
+        float level = ClientRedGateCache.hazardLevel(deltaTracker.getGameTimeDeltaPartialTick(false));
+        boolean nightChill = "frost".equals(hazard) || ClientRedGateCache.isInsideNight() && "chill".equals(hazard);
+        boolean gauge = level > 0.005F;
+        String tag = nightChill || gauge ? "RED GATE · " + net.minecraft.network.chat.Component.translatable("hazard.projectzero." + hazard).getString() : "RED GATE";
 
         int textW = Math.max(mc.font.width(line), mc.font.width(tag));
         int w = textW + 14;
-        int h = 24;
+        int h = gauge ? 29 : 24;
         // Sit neatly under the top-left player frame (never overlapping minimap or boss bar)
         int x = 8;
         int y = 54;
 
         g.fill(x - 1, y - 1, x + w + 1, y + h + 1, OUTER_GLOW);
         g.fill(x, y, x + w, y + h, PANEL_BG);
-        int border = nightChill ? BORDER_CHILL : BORDER_CYAN;
+        int border = nightChill ? BORDER_CHILL : level > 0.6F ? BORDER_WARN : BORDER_CYAN;
         g.fill(x, y, x + w, y + 1, border);
         g.fill(x, y + h - 1, x + w, y + h, border);
         g.fill(x, y, x + 1, y + h, border);
@@ -78,5 +82,10 @@ public final class RedGateClockOverlay {
 
         g.drawString(mc.font, tag, x + 6, y + 4, LABEL_COLOR, false);
         g.drawString(mc.font, line, x + 6, y + 13, VALUE_COLOR, false);
+        if (gauge) {
+            int full = w - 12;
+            g.fill(x + 6, y + 23, x + 6 + full, y + 26, 0xFF16263C);
+            g.fill(x + 6, y + 23, x + 6 + Math.round(full * Math.min(1F, level)), y + 26, level > 0.6F ? BORDER_WARN : BORDER_CYAN);
+        }
     }
 }
