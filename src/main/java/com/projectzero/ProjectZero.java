@@ -45,6 +45,7 @@ public final class ProjectZero {
         com.projectzero.registry.ModTransit.init();
         com.projectzero.registry.ModFurniture.init();
         com.projectzero.koi.KoiContent.init();
+        com.projectzero.registry.ModMill.init();
         com.projectzero.registry.ModMaterials.init();
         com.projectzero.registry.ModSystemContent.init();
         ModBlocks.BLOCKS.register(modBus);

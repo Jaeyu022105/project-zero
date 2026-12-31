@@ -21,6 +21,10 @@
    ```
    A view is `name:eye x,y,z:target x,y,z:field of view`.
 
+## One house at a time
+
+`HouseDump.java` (compile it together with `CityDump.java`) builds the old houses of DESIGN §50 and walks through them: `java ... com.projectzero.worldgen.civ.building.HouseDump OUTDIR plains_meadow SEED [house ids]`. `-Dfacing=east` turns them, `-Dpieces=true` builds chunk by chunk. A `CHECK floor` line that misses one or two cells is a corner behind furniture or stairs. `CityDump` with `-Dlots=true` only counts the buildings of a town's plan.
+
 ## Reading the result
 
 - `failures {}` must be empty. A line starting `CHECK` is something to look at: a rail joined to air, a rail over nothing, a bed marker with no bed. A single `lone rail` is usually a one-block corner.

@@ -22,6 +22,7 @@ import java.util.*;
  * Args: tier seed out.txt [cx cz radius]   (cx cz default to the busiest stretch of promenade)
  * -Dcontinent=2 builds the second continent's town of that tier.
  * -Dfocus=keep centres the square on the first building of that type (BuildingType id).
+ * -Dlots=true only prints how many buildings of each type the plan has; -Dpalette=taiga plans for another biome.
  * -Dsteep=true raises the land straight out of the water.
  */
 public final class CityDump {
@@ -89,7 +90,7 @@ public final class CityDump {
         // Let the mod's own blocks be made after the registries closed, then hand them to their RegistryObjects.
         field(BuiltInRegistries.BLOCK.getClass(), "frozen").set(BuiltInRegistries.BLOCK, false);
         field(BuiltInRegistries.BLOCK.getClass(), "unregisteredIntrusiveHolders").set(BuiltInRegistries.BLOCK, new IdentityHashMap<>());
-        for (String c : new String[]{"ModCity", "ModSkyline", "ModStreetscape", "ModFurniture", "ModNature", "ModTransit"}) Class.forName("com.projectzero.registry." + c).getMethod("init").invoke(null);
+        for (String c : new String[]{"ModCity", "ModSkyline", "ModStreetscape", "ModFurniture", "ModNature", "ModTransit", "ModMill"}) Class.forName("com.projectzero.registry." + c).getMethod("init").invoke(null);
         Map<?, ?> entries = (Map<?, ?>) field(ModBlocks.BLOCKS.getClass(), "entries").get(ModBlocks.BLOCKS);
         int bad = 0;
         for (var e : entries.entrySet()) {
@@ -117,10 +118,16 @@ public final class CityDump {
         var sampler = new SettlementPlanner.TerrainSampler() {
             public int surfaceY(int x, int z) { return Math.max(62, floor(x, z)); }
             public int oceanFloorY(int x, int z) { return floor(x, z); }
-            public String paletteIdAt(int x, int z) { return CONTINENT == Continent.SECOND ? "modern" : "plains"; }
+            public String paletteIdAt(int x, int z) { return CONTINENT == Continent.SECOND ? "modern" : System.getProperty("palette", "plains"); }
             public boolean isAllowedBiome(int x, int z) { return true; }
         };
         SettlementPlan plan = SettlementPlanner.plan(sampler, 0, 40, seed, CivilizationTierRegistry.tier(CONTINENT, tier));
+        if (Boolean.getBoolean("lots")) {
+            Map<String, Integer> n = new TreeMap<>();
+            for (var lot : plan.lots) n.merge(lot.type().id(), 1, Integer::sum);
+            System.err.println("tier " + tier + " seed " + seed + " lots " + plan.lots.size() + " " + n);
+            System.exit(0);
+        }
         LevelAccessor lvl = (LevelAccessor) Proxy.newProxyInstance(CityDump.class.getClassLoader(), new Class<?>[]{LevelAccessor.class}, (p, m, x) -> switch (m.getName()) {
             case "getBlockState" -> get((BlockPos) x[0]);
             case "getFluidState" -> get((BlockPos) x[0]).getFluidState();
