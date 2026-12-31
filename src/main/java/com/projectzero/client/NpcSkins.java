@@ -20,6 +20,8 @@ public final class NpcSkins {
 
     public static final Map<String, Pool> TOWN = new HashMap<>();
     public static final Map<String, Pool> GUILD = new HashMap<>();
+    /** Hunters for hire, by role. */
+    public static final Map<String, Pool> HIRED = new HashMap<>();
     /** Corwin, Tamsin, Garrick, Wren, in StoryHunterEntity.Role order. */
     public static final List<ResourceLocation> PARTY = List.of(
             ProjectZero.id("textures/entity/story_party/corwin.png"),
@@ -267,6 +269,26 @@ public final class NpcSkins {
             ProjectZero.id("textures/entity/npc_guild/ashen_hand_3.png"),
             ProjectZero.id("textures/entity/npc_guild/ashen_hand_4.png")
         }, new boolean[]{false, false, false, true, false}));
+        HIRED.put("tank", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/hired/tank_0.png"),
+            ProjectZero.id("textures/entity/hired/tank_1.png"),
+            ProjectZero.id("textures/entity/hired/tank_2.png")
+        }, new boolean[]{false, true, false}));
+        HIRED.put("striker", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/hired/striker_0.png"),
+            ProjectZero.id("textures/entity/hired/striker_1.png"),
+            ProjectZero.id("textures/entity/hired/striker_2.png")
+        }, new boolean[]{false, true, false}));
+        HIRED.put("healer", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/hired/healer_0.png"),
+            ProjectZero.id("textures/entity/hired/healer_1.png"),
+            ProjectZero.id("textures/entity/hired/healer_2.png")
+        }, new boolean[]{true, true, false}));
+        HIRED.put("mage", new Pool(new ResourceLocation[]{
+            ProjectZero.id("textures/entity/hired/mage_0.png"),
+            ProjectZero.id("textures/entity/hired/mage_1.png"),
+            ProjectZero.id("textures/entity/hired/mage_2.png")
+        }, new boolean[]{true, true, false}));
     }
 
     private NpcSkins() {

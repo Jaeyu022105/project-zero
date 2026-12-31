@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A dwarven hold (DESIGN-DOCUMENT.md §51): a gate between two stone smiths in a mountainside, a long stair down, and at
+ * A dwarven hold (DESIGN-DOCUMENT.md §52): a gate between two stone smiths in a mountainside, a long stair down, and at
  * the foot of it a pillared hall with the Great Forge at its head, homes and a mine on one side, the brewhall and the
  * rune ring on the other. Every room has a shell of its own, so caves and water stay outside.
  *

@@ -69,7 +69,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The Grandmaster paths of the elves and the dwarves (DESIGN-DOCUMENT.md §51; the rules every path shares are §22i).
+ * The Grandmaster paths of the elves and the dwarves (DESIGN-DOCUMENT.md §52; the rules every path shares are §22i).
  *
  * <p>Elves: listen to the tree for five nights, carry a seed of light from its crown to its roots without striking a
  * blow, answer the elder, and stand against the bladesinger while the roots bloom underfoot. Gives Spirit Affinity.

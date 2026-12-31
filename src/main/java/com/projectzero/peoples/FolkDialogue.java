@@ -44,7 +44,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** What elves and dwarves say, and what each trade among them does for a hunter (DESIGN-DOCUMENT.md §51). */
+/** What elves and dwarves say, and what each trade among them does for a hunter (DESIGN-DOCUMENT.md §52). */
 final class FolkDialogue {
     private FolkDialogue() {}
 

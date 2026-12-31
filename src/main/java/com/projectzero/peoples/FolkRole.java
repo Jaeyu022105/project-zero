@@ -10,7 +10,7 @@ import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What an elf or a dwarf does for a living (DESIGN-DOCUMENT.md §51). {@code like} is the town job whose work they move
+ * What an elf or a dwarf does for a living (DESIGN-DOCUMENT.md §52). {@code like} is the town job whose work they move
  * like; everything they sell, say or do for a hunter is their own.
  */
 public enum FolkRole {

@@ -49,6 +49,14 @@ public class DungeonSavedData extends SavedData {
         public boolean proving;
         /** Owner UUID of a scripted story gate (nullable for normal gates). */
         public @Nullable java.util.UUID storyOwner;
+        /** Whoever opened this gate with a Rift Key; null for every other gate (§51a). */
+        public @Nullable java.util.UUID keyOwner;
+        /** Those who stood beside the owner when the key turned: they may follow. */
+        public final List<java.util.UUID> keyGuests = new ArrayList<>();
+        /** Origin-dimension gameTime when the key turned. */
+        public long keyOpenedAt;
+        /** The rift has shut again without its boss falling. */
+        public boolean keyShut;
         /** World theme the dungeon was built with (see GateDungeonArena.world), or -1 before it is built. */
         public int world = -1;
         /** Origin-dimension gameTime when players entered this dungeon during a break (-1 when nobody inside). */
@@ -183,6 +191,14 @@ public class DungeonSavedData extends SavedData {
             if (r.hidden) rt.putBoolean("Hidden", true);
             if (r.scriptedKneelingCourt) rt.putBoolean("ScriptedKneelingCourt", true);
             if (r.proving) rt.putBoolean("Proving", true);
+            if (r.keyOwner != null) {
+                rt.putUUID("KeyOwner", r.keyOwner);
+                rt.putLong("KeyOpenedAt", r.keyOpenedAt);
+                if (r.keyShut) rt.putBoolean("KeyShut", true);
+                ListTag guests = new ListTag();
+                for (java.util.UUID id : r.keyGuests) guests.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+                rt.put("KeyGuests", guests);
+            }
             if (r.storyOwner != null) rt.putUUID("StoryOwner", r.storyOwner);
             if (r.insidePauseStartedAt >= 0L) rt.putLong("InsidePauseStartedAt", r.insidePauseStartedAt);
             if (!r.sealedBlocks.isEmpty()) {
@@ -224,6 +240,12 @@ public class DungeonSavedData extends SavedData {
                 rec.hidden = rt.getBoolean("Hidden");
                 rec.scriptedKneelingCourt = rt.getBoolean("ScriptedKneelingCourt");
                 rec.proving = rt.getBoolean("Proving");
+            if (rt.hasUUID("KeyOwner")) {
+                rec.keyOwner = rt.getUUID("KeyOwner");
+                rec.keyOpenedAt = rt.getLong("KeyOpenedAt");
+                rec.keyShut = rt.getBoolean("KeyShut");
+                for (net.minecraft.nbt.Tag g : rt.getList("KeyGuests", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) rec.keyGuests.add(net.minecraft.nbt.NbtUtils.loadUUID(g));
+            }
                 rec.storyOwner = rt.hasUUID("StoryOwner") ? rt.getUUID("StoryOwner") : null;
                 rec.insidePauseStartedAt = rt.contains("InsidePauseStartedAt") ? rt.getLong("InsidePauseStartedAt") : -1L;
                 if (rt.contains("SealedBlocks", Tag.TAG_LONG_ARRAY)) {

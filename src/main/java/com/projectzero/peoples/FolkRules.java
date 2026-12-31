@@ -1,6 +1,6 @@
 package com.projectzero.peoples;
 
-/** Numbers of the elves and dwarves (DESIGN-DOCUMENT.md §51). First guesses, for the balance pass to change. */
+/** Numbers of the elves and dwarves (DESIGN-DOCUMENT.md §52). First guesses, for the balance pass to change. */
 public final class FolkRules {
     private FolkRules() {}
 

@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Aelunthir, the elves' city in the living World Tree (DESIGN-DOCUMENT.md §51): three decks round the trunk with a hall
+ * Aelunthir, the elves' city in the living World Tree (DESIGN-DOCUMENT.md §52): three decks round the trunk with a hall
  * hollowed into the wood behind each, a wide ring walkway standing on twelve arches out among the roots, six bridges
  * between them (three carry water), and round houses in young trees outside the ring. The Awakening Stone stands
  * between two roots at the foot.

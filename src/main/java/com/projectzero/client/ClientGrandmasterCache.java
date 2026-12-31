@@ -3,7 +3,7 @@ package com.projectzero.client;
 import com.projectzero.grandmaster.GrandmasterRules;
 import com.projectzero.peoples.FolkRules;
 
-/** Client-side mirror of the local player's Grandmaster Path & 6th stat (§22i, §51). */
+/** Client-side mirror of the local player's Grandmaster Path & 6th stat (§22i, §52). */
 public final class ClientGrandmasterCache {
     private ClientGrandmasterCache() {}
 

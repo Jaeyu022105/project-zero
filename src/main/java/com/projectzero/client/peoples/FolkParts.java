@@ -22,7 +22,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Everything on an elf or a dwarf that a player-shaped skin cannot show (DESIGN-DOCUMENT.md §51): long ears, hair that
+ * Everything on an elf or a dwarf that a player-shaped skin cannot show (DESIGN-DOCUMENT.md §52): long ears, hair that
  * swings, leaf mantles, cloaks and quivers; noses, brows, beards with beads, helmets, belts and bellies. Painted by
  * tools/textures/peoples_skins.py on its own sheet for each person.
  */

@@ -166,6 +166,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.MANA_GLASS_MIX.get());
                         output.accept(ModItems.AWAKENING_SHARD.get());
                         output.accept(ModItems.SHARD_VESSEL.get());
+                        ModSystemContent.items().forEach(output::accept);
                         output.accept(ModItems.SKILLBOOK.get());
                         output.accept(ModItems.MANA_CRYSTAL_BLOCK.get());
                         output.accept(ModItems.MANA_CRYSTAL_SHARD.get());

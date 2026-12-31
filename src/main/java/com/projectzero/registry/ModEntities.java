@@ -871,7 +871,7 @@ public final class ModEntities {
                             .clientTrackingRange(20)
                             .build("skyridge_colossus"));
 
-    /** Elves and dwarves of the settlements (peoples/, §51); the role says which. */
+    /** Elves and dwarves of the settlements (peoples/, §52); the role says which. */
     public static final RegistryObject<EntityType<com.projectzero.peoples.FolkEntity>> FOLK =
             ENTITIES.register("folk",
                     () -> EntityType.Builder.<com.projectzero.peoples.FolkEntity>of(

@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * How elves build (DESIGN-DOCUMENT.md §51): pale birch decks, silver skywood trim, arches of calcite grown over with
+ * How elves build (DESIGN-DOCUMENT.md §52): pale birch decks, silver skywood trim, arches of calcite grown over with
  * moss, and pointed roofs of weathered copper the green of old leaves. Nothing stands on the ground that could stand
  * in a tree.
  */
