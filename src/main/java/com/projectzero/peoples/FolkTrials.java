@@ -99,6 +99,9 @@ public final class FolkTrials {
 
         abstract void tick(ServerPlayer p);
 
+        /** For tests. */
+        String describe(ServerPlayer p) { return "age " + age(p) + ", foes " + foesLeft(p); }
+
         void hurt(ServerPlayer p, LivingHurtEvent e) {}
 
         void struck(ServerPlayer p, LivingHurtEvent e) {}
@@ -300,6 +303,9 @@ public final class FolkTrials {
         }
 
         @Override
+        String describe(ServerPlayer p) { return "seen " + seen + ", light " + (wisp == null ? "-" : wisp.x + " " + wisp.y + " " + wisp.z); }
+
+        @Override
         void tick(ServerPlayer p) {
             if (age(p) < 60) {
                 stand = p.position();      // time to find a place
@@ -429,12 +435,15 @@ public final class FolkTrials {
     private static final class Heat extends Session {
         private int blow, good;
         private long beat;
-        private boolean hit, armed = true;
+        private boolean armed = true;
 
         Heat(ServerPlayer p, FolkEntity folk) {
             super(p, folk, folk.blockPosition());
             beat = start + 80;
         }
+
+        @Override
+        String describe(ServerPlayer p) { return "good " + good + " of " + blow + ", next in " + (beat - p.serverLevel().getGameTime()); }
 
         @Override
         void tick(ServerPlayer p) {
@@ -451,7 +460,6 @@ public final class FolkTrials {
             boolean swing = p.swinging && armed;
             armed = !p.swinging;
             if (swing && Math.abs(to) <= FolkRules.BLOW_WINDOW) {
-                hit = true;
                 good++;
                 next(p, iron, true);
             } else if (swing && to <= 20 || to < -FolkRules.BLOW_WINDOW) next(p, iron, false);
@@ -460,7 +468,6 @@ public final class FolkTrials {
         private void next(ServerPlayer p, Vec3 iron, boolean rang) {
             sound(p, iron, rang ? SoundEvents.ANVIL_LAND : SoundEvents.ANVIL_BREAK, 0.6F, rang ? 1.2F + good * 0.03F : 0.7F);
             puff(p.serverLevel(), rang ? ParticleTypes.LAVA : ParticleTypes.SMOKE, iron, rang ? 6 : 10, 0.15);
-            hit = false;
             blow++;
             bar(p, rang ? "dwarves.1.rang" : "dwarves.1.dull", good, blow, FolkRules.BLOWS);
             if (blow - good > FolkRules.BLOWS - FolkRules.BLOWS_NEEDED) { failDay(p, "dwarves.1.cold"); return; }
@@ -562,6 +569,11 @@ public final class FolkTrials {
             bars = FloorBossController.forArenaBoss(p.serverLevel(), "folk_duel_" + p.getUUID(), ring, FolkRules.DUEL_RADIUS, FolkRules.DUEL_BARS, folk);
         }
 
+        @Override
+        String describe(ServerPlayer p) {
+            return "bar " + bars.currentBar() + " of " + bars.totalBars() + ", ring " + (circle == null ? "-" : circle.x + " " + circle.y + " " + circle.z + " in " + circleIn);
+        }
+
         private static net.minecraft.world.item.ItemStack weapon(People people) {
             return new net.minecraft.world.item.ItemStack(people == People.ELVES ? com.projectzero.registry.ModItems.IRON_KATANA.get() : com.projectzero.registry.ModItems.IRON_WARHAMMER.get());
         }
@@ -657,10 +669,10 @@ public final class FolkTrials {
     /** True when a click on somebody belongs to a trial and not to a talk. */
     static boolean onInteract(ServerPlayer p, FolkEntity folk) { return SESSIONS.get(p.getUUID()) instanceof Heat; }
 
-    /** For tests: the trial somebody is in, or "". */
-    public static String current(Player p) {
+    /** For {@code /pz folk trial}: what somebody is in the middle of. */
+    static String describe(ServerPlayer p) {
         Session s = SESSIONS.get(p.getUUID());
-        return s == null ? "" : s.getClass().getSimpleName();
+        return s == null ? "no trial" : s.getClass().getSimpleName() + " " + s.describe(p);
     }
 
     // ------------------------------------------------------------------ the sixth stats
