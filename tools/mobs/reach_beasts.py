@@ -671,6 +671,31 @@ def veilkeeper():
     return root
 
 
+# ------------------------------------------------------------------------------------------------ worn by the two peoples
+def angel_dress():
+    """What an angel has that a person has not, hung on the ordinary body: 'back' sits at the neck, 'crown' at the head's foot."""
+    root = Part("root")
+    back = root.add(Part("back", (0, 0, 0)))
+    wings(back, (1.4, 2.6, 2.3), 11.5, 13.0, ("rb_plume", "rb_white", "rb_plume"), 8, rot=(0.12, -0.72, -0.42), tips="rb_tip", thick=0.45)
+    crown = root.add(Part("crown", (0, 0, 0)))
+    halo(crown, 4.6, -10.6, 14, z=0.6, spikes=0)
+    for s in (1, -1):
+        kid(crown, (s * 4.2, -6.0, 0.6), (0.3, 0, s * 0.25)).box("rb_vein", -0.35, -2.8, -0.5, 0.7, 3.4, 1.4)
+    return root
+
+
+def devil_dress():
+    """Horns grown back over the skull and a tail with a hook of bone."""
+    root = Part("root")
+    back = root.add(Part("back", (0, 0, 0)))
+    W.scale_tail(back, "rb_hide", "rb_cinder", "rb_hide_dk", 5, 2.6, 2.8, (0, 11.0, 1.8), rot=(-0.75, 0.05, 0.1), end="rb_bone")
+    crown = root.add(Part("crown", (0, 0, 0)))
+    for s in (1, -1):
+        A.horn(crown, s, "rb_bone", (2.8, -7.2, -1.6), (-0.35, 0, 0.55), [(2.6, 1.8, 0, 0), (2.6, 1.5, -0.35, -0.15), (2.4, 1.1, -0.45, -0.25), (2.0, 0.7, -0.4, -0.3)], bands="rb_fire")
+        kid(crown, (s * 4.0, -3.6, 0.2), (0, s * -0.5, s * 0.45)).box("rb_hide", -0.3, -0.6, -0.4, 0.6, 1.4, 3.0)
+    return root
+
+
 #  id, builder, texture, preview scale, preview centre y
 MOBS = [
     ("plumb_warden", plumb_warden, (128, 128), 8, 2), ("vigil_lion", vigil_lion, (128, 128), 9, 8), ("watchwheel", watchwheel, (128, 128), 10, 9),
@@ -678,6 +703,7 @@ MOBS = [
     ("dawnhart", dawnhart, (128, 128), 5, -6), ("stillwader", stillwader, (128, 128), 5, -4), ("stormwright", stormwright, (128, 128), 5.5, -4),
     ("cairnback", cairnback, (128, 128), 5.5, 8), ("slagwarden", slagwarden, (128, 128), 6, 0), ("gloamgullet", gloamgullet, (128, 128), 6, 6),
     ("veilkeeper", veilkeeper, (256, 256), 2.6, -26),
+    ("angel_dress", angel_dress, (64, 64), 14, 4), ("devil_dress", devil_dress, (64, 64), 14, 4),
 ]
 JAVA = W.ROOT / "src/main/java/com/projectzero/client/reach"
 

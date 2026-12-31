@@ -29,7 +29,11 @@ public class WaveRenderer<T extends Mob & WaveAnimated> extends MobRenderer<T, W
 
     public WaveRenderer(EntityRendererProvider.Context ctx, ModelLayerLocation layer, String id, WaveRig rig,
                         float shadow, float scale, boolean hasAlt) {
-        super(ctx, new WaveModel<>(ctx.bakeLayer(layer), id, rig), shadow);
+        this(ctx, new WaveModel<>(ctx.bakeLayer(layer), id, rig), id, shadow, scale, hasAlt);
+    }
+
+    public WaveRenderer(EntityRendererProvider.Context ctx, WaveModel<T> model, String id, float shadow, float scale, boolean hasAlt) {
+        super(ctx, model, shadow);
         this.scale = scale;
         tex = ProjectZero.id("textures/entity/wave/" + id + ".png");
         glow = ProjectZero.id("textures/entity/wave/" + id + "_glow.png");

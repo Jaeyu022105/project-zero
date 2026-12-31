@@ -103,7 +103,10 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
         if (parts.containsKey("f3_wyrm")) for (int i = 1; parts.containsKey("orb" + i); i++) f2Hide.add(parts.get("orb" + i));
     }
 
-    private @Nullable ModelPart part(String name) {
+    /** Parts only one creature has: called before anything else is posed. */
+    protected void ownParts(T e, float partial) {}
+
+    protected final @Nullable ModelPart part(String name) {
         return parts.get(name);
     }
 
@@ -132,6 +135,7 @@ public class WaveModel<T extends Mob & WaveAnimated> extends HierarchicalModel<T
         for (ModelPart p : f3) p.visible = form >= 3;
         for (ModelPart p : f2Hide) p.visible = form < 3;
 
+        ownParts(e, partial);
         if (e.waveStone()) return;
 
         int act = e.waveAction();

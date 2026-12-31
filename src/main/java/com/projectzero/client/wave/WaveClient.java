@@ -33,6 +33,9 @@ public final class WaveClient {
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
 
+    /** For the peoples and beasts that other packages bring along ({@link com.projectzero.client.reach.ReachClient}). */
+    public static ModelLayerLocation layer(String id) { return new ModelLayerLocation(ProjectZero.id("wave/" + id), "main"); }
+
     private static void add(RegistryObject<? extends EntityType<?>> type, String id, Supplier<LayerDefinition> layer,
                             WaveRig rig, float shadow) {
         ENTRIES.add(new Entry(type, id, layer, rig, shadow, 1.0F, false));

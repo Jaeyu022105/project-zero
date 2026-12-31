@@ -36,6 +36,8 @@ public final class ReachLayers {
         WaveLayers.JOINTS.put("gloamgullet", new String[]{"leg_fl~:leg_fl_j1,leg_fl_j2", "leg_fr~:leg_fr_j1,leg_fr_j2", "leg_bl~:leg_bl_j1,leg_bl_j2", "leg_br~:leg_br_j1,leg_br_j2"});
         WaveLayers.PATHS.put("veilkeeper", new String[]{"body", "body/head", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/coat_l", "body/coat_r", "body/f2_loose_l", "body/f2_loose_r", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2", "dial", "dial/hour_12", "dial/hour_1", "dial/hour_2", "dial/hour_3", "dial/hour_4", "dial/hour_5", "dial/hour_6", "dial/hour_7", "dial/hour_8", "dial/hour_9", "dial/hour_10", "dial/hour_11"});
         WaveLayers.JOINTS.put("veilkeeper", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        WaveLayers.PATHS.put("angel_dress", new String[]{"back", "back/wing_l", "back/wing_r", "crown"});
+        WaveLayers.PATHS.put("devil_dress", new String[]{"back", "back/tail1", "back/tail1/tail2", "back/tail1/tail2/tail3", "back/tail1/tail2/tail3/tail4", "back/tail1/tail2/tail3/tail4/tail5", "crown"});
     }
 
     public static LayerDefinition plumb_warden() { return ReachMeshes1.plumb_warden(); }
@@ -51,4 +53,6 @@ public final class ReachLayers {
     public static LayerDefinition slagwarden() { return ReachMeshes2.slagwarden(); }
     public static LayerDefinition gloamgullet() { return ReachMeshes2.gloamgullet(); }
     public static LayerDefinition veilkeeper() { return ReachMeshes3.veilkeeper(); }
+    public static LayerDefinition angel_dress() { return ReachMeshes3.angel_dress(); }
+    public static LayerDefinition devil_dress() { return ReachMeshes3.devil_dress(); }
 }
