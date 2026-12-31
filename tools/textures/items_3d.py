@@ -2806,6 +2806,98 @@ def koi_bucket(n):
     return k
 
 
+# ================================================================ shrines and guardians (§28)
+
+@item
+def shell_scale(n):
+    """A plate from the Moss-Shell Sleeper: thick river stone, moss on its upper lip and a rune ring that glows."""
+    k = Kit(n, a=(0x7A8070, "stone"), d=(0x545A4C, "stone"), m=(0x5A8A3E, "leaf"), g=(0x96F0C4, "glow"), l=(0x86B45A, "leaf"))
+    rows = [(-3, 3), (-4.5, 4.5), (-5, 5), (-5, 5), (-5, 5), (-5, 5), (-4.5, 4.5), (-4, 4), (-3, 3), (-2, 2), (-1, 1)]
+    k.plate(rows, "d", z=7.4, th=1.0, bulge=1.8).plate([(a + .5, b - .5) for a, b in rows], "a", z=8.3, th=1.0, bulge=2.0)
+    k.plate([(-3.4, 3.4), (-5, 5), (-5.2, 5.2), (-3, 1), (-2.4, 0)], lambda x, j: "l" if (int(x + 9) + j) % 3 == 0 else "m", z=9.0, th=1.0, bulge=1.9, top=13.8)
+    for x, y, w, h in ((8, 9.6, 3, .7), (8, 5.8, 3, .7), (6.1, 7.7, .7, 3), (9.9, 7.7, .7, 3), (8, 7.7, 1, 1)): k.c(x, y, 11.1 - abs(x - 8) * .15, w, h, .5, "g", glow=True)
+    for x, y in ((4.6, 13.6), (7.2, 14), (10.6, 13.8)): k.c(x, y, 9.6, .7, 1.6, .7, "m", ("z", 22.5 if x < 8 else -22.5))
+    return k
+
+
+@item
+def whale_song(n):
+    """A curled shell of deep blue that hums: ribs along the curl, light in its mouth."""
+    k = Kit(n, a=(0x467A98, "bone"), d=(0x2E5670, "bone"), g=(0xBEFFF0, "glow"), l=(0x86B8CC, "bone"), i=(0x16303E, "ink"))
+    k.arc((11.5, 11.8, 8), (13.5, 4, 8), (6.2, 4.6, 8), 2.2, 3.2, lambda f: "l" if int(f * 11) % 3 == 0 else "a", n=7)
+    k.arc((11.5, 11.8, 8), (8, 15, 8), (7.6, 11, 8.2), 1.9, .9, lambda f: "d" if int(f * 7) % 2 else "a", n=5)
+    k.c(8.6, 9.6, 8.4, 1.6, 1.6, 1.6, "g", glow=True)
+    k.c(3.6, 4.8, 8, 1.2, 6.4, 6.4, "l").c(3.1, 4.8, 8, .6, 4.8, 4.8, "i").c(2.9, 4.8, 8, .5, 2.6, 2.6, "g", glow=True)
+    for x, y in ((11.6, 7), (10.6, 4.6), (8, 4)): k.c(x, y, 10.8, 1, 1, .5, "g", ("z", 45), glow=True)
+    return k
+
+
+@item
+def cloud_fang(n):
+    """Hoarfang's fang: white as marble, frost-blue at the root, with threads of cloud still clinging to it."""
+    k = Kit(n, a=(0xE4EAF4, "bone"), b=(0x7AB4E4, "gem"), t=(0xFFFFFF, "bone"), s=(0xAEB8CC, "bone"), c=(0xD8E6F6, "fur"))
+    k.arc((5.4, 13.6, 8), (4.6, 5, 8), (12, 1.2, 8), 2.7, .5, lambda f: "b" if f < .2 else "s" if f < .3 else "a" if f < .8 else "t", n=7)
+    k.box(5.6, 6, 10, 6.4, 11.6, 10.5, "s")
+    k.c(5, 14.4, 8, 5.2, .9, 5.2, "b", glow=True).c(5, 15, 8, 3.4, .7, 3.4, "s")
+    for x, y, z, w in ((3.4, 9.6, 9.6, 3), (8, 11.4, 6.6, 2.6)): k.c(x, y, z, w, .8, 1.4, "c").c(x + .5, y + .6, z, w * .5, .6, 1, "c")
+    return k
+
+
+@item
+def aurieth_wing_blade(n):
+    """A single blade out of one of her wings: a feather beaten from gold, ground sharp along one side."""
+    k = Kit(n, a=(0xDCAE48, "metal"), d=(0x8E6620, "metal"), e=(0xFFF4CC, "steel"), g=(0xFFE48A, "glow"), c=(0xE8E2D2, "cloth"))
+    for i in range(12):
+        t = i / 11
+        x, y, w = 4 + 7.4 * t ** 1.4, 2.6 + i * 1.05, 2.9 * min(1, .45 + t * 1.4) * (1 if t < .7 else max(.15, (1 - t) / .3))
+        k.box(x - w * .55, y, 7.6, x + w * .7, y + 1.1, 8.4, "a" if i % 2 else "d").box(x + w * .7, y - .3, 7.8, x + w, y + 1.1, 8.2, "e").box(x - w * .8, y - .5, 7.8, x - w * .55, y + .9, 8.2, "d")
+        k.c(x, y + .55, 8, .6, 1.2, 1.2, "g" if i % 3 == 1 else "d", glow=i % 3 == 1)
+    k.c(4, 1.7, 8, 1.5, 2.2, 1.5, "d").c(4, .8, 8, 2, .8, 2, "a").c(3.4, .2, 8.6, .7, 2, .3, "c", ("z", 22.5))
+    return k
+
+
+@item
+def legion_core(n):
+    """The heart of a stone soldier: a carved sandstone cube bound in bronze, a square blue light on every side."""
+    k = Kit(n, a=(0xBA9668, "stone"), d=(0x8A6A46, "stone"), m=(0xB8863A, "metal"), g=(0x7ADCFF, "glow"), i=(0x2C3A4C, "ink"))
+    k.box(3.5, 3.5, 3.5, 12.5, 12.5, 12.5, "a")
+    for x in (3, 11): 
+        for z in (3, 11): k.box(x, 3, z, x + 2, 13, z + 2, "d")
+    for y in (3, 11.6):
+        for a, b in (((3, 3), (13, 4.4)), ((3, 11.6), (13, 13)), ((3, 3), (4.4, 13)), ((11.6, 3), (13, 13))): k.box(a[0], y, a[1], b[0], y + 1.4, b[1], "m")
+    for ax in range(3):
+        for hi in (0, 1):
+            lo_, up = [5.5] * 3, [10.5] * 3; lo_[ax], up[ax] = (12.5, 13) if hi else (3, 3.5)
+            k.box(*lo_, *up, "i")
+            lo_, up = [6.5] * 3, [9.5] * 3; lo_[ax], up[ax] = (12.7, 13.4) if hi else (2.6, 3.3)
+            k.box(*lo_, *up, "g", glow=True)
+    k.c(12.6, 12.8, 5, 1.6, 1.4, 1.6, "d", ("y", 22.5))
+    return k
+
+
+@item
+def crag_horn(n):
+    """A mountain ram's horn, ridged all the way round, with a brass mouth and a red cord to carry it."""
+    k = Kit(n, a=(0xB49468, "bone"), d=(0x7E6240, "bone"), b=(0xC29A48, "metal"), r=(0x9A3A2C, "cloth"), i=(0x221812, "ink"))
+    k.arc((2.4, 9, 8), (3, 15.6, 8), (9, 12.4, 8), .5, 1.7, lambda f: "d" if int(f * 10) % 2 else "a", n=6)
+    k.arc((9, 12.4, 8), (13.6, 10, 8), (11.4, 4.6, 8), 1.7, 2.5, lambda f: "d" if int(f * 8) % 2 else "a", n=6)
+    k.c(11.2, 3.8, 8, 6, 1.4, 6, "b").c(11.2, 3, 8, 4.2, .4, 4.2, "i").c(2.4, 8.4, 8, 1.4, 1.6, 1.4, "b").c(9, 12.4, 8, 1, 4, 4, "b")
+    for x, y in ((3.2, 7.4), (4.2, 6), (5.4, 4.9), (6.8, 4.2), (8.2, 4)): k.c(x, y, 8, 1.6, .6, .6, "r", ("z", -45 if x < 5 else -22.5))
+    k.box(8.6, 1.2, 7.6, 9.2, 4, 7.9, "r").box(8, 1.8, 8, 8.5, 4, 8.3, "r")
+    return k
+
+
+@item
+def cliffroot_tonic(n):
+    """A clay flask with a bitter root stuck through the stopper, still with its leaf on."""
+    k = Kit(n, a=(0xA46444, "stone"), d=(0x744430, "stone"), p=(0xE0D2A6, "cloth"), w=(0x785432, "wood"), r=(0x9A7A50, "wood"), l=(0x6E9C46, "leaf"), m=(0x708C46, "leaf"))
+    for y, r, h, p in ((1.4, 3.2, 1, "d"), (2.4, 4.6, 5, "a"), (7.4, 3.6, 1.4, "a"), (8.8, 2, 2.6, "a")): k.box(8 - r, y, 8 - r * .7, 8 + r, y + h, 8 + r * .7, p).box(8 - r * .7, y, 8 - r, 8 + r * .7, y + h, 8 + r, p)
+    k.box(5, 3.6, 12.4, 11, 6.4, 12.9, "p").c(8, 5, 13, 1, 2, .3, "m").c(7, 5.4, 13, 1.4, .5, .3, "m", ("z", 22.5)).c(9, 5.4, 13, 1.4, .5, .3, "m", ("z", -22.5))
+    k.c(8, 9.4, 8, 4.6, .7, 4.6, "w").c(8, 11.6, 8, 3, 1.2, 3, "w")
+    k.tube([(8, 11.6, 8), (8.8, 13.4, 8), (10.4, 14.6, 8.4)], [.7, .5, .3], "r", step=.7).c(11, 15, 8.6, 2.2, .4, 1.4, "l", ("z", 22.5)).c(9.4, 14.6, 7.2, 1.8, .4, 1.2, "l", ("z", -22.5))
+    return k
+
+
 ICONLESS = {n for n in ITEMS if n.endswith("_egg")} | {"drake_scale", "serpent_scale", "koi_pellet"}
 
 

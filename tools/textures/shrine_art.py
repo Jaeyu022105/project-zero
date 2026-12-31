@@ -344,13 +344,13 @@ def crag_horn():
     im = canvas()
     for i in range(40):
         t = i / 39
-        a = math.pi * (0.95 + 1.15 * t)
-        x, y, r = 8.4 + 5.2 * math.cos(a), 9.2 + 5 * math.sin(a), 0.7 + 1.9 * t
+        a = math.pi * (0.9 + 0.95 * t)
+        x, y, r = 6.6 + 5 * math.cos(a), 10.2 + 6 * math.sin(a), 0.4 + 2.5 * t
         for dy in range(-3, 4):
             for dx in range(-3, 4):
                 if math.hypot(dx, dy) <= r: put(im, round(x + dx), round(y + dy), pal[clamp(3 - (dx + dy) * 0.6 - (i % 7 < 2) * 1.4)])
-    for x, y in ((12, 11), (13, 11), (14, 11), (12, 12), (13, 12), (14, 12)): put(im, x, y, (196, 156, 74) if y == 11 else (124, 90, 38))
-    for x, y in ((4, 11), (5, 12), (6, 13), (7, 13), (8, 13), (9, 13), (10, 12)): put(im, x, y, (150, 60, 46))
+    for x, y in ((9, 11), (10, 11), (11, 11), (12, 11), (13, 11), (9, 12), (10, 12), (11, 12), (12, 12), (13, 12)): put(im, x, y, (196, 156, 74) if y == 11 else (124, 90, 38))
+    for x, y in ((2, 12), (3, 13), (4, 14), (5, 14), (6, 14), (7, 13), (8, 13)): put(im, x, y, (150, 60, 46))
     return rim(im, (48, 34, 24))
 
 

@@ -276,6 +276,31 @@ public final class PlayerPoses {
     public static final Key[] USE_HUNTERS_PACK = placement(-0.12F, 0.19F, -3F, 208F);
     public static final Key[] USE_RANK_PACK = placement(-0.24F, 0.30F, -5F, 222F);
     public static final Key[] USE_STILLWATER_DRAUGHT = placement(-0.18F, 0.12F, -2F, 170F);
+    // Guardian tokens (§28c): the scale is pressed to the ground, the shell raised high, the fang thrown out ahead.
+    public static final Key[] USE_SHELL_SCALE = {
+            k(0.18F, -1.5F, -0.2F, 0F, -1.5F, 0.2F, 0F, 0F, -4F, 0F, 0.04F, 0.06F, 10, 0, 0),
+            full(k(0.55F, -0.55F, -0.25F, 0F, -0.55F, 0.25F, 0F, 0F, 24F, 0F, 0.26F, -0.08F, 0, 0, 0), 0.7F, 0.7F, 0.9F),
+            full(k(0.85F, -0.6F, -0.22F, 0F, -0.6F, 0.22F, 0F, 0F, 22F, 0F, 0.24F, -0.08F, 0, 0, 0), 0.7F, 0.7F, 0.85F)};
+    public static final Key[] USE_WHALE_SONG = {
+            k(0.20F, -1.2F, 0.1F, 0.1F, -0.3F, 0F, -0.15F, 0.1F, -2F, 0.02F, 0.03F, 0.05F, 12, 6, 0),
+            full(k(0.45F, -2.7F, -0.12F, 0.1F, -0.5F, 0.2F, -0.4F, -0.1F, -12F, 0F, -0.04F, 0F, -30, 0, 0), 0.15F, 0.35F, 0F),
+            full(k(0.88F, -2.75F, 0.12F, 0.18F, -0.6F, 0.2F, -0.5F, 0.12F, -13F, 0F, -0.04F, 0F, -34, 6, 0), 0.12F, 0.4F, 0F)};
+    public static final Key[] USE_CLOUD_FANG = {
+            k(0.20F, -2.2F, 0.6F, 0.2F, -0.9F, -0.2F, -0.1F, 0.4F, -8F, 0.1F, 0.08F, 0.14F, 26, 20, 0),
+            full(k(0.36F, -1.5F, -0.25F, 0F, 0.4F, 0F, -0.3F, -0.35F, 12F, -0.06F, 0.06F, -0.26F, -16, -10, 0), 0F, 0.3F, 0.4F),
+            full(k(0.72F, -1.45F, -0.2F, 0F, 0.35F, 0F, -0.25F, -0.3F, 10F, -0.05F, 0.05F, -0.22F, -12, -8, 0), 0F, 0.3F, 0.35F)};
+    /** The Crag Horn: lifted to the mouth with both hands, chest out, blown down the slope. */
+    public static final Key[] USE_CRAG_HORN = {
+            full(k(0.16F, -1.3F, -0.5F, 0.1F, -1.2F, 0.5F, -0.1F, 0F, -6F, 0F, 0.02F, 0.06F, 8, 0, 0), 1.1F, 1.1F, 0F),
+            full(k(0.40F, -1.75F, -0.62F, 0.1F, -1.6F, 0.6F, -0.1F, 0F, -12F, 0F, 0F, 0.08F, 4, 0, 0), 1.0F, 1.0F, 0.1F),
+            full(k(0.85F, -1.7F, -0.58F, 0.1F, -1.55F, 0.56F, -0.1F, 0F, 6F, 0F, 0.04F, -0.1F, -6, 0, 0), 0.9F, 0.9F, 0.2F)};
+    public static final Key[] USE_CLIFFROOT_TONIC = placement(-0.09F, 0.31F, -6F, 211F);
+    public static final Key[] HOLD_WING_BLADE = placement(0.29F, 0.09F, 1F, 163F);
+    public static final Key[] HOLD_LEGION_CORE = placement(0.03F, 0.41F, 7F, 149F);
+    /** The Graveborn Edge falls like a verdict: three slow, heavy cuts, each from a different height. */
+    public static final Key[][] GRAVEBORN = {AXE[0], SWING_BACK, SLAM};
+    /** The Unclaimed Blade answers quicker: wide turns, a thrust to end it. */
+    public static final Key[][] UNCLAIMED = {SWING, SWING_BACK, AXE[0], SWING_THRUST};
     public static final Key[] USE_BRIAR_HEARTWOOD = placement(0.14F, 0.22F, 3F, 185F);
     // Furniture: a chair is swung down by its back, the armchair heaved low with a lean, the table
     // tipped onto its legs with both arms wide, the desk set down with a deep knee bend.
@@ -321,6 +346,15 @@ public final class PlayerPoses {
         if (item == com.projectzero.registry.ModItems.GUILD_HALL_CHARTER.get()) return USE_REGIONAL_MAP;
         if (item == com.projectzero.registry.ModItems.GUILD_CHEST.get()
                 || item == com.projectzero.registry.ModItems.MURAL_TABLET.get()) return PLACE_BLOCK;
+        if (item == com.projectzero.shrine.ShrineContent.GRAVEBORN_EDGE.get()) return GRAVEBORN[combo % GRAVEBORN.length];
+        if (item == com.projectzero.shrine.ShrineContent.UNCLAIMED_BLADE_ITEM.get()) return UNCLAIMED[combo % UNCLAIMED.length];
+        if (item == com.projectzero.shrine.ShrineContent.SHELL_SCALE.get()) return USE_SHELL_SCALE;
+        if (item == com.projectzero.shrine.ShrineContent.WHALE_SONG.get()) return USE_WHALE_SONG;
+        if (item == com.projectzero.shrine.ShrineContent.CLOUD_FANG.get()) return USE_CLOUD_FANG;
+        if (item == com.projectzero.shrine.ShrineContent.CRAG_HORN.get()) return USE_CRAG_HORN;
+        if (item == com.projectzero.shrine.ShrineContent.CLIFFROOT_TONIC.get()) return USE_CLIFFROOT_TONIC;
+        if (item == com.projectzero.shrine.ShrineContent.AURIETH_WING_BLADE.get()) return HOLD_WING_BLADE;
+        if (item == com.projectzero.shrine.ShrineContent.LEGION_CORE.get()) return HOLD_LEGION_CORE;
         if (item instanceof net.minecraft.world.item.SwordItem) return COMBO[combo % COMBO.length];
         if (item instanceof net.minecraft.world.item.AxeItem) return choppingLog ? AXE_LOG_CHOP
                 : sprinting ? AXE_SPRINT : AXE[combo % AXE.length];
