@@ -5,6 +5,7 @@ uniform sampler2D Pictures; // 16 x 16 block pictures, 128 is the block's averag
 uniform vec3 FogCol;
 uniform vec3 SkyCol;
 uniform vec4 Fog;
+uniform vec2 Air;       // how high the eye is over the sea, and over how much height the air thins out
 uniform vec2 Edge;
 uniform vec3 MaskAt;
 uniform vec3 LightDir;
@@ -118,9 +119,16 @@ void main() {
     }
 
     float game = smoothstep(Fog.x, Fog.y, d);
-    float haze = 1.0 - (1.0 - game) * exp(-max(0.0, d - Fog.z) / Fog.w);
-    // clear air is bluer than the bright band at the horizon
-    vec3 air = mix(mix(FogCol, SkyCol, 0.7), FogCol, haze * haze);
-    c = mix(c, air, haze);
+    // Air is thick down low and thin high up: from a peak one sees far over the land, while the horizon still drowns in grey.
+    float from = max(Air.x, 0.0) / Air.y, to = max(Air.x + place.y, 0.0) / Air.y;
+    float thick = abs(to - from) < 0.01 ? exp(-from) : (exp(-from) - exp(-to)) / (to - from);
+    float through = max(0.0, length(place) - Fog.z) * thick / Fog.w;
+    // blue is lost first on the way, so each ridge is paler and cooler than the one before it
+    vec3 left = exp(-through * vec3(0.86, 1.0, 1.16)) * (1.0 - game);
+    float haze = 1.0 - left.g;
+    vec3 air = mix(FogCol, SkyCol, 0.5 * (1.0 - haze) * (1.0 - haze));
+    // halfway out it is greyer than the sky; at the very end it has the sky's own colour, so no edge shows there
+    air = mix(air, vec3(dot(air, vec3(0.30, 0.59, 0.11))), 0.9 * haze * (1.0 - haze));
+    c = c * left + air * (1.0 - left);
     fragColor = vec4(c, 1.0 - smoothstep(Edge.x, Edge.y, flat_));
 }

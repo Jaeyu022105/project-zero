@@ -123,11 +123,11 @@ public final class FarRenderer {
 
     public static float depthB() { return 2 * far * NEAR / (far - NEAR); }
 
-    /** Blocks over which clear air takes most of the colour out of the land. */
+    /** Blocks over which the air at sea level takes most of the colour out of the land. */
     public static float haze() {
-        float h = Mth.lerp(SkyState.dusk, 8000F, 6500F);
-        h = Mth.lerp(SkyState.rain, h, 2200F);
-        return Mth.lerp(SkyState.thunder, h, 1300F) / Math.max(0.05F, ClientConfig.FAR_VIEW_HAZE.get().floatValue());
+        float h = Mth.lerp(SkyState.dusk, 2600F, 2200F);
+        h = Mth.lerp(SkyState.rain, h, 1000F);
+        return Mth.lerp(SkyState.thunder, h, 600F) / Math.max(0.05F, ClientConfig.FAR_VIEW_HAZE.get().floatValue());
     }
 
     // ---------------------------------------------------------------- fog
@@ -251,6 +251,7 @@ public final class FarRenderer {
             sh.safeGetUniform("FogCol").set(fog[0], fog[1], fog[2]);
             sh.safeGetUniform("SkyCol").set((float) sky.x, (float) sky.y, (float) sky.z);
             sh.safeGetUniform("Fog").set(fogStart, fogEnd, view, haze());
+            sh.safeGetUniform("Air").set((float) cam.y - level.getSeaLevel(), 500F);
             sh.safeGetUniform("Edge").set(reach * 0.82F, reach);
             sh.safeGetUniform("MaskAt").set((float) (FarMask.x0 * 16.0 - cam.x), (float) (FarMask.z0 * 16.0 - cam.z), FarMask.SIZE * 16F);
             sh.safeGetUniform("LightDir").set(SkyState.LIGHT_DIR.x, SkyState.LIGHT_DIR.y, SkyState.LIGHT_DIR.z);

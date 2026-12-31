@@ -11,6 +11,7 @@ Last updated: **2026-12-28**
 ## Done
 
 - **Sky Pillars with depth (2026-12-28):** shelves, overhangs, cracks, broken tops and rubble in new land; far cliffs show their rock bands and shadows in every world. Waiting for the owner's look.
+- **Distance haze and no striped mountains (2026-12-31, §43):** far land fades into grey towards the horizon, less so from high up; sand and salt no longer climb mountains and salt pools lie on level ground (new land only).
 - **Far view with villages, fewer faces and no holes (2026-12-28, §43):** the game's own villages show from afar, floating islands have air under them, waterfalls fall, the far sea has the near sea's colour, holes in woods and beside ponds are gone. About a third of the faces in woods, and finished land is kept on disk. Existing worlds too. Waiting for the owner's look and a new frame rate measurement.
 - **New water (2026-12-28, §36l):** clear water after the owner's video (turquoise shallows, navy depths, mirror images, light on the floor), ponds and lakes with wind only, nine kinds of water from warm sea to swamp, no foam over grass, no water over train windows. Existing worlds too. Waiting for the owner's look; frame rate on the owner's PC not measured yet.
 - **Fewer freezes (2026-12-28):** the game no longer stands still while a town or railway is planned (trains near branch lines, dragons and gates appearing in new land), and no longer writes 37 MB of warnings. Low frame rate is still being measured on the owner's PC.
