@@ -24,6 +24,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue PLANT_WIND;
     public static final ForgeConfigSpec.BooleanValue BLOCK_MOTION;
     public static final ForgeConfigSpec.BooleanValue WATERFALL_MIST;
+    public static final ForgeConfigSpec.BooleanValue LIVING_FACES;
     public static final ForgeConfigSpec.BooleanValue ROPE_BRIDGE_PHYSICS;
     public static final ForgeConfigSpec.DoubleValue ROPE_BRIDGE_CAMERA;
     public static final ForgeConfigSpec.BooleanValue REALISTIC_CLOUDS;
@@ -135,6 +136,8 @@ public final class ClientConfig {
                 .define("fallingLeaves", true);
         FIREFLIES = b.comment("Glowing fireflies drift around firefly bushes at night and swarm over water at dusk.")
                 .define("fireflies", true);
+        LIVING_FACES = b.comment("Eyes that blink and look around, and mouths that move, on people and players.")
+                .define("livingFaces", true);
         FOLIAGE = b.comment("Grass, ferns, flowers and leaves that cover the ground near you: OFF, LOW, MEDIUM, HIGH or ULTRA.",
                         "Always off while a shader-pack mod (Iris, Oculus) is loaded.")
                 .defineEnum("groundCover", com.projectzero.client.foliage.FoliageDetail.HIGH);
