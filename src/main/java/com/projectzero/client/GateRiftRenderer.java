@@ -136,6 +136,8 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
         suctionStreams(pose, buffers.getBuffer(RenderType.eyes(STREAM)), radius, t, sr, sg, sb, broken);
         if (!ancient) {
             disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * breathe, 0F, r * 0.5F + 0.5F, g * 0.5F + 0.5F, b * 0.5F + 0.5F, 0.015F);
+            // a second, golden lip turning the other way: this rift was opened with a key
+            if (be.keyOwner() != null) disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * (1.16F + 0.02F * (float) Math.sin(t * 3F)), t * -12F, sr, sg, sb, 0.02F);
         }
         // Three dimensional toroidal lips catch light at different depths.
         tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.98F * (ancient ? 1F : breathe),

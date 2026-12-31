@@ -186,7 +186,7 @@ public final class HiredTeams extends SavedData {
         HiredHunterEntity h = ModSystemContent.HIRED_HUNTER.get().create(level);
         if (h == null) return null;
         h.hire(p, m, rank);
-        Vec3 at = p.position();
+        Vec3 at = p.onGround() ? p.position() : null;
         for (int i = 0; i < 14; i++) {
             double a = Math.toRadians(p.getYRot() + 90) + Math.PI + (level.random.nextDouble() - 0.5) * 2.6, far = 1.6 + level.random.nextDouble() * 2.4;
             BlockPos.MutableBlockPos q = BlockPos.containing(p.getX() + Math.cos(a) * far, p.getY() + 2, p.getZ() + Math.sin(a) * far).mutable();
@@ -196,6 +196,7 @@ public final class HiredTeams extends SavedData {
             at = spot;
             break;
         }
+        if (at == null) return null;                                        // whoever pays is in the air: wait for them to land
         h.moveTo(at.x, at.y, at.z, p.getYRot(), 0);
         h.yBodyRot = h.yHeadRot = p.getYRot();
         level.addFreshEntity(h);

@@ -348,6 +348,9 @@ public class HiredHunterEntity extends PathfinderMob implements DialogueSpeaker,
         if (!level().isClientSide()) HiredTeams.fell(this);
     }
 
+    /** They jump after whoever pays, wherever that leads. */
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
     @Override
     public boolean shouldBeSaved() { return false; }
     @Override

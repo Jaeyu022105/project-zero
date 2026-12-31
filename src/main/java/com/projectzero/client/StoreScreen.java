@@ -51,7 +51,7 @@ public class StoreScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        super.renderBackground(g, mx, my, pt);
+        if (!FloatingPanel.painting()) super.renderBackground(g, mx, my, pt);
         SystemUi.window(g, left, top, W, H);
         g.fill(left + 1, top + 1, left + W - 1, top + 24, SystemUi.PANEL_DEEP);
     }
