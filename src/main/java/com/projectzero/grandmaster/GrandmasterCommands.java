@@ -50,7 +50,7 @@ public final class GrandmasterCommands {
                 + " | Mornings: " + d.morningsDone() + "/" + GrandmasterRules.MORNINGS_REQUIRED
                 + " | Step Cooldown: " + cdDays + "d").withStyle(ChatFormatting.WHITE), false);
         src.sendSuccess(() -> Component.literal("  Mastered Path: " + (d.hasMasteredPath() ? d.masteredPathId() : "(none)")
-                + " | Martial Sum: " + d.specialStatValue()
+                + " | " + GrandmasterRules.statOf(d.masteredPathId()) + ": " + d.specialStatValue()
                 + " (XP " + d.statXp() + "/" + GrandmasterRules.xpNeededForNextPoint(Math.max(1, d.specialStatValue()))
                 + ", daily " + d.dailyXpEarned() + "/" + GrandmasterRules.DAILY_GROWTH_XP_CAP + ")")
                 .withStyle(ChatFormatting.AQUA), false);
@@ -87,7 +87,7 @@ public final class GrandmasterCommands {
             GrandmasterPath path = GrandmasterPathRegistry.get(pathId);
             if (path != null) TitleService.unlockDirect(sp, path.titleId());
             src.sendSuccess(() -> Component.literal("Completed Grandmaster Path '" + pathId
-                    + "'. Martial Sum = " + d.specialStatValue()), false);
+                    + "'. " + GrandmasterRules.statOf(pathId) + " = " + d.specialStatValue()), false);
         } else {
             d.setCurrentStep(n);
             GrandmasterService.set(sp, d);

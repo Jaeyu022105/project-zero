@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "people=elves": {
+      "model": "projectzero:block/name_stone_elves"
+    },
+    "people=dwarves": {
+      "model": "projectzero:block/name_stone_dwarves"
+    }
+  }
+}

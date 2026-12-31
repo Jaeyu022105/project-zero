@@ -153,6 +153,8 @@ public final class ModItems {
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASSOCIATION_LOUNGE_HUNTER, 0x3A3F4B, 0x9BB0C4, new Item.Properties()));
 
     // ---- Hanging Mist Sect Post & Herbalist Pills ----
+    public static final RegistryObject<Item> NAME_STONE = ITEMS.register("name_stone",
+            () -> new BlockItem(ModBlocks.NAME_STONE.get(), new Item.Properties()));
     public static final RegistryObject<Item> SECT_POST = ITEMS.register("sect_post",
             () -> new BlockItem(ModBlocks.SECT_POST.get(), new Item.Properties()));
     public static final RegistryObject<Item> CLEAR_BREATH_PILL = ITEMS.register("clear_breath_pill",

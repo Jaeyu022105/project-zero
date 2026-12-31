@@ -23,6 +23,10 @@ public final class ModStructures {
     public static final RegistryObject<StructureType<WorldTreeStructure>> WORLD_TREE = TYPES.register("world_tree", () -> () -> WorldTreeStructure.CODEC);
     public static final RegistryObject<StructurePieceType> WORLD_TREE_PIECE = PIECES.register("world_tree", () -> (StructurePieceType) WorldTreePiece::new);
 
+    /** Elven tree villages and dwarven holds, and the piece they share with the elves' city (peoples/settle). */
+    public static final RegistryObject<StructureType<com.projectzero.peoples.settle.SettlementStructure>> SETTLEMENT = TYPES.register("settlement", () -> () -> com.projectzero.peoples.settle.SettlementStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> SETTLEMENT_PIECE = PIECES.register("settlement", () -> (StructurePieceType) com.projectzero.peoples.settle.SettlementPiece::new);
+
     public static final RegistryObject<StructureType<MistfallCaveStructure>> MISTFALL_CAVE =
             TYPES.register("mistfall_cave", () -> () -> MistfallCaveStructure.CODEC);
     public static final RegistryObject<StructurePieceType> MISTFALL_CAVE_PIECE =

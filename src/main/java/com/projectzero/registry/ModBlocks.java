@@ -188,6 +188,10 @@ public final class ModBlocks {
     public static final RegistryObject<Block> SECT_POST = BLOCKS.register("sect_post",
             com.projectzero.sect.SectPostBlock::new);
 
+    /** Stone with an elf's or a dwarf's name on it, in the wall of their home (peoples/). */
+    public static final RegistryObject<Block> NAME_STONE = BLOCKS.register("name_stone",
+            com.projectzero.peoples.FolkMarkerBlock::new);
+
     /** Overworld biome-lord lair arena centre & doorway seal marker. TODO(claude-art) */
     public static final RegistryObject<Block> LAIR_HEART = BLOCKS.register("lair_heart",
             com.projectzero.lairs.LairHeartBlock::new);

@@ -5,6 +5,27 @@
   "stat_id": "spirit_affinity",
   "stat_name_key": "grandmaster.projectzero.stat.spirit_affinity",
   "title": "projectzero:elf_grandmaster",
-  "implemented": false,
-  "steps": []
+  "implemented": true,
+  "steps": [
+    {
+      "id": "five_nights",
+      "name_key": "grandmaster.projectzero.step.five_nights.name",
+      "desc_key": "grandmaster.projectzero.step.five_nights.desc"
+    },
+    {
+      "id": "seedlight",
+      "name_key": "grandmaster.projectzero.step.seedlight.name",
+      "desc_key": "grandmaster.projectzero.step.seedlight.desc"
+    },
+    {
+      "id": "elders_question",
+      "name_key": "grandmaster.projectzero.step.elders_question.name",
+      "desc_key": "grandmaster.projectzero.step.elders_question.desc"
+    },
+    {
+      "id": "rooted_duel",
+      "name_key": "grandmaster.projectzero.step.rooted_duel.name",
+      "desc_key": "grandmaster.projectzero.step.rooted_duel.desc"
+    }
+  ]
 }

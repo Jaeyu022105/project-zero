@@ -24,7 +24,10 @@ public final class AssociationShopRegistry {
             FRONTIER_SUPPLIES, TAVERN_MENU,
             // Town trades (TownServices.shopFor)
             "town_bakery", "town_smithy", "town_carpenter", "town_tannery", "town_stables", "town_farm",
-            "town_general", "town_alchemist", "town_scholar", "town_fish"
+            "town_general", "town_alchemist", "town_scholar", "town_fish",
+            // Elves and dwarves (peoples/FolkRole)
+            "elf_lore", "elf_bowyer", "elf_herbs", "elf_weaver", "elf_tea",
+            "dwarf_smithy", "dwarf_brewhall", "dwarf_mason", "dwarf_gems", "dwarf_hearth", "dwarf_lore"
     ).collect(java.util.stream.Collectors.toUnmodifiableMap(id -> id, AssociationShopRegistry::load));
 
     public static List<ShopOffer> offers(String shopId) {

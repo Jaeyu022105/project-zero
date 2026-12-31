@@ -66,6 +66,7 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.ASSOCIATION_APPRAISER.get(), AssociationStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.ASSOCIATION_LOUNGE_HUNTER.get(), AssociationStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.TOWNSFOLK.get(), TownsfolkRenderer::new);
+        event.registerEntityRenderer(ModEntities.FOLK.get(), com.projectzero.client.peoples.FolkRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_PERSON.get(), TownsfolkRenderer::new);
         event.registerEntityRenderer(ModEntities.MENTOR.get(), MentorRenderer::new);
         event.registerEntityRenderer(com.projectzero.registry.ModSystemContent.HIRED_HUNTER.get(), HiredHunterRenderer::new);
@@ -235,6 +236,7 @@ public final class ClientModEvents {
     public static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(GauntletLayer.WIDE, () -> GauntletLayer.create(false));
         event.registerLayerDefinition(GauntletLayer.SLIM, () -> GauntletLayer.create(true));
+        com.projectzero.client.peoples.FolkRenderer.layers(event);
         event.registerLayerDefinition(BackpackLayer.WIDE, () -> BackpackLayer.create(false));
         event.registerLayerDefinition(BackpackLayer.SLIM, () -> BackpackLayer.create(true));
         event.registerLayerDefinition(com.projectzero.client.anim.Joints.PLAYER, () -> com.projectzero.client.anim.Joints.player(false));

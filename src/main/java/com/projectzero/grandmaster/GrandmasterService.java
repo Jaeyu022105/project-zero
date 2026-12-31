@@ -170,9 +170,14 @@ public final class GrandmasterService {
 
     /** Grants slow Martial Sum practice XP (respects daily cap). */
     public static void awardMartialPractice(ServerPlayer player, int amount) {
+        practice(player, GrandmasterRules.PATH_HANGING_MIST, amount);
+    }
+
+    /** Slow growth of a path's sixth stat with use. */
+    public static void practice(ServerPlayer player, String pathId, int amount) {
         if (amount <= 0) return;
         PlayerGrandmaster d = get(player);
-        if (!d.holdsMartialSum() || d.specialStatValue() >= GrandmasterRules.STAT_MAX) return;
+        if (!d.hasMasteredPath() || !pathId.equals(d.masteredPathId()) || d.specialStatValue() >= GrandmasterRules.STAT_MAX) return;
 
         long today = Math.floorDiv(Math.max(0L, player.serverLevel().getDayTime()), GrandmasterRules.TICKS_PER_DAY);
         if (d.lastXpDay() != today) {
@@ -196,9 +201,10 @@ public final class GrandmasterService {
         }
         set(player, d);
         if (leveled) {
-            Component msg = Component.translatable("message.projectzero.grandmaster.martial_sum_up", d.specialStatValue())
+            Component msg = Component.translatable("message.projectzero.grandmaster.stat_up",
+                    Component.translatable(GrandmasterPathRegistry.get(pathId).statNameKey()), d.specialStatValue())
                     .withStyle(ChatFormatting.GOLD);
-            SystemNotices.system(player, NoticeType.LEVEL_UP, Component.literal("MARTIAL SUM"), msg, msg);
+            SystemNotices.system(player, NoticeType.LEVEL_UP, Component.translatable("message.projectzero.grandmaster.stat_header"), msg, msg);
             player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP,
                     SoundSource.PLAYERS, 0.7F, 1.3F);
         }
@@ -238,7 +244,8 @@ public final class GrandmasterService {
                 return "Requires defeating the Ape King Houzhan.";
             }
         }
-        return null;
+        Component need = com.projectzero.peoples.FolkTrials.startRequirement(player, path.id());
+        return need == null ? null : need.getString();
     }
 
     /** Starts a grandmaster path. If switching from another path, resets the old stat and applies switch cooldown. */
@@ -269,7 +276,7 @@ public final class GrandmasterService {
         set(player, d);
 
         Component msg = Component.translatable("message.projectzero.grandmaster.started",
-                Component.translatable(path.nameKey())).withStyle(ChatFormatting.GOLD);
+                Component.translatable(path.nameKey()), Component.translatable(path.steps().get(0).nameKey())).withStyle(ChatFormatting.GOLD);
         SystemNotices.system(player, NoticeType.QUEST, Component.literal("GRANDMASTER PATH"), msg, msg);
         return null;
     }
@@ -294,24 +301,39 @@ public final class GrandmasterService {
                 SoundSource.PLAYERS, 0.85F, 1.15F);
     }
 
-    private static void completeHangingMistPath(ServerPlayer player, PlayerGrandmaster d) {
+    /** For the trials of other paths (peoples/FolkTrials): on to the next step, with the usual wait before it. */
+    public static void advance(ServerPlayer player, int nextStep, String noticeKey) {
+        advanceStep(player, get(player), nextStep, noticeKey);
+    }
+
+    /** A lost trial: the same step again after the usual wait. */
+    public static void failStep(ServerPlayer player) {
+        PlayerGrandmaster d = get(player);
+        d.setStepCooldownUntil(player.serverLevel().getDayTime() + GrandmasterRules.STEP_COOLDOWN_TICKS);
+        set(player, d);
+    }
+
+    /** The last trial of a path is won. */
+    public static void complete(ServerPlayer player, String pathId) {
+        PlayerGrandmaster d = get(player);
         d.setActivePathId("");
         d.setCurrentStep(5);
-        d.setMasteredPathId(GrandmasterRules.PATH_HANGING_MIST);
+        d.setMasteredPathId(pathId);
         d.setSpecialStatValue(Math.max(GrandmasterRules.STAT_START, d.specialStatValue()));
         d.setStatXp(0);
         d.setStepCooldownUntil(0L);
         set(player, d);
 
-        GrandmasterPath path = GrandmasterPathRegistry.get(GrandmasterRules.PATH_HANGING_MIST);
+        GrandmasterPath path = GrandmasterPathRegistry.get(pathId);
         if (path != null) {
             TitleService.unlockDirect(player, path.titleId());
         }
         player.connection.send(new ClientboundSetTitleTextPacket(
                 Component.literal("GRANDMASTER").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)));
         player.connection.send(new ClientboundSetSubtitleTextPacket(
-                Component.translatable("title.projectzero.mist_grandmaster").withStyle(ChatFormatting.AQUA)));
-        Component msg = Component.translatable("message.projectzero.grandmaster.completed")
+                Component.translatable(path != null ? "title.projectzero." + path.titleId().getPath() : "").withStyle(ChatFormatting.AQUA)));
+        Component msg = Component.translatable(GrandmasterRules.PATH_HANGING_MIST.equals(pathId)
+                        ? "message.projectzero.grandmaster.completed" : "message.projectzero.grandmaster.completed." + pathId)
                 .withStyle(ChatFormatting.GOLD);
         SystemNotices.system(player, NoticeType.TITLE, Component.literal("GRANDMASTER"), msg, msg);
         player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
@@ -614,7 +636,7 @@ public final class GrandmasterService {
                     Component.literal("THE DUEL"), msg, msg);
         }
         if (victory) {
-            completeHangingMistPath(player, get(player));
+            complete(player, GrandmasterRules.PATH_HANGING_MIST);
         } else {
             PlayerGrandmaster d = get(player);
             d.setStepCooldownUntil(player.serverLevel().getDayTime() + GrandmasterRules.STEP_COOLDOWN_TICKS);

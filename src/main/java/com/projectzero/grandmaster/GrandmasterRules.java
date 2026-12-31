@@ -7,6 +7,15 @@ public final class GrandmasterRules {
     private GrandmasterRules() {}
 
     public static final String PATH_HANGING_MIST = "hanging_mist";
+
+    /** The sixth stat a path gives. */
+    public static String statOf(String pathId) {
+        return switch (pathId) {
+            case PATH_ELVES -> "spirit_affinity";
+            case PATH_DWARVES -> "anvil_heart";
+            default -> "martial_sum";
+        };
+    }
     public static final String PATH_ELVES = "elves";
     public static final String PATH_DWARVES = "dwarves";
 

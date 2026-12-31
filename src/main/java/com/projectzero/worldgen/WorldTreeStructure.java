@@ -45,6 +45,7 @@ public class WorldTreeStructure extends WildBuild {
         return Optional.of(new GenerationStub(base, builder -> {
             builder.addPiece(new WorldTreePiece(base, seed, dead));
             if (dead) hollow(ctx, base, seed).ifPresent(builder::addPiece);
+            else builder.addPiece(com.projectzero.peoples.settle.SettlementStructure.city(ctx, base, seed));
         }));
     }
 
@@ -79,6 +80,9 @@ public class WorldTreeStructure extends WildBuild {
         return GroundHeights.top(ctx.chunkGenerator(), Mth.floor(base.getX() + Math.cos(angle) * r), Mth.floor(base.getZ() + Math.sin(angle) * r),
                 Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
     }
+
+    /** True for the living tree, where the elves have their city. */
+    public boolean settled() { return !dead; }
 
     @Override
     public int halfWidth() { return WorldTreeShape.REACH; }

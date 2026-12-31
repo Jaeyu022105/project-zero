@@ -1,0 +1,66 @@
+{
+  "id": "dwarf_smithy",
+  "offers": [
+    {
+      "item": "projectzero:iron_warhammer",
+      "count": 1,
+      "price": 320,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:iron_great_axe",
+      "count": 1,
+      "price": 320,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:iron_greatsword",
+      "count": 1,
+      "price": 320,
+      "stock_per_day": 2,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 8,
+      "price": 80,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:kite_shield",
+      "count": 1,
+      "price": 280,
+      "stock_per_day": 2,
+      "minimum_rank": "D",
+      "min_standing": {
+        "faction": "dwarves",
+        "band": "friendly"
+      }
+    },
+    {
+      "item": "minecraft:diamond_axe",
+      "count": 1,
+      "price": 900,
+      "stock_per_day": 1,
+      "minimum_rank": "C",
+      "min_standing": {
+        "faction": "dwarves",
+        "band": "honored"
+      }
+    },
+    {
+      "item": "minecraft:diamond_chestplate",
+      "count": 1,
+      "price": 1900,
+      "stock_per_day": 1,
+      "minimum_rank": "C",
+      "min_standing": {
+        "faction": "dwarves",
+        "band": "revered"
+      }
+    }
+  ]
+}
