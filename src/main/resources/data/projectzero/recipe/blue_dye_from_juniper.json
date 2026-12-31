@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "projectzero:juniper"
+    },
+    {
+      "item": "projectzero:juniper"
+    }
+  ],
+  "result": {
+    "id": "minecraft:blue_dye",
+    "count": 1
+  }
+}

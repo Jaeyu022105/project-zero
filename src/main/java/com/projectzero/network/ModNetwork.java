@@ -77,8 +77,9 @@ public final class ModNetwork {
     // 81: The far view starts at single blocks (every level one up, §43).
     // 82: Whirlpools (WhirlPacket, §36o).
     // 84: Layers in the far view's tiles, and its landmarks (FarMarksPacket, §43).
-    // 86: The Monarchs' crown window (OpenCrownPacket, CrownActionPacket, §24c).
-    private static final int PROTOCOL_VERSION = 86;
+    // 86: Several red gate worlds (which world, its size and how far its hazard has come in SyncRedGateClockPacket, §9).
+    // 90: The Monarchs' crown window (OpenCrownPacket, CrownActionPacket, §24c).
+    private static final int PROTOCOL_VERSION = 90;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

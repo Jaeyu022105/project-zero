@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "#projectzero:shrub/bracken",
+    "#projectzero:shrub/emberleaf",
+    "#projectzero:shrub/dogrose",
+    "#projectzero:shrub/moorbell",
+    "#projectzero:shrub/silverbrush",
+    "#projectzero:shrub/juniper",
+    "#projectzero:shrub/broadfan",
+    "#projectzero:shrub/mirewillow"
+  ]
+}

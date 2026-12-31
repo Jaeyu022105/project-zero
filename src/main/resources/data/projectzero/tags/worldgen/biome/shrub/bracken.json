@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:is_taiga",
+    "minecraft:forest",
+    "minecraft:dark_forest",
+    "minecraft:windswept_forest",
+    "minecraft:old_growth_birch_forest",
+    "projectzero:elderwood",
+    "projectzero:gloamwood",
+    "projectzero:old_cedar_shade",
+    "projectzero:mistpine_slopes",
+    "projectzero:palefir_wilds",
+    "projectzero:pinefell",
+    "projectzero:greenholm",
+    "projectzero:frostpine_heights",
+    "projectzero:drowned_grove"
+  ]
+}
