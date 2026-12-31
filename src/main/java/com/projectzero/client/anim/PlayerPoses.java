@@ -353,7 +353,7 @@ public final class PlayerPoses {
         if (item == com.projectzero.shrine.ShrineContent.CLOUD_FANG.get()) return USE_CLOUD_FANG;
         if (item == com.projectzero.shrine.ShrineContent.CRAG_HORN.get()) return USE_CRAG_HORN;
         if (item == com.projectzero.shrine.ShrineContent.CLIFFROOT_TONIC.get()) return USE_CLIFFROOT_TONIC;
-        if (item == com.projectzero.shrine.ShrineContent.AURIETH_WING_BLADE.get()) return HOLD_WING_BLADE;
+        if (item == com.projectzero.shrine.ShrineContent.WING_BLADE.get()) return HOLD_WING_BLADE;
         if (item == com.projectzero.shrine.ShrineContent.LEGION_CORE.get()) return HOLD_LEGION_CORE;
         if (item instanceof net.minecraft.world.item.SwordItem) return COMBO[combo % COMBO.length];
         if (item instanceof net.minecraft.world.item.AxeItem) return choppingLog ? AXE_LOG_CHOP

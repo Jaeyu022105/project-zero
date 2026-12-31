@@ -2805,6 +2805,9 @@ def main():
     import shrine_beasts   # the shrines' guardians and the Dominion's wardens (§28, §32f)
     if shrine_beasts.MOBS[0] not in MOBS:
         MOBS.extend(shrine_beasts.MOBS)
+    import red_beasts   # the later red gate worlds (§28b, §29f)
+    if red_beasts.MOBS[0] not in MOBS:
+        MOBS.extend(red_beasts.MOBS)
     entries = []
     for i, (mid, build, (tw, th), rift, scale, cy) in enumerate(MOBS):
         root = build()

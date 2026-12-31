@@ -236,6 +236,21 @@ public final class WaveLayers {
         JOINTS.put("index", new String[]{"arm_l:fore_l,arm_l_j2", "arm_r:fore_r,arm_r_j2"});
         PATHS.put("stair_general", new String[]{"body", "body/head", "body/head/mane", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "body/core", "body/tasset_f", "body/tasset_b", "body/tasset_l", "body/tasset_r", "body/skirt_l", "body/ribbon_l00", "body/ribbon_l00/ribbon_l01", "body/ribbon_l00/ribbon_l01/ribbon_l02", "body/ribbon_l10", "body/ribbon_l10/ribbon_l11", "body/ribbon_l10/ribbon_l11/ribbon_l12", "body/ribbon_l20", "body/ribbon_l20/ribbon_l21", "body/ribbon_l20/ribbon_l21/ribbon_l22", "body/ribbon_l30", "body/ribbon_l30/ribbon_l31", "body/ribbon_l30/ribbon_l31/ribbon_l32", "body/skirt_r", "body/ribbon_r00", "body/ribbon_r00/ribbon_r01", "body/ribbon_r00/ribbon_r01/ribbon_r02", "body/ribbon_r10", "body/ribbon_r10/ribbon_r11", "body/ribbon_r10/ribbon_r11/ribbon_r12", "body/ribbon_r20", "body/ribbon_r20/ribbon_r21", "body/ribbon_r20/ribbon_r21/ribbon_r22", "body/ribbon_r30", "body/ribbon_r30/ribbon_r31", "body/ribbon_r30/ribbon_r31/ribbon_r32", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2"});
         JOINTS.put("stair_general", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("lattice_husk", new String[]{"body", "body/cable1", "body/cable1/cable2", "body/cable1/cable2/cable3", "body/cable4", "body/cable4/cable5", "body/cable4/cable5/cable6", "body/cable7", "body/cable7/cable8", "body/head", "body/head/jaw", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "leg_l", "leg_l/d57/leg_l_j1", "leg_l/d57/leg_l_j1/leg_l_j2", "leg_r", "leg_r/d60/leg_r_j1", "leg_r/d60/leg_r_j1/leg_r_j2"});
+        JOINTS.put("lattice_husk", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("lamp_husk", new String[]{"body", "body/cable1", "body/cable1/cable2", "body/cable1/cable2/cable3", "body/cable4", "body/cable4/cable5", "body/neck", "body/neck/neck2", "body/neck/neck2/head", "body/neck/neck2/head/jaw", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "leg_l", "leg_l/d39/leg_l_j1", "leg_l/d39/leg_l_j1/leg_l_j2", "leg_r", "leg_r/d42/leg_r_j1", "leg_r/d42/leg_r_j1/leg_r_j2"});
+        JOINTS.put("lamp_husk", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("wire_crawler", new String[]{"body", "body/shell", "body/shell/cable1", "body/shell/cable1/cable2", "body/shell/cable1/cable2/cable3", "body/shell/cable4", "body/shell/cable4/cable5", "body/head", "body/head/mand_l", "body/head/mand_r", "body/step_l0", "body/step_r0", "body/step_l1", "body/step_r1", "body/step_l2", "body/step_r2"});
+        PATHS.put("suspended_saint", new String[]{"body", "body/core", "body/pauldron_l", "body/pauldron_r", "body/coat_l", "body/coat_r", "body/cape", "body/cable1", "body/cable1/cable2", "body/cable1/cable2/cable3", "body/cable4", "body/cable4/cable5", "body/cable4/cable5/cable6", "body/cable7", "body/cable7/cable8", "body/cable7/cable8/cable9", "body/cable10", "body/cable10/cable11", "body/cable10/cable11/cable12", "body/cable13", "body/cable13/cable14", "body/cable13/cable14/cable15", "body/neck", "body/neck/head", "body/neck/head/mane", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm2_l", "body/arm2_l/arm2_l_j1", "body/arm2_l/arm2_l_j1/arm2_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm2_r", "body/arm2_r/arm2_r_j1", "body/arm2_r/arm2_r_j1/arm2_r_j2", "leg_l", "leg_l/d177/leg_l_j1", "leg_l/d177/leg_l_j1/leg_l_j2", "leg_r", "leg_r/d180/leg_r_j1", "leg_r/d180/leg_r_j1/leg_r_j2"});
+        JOINTS.put("suspended_saint", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm2_l:arm2_l_j1,arm2_l_j2", "arm_r:arm_r_j1,arm_r_j2", "arm2_r:arm2_r_j1,arm2_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("pale_walker", new String[]{"body", "body/coat_l", "body/kilt_l", "body/coat_r", "body/kilt_r", "body/cape", "body/head", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/hand_r", "leg_l", "leg_l/d180/leg_l_j1", "leg_l/d180/leg_l_j1/leg_l_j2", "leg_r", "leg_r/d183/leg_r_j1", "leg_r/d183/leg_r_j1/leg_r_j2"});
+        JOINTS.put("pale_walker", new String[]{"arm_l:arm_l_j1,arm_l_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("wire_shrike", new String[]{"body", "body/tail1", "body/neck", "body/neck/head", "body/neck/head/jaw", "body/wing_l", "body/wing_l/wing_l_tip", "body/wing_r", "body/wing_r/wing_r_tip", "leg_l", "leg_l/leg_l_j1", "leg_r", "leg_r/leg_r_j1"});
+        JOINTS.put("wire_shrike", new String[]{"leg_l:leg_l_j1", "leg_r:leg_r_j1"});
+        PATHS.put("last_keeper", new String[]{"body", "body/coat_l", "body/kilt_l", "body/coat_r", "body/kilt_r", "body/cape", "body/neck", "body/neck/head", "body/neck/head/core", "body/arm_l", "body/arm_l/bell", "body/arm_r", "body/arm_r/hand_r", "leg_l", "leg_l/d80/leg_l_j1", "leg_l/d80/leg_l_j1/leg_l_j2", "leg_r", "leg_r/d83/leg_r_j1", "leg_r/d83/leg_r_j1/leg_r_j2"});
+        JOINTS.put("last_keeper", new String[]{"arm_l:bell", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
+        PATHS.put("lingering", new String[]{"body", "body/kilt0", "body/kilt1", "body/kilt2", "body/kilt3", "body/head", "body/head/hair", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "leg_l", "leg_l/d71/leg_l_j1", "leg_l/d71/leg_l_j1/leg_l_j2", "leg_r", "leg_r/d74/leg_r_j1", "leg_r/d74/leg_r_j1/leg_r_j2"});
+        JOINTS.put("lingering", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
     }
 
     public static LayerDefinition inkling() {
@@ -708,5 +723,37 @@ public final class WaveLayers {
 
     public static LayerDefinition stair_general() {
         return WaveMeshes23.stair_general();
+    }
+
+    public static LayerDefinition lattice_husk() {
+        return WaveMeshes23.lattice_husk();
+    }
+
+    public static LayerDefinition lamp_husk() {
+        return WaveMeshes23.lamp_husk();
+    }
+
+    public static LayerDefinition wire_crawler() {
+        return WaveMeshes23.wire_crawler();
+    }
+
+    public static LayerDefinition suspended_saint() {
+        return WaveMeshes24.suspended_saint();
+    }
+
+    public static LayerDefinition pale_walker() {
+        return WaveMeshes24.pale_walker();
+    }
+
+    public static LayerDefinition wire_shrike() {
+        return WaveMeshes24.wire_shrike();
+    }
+
+    public static LayerDefinition last_keeper() {
+        return WaveMeshes24.last_keeper();
+    }
+
+    public static LayerDefinition lingering() {
+        return WaveMeshes24.lingering();
     }
 }
