@@ -23,6 +23,19 @@ public final class WalkStyles {
         if (style == WalkStyle.NORMAL || w <= 0.01F) return;
         float cos = Mth.cos(phase), sin = Mth.sin(phase);
         float roll = 0F, lift = 0F;
+        // Nobody strolls in leaps: calmer walks take shorter steps.
+        float step = Mth.lerp(s, 1F, switch (style) {
+            case JOLLY -> 0.74F;
+            case NONCHALANT -> 0.72F;
+            case PROUD -> 0.72F;
+            case SHY -> 0.62F;
+            case WEARY -> 0.58F;
+            case DREAMY -> 0.60F;
+            case HURT -> 0.70F;
+            default -> 0.92F;
+        });
+        m.rightLeg.xRot *= step;
+        m.leftLeg.xRot *= step;
         switch (style) {
             case JOLLY -> {
                 // Off the ground a little with every step, landing soft, rolling over the leg that carries.
@@ -121,12 +134,17 @@ public final class WalkStyles {
             }
             default -> { }
         }
+        // With the legs apart the hips come down, so the feet stay on the ground.
+        lift += (12F - Math.max(reach(m.rightLeg.xRot, j[2]), reach(m.leftLeg.xRot, j[3]))) * 0.85F * s;
         lean(m, roll);
         m.head.y += lift;
         m.body.y += lift;
         m.rightArm.y += lift;
         m.leftArm.y += lift;
     }
+
+    /** How far below the hip a foot is, in pixels. */
+    private static float reach(float hip, float knee) { return 6F * Mth.cos(hip) + 6F * Mth.cos(hip + knee); }
 
     /** An arm held in place; angles as for the right one. */
     private static void arm(PlayerModel<?> m, float[] j, boolean right, float x, float y, float z, float elbow, float w) {
