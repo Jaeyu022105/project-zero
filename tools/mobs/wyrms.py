@@ -19,10 +19,7 @@ own proportions and own signature details per kind.
                       each jaw hinge, webbed wing claws, a flat paddle tail.
   Rimecrest Wyvern    sleek; snow-white and steel-blue, a crest of ice crystals on the head, crystal
                       shards down the back and a crystal tail fan; long narrow wings.
-  Cragback Drake      four legs and short thick wings; slate hide banded with ochre like layered rock,
-                      overlapping back slabs, heavy digging claws.
-  Cinderhorn Drake    big four-legged drake; soot-black with ember seams that glow, a crown of swept-back
-                      horns, a long neck and broad wings.
+  Cragback, Cinderhorn, Suncowl, Bellmane, Skerryfin and Kilnheart Drake: four legs, see drakes.py.
   Hailwing Drake      frost-grey, pale belly, crown horns, blade ridge, gold eyes; walks on long wing-arms
                       with a second, shorter wing pair folded on the back (DESIGN §32d).
   Stormthread Serpent pearl and teal sky serpent: whiskered horned head, a ribbon mane, a ribbon fin on
@@ -40,6 +37,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 import anatomy as A  # noqa: E402
+import drakes as D  # noqa: E402
 from mobmodel import Part, pack, face_regions, java_layer, render, world_transforms, point  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,7 +47,8 @@ TEX_W, TEX_H = 256, 512
 GROUND = 24.0
 FOLDED_SHRINK = 0.85
 HITBOX_H = {"gloomhollow_wyvern": 1.6, "reedmire_wyvern": 1.4, "rimecrest_wyvern": 1.8,
-            "cragback_drake": 2.0, "cinderhorn_drake": 2.4, "hailwing_drake": 2.0}   # WyrmKind heights   # WyrmModel shrinks folded membranes by this much (like the Ember Wyvern)
+            "cragback_drake": 2.0, "cinderhorn_drake": 2.4, "hailwing_drake": 2.0, "suncowl_drake": 2.1,
+            "bellmane_drake": 2.3, "skerryfin_drake": 2.3, "kilnheart_drake": 2.4}   # WyrmKind heights   # WyrmModel shrinks folded membranes by this much (like the Ember Wyvern)
 
 # ------------------------------------------------------------------------------------------- kinds
 # Sizes are in model pixels before the renderer's per-kind scale (WyrmRigs.SCALE), which fits the hitbox.
@@ -81,38 +80,98 @@ KINDS = {
                  horn=((150, 214, 236), (212, 246, 255), (86, 150, 186)), claw=((60, 74, 92), (96, 112, 132), (30, 38, 50)),
                  eye=((120, 220, 255), (220, 250, 255), (10, 40, 70))),
         pattern="frost", membrane_tears=0.0),
+    # The drakes have their own bodies, see drakes.py. back: the ridge and the kind's details; crown: horns; skull: sizes.
     "cragback_drake": dict(
-        plan="drake", scale=1.0, body=(15, 12, 22), neck=3, neck_w=7.4, head=(7.5, 6, 7), snout=6.5,
-        tail=6, tail_w=8.0, arm=(9, 11), fingers=((15, 7), (13, 8), (10, 7)), reach=0.0,
-        legs=1.0, spines="slabs", horns="ram", extras=("diggers",),
-        pal=dict(hide=((96, 98, 100), (126, 128, 128), (58, 60, 64)), belly=((176, 140, 84), (200, 166, 106), (128, 98, 56)),
-                 plate=((150, 116, 64), (182, 146, 88), (100, 74, 38)), membrane=((112, 92, 66), (140, 118, 88), (70, 56, 40)),
-                 horn=((84, 80, 76), (118, 112, 104), (48, 46, 44)), claw=((56, 52, 50), (88, 84, 80), (30, 28, 28)),
+        plan="drake", tex=(512, 352), body=(16, 13, 23), neck=4, neck_w=7.4, neck_l=5.6, tail=7, tail_w=8.6, tail_l=7.4,
+        arm=(9, 11), fingers=((15, 7), (13, 8), (10, 7)), reach=0.0, legs=0.92, leg_w=1.12, hip_pitch=0.10, foot="dig",
+        back="ledges", crown="ram", ridge=1.0,
+        skull=dict(w=8.4, h=7.4, d=7.0, l=6.4, w0=6.6, w1=5.0, h0=4.8, h1=3.8, nose=1.2, fang=2.0),
+        pal=dict(hide=((96, 98, 100), (128, 130, 130), (56, 58, 62)), belly=((176, 140, 84), (202, 168, 108), (126, 96, 54)),
+                 plate=((150, 116, 64), (186, 150, 92), (96, 70, 36)), membrane=((112, 92, 66), (142, 120, 90), (68, 54, 38)),
+                 rock=((110, 108, 104), (146, 144, 138), (66, 64, 62)), scale=((112, 112, 110), (146, 146, 142), (68, 68, 70)),
+                 horn=((92, 86, 80), (130, 122, 112), (50, 47, 44)), claw=((56, 52, 50), (92, 88, 84), (30, 28, 28)),
                  eye=((250, 200, 60), (255, 236, 150), (60, 30, 0))),
         pattern="strata", membrane_tears=0.0),
     "cinderhorn_drake": dict(
-        plan="drake", scale=1.0, body=(16, 13, 24), neck=4, neck_w=7.6, head=(7.6, 6, 8), snout=8.0,
-        tail=7, tail_w=8.4, arm=(14, 18), fingers=((26, 9), (24, 10), (20, 10)), reach=0.0,
-        legs=1.1, spines="blades", horns="crown", extras=("seams",),
-        pal=dict(hide=((40, 32, 32), (64, 50, 48), (20, 16, 16)), belly=((110, 40, 26), (150, 62, 36), (70, 22, 14)),
-                 plate=((30, 24, 24), (56, 42, 40), (14, 10, 10)), membrane=((92, 26, 20), (130, 44, 30), (52, 12, 10)),
-                 horn=((54, 44, 40), (96, 80, 70), (24, 18, 16)), claw=((30, 26, 26), (70, 60, 56), (12, 10, 10)),
+        plan="drake", tex=(512, 352), body=(16, 14, 26), neck=5, neck_w=7.8, neck_l=5.8, tail=8, tail_w=8.8, tail_l=7.8,
+        arm=(15, 19), fingers=((28, 9), (26, 10), (21, 10)), reach=0.0, legs=1.08, leg_w=1.05, hip_pitch=0.10, foot="claw",
+        back="blades", crown="swept", ridge=1.0,
+        skull=dict(w=7.8, h=6.8, d=7.4, l=8.6, w0=5.8, w1=4.0, h0=4.4, h1=3.0, nose=0.9, fang=2.8),
+        pal=dict(hide=((44, 36, 36), (72, 58, 54), (22, 18, 18)), belly=((112, 42, 28), (154, 66, 38), (68, 22, 14)),
+                 plate=((34, 28, 28), (66, 52, 48), (14, 11, 11)), membrane=((96, 28, 20), (140, 50, 32), (50, 12, 10)),
+                 scale=((56, 42, 40), (92, 68, 58), (26, 20, 20)),
+                 horn=((62, 50, 44), (112, 94, 80), (26, 20, 18)), claw=((34, 30, 30), (78, 68, 62), (14, 12, 12)),
                  eye=((255, 150, 30), (255, 230, 140), (80, 10, 0)), seam=((255, 110, 30), (255, 190, 80), (200, 50, 10))),
         pattern="cinder", membrane_tears=0.02),
     # DESIGN §32d (owner reference set 2026-12-21, a four-winged dragon's flight loop): walks on its long front
     # wing-arms like the wyverns, with a second, shorter pair of wings folded along the back behind them that
     # beats a quarter cycle after the front pair. Ours: frost-grey hide with a pale belly, swept-back crown
     # horns and a blade ridge, gold eyes, deep blue membranes.
+    # Its torso, neck, skull and tail come from drakes.py since 2026-12-30; the wings and the stance are as they were.
     "hailwing_drake": dict(
-        plan="wyvern", scale=1.0, body=(10, 9, 18), neck=4, neck_w=5.8, head=(6.2, 4.8, 7), snout=7.0,
-        tail=7, tail_w=6.0, arm=(15, 20), fingers=((31, 7), (28, 8), (24, 8), (18, 7)), reach=0.9,
-        legs=1.0, spines="blades", horns="crown", extras=("tailfan",),
-        rear_wings=dict(scale=0.66, z=0.0),
-        pal=dict(hide=((168, 180, 198), (204, 214, 228), (112, 124, 146)), belly=((220, 222, 214), (240, 240, 232), (170, 172, 166)),
-                 plate=((116, 132, 162), (148, 164, 192), (76, 90, 120)), membrane=((70, 96, 150), (108, 136, 190), (40, 58, 100)),
-                 horn=((226, 226, 216), (248, 248, 240), (160, 160, 150)), claw=((56, 66, 86), (92, 104, 126), (28, 34, 48)),
+        plan="wyvern", tex=(512, 352), body=(12, 11, 21), neck=5, neck_w=5.8, neck_l=5.6, tail=8, tail_w=6.4, tail_l=7.6,
+        neck_rest=(-0.74, -0.10, 0.20, 0.30, 0.28), head_rest=0.26,
+        arm=(15, 20), fingers=((31, 7), (28, 8), (24, 8), (18, 7)), reach=0.9, extras=("tailfan",),
+        legs=0.98, leg_w=0.86, hip_pitch=0.10, foot="claw", back="ice", crown="ice", ridge=0.95, tail_drop=-0.22,
+        rear_wings=dict(scale=0.66, z=1.0),
+        skull=dict(w=6.4, h=5.6, d=6.6, l=7.4, w0=4.8, w1=3.3, h0=3.8, h1=2.6, nose=0.75, fang=2.2),
+        pal=dict(hide=((168, 180, 198), (208, 218, 232), (112, 124, 146)), belly=((224, 226, 218), (244, 244, 236), (174, 176, 170)),
+                 plate=((116, 132, 162), (152, 168, 196), (76, 90, 120)), membrane=((70, 96, 150), (112, 140, 194), (40, 58, 100)),
+                 scale=((148, 162, 188), (188, 202, 224), (100, 114, 142)), crystal=((150, 214, 238), (218, 246, 255), (88, 150, 190)),
+                 horn=((226, 226, 216), (248, 248, 240), (160, 160, 150)), claw=((56, 66, 86), (96, 108, 130), (28, 34, 48)),
                  eye=((240, 196, 70), (255, 236, 150), (90, 50, 0))),
         pattern="frost", membrane_tears=0.0),
+    # ---- DESIGN §26h (owner 2026-12-30: "dont forget about drakes"): one for each land that had none
+    "suncowl_drake": dict(
+        plan="drake", tex=(512, 352), body=(12, 11, 23), neck=5, neck_w=5.6, neck_l=5.8, tail=9, tail_w=6.4, tail_l=7.6,
+        neck_rest=(-0.86, -0.12, 0.20, 0.34, 0.30), head_rest=0.32,
+        arm=(13, 17), fingers=((25, 8), (23, 9), (19, 9), (14, 8)), reach=0.0, legs=1.18, leg_w=0.78, hip_pitch=0.06, foot="claw",
+        back="quills", crown="lyre", ridge=0.72, cowl=True, tail_drop=-0.16,
+        skull=dict(w=6.0, h=5.4, d=6.2, l=6.6, w0=4.4, w1=3.0, h0=3.6, h1=2.4, nose=0.7, fang=1.7, eye=(2.1, 1.6)),
+        pal=dict(hide=((198, 146, 92), (226, 180, 124), (140, 94, 56)), belly=((232, 214, 176), (246, 232, 202), (186, 162, 122)),
+                 plate=((150, 72, 48), (184, 100, 66), (100, 42, 28)), membrane=((206, 112, 60), (236, 156, 92), (146, 66, 36)),
+                 scale=((176, 112, 70), (208, 146, 96), (122, 70, 42)), band=((158, 74, 50), (190, 100, 68), (110, 46, 30)),
+                 horn=((62, 48, 42), (104, 84, 70), (34, 26, 24)), claw=((60, 48, 42), (100, 82, 70), (32, 26, 24)),
+                 cowl=((46, 156, 150), (96, 204, 190), (22, 96, 98)), cowl2=((244, 190, 70), (255, 224, 130), (196, 130, 34)),
+                 eye=((255, 206, 60), (255, 240, 160), (70, 36, 0))),
+        pattern="mesa", membrane_tears=0.0),
+    "bellmane_drake": dict(
+        plan="drake", tex=(512, 352), body=(18, 14, 23), neck=3, neck_w=8.6, neck_l=5.4, tail=6, tail_w=7.4, tail_l=7.0,
+        neck_rest=(-0.72, -0.02, 0.36), head_rest=0.36,
+        arm=(12, 15), fingers=((21, 9), (19, 10), (16, 10), (12, 8)), reach=0.0, legs=0.98, leg_w=1.22, hip_pitch=0.08, foot="claw",
+        back="curls", crown="guardian", ridge=0.95, tail_drop=0.22,
+        skull=dict(w=9.6, h=8.4, d=7.4, l=4.4, w0=7.8, w1=6.6, h0=5.4, h1=4.4, nose=1.7, fang=2.6, eye=(2.7, 2.1), yaw=0.42, drop=0.30),
+        pal=dict(hide=((176, 52, 40), (212, 84, 58), (116, 28, 26)), belly=((226, 186, 110), (246, 214, 150), (172, 126, 62)),
+                 plate=((206, 150, 58), (240, 196, 98), (146, 96, 30)), membrane=((236, 222, 196), (252, 244, 226), (188, 168, 138)),
+                 scale=((196, 72, 48), (228, 116, 70), (138, 40, 30)), mane=((36, 118, 104), (72, 164, 142), (18, 70, 66)),
+                 mane2=((226, 196, 118), (248, 226, 160), (170, 134, 66)), bronze=((168, 122, 54), (222, 178, 94), (100, 68, 28)),
+                 horn=((232, 206, 150), (250, 234, 190), (176, 142, 90)), claw=((232, 206, 150), (250, 234, 190), (176, 142, 90)),
+                 ear=((232, 150, 120), (246, 180, 150), (180, 100, 80)), eye=((255, 214, 80), (255, 244, 180), (60, 20, 0))),
+        pattern="temple", membrane_tears=0.0),
+    "skerryfin_drake": dict(
+        plan="drake", tex=(512, 352), body=(17, 13, 29), neck=5, neck_w=7.4, neck_l=6.2, tail=8, tail_w=9.0, tail_l=8.0,
+        neck_rest=(-0.80, -0.22, 0.22, 0.38, 0.32), head_rest=0.30,
+        arm=(13, 15), fingers=((22, 10), (21, 11), (18, 11)), reach=0.0, legs=0.86, leg_w=1.02, hip_pitch=0.08, foot="web",
+        back="sail", crown="prow", ridge=1.0, tail_drop=-0.18,
+        skull=dict(w=7.2, h=6.2, d=7.2, l=9.4, w0=5.4, w1=3.8, h0=4.0, h1=2.8, nose=0.8, fang=2.4),
+        pal=dict(hide=((34, 50, 66), (62, 84, 104), (16, 24, 36)), belly=((220, 226, 226), (242, 246, 244), (166, 178, 184)),
+                 plate=((26, 38, 52), (54, 74, 92), (12, 18, 28)), membrane=((40, 92, 112), (84, 146, 160), (18, 50, 66)),
+                 scale=((44, 64, 82), (78, 104, 124), (22, 34, 48)), sail=((66, 146, 152), (130, 204, 196), (28, 84, 98)),
+                 horn=((204, 194, 168), (234, 226, 204), (140, 130, 108)), claw=((60, 66, 72), (104, 110, 114), (28, 32, 38)),
+                 eye=((150, 236, 210), (224, 255, 240), (0, 40, 40))),
+        pattern="orca", membrane_tears=0.0),
+    "kilnheart_drake": dict(
+        plan="drake", tex=(512, 352), body=(21, 14, 27), neck=3, neck_w=10.0, neck_l=5.6, tail=6, tail_w=10.4, tail_l=7.6,
+        neck_rest=(-0.18, 0.06, 0.12), head_rest=0.06,
+        arm=(13, 17), fingers=((24, 9), (22, 10), (18, 10)), reach=0.0, legs=0.86, leg_w=1.32, hip_pitch=0.06, foot="dig",
+        back="furnace", crown="anvil", ridge=1.0, tail_drop=-0.22,
+        skull=dict(w=11.4, h=6.6, d=8.0, l=8.4, w0=9.6, w1=7.6, h0=4.6, h1=3.2, nose=1.3, fang=2.6, eye=(1.5, 0.9), yaw=0.75),
+        pal=dict(hide=((112, 104, 100), (146, 138, 132), (66, 60, 60)), belly=((74, 62, 60), (104, 88, 82), (40, 32, 32)),
+                 plate=((64, 58, 60), (98, 90, 90), (32, 28, 32)), membrane=((58, 44, 46), (92, 66, 60), (28, 20, 24)),
+                 rock=((138, 130, 124), (176, 168, 160), (84, 78, 76)), scale=((126, 118, 112), (162, 152, 144), (76, 70, 68)),
+                 horn=((50, 46, 50), (90, 84, 86), (24, 22, 26)), claw=((36, 32, 36), (76, 70, 72), (16, 14, 18)),
+                 eye=((255, 196, 90), (255, 240, 190), (120, 30, 0)), seam=((255, 132, 34), (255, 214, 112), (206, 58, 14))),
+        pattern="crust", membrane_tears=0.09),
 }
 
 SERPENT = dict(
@@ -352,7 +411,7 @@ def wings(body, c, shoulder, panels, pre=""):
         thumb.box("hide", -1.1, -1.1, -1.2, 2.2, 2.2, 1.4, m)
         thumb.box("claw", -0.6, -0.4, -6.0, 1.2, 1.4, 2.6, m)
         thumb.box("claw", -0.4, 0.4, -6.8, 0.8, 0.9, 1.0, m)                          # hooked tip
-        if "webs" in c["extras"]:
+        if "webs" in c.get("extras", ()):
             thumb.box("membrane_in", -2.0, 0.2, -5.0, 4.0, 0.05, 3.0, m)
         fan = (-0.10, -0.55, -1.00, -1.45) if len(c["fingers"]) == 4 else (-0.15, -0.75, -1.35)
         for k, (ln, ch) in enumerate(c["fingers"]):
@@ -401,7 +460,7 @@ def toes(foot, m, c, big=False):
         cl = 3.4 if dig else 2.4
         t.box("claw", -0.5, -0.3, -ln - cl + 0.2, 1.0, 1.3, cl, m)
         t.box("claw", -0.35, 0.6, -ln - cl - 0.4, 0.7, 0.8, 0.9, m)                      # hooked tip
-        if "webs" in c["extras"] and k > 0:
+        if "webs" in c.get("extras", ()) and k > 0:
             t.box("membrane_in", -0.1 if dx < 0 else -1.2, 0.0, -ln, 1.3, 0.05, ln, m)
 
 
@@ -465,6 +524,8 @@ def tail(hips, c, z0):
 
 
 def build_winged(c):
+    if "skull" in c:
+        return D.build(c, wings)
     panels = []
     root = Part("root")
     bw, bh, bd = c["body"]
@@ -501,6 +562,7 @@ def build_winged(c):
         front_legs(body, c, bh / 2 - 3.0, front_z + 4.0, bw / 2 - 1.8)
     hind_legs(hips, c, bh / 2 - 4.0, 3.5, hw / 2 - 0.2)
     tail(hips, c, 7.5)
+    D.saddle(body, bw, top - 0.6, bh / 2 + 1.4, 6 - bd / 2 + 1.0)
     return root, panels
 
 
@@ -755,6 +817,35 @@ def face_geometry(b):
     }
 
 
+# Materials that are the same on every kind.
+FIXED = {"tooth": ((214, 206, 182), (236, 230, 210), (160, 150, 126)), "lip": ((52, 32, 32), (78, 50, 48), (30, 18, 20)),
+         "tongue": ((168, 74, 82), (200, 108, 110), (110, 42, 52)), "slit": ((14, 10, 12), (20, 14, 16), (8, 6, 8)),
+         "leather": ((92, 54, 32), (122, 76, 44), (58, 32, 18)), "leather_dark": ((56, 32, 20), (80, 48, 30), (32, 18, 10)),
+         "metal": ((150, 146, 138), (196, 192, 182), (92, 88, 84))}
+
+
+ORCA_DARK = ("left_front_shin", "right_front_shin", "left_front_foot", "right_front_foot", "left_shin", "right_shin",
+             "left_ankle", "right_ankle", "left_foot", "right_foot")
+
+
+def wing_skin(pattern, pal, wp, fy, nz, c, lerp):
+    """What each new drake's wing is made of, over the veined skin every wing has. Returns (colour, glow)."""
+    span = abs(wp[0])
+    if pattern == "mesa":                        # rings of the desert sunset
+        k = math.sin(span * 0.30 + 2.0 * nz)
+        return (lerp(c, pal["cowl2"][0], 0.6) if k > 0.72 else lerp(c, pal["band"][0], 0.6) if k < -0.45 else c), None
+    if pattern == "temple":                      # pale silk with cloud scrolls in gold
+        k = math.sin(span * 0.36 + 2.4 * math.sin(wp[2] * 0.34))
+        return (lerp(c, pal["plate"][0], 0.75) if abs(k) < 0.13 else c), None
+    if pattern == "orca":                        # deep water, pale at the trailing edge, with caught light
+        c = lerp(c, pal["belly"][0], max(0.0, fy - 0.62) * 1.3)
+        return (lerp(c, pal["sail"][1], 0.5) if abs(fbm(wp, 0.22, 3) - 0.5) < 0.03 else c), None
+    if pattern == "crust":                       # charred skin, the holes still smouldering at their rims
+        if abs(fbm(wp, 0.12, 8) - 0.5) < 0.014:
+            return pal["seam"][0], pal["seam"][2]
+    return c, None
+
+
 def paint(root, pal, pattern, seed, tears=0.0):
     """World-space painter: every texel is coloured from where it sits on the creature in its rest pose, so
     patches, strata and veins run on across parts, the back is darker than the belly (countershading),
@@ -779,8 +870,10 @@ def paint(root, pal, pattern, seed, tears=0.0):
             return tuple(tuple(min(255, int(v * 1.08)) for v in col) for col in pal["membrane"])
         if mat == "skin_dark":
             return tuple(tuple(int(v * 0.35) for v in col) for col in pal["hide"])
-        if mat == "tooth":
-            return ((214, 206, 182), (236, 230, 210), (160, 150, 126))
+        if mat in FIXED:
+            return FIXED[mat]
+        if mat == "hornband":
+            return tuple(tuple(int(v * 0.8) for v in col) for col in pal["horn"])
         return pal.get(mat, pal["horn"])
 
     def lerp(a, b, t):
@@ -823,6 +916,7 @@ def paint(root, pal, pattern, seed, tears=0.0):
                         nz = fbm(wp, 0.16, seed)
                         c = base
                         gl = None
+                        smooth = False
                         if b.mat in ("hide", "bone"):
                             # countershading: dorsal colour on top, belly tone on undersides and low flanks
                             dors = lerp(hide_lo, hide_b, 0.55)
@@ -853,19 +947,50 @@ def paint(root, pal, pattern, seed, tears=0.0):
                             elif pattern == "cinder":
                                 c = lerp(c, hide_lo, 0.35 + max(0.0, nz - 0.5))      # soot-black base
                                 v = abs(fbm(wp, 0.085, seed) - 0.5)
-                                if v < 0.016 and down > -0.6:
+                                if v < 0.011 and down > -0.6:
                                     c = P("seam")[0]
                                     gl = P("seam")[0]
-                                elif v < 0.04 and down > -0.6:
-                                    k_ = (0.04 - v) / 0.024
+                                elif v < 0.034 and down > -0.6:
+                                    k_ = (0.034 - v) / 0.024
                                     c = lerp(c, P("seam")[2], k_ * 0.55)
                                     gl = tuple(int(q * k_ * 0.25) for q in P("seam")[2])
+                            elif pattern == "mesa":
+                                # bands of the painted mesas along the body, breaking up toward the belly
+                                band = math.sin(wp[2] * 0.42 + 2.6 * nz + abs(wp[0]) * 0.12)
+                                if band > 0.35 + 1.1 * max(0.0, hgt - 0.5) and down > -0.5:
+                                    c = lerp(c, pal["band"][0], 0.85 if band > 0.5 + 1.1 * max(0.0, hgt - 0.5) else 0.45)
+                                elif band < -0.86:
+                                    c = lerp(c, bel_hi, 0.45)
+                            elif pattern == "temple":
+                                # lacquer: every scale row has a gilded lip that thins out down the flank
+                                c = lerp(c, hide_lo, max(0.0, nz - 0.55) * 1.4)
+                                if (y - iv0) % 4 == 3 and hgt < 0.62 and (x - iu0) % 4 != 0:
+                                    c = lerp(c, pal["plate"][0], 0.60)
+                            elif pattern == "orca":
+                                # dark above and white below with a clean wandering line, a pale patch on the flank
+                                line = 0.60 + 0.10 * math.sin(wp[2] * 0.16) + (nz - 0.5) * 0.16
+                                if part.name not in ORCA_DARK and hgt > line and abs(down) < 0.8 or down < -0.8:
+                                    c = lerp(bel_b, bel_hi, nz)
+                                    smooth = True
+                                elif fbm(wp * (1, 1, 0.5), 0.13, seed + 5) > 0.66:
+                                    c = lerp(c, pal["sail"][2], 0.55)
+                            elif pattern == "crust":
+                                # cooled ash, cracked in cells; low on the body the cracks still burn
+                                v = abs(fbm(wp, 0.13, seed) - 0.5)
+                                c = lerp(c, (196, 190, 184), max(0.0, nz - 0.56) * 1.1 * max(0.0, down + 0.4))
+                                if v < 0.008 and hgt > 0.30:
+                                    c = P("seam")[0]
+                                    gl = P("seam")[0]
+                                elif v < 0.035:
+                                    c = lerp(c, hide_lo, 0.75)
+                                    if hgt > 0.30:
+                                        gl = tuple(int(q * 0.18) for q in P("seam")[2])
                             else:
                                 c = lerp(c, hide_lo, max(0.0, nz - 0.62) * 1.5)
                             # small overlapping scales: a lit rim and a shadowed lower lip, soft
                             row = y // 2 if pattern != "strata" else -1
                             sx = (x + (row % 2) * 2) % 4
-                            if row < 0:
+                            if row < 0 or smooth:
                                 pass
                             elif y % 2 == 0 and sx in (1, 2):
                                 c = lerp(c, hide_hi, 0.22)
@@ -894,6 +1019,7 @@ def paint(root, pal, pattern, seed, tears=0.0):
                                 c = lerp(c, hi, 0.35)                       # veins along the bone
                             c = lerp(c, lo, max(0.0, nz - 0.55) * 1.4)
                             c = lerp(c, hi, max(0.0, 0.35 - nz))
+                            c, gl = wing_skin(pattern, pal, wp, fy, nz, c, lerp)
                             if b.mat == "membrane" and not thin_x:
                                 edge = 1.0 + 1.4 * abs(math.sin(math.pi * (x - iu0) / max(4, fw / 2.5))) + rng.uniform(0, 0.8)
                                 if (y - iv0) < edge:
@@ -918,6 +1044,22 @@ def paint(root, pal, pattern, seed, tears=0.0):
                         elif b.mat == "arc":
                             c = hi
                             gl = hi
+                        elif b.mat == "seam":
+                            c = lerp(base, hi, max(0.0, min(1.0, (nz - 0.30) * 2.2)))
+                            gl = c
+                            edge_top = edge_low = edge_side = False
+                        elif b.mat == "rock":
+                            c = lerp(hi, lo, fy * 0.7 + max(0.0, nz - 0.5))
+                            if (x * 7 + y * 13 + iu0) % 11 == 0:
+                                c = lerp(c, lo, 0.35)
+                        elif b.mat in ("leather", "leather_dark"):
+                            c = lerp(base, lo, max(0.0, nz - 0.5))
+                            if fw > 4 and fh > 4 and (y in (iv0 + 1, iv1 - 2) or x in (iu0 + 1, iu1 - 2)) and (x + y) % 2 == 0:
+                                c = lerp(c, (206, 170, 116), 0.6)            # stitches
+                        elif b.mat in ("sail", "cowl", "cowl2"):
+                            c = lerp(hi, lo, fy * 0.9)
+                            if (x - iu0) % 3 == 0:
+                                c = lerp(c, lo, 0.25)
                         elif b.mat == "eye":
                             mid = (iu0 + iu1 - 1) / 2
                             pupil = abs(x - mid) < 0.6 and pattern != "strata" and "ear" not in pal
@@ -1004,6 +1146,8 @@ def fit_fold(root, c, pre="left"):
             e += 6.0 * max(0.0, sum(turns) - math.radians(150)) ** 2
         else:
             e += 40.0 * (sum(x * x for x in v[3:6]) + sum(x * x for x in v[9:12]))   # drakes fold flat: sub-bones straight
+            if c.get("tex"):       # the wing opens by easing these angles to zero: a full turn would whirl it round
+                e += 25.0 * sum(max(0.0, abs(x) - 2.5) ** 2 for x in v[:15])
         if wyv:
             claw = point(tr, f"{pre}_thumb", (0, 0.6, -6.0))
             reach = c["reach"]
@@ -1076,7 +1220,9 @@ def fit_fold(root, c, pre="left"):
 
 
 def ground_shift(root, c):
-    """Moves the body so the feet stand on y = 24 in the rest pose."""
+    """Moves the body so the feet stand on y = 24 in the rest pose (drakes.py builds the drakes standing)."""
+    if "skull" in c:
+        return
     tr = world_transforms(root, {})
     feet = [point(tr, "left_foot", (0, 1.2, 0))[1]]
     if c["plan"] == "drake":
@@ -1136,8 +1282,8 @@ def java_file(rigs, layers):
                    f'            new String[]{{{", ".join(chr(34) + w + chr(34) for _, _, w in r["panels"])}}},\n'
                    f'            new float[]{{{", ".join(f"{x}F" for x in r.get("rfold", []))}}},\n'
                    f'            new float[]{{{", ".join(f"{x}F" for x in r.get("rffold", []))}}});\n')
-    out.append("    public static final Map<String, Rig> BY_ID = Map.of(" + ", ".join(
-        f'"{k}", {k.upper()}' for k in rigs) + ");\n\n")
+    out.append("    public static final Map<String, Rig> BY_ID = Map.ofEntries(" + ", ".join(
+        f'Map.entry("{k}", {k.upper()})' for k in rigs) + ");\n\n")
     out.append('    public static final ModelLayerLocation SERPENT_HEAD = new ModelLayerLocation(ProjectZero.id("stormthread_serpent"), "head");\n')
     out.append('    public static final ModelLayerLocation SERPENT_SEGMENT = new ModelLayerLocation(ProjectZero.id("stormthread_serpent"), "segment");\n\n')
     for name, body in layers.items():
@@ -1150,54 +1296,87 @@ def method_name(kid):
     return "create" + "".join(w.capitalize() for w in kid.split("_"))
 
 
+def cached_fold(root, c):
+    """The fit takes a minute; for trying out looks (--only) it is kept in the temp folder until the joints change."""
+    if "--only" not in sys.argv:
+        return fit_fold(root, c)
+    import hashlib
+    import json
+    import tempfile
+    joints = [(p.name, p.pivot, p.rot) for p in root.walk() if "wing" in p.name or p.name in ("body", "hips") or "finger" in p.name or "thumb" in p.name]
+    f = Path(tempfile.gettempdir()) / ("wyrm_fold_" + hashlib.sha1(repr((joints, c["arm"], c["fingers"], 4)).encode()).hexdigest() + ".json")
+    if not f.exists():
+        f.write_text(json.dumps(fit_fold(root, c)))
+    return tuple(json.loads(f.read_text()))
+
+
+def make(job):
+    """Builds, fits and paints one kind (a process of its own: the fold fit is slow). Returns (id, rig, layer, log)."""
+    global TEX_W, TEX_H
+    i, kid, prev = job
+    c = KINDS[kid]
+    TEX_W, TEX_H = c.get("tex", (256, 512))
+    log = []
+    root, panels = build_winged(c)
+    ground_shift(root, c)
+    log.append(f"{kid} uv rows {pack(root, TEX_W, TEX_H)} boxes {sum(len(p.boxes) for p in root.walk())}")
+    # Scale so the back stands at about 85% of the hitbox height (WyrmKind sizes).
+    top = point(world_transforms(root, {}), "body", (0, -c["body"][1] / 2 - 1, 0))[1]
+    scale = round(HITBOX_H[kid] * 16 * 0.85 / (GROUND - top), 3)
+    fold, ffold, err = cached_fold(root, c)
+    log.append(f"  scale {scale} fold {fold} fingers {ffold} err {err:.2f}")
+    tex, glow = paint(root, c["pal"], c["pattern"], 100 + i, c["membrane_tears"])
+    tex.save(TEXDIR / f"{kid}.png")
+    glow.save(TEXDIR / f"{kid}_glow.png")
+    rig = dict(scale=scale, drake=c["plan"] == "drake", necks=c["neck"], tails=c["tail"],
+               fingers=len(c["fingers"]), fold=fold, ffold=ffold, panels=panels)
+    rear = None
+    if "rear_wings" in c:
+        k = c["rear_wings"]["scale"]
+        rc = dict(c, plan="drake", arm=(c["arm"][0] * k, c["arm"][1] * k),
+                  fingers=tuple((ln * k, ch * 0.75) for ln, ch in c["fingers"]))
+        rfold, rffold, rerr = fit_fold(root, rc, pre="left_rear")
+        log.append(f"  rear fold {rfold} fingers {rffold} err {rerr:.2f}")
+        rig.update(rfold=rfold, rffold=rffold)
+        rear = (rfold, rffold)
+    if prev:
+        fp = fold_pose(fold, len(c["fingers"]), ffold)
+        sides = ("left", "right")
+        if rear:
+            fp.update(fold_pose(rear[0], len(c["fingers"]), rear[1], "_rear"))
+            sides += ("left_rear", "right_rear")
+        for side in sides:
+            for pn, _, _ in panels:
+                fp[f"{side}_{pn}"] = {"scale": (1, 1, 1 - FOLDED_SHRINK)}
+        import sheet
+        bare = [p for p in root.walk() if p.name == "body"][0]
+        worn = [p for p in bare.children if p.name == "saddle"]
+        bare.children = [p for p in bare.children if p.name != "saddle"]
+        t, wh = np.asarray(tex), (TEX_W, TEX_H)
+        page = Image.new("RGB", (1500, 1000))
+        for k, (pose, view) in enumerate(((fp, (38, 16)), (fp, (90, 5)), (fp, (0, 6)), ({}, (30, 32)), (fp, (150, 22)))):
+            page.paste(sheet.draw(root, t, wh, view, (750 if k < 2 else 500, 500), pose=pose), ((k * 750, 0) if k < 2 else ((k - 2) * 500, 500)))
+        page.save(prev / f"{kid}.png")
+        sheet.draw(root, t, wh, (38, 10), (900, 700), pose=fp, focus="head", scale=22).save(prev / f"{kid}_head.png")
+        bare.children += worn
+    return kid, rig, java_layer(root, TEX_W, TEX_H, name=method_name(kid)), log
+
+
 def main():
-    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
+    """--only KIND builds one kind with a preview and leaves the Java alone (for trying things out)."""
+    from multiprocessing import Pool
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
     prev = Path(sys.argv[sys.argv.index("--preview") + 1]) if "--preview" in sys.argv else None
+    if prev:
+        prev.mkdir(parents=True, exist_ok=True)
     TEXDIR.mkdir(parents=True, exist_ok=True)
     rigs, layers = {}, {}
-    for i, (kid, c) in enumerate(KINDS.items()):
-        root, panels = build_winged(c)
-        ground_shift(root, c)
-        if only and kid != only and JAVA.exists():
-            pass
-        print(kid, "uv rows", pack(root, TEX_W, TEX_H))
-        # Scale so the back stands at about 85% of the hitbox height (WyrmKind sizes).
-        top = point(world_transforms(root, {}), "body", (0, -c["body"][1] / 2 - 1, 0))[1]
-        c["scale"] = round(HITBOX_H[kid] * 16 * 0.85 / (GROUND - top), 3)
-        fold, ffold, err = fit_fold(root, c)
-        print("  fold", fold, "fingers", ffold, "err", round(err, 2))
-        tex, glow = paint(root, c["pal"], c["pattern"], 100 + i, c["membrane_tears"])
-        tex.save(TEXDIR / f"{kid}.png")
-        glow.save(TEXDIR / f"{kid}_glow.png")
-        rigs[kid] = dict(scale=c["scale"], drake=c["plan"] == "drake", necks=c["neck"], tails=c["tail"],
-                         fingers=len(c["fingers"]), fold=fold, ffold=ffold, panels=panels)
-        rear = None
-        if "rear_wings" in c:
-            k = c["rear_wings"]["scale"]
-            rc = dict(c, plan="drake", arm=(c["arm"][0] * k, c["arm"][1] * k),
-                      fingers=tuple((ln * k, ch * 0.75) for ln, ch in c["fingers"]))
-            rfold, rffold, rerr = fit_fold(root, rc, pre="left_rear")
-            print("  rear fold", rfold, "fingers", rffold, "err", round(rerr, 2))
-            rigs[kid].update(rfold=rfold, rffold=rffold)
-            rear = (rfold, rffold)
-        layers[method_name(kid)] = java_layer(root, TEX_W, TEX_H)
-        if prev and (not only or only == kid):
-            prev.mkdir(parents=True, exist_ok=True)
-            fp = fold_pose(fold, len(c["fingers"]), ffold)
-            sides = ("left", "right")
-            if rear:
-                fp.update(fold_pose(rear[0], len(c["fingers"]), rear[1], "_rear"))
-                sides += ("left_rear", "right_rear")
-            for side in sides:
-                for pn, _, _ in panels:
-                    fp[f"{side}_{pn}"] = {"scale": (1, 1, 1 - FOLDED_SHRINK)}
-            sheet = Image.new("RGB", (1200, 1000))
-            for k, (pose, view, gnd) in enumerate(((fp, (35, 18), True), (fp, (90, 5), True), (fp, (0, 10), True),
-                                                   ({}, (30, 40), False))):
-                im = render(root, tex, pose, view=view, size=(600, 500), scale=7.0 if k < 3 else 4.0, ground=gnd,
-                            center=np.array([0, 12, 0], float))
-                sheet.paste(im, ((k % 2) * 600, (k // 2) * 500))
-            sheet.save(prev / f"{kid}.png")
+    with Pool() as pool:
+        for kid, rig, layer, log in pool.imap(make, [(i, k, prev) for i, k in enumerate(KINDS) if not only or k in only]):
+            print("\n".join(log), flush=True)
+            rigs[kid], layers[method_name(kid)] = rig, layer
+    if only:
+        return
     # serpent
     head, seg = build_serpent_head(), build_serpent_segment()
     hroot = Part("root")
