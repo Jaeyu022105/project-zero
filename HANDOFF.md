@@ -9691,7 +9691,7 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - All 35 beds, name stones and workplaces reached on foot offline in the three settlements. Pictures of all of them.
 - Both paths to the end: a lost and a won duel, a lost and a won held line, a wrong and three right answers, five nights, one of the seven heats with real clicks (the days are counted by the same code as the nights).
 - Shops, enchanting, rune, mending, song, errands and refusals. Status window and Standing page.
-- Not tested: two players, other seeds in the client, shader packs, the names stones bringing somebody back after days, taking a path the long way (standing, ten errands, the boss kill) in one go.
+- Not tested: two players, other seeds in the client, shader packs, the name stones bringing somebody back after days, taking a path the long way (standing, ten errands, the boss kill) in one go.
 
 **Remaining Recommendations**
 - Balance of duels, stats and prices belongs to the balance pass. Other peoples (salt traders, sky folk, fungus folk, the drowned city) are not started.
