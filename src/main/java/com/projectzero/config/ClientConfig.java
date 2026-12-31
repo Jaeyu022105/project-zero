@@ -19,6 +19,10 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue LOCK_ON;
     public static final ForgeConfigSpec.BooleanValue FALLING_LEAVES;
     public static final ForgeConfigSpec.BooleanValue FIREFLIES;
+    public static final ForgeConfigSpec.EnumValue<com.projectzero.client.foliage.FoliageDetail> FOLIAGE;
+    public static final ForgeConfigSpec.IntValue FOLIAGE_CHUNKS;
+    public static final ForgeConfigSpec.BooleanValue PLANT_WIND;
+    public static final ForgeConfigSpec.BooleanValue BLOCK_MOTION;
     public static final ForgeConfigSpec.BooleanValue WATERFALL_MIST;
     public static final ForgeConfigSpec.BooleanValue LIVING_FACES;
     public static final ForgeConfigSpec.BooleanValue ROPE_BRIDGE_PHYSICS;
@@ -134,6 +138,15 @@ public final class ClientConfig {
                 .define("fireflies", true);
         LIVING_FACES = b.comment("Eyes that blink and look around, and mouths that move, on people and players.")
                 .define("livingFaces", true);
+        FOLIAGE = b.comment("Grass, ferns, flowers and leaves that cover the ground near you: OFF, LOW, MEDIUM, HIGH or ULTRA.",
+                        "Always off while a shader-pack mod (Iris, Oculus) is loaded.")
+                .defineEnum("groundCover", com.projectzero.client.foliage.FoliageDetail.HIGH);
+        FOLIAGE_CHUNKS = b.comment("How far the ground cover goes, in chunks.")
+                .defineInRange("groundCoverChunks", 6, 2, 16);
+        PLANT_WIND = b.comment("Plants, leaves and hanging lanterns move in the wind, and plants part where someone walks. Press F3+A after changing it.")
+                .define("plantWind", true);
+        BLOCK_MOTION = b.comment("Doors, trapdoors, gates and levers swing instead of jumping from one place to the other.")
+                .define("blockMotion", true);
         WATERFALL_MIST = b.comment("White mist and splash at the foot of waterfalls.")
                 .define("waterfallMist", true);
         ROPE_BRIDGE_PHYSICS = b.comment("Rope bridges dip, bounce and sway under your steps and in the wind. Off: they hang still.")

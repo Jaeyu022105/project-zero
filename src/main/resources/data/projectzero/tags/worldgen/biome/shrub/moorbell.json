@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:windswept_hills",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:meadow",
+    "projectzero:heather_moor",
+    "projectzero:ling_moor",
+    "projectzero:greyfell",
+    "projectzero:greywind_heights",
+    "projectzero:fjord",
+    "projectzero:whitefell",
+    "projectzero:shattered_plateau",
+    "projectzero:sky_pillars"
+  ]
+}

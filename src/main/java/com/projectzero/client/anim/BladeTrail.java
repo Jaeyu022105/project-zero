@@ -382,19 +382,24 @@ public final class BladeTrail {
         }
     }
 
+    /**
+     * The ribbon of a cut: as wide as the blade and white-hot at the blade itself, drawn out to a thin coloured tail
+     * along the path of the tip (DESIGN §48e).
+     */
     private static void ribbon(VertexConsumer vc, PoseStack.Pose p, ArrayDeque<Sample> trail, Vec3 off, long now) {
         Sample prev = null;
         for (Sample s : trail) {
-            float r = ((s.rgb() >> 16) & 0xFF) / 255F, g = ((s.rgb() >> 8) & 0xFF) / 255F, b = (s.rgb() & 0xFF) / 255F;
             if (prev != null && s.joined()) {
                 float k0 = fade(prev, now), k1 = fade(s, now);
-                Vec3 b0 = prev.base().subtract(off), t0 = prev.tip().subtract(off);
-                Vec3 b1 = s.base().subtract(off), t1 = s.tip().subtract(off);
-                Vec3[] q = {b0, t0, t1, b1};
-                float[] k = {k0, k0, k1, k1};
-                float[] v = {0F, 1F, 1F, 0F};
-                for (int i = 0; i < 4; i++) vertex(vc, p, q[i], k[i], v[i], r, g, b);
-                for (int i = 3; i >= 0; i--) vertex(vc, p, q[i], k[i], v[i], r, g, b);
+                Vec3 t0 = prev.tip().subtract(off), t1 = s.tip().subtract(off);
+                Vec3 b0 = t0.lerp(prev.base().subtract(off), 0.2 + 0.8 * k0), b1 = t1.lerp(s.base().subtract(off), 0.2 + 0.8 * k1);
+                for (int side = 0; side < 2; side++) {
+                    boolean back = side == 1;
+                    vertex(vc, p, back ? b1 : b0, back ? k1 : k0, 0F, back ? s.rgb() : prev.rgb());
+                    vertex(vc, p, back ? t1 : t0, back ? k1 : k0, 1F, back ? s.rgb() : prev.rgb());
+                    vertex(vc, p, back ? t0 : t1, back ? k0 : k1, 1F, back ? prev.rgb() : s.rgb());
+                    vertex(vc, p, back ? b0 : b1, back ? k0 : k1, 0F, back ? prev.rgb() : s.rgb());
+                }
             }
             prev = s;
         }
@@ -406,7 +411,9 @@ public final class BladeTrail {
         return Math.max(0F, f * f);
     }
 
-    private static void vertex(VertexConsumer vc, PoseStack.Pose p, Vec3 at, float k, float v, float r, float g, float b) {
+    private static void vertex(VertexConsumer vc, PoseStack.Pose p, Vec3 at, float k, float v, int rgb) {
+        float white = Mth.clamp((k - 0.55F) / 0.4F, 0F, 1F) * 0.7F;
+        float r = Mth.lerp(white, (rgb >> 16 & 0xFF) / 255F, 1F), g = Mth.lerp(white, (rgb >> 8 & 0xFF) / 255F, 1F), b = Mth.lerp(white, (rgb & 0xFF) / 255F, 1F);
         vc.addVertex(p, (float) at.x, (float) at.y, (float) at.z).setColor(r * k, g * k, b * k, 1F).setUv(k, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(p, 0, 1, 0);
     }

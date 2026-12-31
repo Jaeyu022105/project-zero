@@ -4043,5 +4043,13 @@
   "subtitles.projectzero.combat.swing.lash": "Whip lashes",
   "subtitles.projectzero.combat.swing.fist": "Fist swings",
   "subtitles.projectzero.combat.parry": "Blow parried",
-  "subtitles.projectzero.combat.weight": "Heavy blow lands"
+  "subtitles.projectzero.combat.weight": "Heavy blow lands",
+  "block.projectzero.bracken": "Bracken",
+  "block.projectzero.emberleaf": "Emberleaf",
+  "block.projectzero.dogrose": "Dogrose",
+  "block.projectzero.moorbell": "Moorbell",
+  "block.projectzero.silverbrush": "Silverbrush",
+  "block.projectzero.juniper": "Juniper",
+  "block.projectzero.broadfan": "Broadfan",
+  "block.projectzero.mirewillow": "Mirewillow"
 }
