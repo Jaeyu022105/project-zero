@@ -1,0 +1,14 @@
+{
+  "id": "projectzero:kindly_light",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:vesper_monarch",
+  "mana_cost": 50,
+  "cooldown_ticks": 200,
+  "unlock_level": 1,
+  "behavior": "projectzero:kindly_light",
+  "params": {
+    "range": 24,
+    "heal_share": 0.4
+  }
+}

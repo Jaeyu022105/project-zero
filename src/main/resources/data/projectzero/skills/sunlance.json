@@ -1,0 +1,15 @@
+{
+  "id": "projectzero:sunlance",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:meridian_monarch",
+  "mana_cost": 55,
+  "cooldown_ticks": 160,
+  "unlock_level": 1,
+  "behavior": "projectzero:sunlance",
+  "params": {
+    "range": 26,
+    "damage_mult": 2.2,
+    "poise_damage": 40
+  }
+}
