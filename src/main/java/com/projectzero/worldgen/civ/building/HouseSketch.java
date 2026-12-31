@@ -542,6 +542,9 @@ final class HouseSketch {
         return false;
     }
 
+    /** In a room, or in the thickness of its floor, where the stairs come up. */
+    boolean inside(int x, int y, int z) { return indoors(x, y, z) || indoors(x, y + 1, z); }
+
     private boolean doorBy(int x, int y, int z) {
         for (Direction d : new Direction[]{N, E, S, W}) for (int k = -2; k <= 0; k++) {
             BlockState s = get(x + d.getStepX(), y + k, z + d.getStepZ());
@@ -845,7 +848,7 @@ final class HouseSketch {
     /** Ivy down a wall from (x, y): {@code out} away from it. */
     void ivy(int x, int y, int z, Direction out, int len) {
         for (int k = 0; k < len; k++) {
-            if (!free(x, y - k, z) || indoors(x, y - k, z) || !full(x - out.getStepX(), y - k, z - out.getStepZ())) return;
+            if (!free(x, y - k, z) || inside(x, y - k, z) || !full(x - out.getStepX(), y - k, z - out.getStepZ())) return;
             set(x, y - k, z, Blocks.VINE.defaultBlockState().setValue(VineBlock.getPropertyForFace(out.getOpposite()), true));
         }
     }

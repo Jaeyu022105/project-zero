@@ -2,6 +2,7 @@ package com.projectzero.worldgen.civ;
 
 import com.projectzero.ProjectZero;
 import com.projectzero.worldgen.civ.building.BuildingType;
+import com.projectzero.worldgen.civ.building.OldTownHouses;
 import com.projectzero.worldgen.town.FrontierTownStructure;
 import com.projectzero.worldgen.town.TownRules;
 import com.projectzero.worldgen.continent.Continent;
@@ -957,6 +958,10 @@ public final class SettlementPlanner {
             }
         }
 
+        // 4d1. The old houses (§48): big and odd, so they choose their ground before the rows fill the streets
+        placeOldHouses(lots, occupiedBoxes, tier, paletteId, sqX, sqZ, squareR, effectiveRadius, roadAnchors, resLanePoints,
+                gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+
         // 4d2. Tier 3-4 Tall Tenement Rows (4-5 storeys with ground-floor shops & corner turrets along main streets; §15b)
         if (tierNum >= 3 && tier.walled()) {
             // Tier 4 keeps a smaller old quarter round the royal heart; its streets are glass and steel (§16j).
@@ -1664,7 +1669,7 @@ public final class SettlementPlanner {
         for (SettlementPlan.BuildingLot l : lots) {
             BuildingType t = l.type();
             if (t != BuildingType.COTTAGE && t != BuildingType.TWO_STOREY_HOUSE && t != BuildingType.TOWNHOUSE
-                    && t != BuildingType.FARMHOUSE_BARN && t != BuildingType.YSOLDE_COTTAGE) continue;
+                    && t != BuildingType.FARMHOUSE_BARN && t != BuildingType.YSOLDE_COTTAGE && !OldTownHouses.is(t)) continue;
             if (rng.nextInt(10) >= 6) continue;
             int[][] spots = {{-5, l.depth() + 3}, {l.width() + 4, l.depth() + 3}, {-5, l.depth() / 2}, {l.width() + 4, l.depth() / 2}};
             int start = rng.nextInt(spots.length);
@@ -3402,6 +3407,37 @@ public final class SettlementPlanner {
         return new int[]{1, gridOriginX + a[0] * step, gridOriginZ + a[1] * step, gridOriginZ + b[1] * step};
     }
 
+    /** Old houses, mills and manors by the tier's mix, no design twice before all have had a turn. */
+    private static void placeOldHouses(
+            List<SettlementPlan.BuildingLot> lots, List<int[]> occupied, CivilizationTier tier, String paletteId,
+            int sqX, int sqZ, int squareR, int radius, List<BlockPos> roads, List<BlockPos> lanes,
+            int gridOriginX, int gridOriginZ, int gridSize, int step, int[] heights, boolean[] water,
+            byte[] tiles, int mapOriginX, int mapOriginZ, int mapSize, RandomSource rng) {
+        List<BlockPos> streets = new ArrayList<>(roads);
+        streets.addAll(lanes);
+        for (OldTownHouses.Sort sort : OldTownHouses.Sort.values()) {
+            int want = tier.mixFor(sort.mix).roll(rng);
+            if (want <= 0) continue;
+            List<BuildingType> pool = OldTownHouses.pool(sort, tier.tier(), paletteId);
+            for (int i = pool.size() - 1; i > 0; i--) Collections.swap(pool, i, rng.nextInt(i + 1));
+            boolean mill = sort == OldTownHouses.Sort.MILL;
+            int near = squareR + (tier.tier() >= 3 ? 34 : 16), far = (int) (radius * (mill ? 0.94 : tier.walled() ? 0.74 : 0.86));
+            for (int i = 0, tries = 0; i < want && tries < want + pool.size(); tries++) {
+                BuildingType type = pool.get(tries % pool.size());
+                int w = type.baseWidth(), d = type.baseDepth();
+                // a point somewhere in the town, then the street nearest to it; mills look for the open edge
+                String quarter = tier.tier() < 3 && !mill ? "residential" : type.defaultDistrict();
+                double ang = rng.nextDouble() * Math.PI * 2, dist = mill ? far * (0.8 + 0.2 * rng.nextDouble()) : near + rng.nextDouble() * (far - near);
+                int px = sqX + (int) Math.round(Math.cos(ang) * dist), pz = sqZ + (int) Math.round(Math.sin(ang) * dist);
+                SettlementPlan.BuildingLot lot = tryPlaceAlongRoad(lots, occupied, type, quarter, streets, px, pz, w, d, near, far,
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
+                if (lot == null) lot = tryPlaceLotNear(lots, occupied, type, quarter, px, pz, w, d, facingToward(px, pz, sqX, sqZ),
+                        gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng, 24, false);
+                if (lot != null) i++;
+            }
+        }
+    }
+
     private static @Nullable SettlementPlan.BuildingLot tryPlaceAlongRoad(
             List<SettlementPlan.BuildingLot> lots, List<int[]> occupied,
             BuildingType type, String district,
@@ -3584,7 +3620,7 @@ public final class SettlementPlanner {
                 type == BuildingType.CIVIC_HALL ? 8
                 : (type == BuildingType.KEEP || type == BuildingType.ASSOCIATION_OFFICE
                         || type == BuildingType.TEMPLE || type == BuildingType.TENEMENT
-                        || type == BuildingType.TRAIN_STATION || type == BuildingType.TRAIN_HALT) ? 6
+                        || type == BuildingType.TRAIN_STATION || type == BuildingType.TRAIN_HALT || OldTownHouses.is(type)) ? 6
                 : (type == BuildingType.SKYSCRAPER || type == BuildingType.GRAND_HQ) ? 12
                 : type == BuildingType.ARENA ? 14
                 : type == BuildingType.CATHEDRAL ? 10

@@ -163,6 +163,9 @@ final class FarTowns {
             case TENEMENT -> 18 + some / 25;
             case WATCHTOWER, GATE_TOWER -> 15;
             case ARENA, CLINIC, SHOP_ROW -> 12;
+            case TWINSPIRE -> 26;
+            case LANTERNSTAIR, THRESHWICK, GILDENMOOR, RIMEHEARTH, UNDERWAY -> 18;
+            case BROADEAVE, CROOKRIDGE, THREESKIRT, MOSSWAIN, RUSHWATER, WHITLOW -> 12;
             case TEMPLE, GUILD_HALL, ASSOCIATION_OFFICE, INN_TAVERN, TWO_STOREY_HOUSE, ROW_HOUSE, TOWNHOUSE, SHOP_HOUSE -> 8;
             case MARKET_STALL, SHABBY_SHED, FISH_MARKET -> 3;
             default -> 5;

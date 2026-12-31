@@ -16,8 +16,10 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.WallSide;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static com.projectzero.worldgen.civ.building.HouseSketch.*;
@@ -39,6 +41,28 @@ public final class OldTownHouses {
     });
 
     public static boolean is(BuildingType t) { return t.ordinal() >= BuildingType.LANTERNSTAIR.ordinal() && t.ordinal() <= BuildingType.WHITLOW.ordinal(); }
+
+    /** What a tier's building mix asks for. */
+    public enum Sort {
+        MANOR("old_manor"), MILL("old_mill"), HOUSE("old_house");
+        public final String mix;
+        Sort(String mix) { this.mix = mix; }
+    }
+
+    /** The designs of a sort that suit a town; the snowy lodge only stands in the cold. */
+    public static List<BuildingType> pool(Sort sort, int tier, String palette) {
+        return new ArrayList<>(switch (sort) {
+            case MILL -> List.of(BuildingType.THRESHWICK, BuildingType.RUSHWATER);
+            case MANOR -> tier < 3 ? List.of(BuildingType.TWINSPIRE, BuildingType.GILDENMOOR) : List.of(BuildingType.WHITLOW, BuildingType.TWINSPIRE, BuildingType.GILDENMOOR);
+            case HOUSE -> {
+                List<BuildingType> l = new ArrayList<>(List.of(BuildingType.LANTERNSTAIR, BuildingType.BROADEAVE, BuildingType.CROOKRIDGE,
+                        BuildingType.THREESKIRT, BuildingType.MOSSWAIN));
+                if (tier > 1) l.add(BuildingType.UNDERWAY);
+                if ("taiga".equals(palette)) l.add(BuildingType.RIMEHEARTH);
+                yield l;
+            }
+        });
+    }
 
     static HouseSketch sketch(SettlementPlan.BuildingLot lot, BiomeCivPalette pal) {
         Key k = new Key(lot.type(), lot.width(), lot.depth(), lot.variantSeed(), pal.id());
@@ -154,7 +178,7 @@ public final class OldTownHouses {
             if (p < 1 - much) continue;
             int y = Math.min(top, 4 + (int) (h.hash(x, 0, z, 273) * (top - 3)));
             while (y > 2 && !(h.free(x, y, z) && h.full(x - out.getStepX(), y, z - out.getStepZ()))) y--;
-            if (y <= 2 || h.indoors(x, y, z)) continue;
+            if (y <= 2 || h.inside(x, y, z)) continue;
             if (h.hash(x, 2, z, 279) < 0.3) h.set(x, y--, z, h.look.bush());
             h.ivy(x, y, z, out, 1 + (int) (h.hash(x, 1, z, 277) * 6));
         }
