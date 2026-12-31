@@ -1,0 +1,13 @@
+{
+  "id": "projectzero:severance_monarch",
+  "rarity": "legendary",
+  "advanced_from": "projectzero:edgesage",
+  "monarch": true,
+  "no_ceiling": true,
+  "stat_bonuses": {
+    "agility": 12,
+    "strength": 8,
+    "sense": 6,
+    "vitality": 2
+  }
+}

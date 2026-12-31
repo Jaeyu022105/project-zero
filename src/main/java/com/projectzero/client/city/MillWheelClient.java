@@ -19,7 +19,7 @@ import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Draws the sails of a windmill and the rim, spokes and paddles of a water wheel, turning (DESIGN-DOCUMENT §48). */
+/** Draws the sails of a windmill and the rim, spokes and paddles of a water wheel, turning (DESIGN-DOCUMENT §50). */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class MillWheelClient {
     private MillWheelClient() {}

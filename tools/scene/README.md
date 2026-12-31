@@ -23,7 +23,7 @@
 
 ## One house at a time
 
-`HouseDump.java` (compile it together with `CityDump.java`) builds the old houses of DESIGN §48 and walks through them: `java ... com.projectzero.worldgen.civ.building.HouseDump OUTDIR plains_meadow SEED [house ids]`. `-Dfacing=east` turns them, `-Dpieces=true` builds chunk by chunk. A `CHECK floor` line that misses one or two cells is a corner behind furniture or stairs. `CityDump` with `-Dlots=true` only counts the buildings of a town's plan.
+`HouseDump.java` (compile it together with `CityDump.java`) builds the old houses of DESIGN §50 and walks through them: `java ... com.projectzero.worldgen.civ.building.HouseDump OUTDIR plains_meadow SEED [house ids]`. `-Dfacing=east` turns them, `-Dpieces=true` builds chunk by chunk. A `CHECK floor` line that misses one or two cells is a corner behind furniture or stairs. `CityDump` with `-Dlots=true` only counts the buildings of a town's plan.
 
 ## Reading the result
 

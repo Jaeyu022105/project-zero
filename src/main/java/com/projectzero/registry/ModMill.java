@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.registries.RegistryObject;
 
-/** The turning parts of the mill houses (DESIGN-DOCUMENT §48). Art and data: tools/textures/mill_wheels.py. */
+/** The turning parts of the mill houses (DESIGN-DOCUMENT §50). Art and data: tools/textures/mill_wheels.py. */
 public final class ModMill {
     private ModMill() {}
 

@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.function.IntBinaryOperator;
 
 /**
- * Drawing board for the old houses (DESIGN-DOCUMENT §48). A house is worked out here whole, in lot space with its front
+ * Drawing board for the old houses (DESIGN-DOCUMENT §50). A house is worked out here whole, in lot space with its front
  * to the north and without a level, then laid into the world with {@link #lay}. A design names its storeys and roofs;
  * {@link #raise()} joins them: roofs of one {@link Layer} meet in valleys, a tower cuts through a roof, an attic is open
  * up to its own roof, an upper floor that stands out gets brackets. Windows, doors, stairs and furniture come after.

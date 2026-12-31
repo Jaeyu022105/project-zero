@@ -97,6 +97,7 @@ public final class GroundRippleRenderer {
     private static void start(ClientLevel level, GroundRipplePacket packet) {
         Vec3 at = new Vec3(packet.x(), packet.y(), packet.z());
         float radius = packet.radius();
+        com.projectzero.client.foliage.Pressed.step(at.x, at.y, at.z, radius * 0.8, 1F);   // the blow lays the grass flat
         RandomSource random = level.random;
         List<Column> columns = new ArrayList<>();
         int reach = Mth.ceil(radius);

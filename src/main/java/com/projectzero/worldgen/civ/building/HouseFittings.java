@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Furnishes the rooms of a {@link HouseSketch} (DESIGN-DOCUMENT §48): beds, shelves and tables go against free walls, and
+ * Furnishes the rooms of a {@link HouseSketch} (DESIGN-DOCUMENT §50): beds, shelves and tables go against free walls, and
  * nothing is put where it would cut a door, a stair or a corner of the floor off from the rest.
  */
 final class HouseFittings {

@@ -1,0 +1,15 @@
+{
+  "id": "projectzero:evensong",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:vesper_monarch",
+  "mana_cost": 100,
+  "cooldown_ticks": 1100,
+  "unlock_level": 1,
+  "behavior": "projectzero:evensong",
+  "params": {
+    "radius": 14,
+    "power": 0.6,
+    "duration_ticks": 240
+  }
+}

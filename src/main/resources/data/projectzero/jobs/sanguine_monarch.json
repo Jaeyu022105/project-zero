@@ -1,0 +1,12 @@
+{
+  "id": "projectzero:sanguine_monarch",
+  "rarity": "legendary",
+  "advanced_from": "projectzero:heavenscorn",
+  "monarch": true,
+  "no_ceiling": true,
+  "stat_bonuses": {
+    "vitality": 12,
+    "strength": 10,
+    "agility": 6
+  }
+}

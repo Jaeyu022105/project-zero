@@ -168,7 +168,18 @@ Our own mechanic, not in Solo Leveling.
 - **[Built]** Monarch-class jobs have no level ceiling (`"no_ceiling": true` in job JSON): they never need the ceiling-break quest (section 2).
 - **[Planned] Hidden Dungeon route** (owner idea 2026-12-02, renamed from Mirror Dungeons 2026-12-10): the second way to a Monarch class. Completing a Hidden Dungeon trial (section 9) can re-awaken the player straight into a Monarch-class job instead of the advanced form (`TODO(monarch-route)` in `HiddenDungeonService`). Odds start very low and grow with the trial's rank, how much of the trial the player cleared without help, and the job's rarity (Legendary jobs have the best odds). **[Built 2026-12-23]** for the Gravewarden, who can awaken as the **Umbral Monarch** (§9g has the odds, Claude's suggestion); the other Monarch classes are still to come.
 - **[Planned] Raised dragon** (section 13): a Monarch who raises a slain dragon gets the mod's showcase summon.
-- **[Built 2026-12-23] Umbral Monarch** (§9g): raises fallen den bosses, with a chance and three tries per body. The rest of the Monarch path stays a long-term goal.
+- **[Built 2026-12-23] Umbral Monarch** (§9g): raises fallen den bosses, with a chance and three tries per body.
+- **[Built 2026-12-31] A crown for every legendary line** (names and numbers are Claude's, not confirmed by the owner). Each has a **domain**, ground where its own rule holds, and a **strike**:
+
+| Monarch | From | Domain | Strike |
+|---|---|---|---|
+| Meridian | Sunbreaker | High Noon: foes burn, the strongest is scorched every 2 s | Sunlance: a line of fire after a short aim |
+| Severance | Edgesage | The Still Edge: every cut lands a second time | Draw of Ten Paces: one step ten blocks long, the cuts open behind it |
+| Vesper | Hallowed | Evensong: foes weaken, and nobody on its side dies the first time | Kindly Light: a great heal that also lifts harm |
+| Sanguine | Heavenscorn | Red Tithe: foes bleed into the Monarch | Blood Price: pays a fifth of the health for the hardest blow |
+
+- **[Built] The crown window** (`client/CrownScreen`, AUTHORITY on the status window): shows the authorities held; **pass down** to a player within 16 blocks who is level 40 and advanced in the same line, or already a Monarch (asked twice, the heir must accept); **challenge** a Monarch nearby to a formal duel to 1 HP, whose winner takes the loser's own class. A crown duel works even when PvP is off. Two authorities are the most anybody can hold; the second gives its skills, not its job. Code in `den/shade/` (`MonarchAuthority`, `CrownService`, `CrownPowers`, numbers in `ShadeRules` and the skill files).
+- Test: `/pz monarch take <class>`, `info`, `window`, `give <heir>`, `seize <loser>`.
 
 ## 9. Gates and dungeons
 
@@ -224,7 +235,8 @@ Our own mechanic, not in Solo Leveling.
   - **The trial room & judgement:** the final room speaks in the System's judging register (`HiddenTrialScreen`, `PROTOCOL_VERSION` 47) and offers **"Leave with your life"** (opens the sealed side return corridor back to the boss cavern; no advancement; section closes) or **"Be judged"** (seals the room and begins a combined-rules fight with flank statues, water strips, and the multipart `HiddenWardenEntity` carrying 3 glowing breakable `WardenSealPartEntity` seals). Breaking all 3 seals passes the trial, reopens the great door, and calls `JobService.advance` (or grants an Awakening Shard + Rare accessory if already advanced / jobless). Failing means death inside and closes the section for that player. Debug: `/pz hidden force`, `/pz hidden room <id>`, `/pz hidden reset`.
   - **Multiplayer:** anyone in the party may enter while the door is open; only living players in the trial room are judged, each separately.
   - **[Built] Overworld ruins (2026-12-22):** three landmark templates each hide a carved seal at the bottom of a stair: the **Sunken Chapel** (temperate; stair behind the altar to a crypt), the **Leaning Needle** (dry lands; a fallen obelisk, spiral stair under its torn plinth) and the **Cold Barrow** (cold lands; a corbelled chamber in a ring of stones). Seal rank by position: C 60%, B 30%, A 10%. Three Mana Crystal Shards open one, and the dungeon behind it always holds a hidden section.
-  - **Still planned:** Monarch re-awakening roll (`TODO(monarch-route)` + one-holder-per-server authority §24c), more rule rooms in `gates/hidden/rules/`, and Claude art polish for the door, rooms, statues, and Warden.
+  - **[Built 2026-12-31] Six rule rooms, three at random per section.** New: **the Counted Steps** (nine rows of slabs, one safe slab each; the way lights up every few seconds, a wrong slab bites and throws you back), **the Last Light** (walk inside a drifting light through a hall whose dark hurts), **the Open Hand** (blades fall on whoever carries anything in either hand). The Kneeling Court keeps its three. Test: `/pz hidden room counted_steps|last_light|open_hand`. The Monarch re-awakening roll works for every legendary line (section 8).
+  - **Still planned:** Claude art polish for the door, rooms, statues, and Warden.
 - **[Built] Sealed zones** (owner idea 2026-12-02, an open-world dungeon; core loop built on `gemini/sealed-zones`, art polish `TODO(claude-art)`): sometimes a high-rank gate does not open a portal. Instead the dungeon **swallows a patch of the overworld**: a dome of rift light drops over a wide area (around 150 to 400 blocks across, by rank), the land inside takes on the dungeon's theme (like corruption spread, recorded and restored the same way), and monsters spawn in waves across it.
   - **Leaving is always allowed** (Jaime, 2026-12-18; replaces the old "No leaving" rule): the dome marks the zone and the land inside is mana-dead, but players can walk out, pearl, use waypoint stones, enter gates or change dimension at any time. Killing the boss is how the dome lifts, not how you escape.
   - **Warning:** a [System] notice and a visible shimmer give a few seconds of warning before the dome seals.
@@ -3226,7 +3238,37 @@ The owner: *"some structures are too common when in fact should be rare. some ar
 - **Tools:** `/pz wild census [radius]` lists every site and whether it stands, in `<world>/pz_terrain/wild_<dimension>.csv`.
 - A new structure of the wild must extend `WildBuild`; if it fits nearly anywhere, add its set to `COMMON`.
 
-## 48. Old houses in the first continent's towns (owner, 2026-12-30) **[Built 2026-12-31, not yet seen by the owner]**
+---
+
+## 48. Living ground and motion: grass, wild shrubs, doors, wings and slashes (owner, 2026-12-30) **[Built 2026-12-31, not yet seen by the owner]**
+
+Owner, with fifteen files: "learn from this the best you can / like the animations / the wild shrubs". Studied from stills (project files, `notes/video-study-2026-12-30/`). Taken: ideas and timing. Our own: every drawing, kind, colour and name.
+
+**48a. Grass on the ground.** Client only, in every world, no blocks. `client/foliage/`: `CoverMesh` looks at a chunk section's grassy blocks and makes a mesh in the background, `GroundCover` says what grows in a biome (ferns and broad leaves in woods, oat grass and flowers in meadows, heather, reeds, dry grass; litter under trees), in patches from noise so that it is the same for all players. Fewer tufts with distance, the last sink into the ground. Never higher than about a block, so that a small foe is not lost in it. Settings in `projectzero-client.toml`: `groundCover` OFF, LOW, MEDIUM, HIGH (default), ULTRA; `groundCoverChunks` 6. Off with Iris or Oculus.
+
+**48b. Wind and feet.** `shaders/include/wind.glsl`: gusts cross the land as long fronts in the direction the clouds drift, stronger in rain and storms. The same gust moves the grass, the game's own plants, leaves, crops and hanging lanterns (`PlantWind` marks their models with short normals; `minecraft/shaders/core/rendertype_cutout*` read them). What walks presses plants down and outwards, they rise after six seconds; a dragon's downdraft and a boss's ground ripple do it too (`Pressed`). Setting `plantWind`.
+
+**48c. Eight wild shrubs.** Bracken, emberleaf, dog rose, moorbell, silverbrush, juniper, broadfan, mirewillow: in thickets of one kind or as single bushes, each where the tag `worldgen/biome/shrub/<name>` says. New land only. Each gives a dye or sticks, burns, composts. All made by `tools/textures/wild_shrubs.py`.
+
+**48d. The wing beat.** `client/mob/Wingbeat`, for all wyverns and drakes: the drive down is wide, flat and takes a little more than half of the beat; the way up is quick and folded, elbow back, wrist forward, fingers back, so the wings make an M; the wrist breaks first and opens last. Flight, stamina and controls are unchanged. Preview without the game: `tools/mobs/wyvern_flight_preview.py out.png beat`.
+
+**48e. Slashes.** The crescent of a slash skill and the ribbon of a blade are thick and white-hot in front and drawn out to a thin coloured tail; sparks fly on along the cut after it has gone. No timing or damage changed.
+
+**48f. Doors.** Doors, trapdoors, fence gates and levers swing instead of jumping (`client/motion/SwingingBlocks`): the block changes at once as ever, only its picture takes a third of a second. Records turn in the jukebox, a lectern's book turns its pages. Setting `blockMotion`.
+
+## 49. Life in the characters: habits, eyes, talk and ways of walking (owner, 2026-12-30) **[Built 2026-12-31, not yet seen by the owner]**
+
+The owner: *"we should also add character animations like little habits like shrugs moving hands when talking, tilting heads, blinking, moving eyes around, or locking eyes with you, and the way people walk like nonchalantly also for us players too like in one of the videos is a jolly hop. basically we need more life in the characters"*. Which walks, which gestures, the key and all timings are Claude's choice.
+
+- **Gestures** (`manners.Gesture`, server): wave, nod, no, shrug, point, come here, bow, salute, clap, laugh, cheer, think, facepalm, hands on hips, halt, whistle, ask for papers, read papers and six ways of moving the hands while talking. `Gestures.play(who, gesture[, ticks])` works on every `AnimatedNpc` and on players; also `stop`, `lookAt`, `march`. A gesture only takes the parts it needs: the other arm and the legs go on walking. Station and border staff use them (`StaffGestures`).
+- **Poses** are keyed in `client.manners.HumanClips`, shared by townspeople and players. `tools/anim/arm_reach.py` finds the arm angles that put a hand in a given place.
+- **Small habits** (`IdleHabits`, client only): tilting the head, looking round, shifting weight, tapping a foot, scratching, yawning, fixing a collar, shrugging and more, chosen by temperament, cold, heat and rain. Players get them after 4.5 s of standing still, never in a fight.
+- **Eyes** (`FaceMap`, `Gaze`, `FaceLayer`, client only): the eyes are found in the skin's own picture, so they work for any skin with a white and an iris. Blinking about every three seconds, small jumps of the eyes, resting on people. Look straight at somebody within 9 blocks and they turn and look back; how long depends on temperament (shy 1 s, grumpy a full minute). Skins without such eyes are left alone. Setting: `livingFaces`.
+- **Talk:** hands go on for as long as the line takes to say, the mouth moves, then they listen. Neighbours chat in turns (`NpcTalk`): often in the tavern and on the plaza, now and then at work.
+- **Walks** (`WalkStyle`, `WalkStyles`): nonchalant, jolly hop, proud, brisk, shy, weary, dreamy. Townspeople get one from temperament and trade; players choose. Below a quarter of health a player limps with a hand on the ribs by itself. Calm walks take shorter steps and the hips sink with the stride, so feet stay on the ground.
+- **Players:** the Manners window (key **I**) shows the walk on your own figure and has sixteen gestures. The walk is saved with the player and seen by everyone. In chat and in conversations the hands follow the words (hello waves, "idk" shrugs, "lol" laughs). In first person your own hands make the gesture and carry the walk.
+
+## 50. Old houses in the first continent's towns (owner, 2026-12-30) **[Built 2026-12-31, not yet seen by the owner]**
 
 The owner sent pictures of medieval houses: *"learn from this the best you can"*. What they share, and what our houses took from them: a stone foot, timber floors that lean out over it, a steep roof laid in several layers with other blocks showing through, dormers, tall chimneys, one tower or odd limb that makes the outline, and green creeping up. Designs, plans and names are our own.
 
@@ -3237,7 +3279,7 @@ The owner sent pictures of medieval houses: *"learn from this the best you can"*
 | Rimehearth | a snowed-in lodge | towns in the taiga only |
 | Threshwick, Rushwater | a windmill with a gallery, a water mill between two houses; farmers work there | "farms" district |
 | Twinspire, Gildenmoor | a double tower on a rock, a manor | tier 2 and up |
-| Whitlow | a white mansion with a garden and fountain | the royal capital, now and then a ducal city |
+| Whitlow | a white mansion with a garden and fountain | the royal capital, a ducal city only where a very large level spot is left |
 
 - **How many:** `old_house`, `old_mill` and `old_manor` in the four `tierN_*.json` building mixes of the first continent. One or two houses in a frontier town, four to six in a market town, a few more in the cities. They take the place of ordinary houses; the number of buildings stays about the same.
 - **How it works.** `HouseSketch` is a drawing board: rooms, attics, roofs, dormers, stairs, yards. `OldTownHouses` draws a whole house on it once and every chunk piece lays its part. `HouseFittings` furnishes the rooms and never blocks a way, a bed or a chest. Half the houses are mirrored. Wood, stone and plaster follow the town's biome.

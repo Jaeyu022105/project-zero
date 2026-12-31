@@ -25,7 +25,7 @@ import java.util.Map;
 import static com.projectzero.worldgen.civ.building.HouseSketch.*;
 
 /**
- * Twelve large old houses for the first continent's towns (DESIGN-DOCUMENT §48): stone below, timber and plaster standing out
+ * Twelve large old houses for the first continent's towns (DESIGN-DOCUMENT §50): stone below, timber and plaster standing out
  * above, steep roofs in layers, towers, dormers, chimneys and ivy, each with rooms on every floor. The names are ours.
  *
  * <p>Each house is worked out once per lot as a {@link HouseSketch}; the chunk pieces of the lot share it.

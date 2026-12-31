@@ -1,4 +1,4 @@
-"""Windmill sails and water wheel (DESIGN-DOCUMENT §48): drawings, the still hubs, the parts the game turns, items and data.
+"""Windmill sails and water wheel (DESIGN-DOCUMENT §50): drawings, the still hubs, the parts the game turns, items and data.
 
 Parts are drawn upright with their middle at (8, 8, 8) and the axle along north and south; MillWheelClient puts them together.
 Run from the repo root (safe to run again):  python tools/textures/mill_wheels.py

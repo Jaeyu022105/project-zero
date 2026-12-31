@@ -958,7 +958,7 @@ public final class SettlementPlanner {
             }
         }
 
-        // 4d1. The old houses (§48): big and odd, so they choose their ground before the rows fill the streets
+        // 4d1. The old houses (§50): big and odd, so they choose their ground before the rows fill the streets
         placeOldHouses(lots, occupiedBoxes, tier, paletteId, sqX, sqZ, squareR, effectiveRadius, roadAnchors, resLanePoints,
                 gridOriginX, gridOriginZ, gridSize, step, heights, water, tiles, mapOriginX, mapOriginZ, mapSize, rng);
 

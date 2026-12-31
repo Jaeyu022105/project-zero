@@ -69,7 +69,7 @@ public enum BuildingType {
     LOTUS_PARK("lotus_park", "park", 27, 23, 0, false, 'l'),
     /** Towns and cities of the second and third continents (§46): a koi pond with its bridge, and a pavilion behind it. */
     KOI_GARDEN("koi_garden", "park", 25, 25, 0, false, 'x'),
-    // The old houses of the first continent's towns (§48), drawn by OldTownHouses; keep them together and in this order
+    // The old houses of the first continent's towns (§50), drawn by OldTownHouses; keep them together and in this order
     LANTERNSTAIR("lanternstair_house", "residential", 17, 17, 4, true, 'u'),
     BROADEAVE("broadeave_lodge", "residential", 19, 16, 3, true, 'u'),
     CROOKRIDGE("crookridge_house", "residential", 19, 17, 4, true, 'u'),
