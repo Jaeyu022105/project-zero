@@ -45,7 +45,7 @@ public final class MenuHooks {
             } else if (s.getClass() == SelectWorldScreen.class) {
                 event.setNewScreen(new SystemWorldsScreen((Screen) read(SelectWorldScreen.class, s, "lastScreen")));
             } else if (s.getClass() == CreateWorldScreen.class) {
-                event.setNewScreen(SystemCreateWorldScreen.of((CreateWorldScreen) s));
+                event.setNewScreen(SystemCreateWorldScreen.opening((CreateWorldScreen) s));
             } else if (s.getClass() == LevelLoadingScreen.class) {
                 event.setNewScreen(new SystemLevelLoadingScreen((StoringChunkProgressListener) read(LevelLoadingScreen.class, s, "progressListener")));
             } else if (s.getClass() == ReceivingLevelScreen.class && read(ReceivingLevelScreen.class, s, "reason") == ReceivingLevelScreen.Reason.OTHER) {

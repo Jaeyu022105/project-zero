@@ -2,6 +2,14 @@ package com.projectzero.client.menu;
 
 import com.projectzero.ProjectZero;
 import com.projectzero.client.SystemUi;
+import com.projectzero.continent.ContinentRules;
+import com.projectzero.gates.GateRules;
+import com.projectzero.gates.HardStartRules;
+import com.projectzero.gates.SealedZoneRules;
+import com.projectzero.gates.hidden.HiddenDungeonRules;
+import com.projectzero.gates.red.RedGateRules;
+import com.projectzero.story.StoryRules;
+import com.projectzero.worldgen.town.TownRules;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -14,6 +22,7 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.Sele
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.WorldDataConfiguration;
 import org.lwjgl.glfw.GLFW;
 
@@ -40,7 +49,7 @@ public final class SystemCreateWorldScreen extends Screen {
     private final WorldCreationUiState state;
     private int page;
     private EditBox name, seed;
-    private int x, y, w, h, left, fieldW, cardX, cardW, top;
+    private int x, y, w, h, left, fieldW, cardX, cardW, top, tabW;
 
     private SystemCreateWorldScreen(CreateWorldScreen engine) {
         super(Component.translatable("selectWorld.create"));
@@ -50,6 +59,37 @@ public final class SystemCreateWorldScreen extends Screen {
 
     static SystemCreateWorldScreen of(CreateWorldScreen engine) {
         return SHOWN.computeIfAbsent(engine, SystemCreateWorldScreen::new);
+    }
+
+    /** A new world first asks where to awaken (§20); coming back from another screen leads straight to the settings. */
+    static Screen opening(CreateWorldScreen engine) {
+        return SHOWN.containsKey(engine) ? of(engine) : of(engine).chooser(true);
+    }
+
+    private int continent() {
+        return Math.max(1, Math.min(ContinentRules.values().length, state.getGameRules().getInt(ContinentRules.RULE_START)));
+    }
+
+    private Screen chooser(boolean first) {
+        if (state.getGameRules().getInt(ContinentRules.RULE_START) == 0) start(1);
+        return AwakeningScreen.beforeWorld(continent(), first, engine, n -> {
+            start(n);
+            minecraft().setScreen(this);
+        }, first ? engine::popScreen : () -> minecraft().setScreen(this));
+    }
+
+    private void start(int n) {
+        change(rules -> rules.getRule(ContinentRules.RULE_START).set(n, null));
+    }
+
+    private void change(Consumer<GameRules> edit) {
+        GameRules rules = state.getGameRules().copy();
+        edit.accept(rules);
+        state.setGameRules(rules);
+    }
+
+    private static net.minecraft.client.Minecraft minecraft() {
+        return net.minecraft.client.Minecraft.getInstance();
     }
 
     private static Method method(String name, Class<?>... args) {
@@ -87,15 +127,17 @@ public final class SystemCreateWorldScreen extends Screen {
         cardX = x + w - 16 - cardW;
         fieldW = (cardW > 0 ? cardX - 16 : x + w - 16) - left;
         top = y + 58;
-        String[] tabs = {"createWorld.tab.game.title", "createWorld.tab.world.title", "createWorld.tab.more.title"};
-        for (int i = 0; i < 3; i++) {
+        String[] tabs = {"createWorld.tab.game.title", "createWorld.tab.world.title", "screen.projectzero.create.system", "createWorld.tab.more.title"};
+        tabW = Math.min(78, (w - 32) / tabs.length);
+        for (int i = 0; i < tabs.length; i++) {
             int p = i;
-            add(new SysButton(left + i * 78, y + 33, 75, 18, Component.translatable(tabs[i]), SysButton.Look.TAB, () -> page == p, () -> true, () -> open(p)));
+            add(new SysButton(left + i * tabW, y + 33, tabW - 3, 18, Component.translatable(tabs[i]), SysButton.Look.TAB, () -> page == p, () -> true, () -> open(p)));
         }
         name = seed = null;
         switch (page) {
             case 0 -> game();
             case 1 -> world();
+            case 2 -> system();
             default -> more();
         }
         int bottom = y + h - 32, big = (w - 38) * 2 / 3;
@@ -143,6 +185,37 @@ public final class SystemCreateWorldScreen extends Screen {
         seed.setHint(Component.translatable("selectWorld.seedInfo").withColor(SystemUi.LOCKED & 0xFFFFFF));
         toggle(top + 2 * g + 2, "selectWorld.mapFeatures", state::isGenerateStructures, state::setGenerateStructures, () -> !state.isDebug());
         toggle(top + 3 * g + 2, "selectWorld.bonusItems", state::isBonusChest, state::setBonusChest, () -> !state.isHardcore() && !state.isDebug());
+    }
+
+    /** Our own rules, one switch each; the other game rules stay under "More". */
+    private record Rule(String name, GameRules.Key<GameRules.BooleanValue> key) {}
+
+    private static List<Rule> rules() {
+        return List.of(new Rule("mainStory", StoryRules.MAIN_STORY), new Rule("frontierStart", TownRules.RULE_FRONTIER_START),
+                new Rule("hardStart", HardStartRules.RULE_HARD_START), new Rule("continentSeals", ContinentRules.RULE_SEALS),
+                new Rule("hostileLands", ContinentRules.RULE_HOSTILE_LANDS), new Rule("gateSpawning", GateRules.RULE_GATE_SPAWNING),
+                new Rule("gateAging", GateRules.RULE_GATE_AGING), new Rule("dungeonBreaks", GateRules.RULE_DUNGEON_BREAKS),
+                new Rule("breakCorruption", GateRules.RULE_BREAK_CORRUPTION), new Rule("sealedZones", SealedZoneRules.RULE_SEALED_ZONES),
+                new Rule("redGates", RedGateRules.RULE_RED_GATES), new Rule("hiddenDungeons", HiddenDungeonRules.RULE_HIDDEN_DUNGEONS));
+    }
+
+    private int ruleRow() {
+        return Math.min(24, (y + h - 44 - top - 36) / ((rules().size() + 1) / 2));
+    }
+
+    private void system() {
+        ContinentRules c = ContinentRules.byNumber(continent());
+        add(SysButton.plain(left, top + 11, fieldW, 18, Component.empty().append(c.theme()).append("  ").append(AwakeningScreen.levels(c)), () -> minecraft.setScreen(chooser(false))));
+        List<Rule> rules = rules();
+        for (int i = 0; i < rules.size(); i++) {
+            Rule r = rules.get(i);
+            int half = (fieldW - 10) / 2, rx = left + i % 2 * (half + 10);
+            SysButton b = new SysButton(rx + half - 22, top + 36 + i / 2 * ruleRow(), 22, 11, Component.translatable("screen.projectzero.create.rule." + r.name()), SysButton.Look.SWITCH,
+                    () -> state.getGameRules().getBoolean(r.key()), () -> true,
+                    () -> change(all -> all.getRule(r.key()).set(!all.getBoolean(r.key()), null)));
+            b.setTooltip(Tooltip.create(Component.translatable("screen.projectzero.create.rule." + r.name() + ".info")));
+            add(b);
+        }
     }
 
     private void nextType() {
@@ -195,7 +268,7 @@ public final class SystemCreateWorldScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mx, int my, float partial) {
         MenuBackdrop.draw(g, width, height);
         SystemUi.systemFrame(g, font, x, y, w, h, title.getString());
-        SystemUi.tabBaseline(g, left, y + 51, w - 32, left + page * 78, 75);
+        SystemUi.tabBaseline(g, left, y + 51, w - 32, left + page * tabW, tabW - 3);
         SystemUi.divider(g, x + 12, y + h - 38, w - 24);
         int gap = gap();
         switch (page) {
@@ -214,6 +287,16 @@ public final class SystemCreateWorldScreen extends Screen {
                 label(g, "selectWorld.mapFeatures", top + 2 * gap + 3);
                 note(g, "selectWorld.mapFeatures.info", top + 2 * gap + 15);
                 label(g, "selectWorld.bonusItems", top + 3 * gap + 3);
+            }
+            case 2 -> {
+                label(g, "screen.projectzero.create.awaken", top);
+                List<Rule> rules = rules();
+                int half = (fieldW - 10) / 2;
+                for (int i = 0; i < rules.size(); i++) {
+                    String s = Component.translatable("screen.projectzero.create.rule." + rules.get(i).name()).getString();
+                    g.drawString(font, font.plainSubstrByWidth(s, half - 25), left + i % 2 * (half + 10), top + 38 + i / 2 * ruleRow(),
+                            state.getGameRules().getBoolean(rules.get(i).key()) ? 0xFFD5DEE8 : SystemUi.MUTED, false);
+                }
             }
             default -> {}
         }
@@ -238,6 +321,19 @@ public final class SystemCreateWorldScreen extends Screen {
     private void card(GuiGraphics g) {
         int cy = top, ch = y + h - 46 - top, ph = Math.min(ch / 2, cardW * 9 / 16);
         SystemUi.inset(g, cardX, cy, cardW, ch);
+        if (page == 2) {
+            ContinentRules c = ContinentRules.byNumber(continent());
+            AwakeningScreen.picture(g, continent(), cardX + 1, cy + 1, cardW - 2, ph);
+            g.drawString(font, c.theme().getString().toUpperCase(java.util.Locale.ROOT), cardX + 9, cy + ph + 9, SystemUi.HIGHLIGHT, false);
+            g.drawString(font, AwakeningScreen.levels(c), cardX + 9, cy + ph + 21, 0xFFFFD34D, false);
+            int ly = cy + ph + 34;
+            for (var line : font.split(c.trait().description(), cardW - 18)) {
+                if (ly + 9 > cy + ch - 3) break;
+                g.drawString(font, line, cardX + 9, ly, 0xFFD5DEE8, false);
+                ly += 10;
+            }
+            return;
+        }
         SelectedGameMode mode = state.getGameMode();
         String plate = mode == SelectedGameMode.CREATIVE ? "day" : mode == SelectedGameMode.HARDCORE ? "night" : "sunset";
         ResourceLocation tex = ProjectZero.id("textures/gui/menu/" + plate + ".png");
