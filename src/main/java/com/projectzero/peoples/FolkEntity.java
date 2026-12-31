@@ -34,7 +34,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * An elf or a dwarf (DESIGN-DOCUMENT.md §48). They keep a day like the people of the human towns, with their own hours,
+ * An elf or a dwarf (DESIGN-DOCUMENT.md §51). They keep a day like the people of the human towns, with their own hours,
  * work, wares and talk, and belong to a name stone in the wall of their home. The master of each people fights in the
  * last Grandmaster trial ({@link FolkTrials}); apart from that nobody can be hurt.
  */

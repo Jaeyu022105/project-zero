@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A whole settlement of one of the peoples, drawn once and then laid down chunk by chunk (DESIGN-DOCUMENT.md §48).
+ * A whole settlement of one of the peoples, drawn once and then laid down chunk by chunk (DESIGN-DOCUMENT.md §51).
  * Drawing works in world coordinates and never looks at the world; what depends on the land under it (posts that go
  * down to the ground, paths that follow it) is settled per column when the chunk is made, so chunks agree whatever
  * order they come in.

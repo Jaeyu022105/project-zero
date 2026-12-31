@@ -4,13 +4,16 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-28**
+Last updated: **2026-12-31**
 
 ---
 
 ## Done
 
+- **Old houses from the owner's medieval pictures (2026-12-31, §50):** twelve designs of our own in the first continent's towns, from small jettied houses to a white mansion, with a windmill and a water wheel that turn. New worlds only. Waiting for the owner's look.
+- **Living ground and motion (2026-12-31, §48):** grass that waves in the wind and parts where you walk, eight wild shrubs (new land only), doors, gates and levers that swing, dragon wings that fold on the way up, slashes with a bright edge and flying sparks. Waiting for the owner's look.
 - **Sky Pillars with depth (2026-12-28):** shelves, overhangs, cracks, broken tops and rubble in new land; far cliffs show their rock bands and shadows in every world. Waiting for the owner's look.
+- **Distance haze and no striped mountains (2026-12-31, §43):** far land fades into grey towards the horizon, less so from high up; sand and salt no longer climb mountains and salt pools lie on level ground (new land only).
 - **Far view with villages, fewer faces and no holes (2026-12-28, §43):** the game's own villages show from afar, floating islands have air under them, waterfalls fall, the far sea has the near sea's colour, holes in woods and beside ponds are gone. About a third of the faces in woods, and finished land is kept on disk. Existing worlds too. Waiting for the owner's look and a new frame rate measurement.
 - **New water (2026-12-28, §36l):** clear water after the owner's video (turquoise shallows, navy depths, mirror images, light on the floor), ponds and lakes with wind only, nine kinds of water from warm sea to swamp, no foam over grass, no water over train windows. Existing worlds too. Waiting for the owner's look; frame rate on the owner's PC not measured yet.
 - **Fewer freezes (2026-12-28):** the game no longer stands still while a town or railway is planned (trains near branch lines, dragons and gates appearing in new land), and no longer writes 37 MB of warnings. Low frame rate is still being measured on the owner's PC.
@@ -403,3 +406,7 @@ Additions and changes to the plan, newest last. One line each, with the design d
 - 2026-12-26 (Jaime): "we can also implement underwater railways koi ponds". Koi ponds built (§46) 2026-12-27; kinds, places and fish keeping are Claude's choice. Not looked at by the owner yet.
 - 2026-12-27 (Jaime): "the railway literally looked like a warehouse. we should make it more detailed" and "we can also implement: underwater railways". Built (§16f). The warehouse was the far view filling in a bridge's arches, fixed in §43. Not looked at by the owner yet.
 - 2026-12-28 (Jaime): "some structures are too common when in fact should be rare. some are out of place and some even spawn right next to each other" and "theres also terrrain and structure inspiration for you in the video". Built (§47): one spacing rule for all wild builds, rarer vanilla structures, sea stacks and skerries by kind of shore, the Tethered Stacks. Distances are Claude's choice. Needs a new world or new land. Not looked at by the owner yet.
+- 2026-12-30 (Jaime): "people who try to pass immigration or the stations without purchasing tickets can be stopped with npc interactions and animations like for train stations a whistle and its an animation of the guard walking towards you etc etc". Built (§16f, §36d). Boarding passes sold at the airport, the prices and the 50 Marks fine are Claude's choice. Not looked at by the owner yet.
+- 2026-12-30 (Jaime): fifteen files, "learn from this the best you can / like the animations / the wild shrubs" and "implement and delegate these accordingly". Grass, shrubs, wind, wing beats, slashes and door motion built (§48); houses and the grey horizon went to their own threads. Not looked at by the owner yet.
+- 2026-12-30 (Jaime): "little habits like shrugs moving hands when talking, tilting heads, blinking, moving eyes around, or locking eyes with you, and the way people walk like nonchalantly also for us players too like in one of the videos is a jolly hop. basically we need more life in the characters". Built (§49). The set of walks and gestures and the Manners key (I) are Claude's choice. Not looked at by the owner yet.
+- 2026-12-31 (Claude, for Jaime's "finish the phases", 2026-12-30): the Monarch path is built: a crown for every legendary class, passing down, challenges, a second authority and three hidden rooms (§8, §9). Names, numbers and the heir's level 40 are Claude's choice. Not looked at by the owner yet.

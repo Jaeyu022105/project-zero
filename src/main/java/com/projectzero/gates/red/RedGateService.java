@@ -10,7 +10,6 @@ import com.projectzero.gates.GateService;
 import com.projectzero.gates.GateSize;
 import com.projectzero.gates.MobScaling;
 import com.projectzero.gates.red.mob.LastMagistrateEntity;
-import com.projectzero.gates.red.world.DrownedColonnadeBuilder;
 import com.projectzero.guilds.GuildService;
 import com.projectzero.instance.InstanceProtectionService;
 import com.projectzero.instance.InstanceRules;
@@ -110,6 +109,7 @@ public final class RedGateService {
         AUTHORIZED_EXIT.clear();
         PENDING_BREAK_SURGE_TICK.clear();
         RedTimeDilation.clearRuntimeState();
+        RedHazards.clear();
     }
 
     public static @Nullable FloorBossController controllerForBoss(UUID bossId) {
@@ -149,8 +149,8 @@ public final class RedGateService {
         }
         RedWorldDefinition world = (forcedWorldId != null && !forcedWorldId.isBlank())
                 ? RedWorldRegistry.byId(forcedWorldId)
-                : RedWorldRegistry.pickRandom(originLevel.getRandom());
-        if (world == null) world = RedWorldRegistry.pickRandom(originLevel.getRandom());
+                : RedWorldRegistry.pickFor(rank, originLevel.getRandom());
+        if (world == null) world = RedWorldRegistry.pickFor(rank, originLevel.getRandom());
 
         RedGateSavedData data = RedGateSavedData.get(redLevel);
         RedGateSavedData.RedGateRecord rec = data.allocate(
@@ -294,6 +294,7 @@ public final class RedGateService {
             Act3RedGateController.onEnterStoryRedGate(player, redLevel, data, rec);
         }
         StoryService.onEnterRedGate(player, rec);
+        RedWorlds.byId(rec.worldId).onEnter(player, redLevel, rec);
     }
 
     private static void bringNearbyCompanions(ServerLevel fromLevel, ServerLevel toLevel,
@@ -313,8 +314,8 @@ public final class RedGateService {
     public static void ensureBuilt(ServerLevel redLevel, RedGateSavedData data, RedGateSavedData.RedGateRecord rec) {
         if (rec.built) return;
         RedWorldDefinition def = RedWorldRegistry.byId(rec.worldId);
-        if (def == null) def = RedWorldRegistry.pickRandom(redLevel.getRandom());
-        DrownedColonnadeBuilder.buildAndPopulate(redLevel, rec, def);
+        if (def == null) def = RedWorldRegistry.pickFor(rec.rank, redLevel.getRandom());
+        RedWorlds.byId(rec.worldId).start(redLevel, rec, def);
         rec.built = true;
         data.setDirty();
     }
@@ -447,6 +448,7 @@ public final class RedGateService {
             if (!rec.built || rec.retired) continue;
             BlockPos origin = rec.regionOrigin();
             RedWorldDefinition def = RedWorldRegistry.byId(rec.worldId);
+            RedWorld world = RedWorlds.byId(rec.worldId);
             int radius = rec.v2Chunked ? rec.worldRadius : (def != null ? def.radius() : RedGateRules.DEFAULT_WORLD_RADIUS);
             int regionWindow = Math.max(600, radius + 100);
 
@@ -468,8 +470,7 @@ public final class RedGateService {
                         sp.setDeltaMovement(-nx * 0.45, 0.15, -nz * 0.45);
                         sp.hurtMarked = true;
                         if (redLevel.getGameTime() % 40L == 0L) {
-                            sp.displayClientMessage(Component.literal("The forest will not let you through.")
-                                    .withStyle(ChatFormatting.AQUA), true);
+                            sp.displayClientMessage(world.edgeLine().copy().withStyle(ChatFormatting.AQUA), true);
                         }
                     }
                     // High Hall proximity check
@@ -492,24 +493,19 @@ public final class RedGateService {
 
             // Apply data-driven environmental survival hazard (e.g. Drowned Colonnade night chill)
             if (def != null && !rec.bossDefeated) {
-                tickWorldHazard(redLevel, rec, def, inRegion);
+                RedHazards.tick(redLevel, rec, def, inRegion);
             }
 
             // Stream chunks & lazily spawn nearby district mobs, night patrols & boss in v2 worlds
             if (rec.v2Chunked) {
-                DrownedColonnadeBuilder.tickStreamingAndSpawns(redLevel, data, rec, def, inRegion);
+                world.tick(redLevel, data, rec, def, inRegion);
             }
 
-            // High Hall first-entry System announcement
+            // First steps near the ruler of this world
             if (!inHighHall.isEmpty() && !rec.bossDefeated && !rec.highHallAnnounced) {
                 rec.highHallAnnounced = true;
                 data.setDirty();
-                for (ServerPlayer sp : inHighHall) {
-                    SystemNotices.system(sp, NoticeType.GATE, Component.literal("HIGH HALL"),
-                            Component.translatable("story.projectzero.act3.magistrate.enter_1").withStyle(ChatFormatting.RED), null);
-                    SystemNotices.system(sp, NoticeType.GATE,
-                            Component.translatable("story.projectzero.act3.magistrate.enter_2").withStyle(ChatFormatting.WHITE));
-                }
+                world.onNearBoss(rec, inHighHall);
             }
 
             // Manage FloorBossController for The Last Magistrate (3 health bars)
@@ -532,89 +528,6 @@ public final class RedGateService {
                 }
             }
         }
-    }
-
-    /** Applies the red world's data-driven survival hazard using the gate's own inside clock (never level.isNight()). */
-    private static void tickWorldHazard(ServerLevel redLevel, RedGateSavedData.RedGateRecord rec,
-                                        RedWorldDefinition def, List<ServerPlayer> players) {
-        RedWorldDefinition.HazardSpec hazard = def.hazard();
-        if (hazard == null || hazard.strength() <= 0.0F || "none".equals(hazard.type())) return;
-
-        boolean insideNight = RedTimeDilation.isInsideNight(rec.insideTicks);
-        boolean active = switch (hazard.active()) {
-            case "always" -> true;
-            case "day" -> !insideNight;
-            default -> insideNight; // "night"
-        };
-        if (!active) return;
-
-        switch (hazard.type()) {
-            case "chill" -> tickChillHazard(redLevel, rec, hazard.strength(), players);
-            case "heat" -> {
-                // TODO: implement desert heat hazard for future red worlds (§9)
-            }
-            case "frost" -> {
-                // TODO: implement snowfield frost hazard for future red worlds (§9)
-            }
-            default -> {}
-        }
-    }
-
-    private static void tickChillHazard(ServerLevel redLevel, RedGateSavedData.RedGateRecord rec,
-                                        float strength, List<ServerPlayer> players) {
-        int ceilY = rec.regionOrigin().getY() + InstanceRules.RED_WORLD_CEILING_OFFSET;
-        for (ServerPlayer sp : players) {
-            if (sp.isCreative() || sp.isSpectator() || !sp.isAlive()) continue;
-            BlockPos pos = sp.blockPosition();
-            if (hasOverheadShelter(redLevel, pos, ceilY)) continue;
-            if (isNearWarmth(redLevel, pos, RedGateRules.CHILL_WARMTH_RADIUS)) continue;
-
-            // Vanilla LivingEntity.aiStep() reduces ticksFrozen by 2/tick when not in powder snow.
-            // Adding +3/tick outdoors gives net +1/tick (~7s to freeze); in water +4/tick gives net +2/tick (2x speed).
-            int netGain = Math.max(1, Math.round(strength));
-            if (sp.isInWater()) netGain *= 2;
-            int added = 2 + netGain;
-            int cap = sp.getTicksRequiredToFreeze() + 40;
-            sp.setTicksFrozen(Math.min(cap, sp.getTicksFrozen() + added));
-        }
-    }
-
-    /**
-     * Checks whether solid shelter sits above the hunter, ignoring the invisible {@code BARRIER}
-     * instance ceiling cap at {@code ceilY} (which would otherwise falsely block {@code canSeeSky}).
-     */
-    private static boolean hasOverheadShelter(ServerLevel level, BlockPos feetPos, int ceilY) {
-        int maxScan = Math.min(feetPos.getY() + 28, ceilY - 1);
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(feetPos.getX(), feetPos.getY() + 2, feetPos.getZ());
-        for (int y = feetPos.getY() + 2; y <= maxScan; y++) {
-            m.setY(y);
-            BlockState st = level.getBlockState(m);
-            if (st.isAir() || st.is(Blocks.BARRIER)) continue;
-            if (st.blocksMotion()) return true;
-        }
-        return false;
-    }
-
-    private static boolean isNearWarmth(ServerLevel level, BlockPos center, int radius) {
-        int r2 = radius * radius;
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                if (dx * dx + dz * dz > r2) continue;
-                for (int dy = -3; dy <= 3; dy++) {
-                    m.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
-                    BlockState st = level.getBlockState(m);
-                    if (st.is(Blocks.FIRE) || st.is(Blocks.SOUL_FIRE) || st.is(Blocks.LAVA)
-                            || st.getFluidState().is(Fluids.LAVA) || st.getFluidState().is(Fluids.FLOWING_LAVA)) {
-                        return true;
-                    }
-                    if (st.getBlock() instanceof CampfireBlock && st.getValue(CampfireBlock.LIT)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
     }
 
     /** Called from {@link RedGateEvents} when a hunter dies inside {@code projectzero:red_gate}. */
@@ -748,7 +661,8 @@ public final class RedGateService {
     private static void spawnRedBreakSurge(ServerLevel originLevel, RedGateSavedData.RedGateRecord rec) {
         RandomSource rng = originLevel.getRandom();
         BlockPos anchor = rec.gateAnchor;
-        GateRank rank = DrownedColonnadeBuilder.combatRankFor(rec);
+        GateRank rank = RedWorld.combatRankFor(rec);
+        List<net.minecraft.world.entity.EntityType<? extends Mob>> kinds = RedWorlds.byId(rec.worldId).surgeMobs();
         int mobLv = rank.minLevel() + Math.max(1, (rank.maxLevel() - rank.minLevel()) / 2);
 
         ServerPlayer nearestTarget = originLevel.players().stream()
@@ -759,14 +673,10 @@ public final class RedGateService {
 
         int count = RedGateRules.breakSurgeCount(rec.rank);
         for (int i = 0; i < count; i++) {
-            Mob mob = switch (i % 3) {
-                case 0 -> ModEntities.BRINE_LANCER.get().create(originLevel);
-                case 1 -> ModEntities.HOLLOW_CHORISTER.get().create(originLevel);
-                default -> ModEntities.GULL_WRAITH.get().create(originLevel);
-            };
+            Mob mob = kinds.get(i % kinds.size()).create(originLevel);
             if (mob == null) continue;
             Vec3 spot = surgeSpawnSpot(originLevel, anchor, rng);
-            double y = (i % 3 == 2) ? spot.y + 4.0 : spot.y;
+            double y = mob instanceof net.minecraft.world.entity.animal.FlyingAnimal || mob.isNoGravity() || mob.getType() == ModEntities.GULL_WRAITH.get() ? spot.y + 4.0 : spot.y;
             mob.moveTo(spot.x, y, spot.z, rng.nextFloat() * 360F, 0F);
             mob.setPersistenceRequired();
             mob.finalizeSpawn(originLevel, originLevel.getCurrentDifficultyAt(BlockPos.containing(spot)), MobSpawnType.EVENT, null);
@@ -778,7 +688,7 @@ public final class RedGateService {
         }
 
         // One elite captain (NEVER The Last Magistrate!)
-        Mob captain = ModEntities.BRINE_LANCER.get().create(originLevel);
+        Mob captain = kinds.get(0).create(originLevel);
         if (captain != null) {
             Vec3 spot = surgeSpawnSpot(originLevel, anchor, rng);
             captain.moveTo(spot.x, spot.y, spot.z, rng.nextFloat() * 360F, 0F);
@@ -850,6 +760,15 @@ public final class RedGateService {
         }
     }
 
+    /** A ruler that keeps its own bar has died; the Magistrate reports through its {@link FloorBossController} instead. */
+    public static void onRulerSlain(ServerLevel redLevel, LivingEntity dead) {
+        if (dead instanceof LastMagistrateEntity) return;
+        RedGateSavedData data = RedGateSavedData.get(redLevel);
+        for (RedGateSavedData.RedGateRecord rec : new ArrayList<>(data.all())) {
+            if (dead.getUUID().equals(rec.bossUuid)) onBossDefeated(redLevel, data, rec, playersInRegion(redLevel, rec));
+        }
+    }
+
     public static void onBossDefeated(ServerLevel redLevel, RedGateSavedData data,
                                       RedGateSavedData.RedGateRecord rec, List<ServerPlayer> inRegion) {
         if (rec.bossDefeated) return;
@@ -883,8 +802,8 @@ public final class RedGateService {
                         Component.translatable("story.projectzero.act3.magistrate.kill_2").withStyle(ChatFormatting.AQUA));
             } else {
                 SystemNotices.system(sp, NoticeType.GATE, Component.literal("RED GATE CLEARED"),
-                        Component.literal("The Last Magistrate has fallen. Exit rifts have opened. " + timeSummary)
-                                .withStyle(ChatFormatting.GOLD), null);
+                        RedWorlds.byId(rec.worldId).bossFallen().copy().append(" ").append(Component.translatable("message.projectzero.red_gate.exits_open"))
+                                .append(" " + timeSummary).withStyle(ChatFormatting.GOLD), null);
             }
             sp.level().playSound(null, sp.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
                     SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -1000,7 +919,9 @@ public final class RedGateService {
         int ratio = RedTimeDilation.ratio(player.getServer());
         String nameKey = def != null ? def.nameKey() : "red_world.projectzero.drowned_colonnade.name";
         String hazardType = (def != null && def.hazard() != null) ? def.hazard().type() : "none";
-        ModNetwork.sendToPlayer(player, new SyncRedGateClockPacket(true, rec.insideTicks, ratio, nameKey, hazardType));
+        ModNetwork.sendToPlayer(player, new SyncRedGateClockPacket(true, rec.insideTicks, ratio, nameKey, hazardType,
+                rec.worldId, rec.v2Chunked ? rec.worldRadius : RedGateRules.DEFAULT_WORLD_RADIUS,
+                Math.max(RedWorlds.byId(rec.worldId).hazardLevel(rec, player), RedHazards.exposure(player))));
     }
 
     public static List<ServerPlayer> playersInRegion(ServerLevel redLevel, RedGateSavedData.RedGateRecord rec) {
@@ -1109,24 +1030,21 @@ public final class RedGateService {
         RedGateSavedData data = RedGateSavedData.get(redLevel);
         RedGateSavedData.RedGateRecord rec = data.findByWorld(worldId);
         if (rec == null) {
-            rec = data.allocate(def.id(), GateRank.B, GateSize.MEDIUM,
+            rec = data.allocate(def.id(), def.minRank(), GateSize.MEDIUM,
                     player.serverLevel().dimension().location(), player.blockPosition(), true);
         }
         ensureBuilt(redLevel, data, rec);
 
         BlockPos dest = rec.arrivalPos;
         if (districtId != null && !districtId.isBlank()) {
-            var d = com.projectzero.gates.red.world.DrownedColonnadePlan.DistrictId.byId(districtId);
+            RedWorld world = RedWorlds.byId(worldId);
+            BlockPos d = world.districtPos(rec, districtId);
             if (d == null) {
-                return "Unknown district '" + districtId + "'. Valid: lagoon_gate, colonnade_ward, aqueduct_terraces, hanging_gardens, temple_tree, archive_of_weights, high_court, sky_wards.";
+                return "Unknown district '" + districtId + "'. Valid: " + String.join(", ", world.districts()) + ".";
             }
-            var plan = com.projectzero.gates.red.world.DrownedColonnadePlan.getOrCreate(
-                    rec.slot, rec.regionOrigin(), rec.worldRadius);
-            dest = d.tpPos(rec.regionOrigin());
+            dest = d;
             if (rec.v2Chunked) {
-                DrownedColonnadeBuilder.ensureChunksAround(redLevel, rec, plan,
-                        com.projectzero.gates.red.world.RedWorldPalette.byId(def.palette()),
-                        dest, RedGateRules.ENTRY_SYNC_CHUNK_RADIUS, 25);
+                world.ensureAround(redLevel, rec, def, dest, RedGateRules.ENTRY_SYNC_CHUNK_RADIUS, 25);
                 data.setDirty();
             }
         }
@@ -1170,7 +1088,9 @@ public final class RedGateService {
                 rec.insideTicks = 0L;
                 rec.warnedDay = 0;
                 rec.deadHunters.clear();
+                if (rec.bossUuid != null && redLevel.getEntity(rec.bossUuid) instanceof Mob old) old.discard();
                 rec.bossUuid = null;
+                rec.world = new CompoundTag();
                 ensureBuilt(redLevel, data, rec);
                 syncClockToPlayer(player, rec, RedWorldRegistry.byId(rec.worldId));
                 return "Rebuilt red gate slot " + rec.slot + " (" + rec.worldId + ").";

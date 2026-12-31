@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:is_jungle",
+    "projectzero:rainveil_jungle",
+    "projectzero:cloud_forest",
+    "projectzero:karst_bay",
+    "projectzero:whisper_bamboo",
+    "projectzero:spirit_bamboo",
+    "projectzero:skyfall_isles",
+    "projectzero:cloud_columns",
+    "projectzero:jade_vale",
+    "projectzero:capwood"
+  ]
+}

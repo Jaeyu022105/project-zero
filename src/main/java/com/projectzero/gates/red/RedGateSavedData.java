@@ -67,6 +67,8 @@ public final class RedGateSavedData extends SavedData {
         public final Set<Long> builtChunks = new HashSet<>();
         public long spawnedMobZonesMask = 0L;
         public boolean magistrateSpawned = false;
+        /** Whatever a world wants to remember about this visit (keepsakes found, lamps lit). */
+        public CompoundTag world = new CompoundTag();
 
         public RedGateRecord(int slot, String worldId, GateRank rank, GateSize size,
                              ResourceLocation originDim, BlockPos gateAnchor, boolean alongX) {
@@ -199,6 +201,7 @@ public final class RedGateSavedData extends SavedData {
             rt.putInt("WorldRadius", r.worldRadius);
             rt.putLong("SpawnedMobZones", r.spawnedMobZonesMask);
             rt.putBoolean("MagistrateSpawned", r.magistrateSpawned);
+            if (!r.world.isEmpty()) rt.put("World", r.world);
             if (!r.builtChunks.isEmpty()) {
                 long[] chunkArr = new long[r.builtChunks.size()];
                 int idx = 0;
@@ -265,6 +268,7 @@ public final class RedGateSavedData extends SavedData {
             rec.worldRadius = rt.contains("WorldRadius") ? Math.max(150, rt.getInt("WorldRadius")) : 170;
             rec.spawnedMobZonesMask = rt.getLong("SpawnedMobZones");
             rec.magistrateSpawned = rt.contains("MagistrateSpawned") ? rt.getBoolean("MagistrateSpawned") : (rec.bossUuid != null);
+            rec.world = rt.getCompound("World");
             if (rt.contains("BuiltChunks")) {
                 for (long c : rt.getLongArray("BuiltChunks")) rec.builtChunks.add(c);
             }

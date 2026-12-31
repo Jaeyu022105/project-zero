@@ -110,6 +110,16 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
     }
 
     private void performActivity(ScheduleBlock block, NpcActivity activity, BlockPos anchor) {
+        // Having a word with a neighbour: stand still and turn to them (§49).
+        net.minecraft.world.entity.PathfinderMob partner = com.projectzero.npc.anim.NpcTalk.partner(npc);
+        if (partner != null) {
+            npc.getNavigation().stop();
+            npc.getLookControl().setLookAt(partner, 30.0F, 30.0F);
+            float yaw = (float) (net.minecraft.util.Mth.atan2(partner.getZ() - npc.getZ(), partner.getX() - npc.getX()) * 57.29578) - 90.0F;
+            npc.setYRot(yaw);
+            npc.setYBodyRot(yaw);
+            return;
+        }
         switch (activity) {
             case SLEEP_BED -> {
                 if (!npc.isSleeping()) {
@@ -316,7 +326,8 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
                 else anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_RECEPTION_WRITE);
             } else if (folk.job() == com.projectzero.worldgen.town.TownJob.FISHMONGER
                     || folk.job() == com.projectzero.worldgen.town.TownJob.SHOPKEEP
-                    || folk.job() == com.projectzero.worldgen.town.TownJob.TICKET_MASTER) {
+                    || folk.job() == com.projectzero.worldgen.town.TownJob.TICKET_MASTER
+                    || folk.job() == com.projectzero.worldgen.town.TownJob.CHECK_IN_CLERK) {
                 anim.setSyncedAnim(com.projectzero.npc.anim.NpcAnimId.WORK_SHOPKEEP_ARRANGE);
                 if (sl != null && npc.getRandom().nextFloat() < 0.25F) {
                     sl.playSound(null, anchor, SoundEvents.WOOD_STEP, SoundSource.NEUTRAL, 0.2F, 1.1F);

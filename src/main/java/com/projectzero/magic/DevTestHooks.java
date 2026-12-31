@@ -28,7 +28,8 @@ import java.util.List;
  *       for 3 s.</li>
  *   <li>With the JVM property {@code projectzero.autotest.script} pointing at a text file, the first player
  *       to join runs its lines ({@code <delay ticks> <command without slash>}) in order: unattended
- *       playtests that log what happened (the crater load reports come from {@link BlockBlast}).</li>
+ *       playtests that log what happened (the crater load reports come from {@link BlockBlast}). Lines added to the
+ *       file while the game runs are run too, so a test can be steered from outside.</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -97,6 +98,27 @@ public final class DevTestHooks {
             ProjectZero.LOGGER.warn("[AutoTest] cannot read {}", script, e);
             return;
         }
+        int ticks = schedule(p, lines);
+        ProjectZero.LOGGER.info("[AutoTest] scheduled {} lines over {} ticks", lines.size(), ticks);
+        follow(p, Path.of(script), lines.size());
+    }
+
+    /** Looks at the script twice a second and runs the lines added since; their delays count from then. */
+    private static void follow(ServerPlayer p, Path script, int seen) {
+        MagicScheduler.later(10, () -> {
+            int now = seen;
+            try {
+                List<String> lines = Files.readAllLines(script);
+                if (lines.size() > seen) schedule(p, lines.subList(seen, lines.size()));
+                now = lines.size();
+            } catch (java.io.IOException e) {
+                ProjectZero.LOGGER.warn("[AutoTest] cannot read {}", script, e);
+            }
+            follow(p, script, now);
+        });
+    }
+
+    private static int schedule(ServerPlayer p, List<String> lines) {
         int at = 0;
         for (String raw : lines) {
             String line = raw.strip();
@@ -128,10 +150,16 @@ public final class DevTestHooks {
                             () -> () -> com.projectzero.client.FrameTimer.set(set[1], set[2]));
                     return;
                 }
-                var source = p.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+                var source = p.createCommandSourceStack().withPermission(4)
+                        .withSource(new net.minecraft.commands.CommandSource() {
+                            @Override public void sendSystemMessage(Component text) { ProjectZero.LOGGER.info("[AutoTest] {}", text.getString()); }
+                            @Override public boolean acceptsSuccess() { return true; }
+                            @Override public boolean acceptsFailure() { return true; }
+                            @Override public boolean shouldInformAdmins() { return false; }
+                        });
                 p.getServer().getCommands().performPrefixedCommand(source, cmd);
             });
         }
-        ProjectZero.LOGGER.info("[AutoTest] scheduled {} lines over {} ticks", lines.size(), at);
+        return at;
     }
 }

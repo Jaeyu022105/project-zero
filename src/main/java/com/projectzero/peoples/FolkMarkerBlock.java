@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A name stone: set in the wall of a home by elves and dwarves, with the name of whoever sleeps there. The person of
- * the stone comes back to it for as long as it stands (DESIGN-DOCUMENT.md §48).
+ * the stone comes back to it for as long as it stands (DESIGN-DOCUMENT.md §51).
  */
 public class FolkMarkerBlock extends BaseEntityBlock {
     public static final MapCodec<FolkMarkerBlock> CODEC = simpleCodec(p -> new FolkMarkerBlock());

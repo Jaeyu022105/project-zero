@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 import java.util.Optional;
 
 /**
- * Settlements of the peoples that stand on their own (DESIGN-DOCUMENT.md §48): the elves' small villages in the trees
+ * Settlements of the peoples that stand on their own (DESIGN-DOCUMENT.md §51): the elves' small villages in the trees
  * of the Elderwood and the dwarves' holds in the mountains. The elves' city comes with its World Tree
  * ({@link com.projectzero.worldgen.WorldTreeStructure}).
  */

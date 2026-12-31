@@ -72,6 +72,8 @@ public class StatusScreen extends Screen {
     private static final int STORY_X = 58, STORY_Y = 6, STORY_W = 34, STORY_H = 14;
     private static final int STANDING_X = 95, STANDING_Y = 6, STANDING_W = 52, STANDING_H = 14;
     private static final int MASTERY_X = HX + 6, MASTERY_Y = HY + HH - 19, MASTERY_W = HW - 12, MASTERY_H = 14;
+    /** Only for one of the nine: right above the mastery button. */
+    private static final int CROWN_Y = MASTERY_Y - 17;
     private static final int STANDING_VISIBLE_ROWS = 4;
 
     private enum Page { STATUS, STANDING, GUILD, MASTERY }
@@ -99,6 +101,12 @@ public class StatusScreen extends Screen {
         scale = Math.min(1F, Math.min((width - 8F) / W, (height - 8F) / H));
         left = Math.round((width - W * scale) / 2F);
         top = Math.round((height - H * scale) / 2F);
+    }
+
+    /** The five Monarch classes all carry the name. */
+    private static boolean monarch() {
+        PlayerJob job = ClientJobCache.get();
+        return job.hasAdvancedForm() && job.advancedJobId().getPath().endsWith("_monarch");
     }
 
     private double lx(double mouseX) { return (mouseX - left) / scale; }
@@ -659,6 +667,8 @@ public class StatusScreen extends Screen {
         renderHeaderButtons(g, mx, my);
         button(g, MASTERY_X, MASTERY_Y, MASTERY_W, MASTERY_H, Component.translatable("screen.projectzero.mastery.button").getString(),
                 true, in(mx, my, MASTERY_X, MASTERY_Y, MASTERY_W, MASTERY_H));
+        if (monarch()) button(g, MASTERY_X, CROWN_Y, MASTERY_W, MASTERY_H, Component.translatable("screen.projectzero.crown.button").getString(),
+                true, in(mx, my, MASTERY_X, CROWN_Y, MASTERY_W, MASTERY_H));
 
         int col1 = RX, col2 = RX + RW / 2 + 4;
         String name = player != null ? player.getGameProfile().getName() : "?";
@@ -753,7 +763,7 @@ public class StatusScreen extends Screen {
             button(g, bx, by, 12, 12, "+", hasPoints, onPlus(mx, my, by));
             if (in(mx, my, col1, y - 2, RW - 16, statRow)) tip = wrap(stat.description());
         }
-        // The sixth stat of a mastered Grandmaster path, shown ONLY to players who hold one (§22i, §48).
+        // The sixth stat of a mastered Grandmaster path, shown ONLY to players who hold one (§22i, §51).
         if (hasSixth) {
             int y = statTop + Stat.values().length * statRow;
             int val = ClientGrandmasterCache.specialStatValue();
@@ -911,6 +921,11 @@ public class StatusScreen extends Screen {
         if (page == Page.GUILD) {
             if (button == 0 && handleGuildClick(mx, my)) return true;
             return super.mouseClicked(mouseX, mouseY, button);
+        }
+        if (button == 0 && monarch() && in(mx, my, MASTERY_X, CROWN_Y, MASTERY_W, MASTERY_H)) {
+            click();
+            ModNetwork.sendToServer(com.projectzero.network.CrownActionPacket.of(com.projectzero.network.CrownActionPacket.Action.OPEN));
+            return true;
         }
         if (button == 0 && in(mx, my, MASTERY_X, MASTERY_Y, MASTERY_W, MASTERY_H)) {
             click();

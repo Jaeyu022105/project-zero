@@ -33,7 +33,52 @@ public final class SkillVisualRenderer {
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent.Post event) {
-        if (!Minecraft.getInstance().isPaused()) ClientSkillVisuals.tick();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.isPaused()) return;
+        if (mc.level != null) {
+            for (ClientSkillVisuals.Visual v : ClientSkillVisuals.active()) {
+                if (v.kind == ClientSkillVisuals.Kind.SLASH) spray(mc, v);
+            }
+        }
+        ClientSkillVisuals.tick();
+    }
+
+    /** Sparks thrown off the front of a slash as it sweeps; they fly on after the arc is gone (DESIGN §48e). */
+    private static void spray(Minecraft mc, ClientSkillVisuals.Visual v) {
+        Entity e = mc.level.getEntity(v.entityId);
+        float life = v.progress(0F);
+        if (e == null || Float.isNaN(v.yaw) || life >= SWEEP) return;
+        var random = mc.level.random;
+        float outer = 2.1F + e.getBbWidth() * 0.5F, from = v.variant == 1 ? -80F : 80F;
+        org.joml.Quaternionf turn = Axis.YP.rotationDegrees(-v.yaw).mul(Axis.ZP.rotationDegrees(tilt(v.variant)));
+        for (int i = 0; i < 3; i++) {
+            float a = Mth.lerp(swept(life + random.nextFloat() / v.total), from, -from) * Mth.DEG_TO_RAD;
+            float reach = outer - random.nextFloat() * 0.3F, way = -Math.signum(from);
+            var at = turn.transform(new org.joml.Vector3f(-Mth.sin(a) * reach, 0F, Mth.cos(a) * reach));
+            // on along the cut, and a little outwards
+            var go = turn.transform(new org.joml.Vector3f(-Mth.cos(a) * way - Mth.sin(a) * 0.5F, 0F, -Mth.sin(a) * way + Mth.cos(a) * 0.5F))
+                    .mul(0.10F + 0.14F * random.nextFloat());
+            mc.level.addParticle(com.projectzero.fx.Fx.spark(whiter(v.rgb, 0.4F), 0.5F + 0.4F * random.nextFloat()),
+                    e.getX() + at.x, e.getY() + e.getBbHeight() * 0.6 + at.y, e.getZ() + at.z, go.x, go.y + 0.03, go.z);
+        }
+    }
+
+    /** The part of a slash's life in which its front edge crosses. */
+    private static final float SWEEP = 0.35F;
+
+    private static float swept(float life) {
+        float left = 1F - Math.min(1F, life / SWEEP);
+        return 1F - left * left * left;          // ease out: fast start, settles
+    }
+
+    /** Diagonal for the forehand and backhand, upright for the chop. */
+    private static float tilt(int variant) {
+        return variant == 1 ? 22F : variant == 2 ? -84F : -18F;
+    }
+
+    private static int whiter(int rgb, float k) {
+        int r = (int) Mth.lerp(k, rgb >> 16 & 0xFF, 255), g = (int) Mth.lerp(k, rgb >> 8 & 0xFF, 255), b = (int) Mth.lerp(k, rgb & 0xFF, 255);
+        return r << 16 | g << 8 | b;
     }
 
     @SubscribeEvent
@@ -159,37 +204,47 @@ public final class SkillVisualRenderer {
     }
 
     /**
-     * A crescent swept around the caster's chest, tracing the blade tip: the leading edge sweeps
-     * across in the first 35% of life, alpha is 0 at the tail and full at the leading edge, then the
-     * whole arc fades. Additive (eyes), so darker = more transparent.
+     * A crescent swept around the caster's chest, tracing the blade tip. The front edge crosses in the first 35% of
+     * its life: thick and white-hot at the front, drawn out to a thin coloured tail along the outside. Then the tail
+     * catches up and the whole arc thins and fades. Additive (eyes), so darker = more transparent.
      */
     private static void slash(PoseStack pose, MultiBufferSource buffers, Entity e, float yaw, int variant, float life,
                               float r, float g, float b) {
-        float sweep = Math.min(1F, life / 0.35F);
-        sweep = 1F - (1F - sweep) * (1F - sweep) * (1F - sweep);          // ease out: fast start, settles
-        float fade = life < 0.35F ? 1F : 1F - (life - 0.35F) / 0.65F;
+        float fade = life < SWEEP ? 1F : 1F - (life - SWEEP) / (1F - SWEEP);
         // Forehand sweeps right to left (matching the arm), backhand left to right, chop top to bottom.
-        float from = variant == 1 ? -80F : 80F, to = -from, lead = Mth.lerp(sweep, from, to);
+        float from = variant == 1 ? -80F : 80F, lead = Mth.lerp(swept(life), from, -from);
         float tail = Mth.lerp(Math.max(0F, (life - 0.2F) / 0.8F), from, lead);  // tail chases the lead
         if (Math.abs(lead - tail) < 1F || fade <= 0F) return;
-        float inner = 1.0F + e.getBbWidth() * 0.5F, outer = inner + 1.1F;
+        float outer = 2.1F + e.getBbWidth() * 0.5F, thick = 1.25F * (0.35F + 0.65F * fade);
+        float hot = fade * fade;
         pose.translate(0, e.getBbHeight() * 0.6, 0);
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
-        pose.mulPose(Axis.ZP.rotationDegrees(variant == 1 ? 22F : variant == 2 ? -84F : -18F));  // diagonal / vertical
+        pose.mulPose(Axis.ZP.rotationDegrees(tilt(variant)));
         VertexConsumer vc = buffers.getBuffer(RenderType.eyes(SLASH));
         PoseStack.Pose p = pose.last();
         int seg = 20;
-        for (int i = 0; i < seg; i++) {
-            float a0 = Mth.lerp(i / (float) seg, tail, lead), a1 = Mth.lerp((i + 1) / (float) seg, tail, lead);
-            float k0 = (float) Math.pow(i / (float) seg, 1.5) * fade, k1 = (float) Math.pow((i + 1) / (float) seg, 1.5) * fade;
-            float u0 = i / (float) seg, u1 = (i + 1) / (float) seg;
+        float[][] at = new float[seg + 1][];
+        for (int i = 0; i <= seg; i++) {
+            float t = i / (float) seg, a = Mth.lerp(t, tail, lead) * Mth.DEG_TO_RAD;
+            // a crescent: thin at the tail, widest just behind the front, and the front itself rounded off
+            float width = thick * t * (t < 0.85F ? 1F : Mth.sqrt(Math.max(0F, 1F - Mth.square((t - 0.85F) / 0.16F))));
+            float k = (0.15F + 0.85F * t * t) * Math.min(1F, t * 6F) * fade;
+            float white = hot * Mth.clamp((t - 0.55F) / 0.4F, 0F, 1F) * 0.85F;
             // Angle 0 = straight ahead (+Z), positive = to the right.
-            float s0 = Mth.sin(a0 * Mth.DEG_TO_RAD), c0 = Mth.cos(a0 * Mth.DEG_TO_RAD);
-            float s1 = Mth.sin(a1 * Mth.DEG_TO_RAD), c1 = Mth.cos(a1 * Mth.DEG_TO_RAD);
-            float[][] q = {{-s0 * inner, c0 * inner, u0, 0, k0}, {-s1 * inner, c1 * inner, u1, 0, k1},
-                           {-s1 * outer, c1 * outer, u1, 1, k1}, {-s0 * outer, c0 * outer, u0, 1, k0}};
-            for (float[] c : q) vertex(vc, p, c[0], 0, c[1], c[2], c[3], r * c[4], g * c[4], b * c[4], 0, 1, 0);
-            for (int k = 3; k >= 0; k--) { float[] c = q[k]; vertex(vc, p, c[0], 0, c[1], c[2], c[3], r * c[4], g * c[4], b * c[4], 0, -1, 0); }
+            at[i] = new float[]{-Mth.sin(a), Mth.cos(a), outer - width, t,
+                    Mth.lerp(white, r, 1F) * k, Mth.lerp(white, g, 1F) * k, Mth.lerp(white, b, 1F) * k};
+        }
+        for (int i = 0; i < seg; i++) {
+            float[] m = at[i], n = at[i + 1];
+            float[][] q = {{m[0] * m[2], m[1] * m[2], m[3], 0.55F * m[3]}, {n[0] * n[2], n[1] * n[2], n[3], 0.55F * n[3]},
+                           {n[0] * outer, n[1] * outer, n[3], 1}, {m[0] * outer, m[1] * outer, m[3], 1}};
+            for (int side = 0; side < 2; side++) {
+                for (int j = 0; j < 4; j++) {
+                    int k = side == 0 ? j : 3 - j;
+                    float[] c = q[k], tone = k == 0 || k == 3 ? m : n;
+                    vertex(vc, p, c[0], 0, c[1], c[2], c[3], tone[4], tone[5], tone[6], 0, side == 0 ? 1 : -1, 0);
+                }
+            }
         }
     }
 
