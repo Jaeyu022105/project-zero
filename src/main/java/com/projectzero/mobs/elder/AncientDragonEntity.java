@@ -385,7 +385,7 @@ public class AncientDragonEntity extends AbstractWyrmEntity implements BossHitPa
         }
         if (this.onGround()) {
             if (moveState() != WyrmKind.MoveState.GROUND && !flying) {
-                shake(level, 9.0);
+                if (!touchedDown) shake(level, 9.0);                         // a dive has shaken the ground already
                 setMoveState(WyrmKind.MoveState.GROUND);
             }
         } else setMoveState(flying && this.getDeltaMovement().y > -0.35 ? WyrmKind.MoveState.FLYING : WyrmKind.MoveState.GLIDING);
@@ -441,10 +441,9 @@ public class AncientDragonEntity extends AbstractWyrmEntity implements BossHitPa
         }
         boolean windup = phase == EnemyAttackPhase.WINDUP, strike = phase == EnemyAttackPhase.STRIKE;
         if (windup && t < 9) return;                                        // crouches first
-        if (!flying) {
+        if (!flying && !touchedDown) {
             flying = true;
             hurtInFlight = 0;
-            touchedDown = false;
             this.setNoGravity(true);
             this.setDeltaMovement(this.getDeltaMovement().add(0, 0.9, 0));
             shake(level, 13.0);
