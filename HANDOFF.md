@@ -9587,3 +9587,25 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 **Remaining Recommendations**
 - Steep slopes still look like square columns up close, and woods still end sharply where their biome ends. Both are how the land is, not faults of the far view.
+
+---
+
+### Session Log — 2026-12-31 (Claude: grass, wild shrubs, wind, wings, slashes, doors)
+
+**What Was Done** (owner: "learn from this the best you can / like the animations / the wild shrubs", DESIGN §48)
+- `client/foliage/` (ground cover, wind for plants, trampling), `client/motion/` (doors and the like, records, lectern pages), `client/mob/Wingbeat`, new drawing in `SkillVisualRenderer.slash` and `BladeTrail.ribbon`.
+- Eight shrubs: `nature/WildShrubBlock`, `worldgen/WildShrubFeature`, generator `tools/textures/wild_shrubs.py`; ground cover art `tools/textures/foliage.py`.
+- `DevTestHooks`: lines added to an autotest script while the game runs are run too, and command answers go to the log as `[AutoTest]`.
+
+**Verification Executed** (cloud, real game client, new world)
+- Seen: grass in meadow, forest and taiga, pressed round the player; all eight shrubs placed by hand, bracken, dog rose, moorbell and broadfan also grown in new land; door, trapdoor, gate and lever half way; Hailwing Drake beating with folded wings; Mana Cleave and a sword cut. No shader errors.
+- `/pz blocks audit`: 0 blocks with problems. The one crafting clash (candle and ear wax) is older.
+- `check_unique.py`: none of the new textures clash; its 29 groups are older.
+- Grass took 6% of the processor time of a frame on the cloud's software renderer. The owner's PC was not measured.
+
+**Not tested**
+- Two players, shader mods, Fabulous graphics, records and lectern pages, a storm, emberleaf, silverbrush, juniper and mirewillow growing in the wild.
+
+**Remaining Recommendations**
+- A new block with leaves or stems sways by itself if it extends `BushBlock` or `LeavesBlock`. New dragon models should use `Wingbeat`.
+- If frames drop, try `groundCover` MEDIUM first.

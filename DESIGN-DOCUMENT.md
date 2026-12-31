@@ -3225,3 +3225,21 @@ The owner: *"some structures are too common when in fact should be rare. some ar
 - **The Tethered Stacks** (`tethered_stacks`, all continents with cool shores): three stacks off a headland joined by rope bridges, a stair in a cleft, a turf-roofed keeper's hut with a chest, a bell frame with a signal fire. Idea from stills of the owner's flying clip (waves cut a cliff into a row, people span the gaps); shape, rock and huts are ours.
 - **Tools:** `/pz wild census [radius]` lists every site and whether it stands, in `<world>/pz_terrain/wild_<dimension>.csv`.
 - A new structure of the wild must extend `WildBuild`; if it fits nearly anywhere, add its set to `COMMON`.
+
+---
+
+## 48. Living ground and motion: grass, wild shrubs, doors, wings and slashes (owner, 2026-12-30) **[Built 2026-12-31, not yet seen by the owner]**
+
+Owner, with fifteen files: "learn from this the best you can / like the animations / the wild shrubs". Studied from stills (project files, `notes/video-study-2026-12-30/`). Taken: ideas and timing. Our own: every drawing, kind, colour and name.
+
+**48a. Grass on the ground.** Client only, in every world, no blocks. `client/foliage/`: `CoverMesh` looks at a chunk section's grassy blocks and makes a mesh in the background, `GroundCover` says what grows in a biome (ferns and broad leaves in woods, oat grass and flowers in meadows, heather, reeds, dry grass; litter under trees), in patches from noise so that it is the same for all players. Fewer tufts with distance, the last sink into the ground. Never higher than about a block, so that a small foe is not lost in it. Settings in `projectzero-client.toml`: `groundCover` OFF, LOW, MEDIUM, HIGH (default), ULTRA; `groundCoverChunks` 6. Off with Iris or Oculus.
+
+**48b. Wind and feet.** `shaders/include/wind.glsl`: gusts cross the land as long fronts in the direction the clouds drift, stronger in rain and storms. The same gust moves the grass, the game's own plants, leaves, crops and hanging lanterns (`PlantWind` marks their models with short normals; `minecraft/shaders/core/rendertype_cutout*` read them). What walks presses plants down and outwards, they rise after six seconds; a dragon's downdraft and a boss's ground ripple do it too (`Pressed`). Setting `plantWind`.
+
+**48c. Eight wild shrubs.** Bracken, emberleaf, dog rose, moorbell, silverbrush, juniper, broadfan, mirewillow: in thickets of one kind or as single bushes, each where the tag `worldgen/biome/shrub/<name>` says. New land only. Each gives a dye or sticks, burns, composts. All made by `tools/textures/wild_shrubs.py`.
+
+**48d. The wing beat.** `client/mob/Wingbeat`, for all wyverns and drakes: the drive down is wide, flat and takes a little more than half of the beat; the way up is quick and folded, elbow back, wrist forward, fingers back, so the wings make an M; the wrist breaks first and opens last. Flight, stamina and controls are unchanged. Preview without the game: `tools/mobs/wyvern_flight_preview.py out.png beat`.
+
+**48e. Slashes.** The crescent of a slash skill and the ribbon of a blade are thick and white-hot in front and drawn out to a thin coloured tail; sparks fly on along the cut after it has gone. No timing or damage changed.
+
+**48f. Doors.** Doors, trapdoors, fence gates and levers swing instead of jumping (`client/motion/SwingingBlocks`): the block changes at once as ever, only its picture takes a third of a second. Records turn in the jukebox, a lectern's book turns its pages. Setting `blockMotion`.
