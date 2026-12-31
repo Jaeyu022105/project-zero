@@ -857,6 +857,14 @@ final class HouseSketch {
 
     /** Rounds the corners of all stairs and joins the walls, as the game does for a player's blocks. */
     void settle() {
+        // odds and ends the dormers and porches cut loose
+        cells.entrySet().removeIf(e -> {
+            BlockState s = e.getValue();
+            if (!(s.getBlock() instanceof StairBlock || s.getBlock() instanceof SlabBlock || s.getBlock() instanceof TrapDoorBlock)) return false;
+            int k = e.getKey(), x = (k & 255) - 32, z = (k >> 8 & 255) - 32, y = (k >> 16) - 32;
+            for (Direction d : Direction.values()) if (!free(x + d.getStepX(), y + d.getStepY(), z + d.getStepZ())) return false;
+            return true;
+        });
         List<Integer> keys = new ArrayList<>(cells.keySet());
         Map<Integer, BlockState> out = new LinkedHashMap<>();
         for (int k : keys) {

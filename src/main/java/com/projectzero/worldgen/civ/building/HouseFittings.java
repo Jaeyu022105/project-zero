@@ -54,6 +54,16 @@ final class HouseFittings {
             boolean door = low != null && low.getBlock() instanceof DoorBlock || (low == null || low.isAir()) && at != null && at.isSolid() && h.free(n.x, y + 2, n.z);
             if (step || from || door) keep.add(c);
         }
+        // corners behind the stairs that nobody can get to stay empty
+        if (!keep.isEmpty()) {
+            Set<Cell> seen = new HashSet<>(keep);
+            ArrayDeque<Cell> todo = new ArrayDeque<>(keep);
+            while (!todo.isEmpty()) {
+                Cell c = todo.poll();
+                for (Direction d : ROUND) if (open.contains(c.to(d)) && seen.add(c.to(d))) todo.add(c.to(d));
+            }
+            open.retainAll(seen);
+        }
         spots.addAll(open);
         spots.sort((a, b) -> a.x != b.x ? a.x - b.x : a.z - b.z);
         for (int i = spots.size() - 1; i > 0; i--) Collections.swap(spots, i, rng.nextInt(i + 1));
@@ -89,6 +99,12 @@ final class HouseFittings {
 
     private void take(Cell... cells) { for (Cell c : cells) open.remove(c); }
 
+    /** Leaves room to stand beside something people use. */
+    private void reach(Cell... cells) {
+        for (Cell c : cells) for (Direction d : ROUND) if (keep.contains(c.to(d)) && open.contains(c.to(d))) return;
+        for (Cell c : cells) for (Direction d : ROUND) if (open.contains(c.to(d))) { keep.add(c.to(d)); return; }
+    }
+
     /** The side of a cell with a wall fit to stand something {@code high} against, or null. */
     private @Nullable Direction wall(Cell c, int high) {
         for (Direction d : ROUND) if (against(c, d, high)) return d;
@@ -119,6 +135,7 @@ final class HouseFittings {
             if (!fits(head, foot)) continue;
             h.bed(foot.x, s.y0, foot.z, d);
             take(head, foot);
+            reach(foot, head);
             for (Direction side : new Direction[]{d.getClockWise(), d.getCounterClockWise()}) {
                 Cell by = head.to(side);
                 if (!fits(by)) continue;
@@ -143,6 +160,7 @@ final class HouseFittings {
             for (int k = 1; k <= high; k++) h.set(c.x, s.y0 + k, c.z, st);
             if (on != null) h.set(c.x, s.y0 + high + 1, c.z, on);
             take(c);
+            if (b == Blocks.CHEST || STATIONS.contains(b)) reach(c);
             if (h.work == null && STATIONS.contains(b)) for (Direction q : ROUND) if (open.contains(c.to(q))) h.work = new int[]{c.to(q).x, s.y0 + 1, c.to(q).z};
             return true;
         }
@@ -222,6 +240,7 @@ final class HouseFittings {
         for (Cell c : spots) if (wall(c, 2) != null && fits(c)) {
             h.stone(c.x, s.y0, c.z, true);
             take(c);
+            reach(c);
             return;
         }
     }
