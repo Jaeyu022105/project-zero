@@ -55,6 +55,8 @@ public final class GiantRules {
     public static final float SEAL_SHARE = 0.17F;
     public static final double TITAN_REACH = 26, TITAN_WAKE = 30, TITAN_FORGET = 70;
     /** Stamina per second while hanging on, and per second more while he shakes. */
+    /** Stamina for a blow struck while hanging on. */
+    public static final int BLOW_COST = 8;
     public static final float GRIP_COST = 3F, SHAKE_COST = 16F;
     public static final double CLIMB_SPEED = 0.13;
     public static final int HAND_STAYS = 80;

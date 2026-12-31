@@ -42,7 +42,11 @@ public final class GiantCommands {
             TitanEntity t = nearest(ctx.getSource(), TitanEntity.class);
             if (t != null) t.settle();
             return t == null ? 0 : 1;
-        })));
+        })).then(Commands.literal("climb").then(Commands.argument("seal", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 3)).executes(ctx -> {
+            TitanEntity t = nearest(ctx.getSource(), TitanEntity.class);
+            if (t != null) t.put(ctx.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "seal"));
+            return t == null ? 0 : 1;
+        }))));
         event.getDispatcher().register(root);
     }
 

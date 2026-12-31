@@ -77,6 +77,7 @@ public class TitanEntity extends DenBossEntity {
         int bone;
         final Vector3f at = new Vector3f(), drawn = new Vector3f();
         Vector3f out = new Vector3f(0, 1, 0);
+        final Vector3f wall = new Vector3f();     // the way out of the last upright face
         float ahead, left;
         boolean leap, fresh = true;
         int held;
@@ -582,22 +583,35 @@ public class TitanEntity extends DenBossEntity {
         TitanRig.Hold h = TitanRig.settle(bones, p);
         if (world(p).distanceTo(eye) > 5.5) return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer sp) || !StaminaService.canAfford(sp, 4)) return InteractionResult.FAIL;
+        return take(player, p, h) ? InteractionResult.CONSUME : InteractionResult.FAIL;
+    }
+
+    /** For the test command: sets a player on him beside a seal (0 and 1 shoulders, 2 nape) or before the brow (3), facing it. */
+    public void put(ServerPlayer player, int seal) {
+        player.stopRiding();
+        Vector3f spot = TitanRig.spot(bones, Mth.clamp(seal, 0, SEAL_COUNT)), p = new Vector3f(spot).add(seal == 0 ? -1.6F : 1.6F, 0.6F, seal == 2 ? -1.2F : -0.4F);
+        take(player, p, TitanRig.settle(bones, p));
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, world(spot));
+    }
+
+    private boolean take(Player player, Vector3f p, TitanRig.Hold h) {
         Grip g = new Grip();
         hold(g, h, p);
         grips.put(player.getId(), g);
         if (!player.startRiding(this, true)) {
             grips.remove(player.getId());
-            return InteractionResult.FAIL;
+            return false;
         }
         tellGrips();
         level().playSound(null, player.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.PLAYERS, 0.4F, 0.6F);
         player.displayClientMessage(Component.translatable("message.projectzero.kronos.climb"), true);
-        return InteractionResult.CONSUME;
+        return true;
     }
 
     private void hold(Grip g, TitanRig.Hold h, Vector3f p) {
         g.bone = h.bone();
         g.out = new Vector3f(h.out());
+        if (Math.abs(g.out.y) < 0.62F) g.wall.set(g.out.x, 0, g.out.z).normalize();
         g.at.set(new Matrix4f(bones[g.bone]).invertAffine().transformPosition(new Vector3f(p)));
     }
 
@@ -608,6 +622,14 @@ public class TitanEntity extends DenBossEntity {
         g.ahead = Mth.clamp(ahead, -1, 1);
         g.left = Mth.clamp(left, -1, 1);
         g.leap |= leap;
+    }
+
+    /** A climber's own blow, with the weapon in hand and a hold kept with the other; their timing is checked here again. */
+    public void blow(ServerPlayer player) {
+        if (!grips.containsKey(player.getId()) || !isAlive() || player.isSpectator() || player.getAttackStrengthScale(0.5F) < 0.7F) return;
+        if (!player.isCreative() && !StaminaService.trySpend(player, GiantRules.BLOW_COST)) return;
+        player.attack(parts[0]);
+        player.swing(InteractionHand.MAIN_HAND);
     }
 
     private void climb(ServerLevel level) {
@@ -658,9 +680,9 @@ public class TitanEntity extends DenBossEntity {
             d = ahead.mul(g.ahead).add(left.mul(g.left));
         } else {
             Vector3f up = new Vector3f(0, 1, 0), right = new Vector3f(n).negate().cross(up);
-            if (n.y < -0.62F) {                                        // hanging from below: toward or away from him
-                up = new Vector3f(0, 0, 1);
-                right = new Vector3f(-1, 0, 0);
+            if (n.y < -0.62F) {                                        // under a ledge: out along it, round its edge and up again
+                up = g.wall.lengthSquared() > 0.01F ? new Vector3f(g.wall) : new Vector3f(g.at.x, 0, g.at.z).normalize(new Vector3f());
+                right = new Vector3f(up).negate().cross(0, 1, 0);
             }
             if (right.lengthSquared() > 1e-4F) right.normalize();
             d = up.mul(g.ahead).sub(right.mul(g.left));
@@ -734,7 +756,14 @@ public class TitanEntity extends DenBossEntity {
         if (g == null) return;
         Vec3 at = world(bones[g.bone].transformPosition(new Vector3f(g.at))), n = turned(g.out);
         double stands = Mth.clamp(n.y, 0, 1);
-        move.accept(rider, at.x + n.x * 0.42, at.y - 1.15 * (1 - stands) + Math.min(0, n.y) * 0.9, at.z + n.z * 0.42);
+        Vec3 to = new Vec3(at.x + n.x * 0.42, at.y - 1.15 * (1 - stands) + Math.min(0, n.y) * 0.9, at.z + n.z * 0.42);
+        for (int i = 0; i < 3; i++) {                                 // nobody's eyes end up inside his neck or arm
+            TitanRig.Hold near = TitanRig.nearest(bones, body(to.add(0, rider.getEyeHeight(), 0)));
+            if (near.distance() > 0.44F) break;
+            Vec3 off = turned(new Vector3f(near.out())).scale(0.46 - near.distance());
+            to = to.add(off.x, Math.abs(off.y) > 0.9 ? 0 : off.y, off.z);
+        }
+        move.accept(rider, to.x, to.y, to.z);
     }
 
     @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size() < 8; }
@@ -763,10 +792,12 @@ public class TitanEntity extends DenBossEntity {
         if (by instanceof LivingEntity && source.getEntity() != by) return -1;
         int best = -1;
         double near = 1.9;
+        boolean climbs = grips.containsKey(by.getId());               // who hangs beside a seal can hardly miss it
         for (int i = 0; i < 4; i++) {
             if (i < SEAL_COUNT ? !seal(i) : !open()) continue;
             Vec3 at = world(TitanRig.spot(bones, i));
             double k = dir.lengthSqr() < 1e-6 ? 0 : Mth.clamp(at.subtract(from).dot(dir) / dir.lengthSqr(), 0, 1), d = from.add(dir.scale(k)).distanceTo(at);
+            if (climbs && from.distanceTo(at) < 3.4) d = Math.min(d, from.distanceTo(at) * 0.5);
             if (d < near) {
                 near = d;
                 best = i;

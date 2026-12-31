@@ -25,7 +25,10 @@ public record ShipInputPacket(float sail, float rudder, float roll) {
         }
         // the same three numbers climb the titan (§36u): ahead, left, leap
         if (player != null && player.getVehicle() instanceof com.projectzero.giants.titan.TitanEntity titan
-                && Float.isFinite(msg.sail) && Float.isFinite(msg.rudder)) titan.told(player, msg.sail, msg.rudder, msg.roll > 0.5F);
+                && Float.isFinite(msg.sail) && Float.isFinite(msg.rudder)) {
+            if (msg.roll < -0.5F) titan.blow(player);
+            else titan.told(player, msg.sail, msg.rudder, msg.roll > 0.5F);
+        }
         ctx.setPacketHandled(true);
     }
 }
