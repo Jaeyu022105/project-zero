@@ -1,0 +1,263 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "spray": "projectzero:block/silverbrush",
+    "particle": "projectzero:block/silverbrush"
+  },
+  "elements": [
+    {
+      "from": [
+        1.52,
+        0,
+        8
+      ],
+      "to": [
+        14.48,
+        8.84,
+        8
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#spray"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#spray"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        0,
+        1.52
+      ],
+      "to": [
+        8,
+        8.84,
+        14.48
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "east": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#spray"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#spray"
+        }
+      }
+    },
+    {
+      "from": [
+        2.038,
+        0,
+        9
+      ],
+      "to": [
+        13.962,
+        7.956,
+        9
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          9
+        ],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            15,
+            0,
+            1,
+            16
+          ],
+          "texture": "#spray"
+        },
+        "south": {
+          "uv": [
+            1,
+            0,
+            15,
+            16
+          ],
+          "texture": "#spray"
+        }
+      }
+    },
+    {
+      "from": [
+        2.038,
+        0,
+        7
+      ],
+      "to": [
+        13.962,
+        7.956,
+        7
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          7
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            15,
+            0,
+            1,
+            16
+          ],
+          "texture": "#spray"
+        },
+        "south": {
+          "uv": [
+            1,
+            0,
+            15,
+            16
+          ],
+          "texture": "#spray"
+        }
+      }
+    },
+    {
+      "from": [
+        9,
+        0,
+        2.038
+      ],
+      "to": [
+        9,
+        7.956,
+        13.962
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          9,
+          0,
+          8
+        ],
+        "axis": "z",
+        "angle": -22.5
+      },
+      "faces": {
+        "east": {
+          "uv": [
+            15,
+            0,
+            1,
+            16
+          ],
+          "texture": "#spray"
+        },
+        "west": {
+          "uv": [
+            1,
+            0,
+            15,
+            16
+          ],
+          "texture": "#spray"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        0,
+        2.038
+      ],
+      "to": [
+        7,
+        7.956,
+        13.962
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          7,
+          0,
+          8
+        ],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "faces": {
+        "east": {
+          "uv": [
+            15,
+            0,
+            1,
+            16
+          ],
+          "texture": "#spray"
+        },
+        "west": {
+          "uv": [
+            1,
+            0,
+            15,
+            16
+          ],
+          "texture": "#spray"
+        }
+      }
+    }
+  ]
+}

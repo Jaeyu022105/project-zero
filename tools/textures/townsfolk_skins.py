@@ -853,6 +853,43 @@ def dress(job, seed, slim=None, age=None):
                 s.bands(a, 3, 4, hexc("e8c020"))                               # duty armband
             s.dot("body", "front", 6, 4, hexc("c0c0c8"))                       # whistle
         hat, hc = "uniform_cap", navy
+    elif job == "border_officer":                                             # high-collared bottle green greatcoat, brass and a sash
+        coat(s, H(rnd, ["24382c", "2a3a30", "2c3428"]), trim=hexc("c0a04a"), open_front=False, tails=True,
+             buttons=hexc("e0c060"), skin=skin)
+        s.rect("body", "front", 0, 0, 7, 0, hexc("7a2626"))                    # collar
+        for i in range(8):                                                     # sash from shoulder to hip
+            s.dot("body", "front", i, min(7, i + 1), hexc("8e2f2f"))
+        trousers(s, hexc("2a2a2c"), hexc("1a1512"), 6, tuck=False)
+        belt(s, hexc("2a1c12"), row=8, buckle=hexc("e0c060"))
+        s.dot("body", "front", 6, 2, hexc("e8d080"))                           # badge
+        gloves(s, hexc("e4dcc8"), 10)
+        hat, hc = "uniform_cap", hexc("24382c")
+    elif job == "border_officer_modern":                                      # white shirt, dark vest, epaulettes
+        shirt(s, hexc("e6eaee"), "full", skin, collar=hexc("f6f8fa"))
+        vest(s, hexc("20242c"), trim=hexc("3a404c"), buttons=hexc("8a909c"))
+        s.rect("body", "front", 4, 1, 4, 5, hexc("14161c"))                    # tie
+        s.rect("body", "back", 1, 3, 6, 4, hexc("d8dce0"))                     # lettering across the back
+        s.dot("body", "front", 1, 3, hexc("e0c050"))                           # badge
+        s.dot("body", "front", 6, 3, hexc("c0c0c8"))                           # whistle
+        for a in ("rarm", "larm"):
+            s.bands(a, 0, 1, hexc("20242c"))                                   # epaulettes
+            s.bands(a, 1, 1, hexc("e0c050"))
+        trousers(s, hexc("20242c"), hexc("121216"), 10, tuck=False)
+        belt(s, hexc("101014"), row=9, buckle=hexc("a0a0a8"))
+        hat, hc = "uniform_cap", hexc("20242c")
+    elif job == "check_in_clerk":                                             # wine-red travel office livery
+        shirt(s, hexc("e4dcc8"), "full", skin, collar=hexc("f0eadc"))
+        vest(s, H(rnd, ["6a2434", "5e2030", "6e2c2c"]), trim=hexc("c9a85a"))
+        s.rect("body", "front", 3, 1, 4, 2, hexc("c9a85a"))                    # neckerchief
+        trousers(s, hexc("2e2626"), boot, 10, tuck=False)
+        hat, hc = "uniform_cap", hexc("6a2434")
+    elif job == "check_in_clerk_modern":                                      # sky blue blazer and a yellow scarf
+        coat(s, H(rnd, ["2a6a94", "2c7290"]), trim=hexc("d8e4ec"), open_front=True, tails=False, buttons=hexc("e8e8e8"), skin=skin,
+             inner=hexc("f0f4f6"))
+        s.rect("body", "front", 2, 0, 5, 1, hexc("e8c040"))                    # scarf
+        s.rect("body", "front", 3, 2, 3, 3, hexc("e8c040"))
+        s.rect("body", "front", 6, 3, 7, 3, hexc("f0f0f0"))                    # name badge
+        trousers(s, hexc("243a4c"), hexc("16161c"), 10, tuck=False)
     elif job == "alchemist":                                                  # stained smock, bottles on the belt, goggles
         shirt(s, H(rnd, ["5a4a6a", "3e5a4e", "6a4a3a", "4a4a5e"]), "rolled", skin)
         apron(s, H(rnd, ["3a3a34", "4a4038"]), top=1)
@@ -1104,13 +1141,82 @@ def story_party():
     return out
 
 
+HIRED = ("tank", "striker", "healer", "mage")
+PER_HIRED = 3
+
+
+def hired_hunter(role, n):
+    """Hunters for hire. The role shows at a glance: plate, bare quick leathers, a white tabard, a hooded long coat."""
+    seed = 7000 + HIRED.index(role) * 131 + n * 17
+    rnd, slim, skin, hair, iris, look = person(seed, slim=(n == 1) if role in ("tank", "striker") else n != 2, age=(0, 1, 1)[n])
+    s = Npc(slim, seed)
+    boot = H(rnd, BOOTS)
+    hat = None
+    hc = hexc("3a3a44")
+    if role == "tank":
+        cloth = hexc(("5a2a2a", "2e4a5a", "4a5230")[n])
+        chainmail(s, hexc("7a828c"))
+        tabard(s, cloth, emblem=lambda q: (q.rect("body", "front", 3, 2, 4, 5, hexc("d8c080")), q.dot("body", "front", 3, 6, hexc("b89a50"))))
+        pauldrons(s, hexc("9aa2ac"))
+        for a in ("rarm", "larm"):
+            s.bands(a, 5, 9, hexc("6a727c"))
+            s.bands(a, 7, 7, hexc("a8b0ba"))
+            s.bands(a, 10, 11, hexc("4a525c"))
+        belt(s, hexc("3a2a1e"), row=8, buckle=hexc("d8c080"))
+        trousers(s, hexc("3a3c44"), hexc("565e68"), 6)
+        hat, hc = (None, None, "helm")[n], hexc("8a929c")
+    elif role == "striker":
+        base = hexc(("3a4a3a", "4a3a4e", "3a3a3e")[n])
+        shirt(s, hexc("2a2a2e"), "short", skin)
+        vest(s, base, trim=hexc("c08a4a"), buttons=hexc("c8ccd2"))
+        for y in range(0, 9):
+            s.dot("body", "front", y * 7 // 8, y, hexc("5a3a24"))
+        s.rect("body", "front", 1, 2, 1, 4, hexc("c8ccd2"))
+        for a in ("rarm", "larm"):
+            s.bands(a, 6, 9, hexc("5a3a24"))
+            s.bands(a, 7, 7, hexc("8a5a34"))
+        gloves(s, hexc("2e2018"), 10)
+        belt(s, hexc("2e2018"), row=8, buckle=hexc("c08a4a"))
+        s.rect("jacket", "right", 1, 7, 1, 11, hexc("c8ccd2"))
+        trousers(s, hexc("2e3036"), boot, 6)
+        scarf(s, hexc(("b8443a", "3a7a9a", "c08a2a")[n]))
+    elif role == "healer":
+        shirt(s, hexc("e6e2d8"), "full", skin)
+        sash = hexc(("4a9a6a", "3a8a9a", "8a6aa8")[n])
+        tabard(s, hexc("f4f0e6"), emblem=lambda q: (q.rect("body", "front", 3, 2, 4, 5, sash), q.rect("body", "front", 2, 3, 5, 4, sash)))
+        for a in ("rarm", "larm"):
+            s.bands(a, 9, 9, sash)
+        belt(s, sash, row=7, buckle=hexc("e8d08a"))
+        satchel(s, hexc("7a5434"))
+        if n != 2:
+            skirt(s, hexc("e6e2d8"))
+        else:
+            trousers(s, hexc("8a8272"), boot, 8)
+    else:
+        robe = hexc(("2e3a6a", "4a2e5e", "2a4a4e")[n])
+        shirt(s, hexc("d8d2c4"), "full", skin)
+        coat(s, robe, trim=hexc("d8b45a"), open_front=True, tails=True, skin=skin, inner=hexc("2a2838"))
+        cloak(s, mul(robe, 0.85), trim=hexc("d8b45a"))
+        belt(s, hexc("5a3a24"), row=7, buckle=hexc("6ad0ff"))
+        s.dot("body", "front", 3, 3, hexc("6ad0ff"))
+        s.dot("body", "front", 4, 3, hexc("bff0ff"))
+        gloves(s, hexc("2a2838"), 10)
+        trousers(s, hexc("2a2838"), boot, 8)
+        hat, hc = (None, "hood", None)[n], mul(robe, 1.1)
+    head(s, skin, hair, iris, look, hat)
+    if hat:
+        headwear(s, hat, hc, hexc("d8b45a"))
+    return s
+
+
 # ---------------------------------------------------------------- output
 
 JOBS = ["farmer", "well_keeper", "carter", "smith_helper", "shopkeep", "tavernkeep", "baker", "carpenter",
         "tanner", "stablehand", "guard", "priest", "ticket_master", "station_guard",
         "ticket_master_modern", "station_guard_modern",
         "alchemist", "healer", "clerk", "scholar", "fishmonger",
-        "conductor", "conductor_modern", "train_driver", "train_driver_modern", "traveller", "commuter"]
+        "conductor", "conductor_modern", "train_driver", "train_driver_modern", "traveller", "commuter",
+        "border_officer", "border_officer_modern", "check_in_clerk", "check_in_clerk_modern"]
 
 
 def build():
@@ -1124,10 +1230,15 @@ def build():
             s = guild_member(gid, 5000 + g * 53 + n * 211)
             guild[f"{gid}_{n}"] = (s.finish(), s.slim)
     party = {k: (s.finish(), slim) for k, (s, slim) in story_party().items()}
-    return town, guild, party
+    hired = {}
+    for role in HIRED:
+        for n in range(PER_HIRED):
+            s = hired_hunter(role, n)
+            hired[f"{role}_{n}"] = (s.finish(), s.slim)
+    return town, guild, party, hired
 
 
-def java(town, guild, party):
+def java(town, guild, party, hired):
     def arr(prefix, names):
         return ",\n".join(f'            ProjectZero.id("textures/entity/{prefix}/{n}.png")' for n in names)
 
@@ -1144,6 +1255,11 @@ def java(town, guild, party):
         names = [f"{gid}_{n}" for n in range(PER_GUILD)]
         guilds.append(f'        GUILD.put("{gid}", new Pool(new ResourceLocation[]{{\n{arr("npc_guild", names)}\n'
                       f'        }}, new boolean[]{{{flags(guild, names)}}}));')
+    hires = []
+    for role in HIRED:
+        names = [f"{role}_{n}" for n in range(PER_HIRED)]
+        hires.append(f'        HIRED.put("{role}", new Pool(new ResourceLocation[]{{\n{arr("hired", names)}\n'
+                     f'        }}, new boolean[]{{{flags(hired, names)}}}));')
     pnames = list(party)
     return f"""package com.projectzero.client;
 
@@ -1167,6 +1283,8 @@ public final class NpcSkins {{
 
     public static final Map<String, Pool> TOWN = new HashMap<>();
     public static final Map<String, Pool> GUILD = new HashMap<>();
+    /** Hunters for hire, by role. */
+    public static final Map<String, Pool> HIRED = new HashMap<>();
     /** Corwin, Tamsin, Garrick, Wren, in StoryHunterEntity.Role order. */
     public static final List<ResourceLocation> PARTY = List.of(
 {arr("story_party", pnames)});
@@ -1175,6 +1293,7 @@ public final class NpcSkins {{
     static {{
 {chr(10).join(jobs)}
 {chr(10).join(guilds)}
+{chr(10).join(hires)}
     }}
 
     private NpcSkins() {{
@@ -1184,13 +1303,13 @@ public final class NpcSkins {{
 
 
 def main():
-    town, guild, party = build()
-    for folder, d in (("townsfolk", town), ("npc_guild", guild), ("story_party", party)):
+    town, guild, party, hired = build()
+    for folder, d in (("townsfolk", town), ("npc_guild", guild), ("story_party", party), ("hired", hired)):
         out = TEX / folder
         out.mkdir(parents=True, exist_ok=True)
         for n, (im, _) in d.items():
             save(im, out / f"{n}.png")
-    JAVA.write_text(java(town, guild, party))
+    JAVA.write_text(java(town, guild, party, hired))
     print(f"wrote {len(town)} townsfolk, {len(guild)} guild, {len(party)} party skins")
     if "--preview" in sys.argv:
         path = Path(sys.argv[sys.argv.index("--preview") + 1])

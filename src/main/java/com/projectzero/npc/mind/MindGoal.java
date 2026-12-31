@@ -55,6 +55,7 @@ public final class MindGoal<T extends PathfinderMob & NpcMind.Holder> extends Go
     public boolean canUse() {
         if (npc.level().isClientSide()) return false;
         if (!npc.isAlive()) return false;
+        if (npc instanceof TownsfolkEntity folk && com.projectzero.transport.DutyGoal.onDuty(folk)) return false;
         if (thinkCooldown > 0) {
             thinkCooldown--;
             return false;
@@ -397,7 +398,7 @@ public final class MindGoal<T extends PathfinderMob & NpcMind.Holder> extends Go
             double rSq = MindRules.GATE_MEMORY_RADIUS * MindRules.GATE_MEMORY_RADIUS;
             BlockPos pos = npc.blockPosition();
             for (DungeonSavedData.DungeonRecord rec : data.records()) {
-                if (rec.cleared || rec.hidden || rec.proving) continue;
+                if (rec.cleared || rec.hidden || rec.proving || rec.keyOwner != null) continue;
                 if (!rec.originDim.equals(level.dimension().location())) continue;
                 if (rec.gateAnchor.distSqr(pos) <= rSq) {
                     mind.memory().remember(NpcMemory.MemoryType.GATE_NEAR, null, now, 0.9F);

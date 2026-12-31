@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:is_savanna",
+    "#minecraft:is_badlands",
+    "minecraft:desert",
+    "projectzero:baobab_savanna",
+    "projectzero:painted_mesas",
+    "projectzero:copper_steppe",
+    "projectzero:prayer_steppe",
+    "projectzero:glasswind_desert",
+    "projectzero:bloodmoon_steppe",
+    "projectzero:tsingy",
+    "projectzero:basalt_shore"
+  ]
+}

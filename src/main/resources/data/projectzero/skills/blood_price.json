@@ -1,0 +1,16 @@
+{
+  "id": "projectzero:blood_price",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:sanguine_monarch",
+  "mana_cost": 20,
+  "cooldown_ticks": 200,
+  "unlock_level": 1,
+  "behavior": "projectzero:blood_price",
+  "params": {
+    "range": 9,
+    "damage_mult": 3.0,
+    "poise_damage": 60,
+    "price": 0.2
+  }
+}

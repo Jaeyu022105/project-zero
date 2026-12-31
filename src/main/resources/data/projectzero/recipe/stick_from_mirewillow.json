@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "projectzero:mirewillow"
+    },
+    {
+      "item": "projectzero:mirewillow"
+    }
+  ],
+  "result": {
+    "id": "minecraft:stick",
+    "count": 3
+  }
+}

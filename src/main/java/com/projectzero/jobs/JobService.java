@@ -118,9 +118,9 @@ public final class JobService {
 
     /** Sets the player's job, keeps their first-job level, grants its starter skills, and announces it. */
     public static void assign(ServerPlayer player, Job job) {
-        if (job.monarch() && !MonarchAuthority.get(player.server).freeFor(player)) {
+        if (job.monarch() && !MonarchAuthority.get(player.server).freeFor(player, job.id())) {
             SystemNotices.system(player, NoticeType.WARNING, Component.translatable("message.projectzero.monarch.held",
-                    MonarchAuthority.get(player.server).holderName()).withStyle(ChatFormatting.RED));
+                    MonarchAuthority.get(player.server).holderName(job.id()), job.displayName()).withStyle(ChatFormatting.RED));
             return;
         }
         if (job.isAdvanced() && job.advancedFrom().isPresent()) {

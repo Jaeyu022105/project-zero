@@ -22,6 +22,7 @@ import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -41,6 +42,7 @@ public final class ShadeEvents {
     public static void onHurt(LivingHurtEvent event) {
         Entity by = event.getSource().getEntity();
         if (Shades.is(by) && Shades.owner(by) != null) event.getEntity().setLastHurtByPlayer(Shades.owner(by));
+        CrownPowers.onHurt(event.getEntity(), by, event.getAmount());
     }
 
     @SubscribeEvent
@@ -102,7 +104,7 @@ public final class ShadeEvents {
     /** A shade whose Monarch went to another world, or too far for it to follow, sinks away instead of standing in an unloaded place. */
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent.Post event) {
-        if (event.player.tickCount % 20 != 0 || !(event.player instanceof ServerPlayer p) || !MonarchAuthority.isMonarch(p)) return;
+        if (event.player.tickCount % 20 != 0 || !(event.player instanceof ServerPlayer p) || !MonarchAuthority.holds(p, MonarchAuthority.UMBRAL_MONARCH)) return;
         for (Mob b : ShadeService.out(p)) if (b.level() != p.level() || b.distanceToSqr(p) > 64 * 64) Shades.goBackNow(b);
     }
 
@@ -110,7 +112,29 @@ public final class ShadeEvents {
     public static void onClone(PlayerEvent.Clone event) { ShadeService.copy(event.getOriginal(), event.getEntity()); }
 
     @SubscribeEvent
-    public static void onStopped(ServerStoppedEvent event) { ShadeService.serverStopped(); }
+    public static void onStopped(ServerStoppedEvent event) {
+        ShadeService.serverStopped();
+        CrownPowers.clear();
+        CrownService.clear();
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent.Post event) { CrownPowers.tick(event.getServer()); }
+
+    /** Nobody dies the first time inside the Vesper Monarch's domain. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onNearDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && CrownPowers.spares(p)) event.setCanceled(true);
+    }
+
+    /** A Monarch who kills a Monarch, by hand or by shade, takes their authority (§24c). */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onMonarchDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer dead)) return;
+        Entity by = event.getSource().getEntity();
+        ServerPlayer killer = by instanceof ServerPlayer p ? p : by != null && Shades.is(by) ? Shades.owner(by) : null;
+        if (killer != null && killer != dead) MonarchAuthority.takenByForce(killer, dead);
+    }
 
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent event) { MonarchCommands.register(event.getDispatcher()); }

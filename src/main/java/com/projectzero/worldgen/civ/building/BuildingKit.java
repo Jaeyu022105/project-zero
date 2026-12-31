@@ -616,7 +616,8 @@ public final class BuildingKit {
                 && ctx.lot.type() != BuildingType.MARKET_STALL
                 && ctx.lot.type() != BuildingType.QUAY
                 && ctx.lot.type() != BuildingType.GUILD_HALL
-                && ctx.lot.type() != BuildingType.SHABBY_SHED;
+                && ctx.lot.type() != BuildingType.SHABBY_SHED
+                && !OldTownHouses.is(ctx.lot.type());
         if (allowLowerStorey && deepest >= 4) {
             int cellarFloorY = -4;
             // Hollow interior cellar room & floor

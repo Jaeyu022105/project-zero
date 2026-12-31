@@ -116,7 +116,7 @@ public final class ShadeService {
 
     /** A button on the host screen. */
     public static void onScreen(ServerPlayer player, HostActionPacket.Action action, UUID id) {
-        if (!MonarchAuthority.isMonarch(player) || !player.isAlive() || player.isSpectator()) return;
+        if (!MonarchAuthority.holds(player, MonarchAuthority.UMBRAL_MONARCH) || !player.isAlive() || player.isSpectator()) return;
         switch (action) {
             case REFRESH -> { }
             case CALL_OR_RETURN -> {
@@ -283,6 +283,18 @@ public final class ShadeService {
         for (Mob b : out(player)) Shades.sendBack(b);
     }
 
+    /** The army goes with the crown; what the new Monarch may have kept from an earlier reign is added as far as there is room. */
+    static void handOver(ServerPlayer from, ServerPlayer to) {
+        dismissAll(from);
+        List<ShadeEntry> host = host(from), kept = host(to);
+        for (ShadeEntry e : kept) {
+            boolean twin = e.isBoss && host.stream().anyMatch(h -> h.isBoss && h.monster.equals(e.monster));
+            if (!twin && (e.isBoss ? bosses(host) < ShadeRules.HOST_CAP : soldiers(host) < ShadeRules.SOLDIER_CAP)) host.add(e);
+        }
+        save(to, host);
+        save(from, new ArrayList<>());
+    }
+
     static List<Mob> out(ServerPlayer player) {
         List<Mob> list = new ArrayList<>();
         for (ShadeEntry e : host(player)) {
@@ -356,7 +368,7 @@ public final class ShadeService {
     }
 
     private static boolean holds(ServerPlayer player) {
-        return MonarchAuthority.isMonarch(player) || deny(player, Component.translatable("message.projectzero.monarch.not_you"));
+        return MonarchAuthority.holds(player, MonarchAuthority.UMBRAL_MONARCH) || deny(player, Component.translatable("message.projectzero.monarch.not_you"));
     }
 
     private static boolean deny(ServerPlayer player, Component why) {

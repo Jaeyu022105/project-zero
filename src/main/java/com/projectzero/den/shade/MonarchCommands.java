@@ -13,6 +13,7 @@ import com.projectzero.jobs.JobService;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,26 +24,50 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import java.util.Arrays;
 
 /**
- * Testing the Umbral Monarch (operators only).
- *   /pz monarch take                 become the Umbral Monarch, when nobody else is
- *   /pz monarch info                 who holds the authority, and your host
+ * Testing the Monarch classes (operators only).
+ *   /pz monarch take [class]         become a Monarch (the Umbral one by default), when nobody else is
+ *   /pz monarch info                 who holds each authority, and your host
+ *   /pz monarch window               the crown window
+ *   /pz monarch give &lt;heir&gt;         pass down your newest authority without asking the heir
+ *   /pz monarch seize &lt;loser&gt;       as if you had beaten another Monarch
  *   /pz monarch corpse &lt;boss&gt; &lt;rank&gt;  lay the body of a boss or monster at your feet, with its three tries
  */
 final class MonarchCommands {
     private MonarchCommands() {}
 
+    private static int take(ServerPlayer p, String name) {
+        Job job = JobRegistry.get(ProjectZero.id(name));
+        if (job == null || !job.monarch()) return 0;
+        JobService.assign(p, job);
+        return MonarchAuthority.holds(p, job.id()) ? 1 : 0;
+    }
+
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("pz").requires(s -> s.hasPermission(2)).then(Commands.literal("monarch")
-                .then(Commands.literal("take").executes(ctx -> {
-                    ServerPlayer p = ctx.getSource().getPlayerOrException();
-                    Job job = JobRegistry.get(MonarchAuthority.UMBRAL_MONARCH);
-                    if (job == null) return 0;
-                    JobService.assign(p, job);
-                    return MonarchAuthority.isMonarch(p) ? 1 : 0;
+                .then(Commands.literal("take").executes(ctx -> take(ctx.getSource().getPlayerOrException(), "umbral_monarch"))
+                        .then(Commands.argument("class", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(JobRegistry.all().stream().filter(Job::monarch).map(j -> j.id().getPath()), b))
+                                .executes(ctx -> take(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "class")))))
+                .then(Commands.literal("window").executes(ctx -> {
+                    CrownService.open(ctx.getSource().getPlayerOrException());
+                    return 1;
                 }))
+                .then(Commands.literal("give").then(Commands.argument("heir", EntityArgument.player()).executes(ctx -> {
+                    ServerPlayer from = ctx.getSource().getPlayerOrException(), to = EntityArgument.getPlayer(ctx, "heir");
+                    var held = MonarchAuthority.get(from.server).heldBy(from.getUUID());
+                    String no = held.isEmpty() ? "screen.projectzero.crown.none" : MonarchAuthority.refusal(from, to, held.get(held.size() - 1));
+                    if (no != null) {
+                        ctx.getSource().sendFailure(Component.translatable(no));
+                        return 0;
+                    }
+                    return MonarchAuthority.passDown(from, to, held.get(held.size() - 1)) ? 1 : 0;
+                })))
+                .then(Commands.literal("seize").then(Commands.argument("loser", EntityArgument.player()).executes(ctx -> {
+                    MonarchAuthority.takenByForce(ctx.getSource().getPlayerOrException(), EntityArgument.getPlayer(ctx, "loser"));
+                    return 1;
+                })))
                 .then(Commands.literal("info").executes(ctx -> {
-                    MonarchAuthority a = MonarchAuthority.get(ctx.getSource().getServer());
-                    ctx.getSource().sendSuccess(() -> Component.literal("Umbral Monarch: " + (a.holder() == null ? "nobody" : a.holderName())), false);
+                    for (Component line : CrownService.describe(ctx.getSource().getServer())) ctx.getSource().sendSuccess(() -> line, false);
                     if (ctx.getSource().getEntity() instanceof ServerPlayer p) for (Component line : ShadeService.describe(p)) ctx.getSource().sendSuccess(() -> line, false);
                     return 1;
                 }))

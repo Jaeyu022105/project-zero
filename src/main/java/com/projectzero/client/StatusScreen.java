@@ -71,7 +71,10 @@ public class StatusScreen extends Screen {
     private static final int GUILD_X = W - 154, GUILD_Y = 6, GUILD_W = 34, GUILD_H = 14;
     private static final int STORY_X = 58, STORY_Y = 6, STORY_W = 34, STORY_H = 14;
     private static final int STANDING_X = 95, STANDING_Y = 6, STANDING_W = 52, STANDING_H = 14;
-    private static final int MASTERY_X = HX + 6, MASTERY_Y = HY + HH - 19, MASTERY_W = HW - 12, MASTERY_H = 14;
+    private static final int MASTERY_X = HX + 6, MASTERY_Y = HY + HH - 19, MASTERY_W = 52, MASTERY_H = 14;
+    private static final int STORE_X = MASTERY_X + MASTERY_W + 4, STORE_W = HW - 16 - MASTERY_W;
+    /** Only for one of the nine: right above the mastery button. */
+    private static final int CROWN_Y = MASTERY_Y - 17;
     private static final int STANDING_VISIBLE_ROWS = 4;
 
     private enum Page { STATUS, STANDING, GUILD, MASTERY }
@@ -99,6 +102,12 @@ public class StatusScreen extends Screen {
         scale = Math.min(1F, Math.min((width - 8F) / W, (height - 8F) / H));
         left = Math.round((width - W * scale) / 2F);
         top = Math.round((height - H * scale) / 2F);
+    }
+
+    /** The five Monarch classes all carry the name. */
+    private static boolean monarch() {
+        PlayerJob job = ClientJobCache.get();
+        return job.hasAdvancedForm() && job.advancedJobId().getPath().endsWith("_monarch");
     }
 
     private double lx(double mouseX) { return (mouseX - left) / scale; }
@@ -654,6 +663,11 @@ public class StatusScreen extends Screen {
         renderHeaderButtons(g, mx, my);
         button(g, MASTERY_X, MASTERY_Y, MASTERY_W, MASTERY_H, Component.translatable("screen.projectzero.mastery.button").getString(),
                 true, in(mx, my, MASTERY_X, MASTERY_Y, MASTERY_W, MASTERY_H));
+        boolean store = com.projectzero.store.StoreRules.open(s.level());
+        button(g, STORE_X, MASTERY_Y, STORE_W, MASTERY_H, store ? Component.translatable("screen.projectzero.store.button").getString() : "LV " + com.projectzero.store.StoreRules.LEVEL,
+                store, store && in(mx, my, STORE_X, MASTERY_Y, STORE_W, MASTERY_H));
+        if (monarch()) button(g, MASTERY_X, CROWN_Y, MASTERY_W, MASTERY_H, Component.translatable("screen.projectzero.crown.button").getString(),
+                true, in(mx, my, MASTERY_X, CROWN_Y, MASTERY_W, MASTERY_H));
 
         int col1 = RX, col2 = RX + RW / 2 + 4;
         String name = player != null ? player.getGameProfile().getName() : "?";
@@ -913,6 +927,18 @@ public class StatusScreen extends Screen {
         if (page == Page.GUILD) {
             if (button == 0 && handleGuildClick(mx, my)) return true;
             return super.mouseClicked(mouseX, mouseY, button);
+        }
+        if (button == 0 && in(mx, my, STORE_X, MASTERY_Y, STORE_W, MASTERY_H)) {
+            if (com.projectzero.store.StoreRules.open(ClientStatsCache.get().level())) {
+                click();
+                ModNetwork.sendToServer(new com.projectzero.network.StoreActionPacket(com.projectzero.network.StoreActionPacket.OPEN, 0, 0));
+            }
+            return true;
+        }
+        if (button == 0 && monarch() && in(mx, my, MASTERY_X, CROWN_Y, MASTERY_W, MASTERY_H)) {
+            click();
+            ModNetwork.sendToServer(com.projectzero.network.CrownActionPacket.of(com.projectzero.network.CrownActionPacket.Action.OPEN));
+            return true;
         }
         if (button == 0 && in(mx, my, MASTERY_X, MASTERY_Y, MASTERY_W, MASTERY_H)) {
             click();

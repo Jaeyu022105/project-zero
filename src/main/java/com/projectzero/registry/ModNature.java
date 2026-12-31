@@ -340,6 +340,16 @@ public final class ModNature {
             () -> new com.projectzero.nature.WindplumeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.TALL_GRASS)
                     .mapColor(MapColor.QUARTZ)));
 
+    // ---- Wild shrubs (DESIGN-DOCUMENT.md §48; art, data and where each grows: tools/textures/wild_shrubs.py) ----
+    public static final RegistryObject<Block> BRACKEN = block("bracken", () -> new com.projectzero.nature.WildShrubBlock(flora(MapColor.PLANT, 0, SoundType.AZALEA_LEAVES).ignitedByLava()));
+    public static final RegistryObject<Block> EMBERLEAF = block("emberleaf", () -> new com.projectzero.nature.WildShrubBlock(flora(MapColor.COLOR_ORANGE, 0, SoundType.AZALEA_LEAVES).ignitedByLava()));
+    public static final RegistryObject<Block> DOGROSE = block("dogrose", () -> new com.projectzero.nature.WildShrubBlock(flora(MapColor.COLOR_PINK, 0, SoundType.AZALEA_LEAVES).ignitedByLava()));
+    public static final RegistryObject<Block> MOORBELL = block("moorbell", () -> new com.projectzero.nature.WildShrubBlock(flora(MapColor.COLOR_PURPLE, 0, SoundType.AZALEA_LEAVES).ignitedByLava()));
+    public static final RegistryObject<Block> SILVERBRUSH = block("silverbrush", () -> new com.projectzero.nature.WildShrubBlock(flora(MapColor.TERRACOTTA_LIGHT_GREEN, 0, SoundType.AZALEA_LEAVES).ignitedByLava()));
+    public static final RegistryObject<Block> JUNIPER = block("juniper", () -> new com.projectzero.nature.WildShrubBlock(flora(MapColor.WARPED_NYLIUM, 0, SoundType.AZALEA_LEAVES).ignitedByLava()));
+    public static final RegistryObject<Block> BROADFAN = block("broadfan", () -> new com.projectzero.nature.WildShrubBlock(flora(MapColor.COLOR_GREEN, 0, SoundType.AZALEA_LEAVES).ignitedByLava()));
+    public static final RegistryObject<Block> MIREWILLOW = block("mirewillow", () -> new com.projectzero.nature.WildShrubBlock(flora(MapColor.COLOR_RED, 0, SoundType.AZALEA_LEAVES).ignitedByLava()));
+
     /** Third continent (§36e): rice in the flooded farm terraces. */
     public static final RegistryObject<Block> RICE = block("terrace_rice",
             () -> new com.projectzero.nature.TerraceRiceBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SHORT_GRASS).mapColor(MapColor.PLANT)));
