@@ -436,12 +436,13 @@ public final class OldTownHouses {
         h.raise();
         h.dormerWindows();
         // the gallery round the mill
-        Shape rim = disc(cx, cz, 6.4), room = disc(cx, cz, 4.3);
+        Shape rim = disc(cx, cz, 7.3), room = disc(cx, cz, 4.3);
         for (int x = cx - 7; x <= cx + 7; x++) for (int z = cz - 7; z <= cz + 7; z++) {
             if (!rim.in(x, z) || room.in(x, z)) continue;
             h.set(x, 13, z, h.look.board());
             for (int k = 14; k <= 16; k++) h.put(x, k, z, AIR);
-            boolean edge = !rim.in(x + 1, z) || !rim.in(x - 1, z) || !rim.in(x, z + 1) || !rim.in(x, z - 1);
+            boolean edge = false;   // corners too, so the railing has no gaps
+            for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) edge |= !rim.in(x + i, z + k);
             if (edge) h.set(x, 14, z, h.look.fence().defaultBlockState());
             else if ((x + z & 1) == 0 && h.free(x, 12, z)) h.set(x, 12, z, h.look.fence().defaultBlockState());
         }
@@ -465,7 +466,11 @@ public final class OldTownHouses {
             slit(h, x, 7, z, q);
         }
         h.doorway(20, 1, 13);
-        h.ladder(21, 16, N, 1, 14);
+        // a small lookout at the top of the ladder
+        for (int x = 19; x <= 21; x++) for (int z = 14; z <= 16; z++) h.set(x, 10, z, h.look.board());
+        h.ladder(21, 16, N, 1, 10);
+        h.set(19, 11, 16, Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP));
+        h.lamp(20, 14, 15);
         h.chimney(16, 15, 2, 0, 15);
         h.hearth(16, 1, 14, N, 6);
         h.flight(13, 13, E, 6, 0);
