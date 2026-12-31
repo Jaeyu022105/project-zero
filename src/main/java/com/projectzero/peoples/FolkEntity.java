@@ -95,7 +95,15 @@ public class FolkEntity extends TownsfolkEntity implements EnemyAttackMob {
         setRole(role);
         this.places = places.copy();
         this.stone = stone.immutable();
-        nameFolk(name.isEmpty() ? people().name(stone.hashCode() * 31 + getUUID().hashCode()) : name);
+        if (name.isEmpty()) {
+            // nobody in a settlement shares a name while there are names left
+            int first = stone.hashCode() * 31 + getUUID().hashCode(), n = 0;
+            var others = level().getEntitiesOfClass(FolkEntity.class, new net.minecraft.world.phys.AABB(stone).inflate(200), o -> o != this && o.hasCustomName())
+                    .stream().map(TownsfolkEntity::folkName).collect(java.util.stream.Collectors.toSet());
+            while (n < 19 && others.contains(people().name(first + n))) n++;
+            name = people().name(first + n);
+        }
+        nameFolk(name);
         setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, propFor(role.schedule().blockAt(level().getDayTime())));
     }
 

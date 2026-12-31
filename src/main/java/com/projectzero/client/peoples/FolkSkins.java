@@ -31,13 +31,13 @@ final class FolkSkins {
         put("runesmith", new boolean[]{false, false, false}, 1, 8, 1);
         put("weaponsmith", new boolean[]{false, false, false}, 260, 8, 258);
         put("brewmaster", new boolean[]{false, false, false}, 257, 264, 260);
-        put("miner", new boolean[]{false, false, false}, 49, 56, 49);
+        put("miner", new boolean[]{false, false, false}, 529, 536, 529);
         put("stonemason", new boolean[]{false, false, false}, 4, 8, 4);
         put("gemcutter", new boolean[]{false, false, false}, 2, 8, 2);
         put("hearthkeeper", new boolean[]{false, false, false}, 257, 264, 257);
         put("shieldguard", new boolean[]{false, false, false}, 49, 56, 50);
         put("chronicler", new boolean[]{false, false, false}, 36, 40, 36);
-        put("delver", new boolean[]{false, false, false}, 52, 56, 49);
+        put("delver", new boolean[]{false, false, false}, 532, 536, 529);
     }
 
     private FolkSkins() {}

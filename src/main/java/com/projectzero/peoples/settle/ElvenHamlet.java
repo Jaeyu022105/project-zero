@@ -12,8 +12,8 @@ import java.util.Locale;
 /** A small elven settlement in the Elderwood: a stair tree in the middle and six houses round it, all off the ground. */
 public final class ElvenHamlet extends ElvenBuild {
     /** How far from the middle anything of it reaches. */
-    public static final int REACH = 37;
-    private static final double OUT = 24;
+    public static final int REACH = 40;
+    private static final double OUT = 26, LANDING = 10;
 
     public ElvenHamlet(BlockPos base, long seed, int deck, String town) {
         super(seed, town);
@@ -27,16 +27,16 @@ public final class ElvenHamlet extends ElvenBuild {
         double[] ways = new double[6];
         for (int k = 0; k < 6; k++) ways[k] = first + k * Math.PI / 3;
         // the stair begins between two bridges
-        landing(cx, deck, cz, ways[0], ways);
+        landing(cx, deck, cz, LANDING, ways[0], ways);
         House[] kinds = {House.TEAHOUSE, House.HOME, House.GROVEKEEPER, House.HERBALIST, House.HOME, rnd.nextBoolean() ? House.WEAVER : House.SINGER};
         List<Built> homes = new ArrayList<>();
         for (int k = 0; k < 6; k++) {
             double c = Math.cos(ways[k]), s = Math.sin(ways[k]), r = OUT + rnd.nextInt(3);
             youngTree(cx + c * r, deck, cz + s * r, 8, ways[k]);
-            bridge(cx + c * 6.8, cz + s * 6.8, cx + c * (r - 6.8), cz + s * (r - 6.8), deck, 1.6, false);
+            bridge(cx + c * (LANDING - 0.8), cz + s * (LANDING - 0.8), cx + c * (r - 6.8), cz + s * (r - 6.8), deck, 1.6, false);
             homes.add(house(cx + c * r, deck, cz + s * r, ways[k] + Math.PI, kinds[k], 0));
         }
-        BlockPos table = homes.get(0).stand, watch = BlockPos.containing(cx + Math.cos(first + 0.5) * 6, deck + 1, cz + Math.sin(first + 0.5) * 6);
+        BlockPos table = homes.get(0).stand, watch = BlockPos.containing(cx + Math.cos(first + 0.5) * 6, deck + 1, cz + Math.sin(first + 0.5) * 8);
         for (int k = 0; k < 6; k++) {
             Built b = homes.get(k);
             if (kinds[k] != House.HOME) {

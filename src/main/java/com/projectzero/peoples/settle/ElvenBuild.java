@@ -274,24 +274,26 @@ abstract class ElvenBuild extends Draw {
     }
 
     /** Where a stair winds down round a trunk to the ground. */
-    void landing(double px, int l1, double pz, double door, double... ways) {
-        ring(px, pz, -1, 7.6, (x, z, r, a) -> {
-            bp.put(x, l1, z, r > 6.6 ? trim : PLANK, Mode.ROUND_TREE);
-            boolean way = Math.abs(diff(a, door)) < 0.42;
-            for (double w : ways) way |= Math.abs(diff(a, w)) < 0.36;
-            if (r > 6.7 && !way) bp.put(x, l1 + 1, z, fence);
+    void landing(double px, int l1, double pz, double wide, double door, double... ways) {
+        ring(px, pz, -1, wide, (x, z, r, a) -> {
+            bp.put(x, l1, z, r > wide - 1 ? trim : PLANK, Mode.ROUND_TREE);
+            boolean way = Math.abs(diff(a, door)) * wide < 3.2;
+            for (double w : ways) way |= Math.abs(diff(a, w)) * wide < 2.7;
+            if (r > wide - 0.9 && !way) bp.put(x, l1 + 1, z, fence);
         });
         ring(px, pz, -1, 2.3, (x, z, r, a) -> bp.put(x, l1 + 7, z, POST, Mode.POST));
-        double[] cone = {8.2, 7.4, 6.2, 5.0, 3.8, 2.7, 1.8, 1.0};
-        for (int k = 0; k < cone.length; k++) {
+        int rows = (int) Math.round(wide);
+        for (int k = 0; k < rows; k++) {
             int y = l1 + 7 + k;
-            ring(px, pz, cone[k] - 1.7, cone[k], (x, z, r, a) -> bp.put(x, y, z, roof(x, y, z)));
+            double eave = k == 0 ? wide + 0.6 : Math.max(1, wide * (1 - k / (rows + 0.4)));
+            ring(px, pz, eave - 1.9, eave, (x, z, r, a) -> bp.put(x, y, z, roof(x, y, z)));
         }
         for (int k = 0; k < 8; k++) {
-            double a = door + (k + 0.5) * Math.PI / 4;
-            int x = Mth.floor(px + Math.cos(a) * 7), z = Mth.floor(pz + Math.sin(a) * 7);
+            // between the ways: their posts stand clear of every bridge
+            double a = ways.length > 1 ? ways[0] + (k % ways.length + 0.5) * Math.PI * 2 / ways.length : door + (k + 0.5) * Math.PI / 4, post = wide - 0.6;
+            int x = Mth.floor(px + Math.cos(a) * post), z = Mth.floor(pz + Math.sin(a) * post);
             for (int y = l1 + 1; y < l1 + 7; y++) bp.put(x, y, z, y == l1 + 6 ? trim : fence);
-            if (k % 2 == 0) bp.put(Mth.floor(px + Math.cos(a) * 6), l1 + 6, Mth.floor(pz + Math.sin(a) * 6), HANG);
+            if (k % 2 == 0) bp.put(Mth.floor(px + Math.cos(a) * (post - 1)), l1 + 6, Mth.floor(pz + Math.sin(a) * (post - 1)), HANG);
         }
         windingStair(px, pz, l1, 2.3, 5.2, door + 1.3, 70, 0.3);
     }

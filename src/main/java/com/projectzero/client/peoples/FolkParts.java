@@ -32,7 +32,7 @@ public final class FolkParts {
 
     // what somebody wears, as bits in FolkSkins
     static final int HAIR_LONG = 1, HAIR_TAIL = 2, LOCKS = 4, CIRCLET = 8, LEAF_CROWN = 16, MANTLE = 32, CLOAK = 64, QUIVER = 128;
-    static final int BEARD_FULL = 1, BEARD_FORK = 2, BEARD_SHORT = 4, SIDE_BRAIDS = 8, HELM = 16, LAMP = 32, BELLY = 256;
+    static final int BEARD_FULL = 1, BEARD_FORK = 2, BEARD_SHORT = 4, SIDE_BRAIDS = 8, HELM = 16, BELLY = 256, LAMP = 512;
 
     private final ModelPart head, body;
     private final Map<String, ModelPart> parts = new HashMap<>();
@@ -77,7 +77,7 @@ public final class FolkParts {
         for (int k = 0; k < 9; k++) {
             double a = Math.PI * 2 * k / 9;
             crown.addOrReplaceChild("leaf" + k, box(26, 3, -0.5F, -3, -0.5F, 1, 3, 1),
-                    at((float) Math.sin(a) * 4.4F, -7.4F, (float) -Math.cos(a) * 4.4F, 0.3F * (float) Math.cos(a), 0, 0.3F * (float) Math.sin(a)));
+                    at((float) Math.sin(a) * 4.3F, -6.6F, (float) -Math.cos(a) * 4.4F, 0.3F * (float) Math.cos(a), 0, 0.3F * (float) Math.sin(a)));
         }
         PartDefinition mantle = body.addOrReplaceChild("mantle", CubeListBuilder.create().texOffs(0, 36).addBox(-5, -0.4F, -3, 10, 3, 6, new CubeDeformation(0.15F)), PartPose.ZERO);
         mantle.addOrReplaceChild("pin", box(20, 6, -0.5F, 0.6F, -3.7F, 1, 1, 1), PartPose.ZERO);

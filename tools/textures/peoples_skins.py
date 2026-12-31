@@ -33,8 +33,8 @@ DWARVES = ["forge_thane", "runesmith", "weaponsmith", "brewmaster", "miner", "st
            "shieldguard", "chronicler", "delver"]
 # the same bits as in FolkParts
 HAIR_LONG, HAIR_TAIL, LOCKS, CIRCLET, LEAF_CROWN, MANTLE, CLOAK, QUIVER = (1 << k for k in range(8))
-BEARD_FULL, BEARD_FORK, BEARD_SHORT, SIDE_BRAIDS, HELM, LAMP = (1 << k for k in range(6))
-BELLY = 256
+BEARD_FULL, BEARD_FORK, BEARD_SHORT, SIDE_BRAIDS, HELM = (1 << k for k in range(5))
+BELLY, LAMP = 256, 512
 
 
 # ---------------------------------------------------------------- the second sheet

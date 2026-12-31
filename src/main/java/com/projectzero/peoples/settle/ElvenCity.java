@@ -77,7 +77,10 @@ public final class ElvenCity extends ElvenBuild {
 
     private void draw() {
         ground();
-        for (int y : new int[]{l1, l2, l3}) trunkDeck(y);
+        for (int y : new int[]{l1, l2, l3}) {
+            trunkDeck(y);
+            furnish(y);
+        }
         // ways up: from the ground round to the first deck, then a third of the way round for each deck above
         windingStair(cx, cz, l1, STAIR_IN, STAIR_OUT, foot - (l1 + 1 - by) / 10.5, l1 - by + 14, 0.4);
         windingStair(cx, cz, l2, STAIR_IN, STAIR_OUT, foot + 0.1, FLOOR_GAP, 0.4);
@@ -120,6 +123,59 @@ public final class ElvenCity extends ElvenBuild {
                 BlockPos q = at(a, DECK - 2.5, y + 1);
                 bp.put(q.getX(), q.getY(), q.getZ(), MOSS);
                 bp.put(q.getX(), q.getY() + 1, q.getZ(), k % 4 == 1 ? st(Blocks.FLOWERING_AZALEA) : flower());
+            }
+        }
+    }
+
+    /**
+     * What people sit at and walk past on a deck: benches facing out, tables, little trees in moss, and lights along the
+     * trunk. The stair keeps its own lane, so everything stands outside it or close to the bark.
+     */
+    private void furnish(int y) {
+        int f = y + 1;
+        for (int k = 0; k < 12; k++) {
+            double a = foot + (k + 0.5) * Math.PI / 6 + (y - l1) * 0.03;
+            BlockPos lamp = at(a, 22.4, f);
+            bp.put(lamp.getX(), f, lamp.getZ(), fence, Mode.SOFT);
+            bp.put(lamp.getX(), f + 1, lamp.getZ(), fence, Mode.SOFT);
+            bp.put(lamp.getX(), f + 2, lamp.getZ(), LANTERN, Mode.SOFT);
+            // lanterns under the boards light the deck below, or the land
+            BlockPos hang = at(a + 0.26, 29, y - 2);
+            bp.put(hang.getX(), y - 1, hang.getZ(), st(Blocks.CHAIN), Mode.SOFT);
+            bp.put(hang.getX(), y - 2, hang.getZ(), HANG, Mode.SOFT);
+        }
+        for (int k = 0; k < 8; k++) {
+            double a = foot + (k + 0.5) * Math.PI / 4 + 0.1;
+            boolean way = false;
+            for (int b = 0; b < 6; b++) way |= ring && y == l1 && Math.abs(diff(a, bridgeAngle(b))) * 29 < 5;
+            if (way) continue;
+            BlockPos p = at(a, 29.6, f);
+            Direction in = facing(a + Math.PI), side = in.getClockWise();
+            if (k % 3 == 0) {
+                // a tree no taller than two people, in a round of moss
+                for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+                    bp.put(p.getX() + i, y, p.getZ() + j, MOSS);
+                    if (i != 0 || j != 0) bp.put(p.getX() + i, f, p.getZ() + j, (i + j & 1) == 0 ? flower() : st(Blocks.MOSS_CARPET), Mode.SOFT);
+                }
+                for (int h = 0; h < 4; h++) bp.put(p.getX(), f + h, p.getZ(), st(Blocks.CHERRY_LOG));
+                leafCloud(p.getX() + 0.5, f + 4.6, p.getZ() + 0.5, 2.3);
+            } else if (k % 3 == 1) {
+                for (int i = -1; i <= 1; i++) {
+                    BlockPos q = p.relative(side, i);
+                    bp.put(q.getX(), f, q.getZ(), stair(Blocks.BIRCH_STAIRS, in.getOpposite(), false), Mode.SOFT);
+                }
+                for (int i = -2; i <= 2; i += 4) {
+                    BlockPos q = p.relative(side, i);
+                    bp.put(q.getX(), f, q.getZ(), st(Blocks.CALCITE), Mode.SOFT);
+                    bp.put(q.getX(), f + 1, q.getZ(), st(Blocks.POTTED_FERN), Mode.SOFT);
+                }
+            } else {
+                bp.put(p.getX(), f, p.getZ(), fence, Mode.SOFT);
+                bp.put(p.getX(), f + 1, p.getZ(), st(Blocks.GREEN_CARPET), Mode.SOFT);
+                for (int i = -1; i <= 1; i += 2) {
+                    BlockPos q = p.relative(side, i);
+                    bp.put(q.getX(), f, q.getZ(), stair(Blocks.BIRCH_STAIRS, i < 0 ? side.getOpposite() : side, false), Mode.SOFT);
+                }
             }
         }
     }
@@ -298,7 +354,7 @@ public final class ElvenCity extends ElvenBuild {
             }
             youngTree(px, l1, pz, kinds[k] == null ? 0 : 8, a);
             if (kinds[k] == null) {
-                landing(px, l1, pz, a + Math.PI);
+                landing(px, l1, pz, 7.6, a + Math.PI);
                 continue;
             }
             Built b = house(px, l1, pz, a + Math.PI, kinds[k], 0);
