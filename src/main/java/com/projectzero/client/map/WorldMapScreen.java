@@ -512,7 +512,8 @@ public final class WorldMapScreen extends Screen {
 
     private static String dimensionName(Level level) {
         var id = level.dimension().location();
-        if (id.equals(Level.OVERWORLD.location())) return "OVERWORLD";
+        var continent = com.projectzero.worldgen.continent.Continent.of(level);
+        if (continent != null) return com.projectzero.continent.ContinentRules.of(continent).theme().getString().toUpperCase();
         if (id.equals(Level.NETHER.location())) return "THE NETHER";
         if (id.equals(Level.END.location())) return "THE END";
         String key = "dimension." + id.getNamespace() + "." + id.getPath();

@@ -123,7 +123,7 @@ public final class SystemCreateWorldScreen extends Screen {
         x = (width - w) / 2;
         y = (height - h) / 2;
         left = x + 16;
-        cardW = w >= 400 ? 176 : 0;
+        cardW = w >= (page == 2 ? 490 : 400) ? 176 : 0; // the System rules need the room on small screens
         cardX = x + w - 16 - cardW;
         fieldW = (cardW > 0 ? cardX - 16 : x + w - 16) - left;
         top = y + 58;

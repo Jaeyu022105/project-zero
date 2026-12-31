@@ -100,9 +100,9 @@ public final class AwakeningScreen extends Screen {
         cardX = width - cardW - Math.max(10, (width - cardW) / 24);
         cardY = (height - cardH) / 2;
         int room = cardX - 16;
-        radius = Math.max(40, Math.min(room / 2 - 18, (height - foot - 62) / 2));
+        radius = Math.max(40, Math.min(room / 2 - 18, (height - foot - 66) / 2));
         gx = 8 + room / 2;
-        gy = 34 + (height - foot - 34) / 2;
+        gy = 30 + (height - foot - 34) / 2;
 
         int bw = Math.min(118, (room - 6) / 2), bh = 18, bx = gx - bw - 2, by = height - foot + 2;
         for (int i = 0; i < CONTINENTS; i++) {
@@ -247,7 +247,7 @@ public final class AwakeningScreen extends Screen {
         g.fill(0, 0, width, height, 0xFF02040A);
         g.fillGradient(0, 0, width, height, 0xFF050B1C, 0xFF02040A);
         stars(g, t);
-        float rise = skipped ? 1 : Ease.smooth(Ease.seg(age(), lineStart[LINES.length - 1] - 600, lineStart[LINES.length] - 200));
+        float rise = skipped ? 1 : Ease.smooth(Ease.seg(age(), lineStart[LINES.length] - 300, lineStart[LINES.length] + 500));
         float end = registered == 0 ? 0 : (now - registered) / (float) REGISTER_MS;
         if (rise > 0) globe(g, rise, end, t);
         if (choosing) {
@@ -334,24 +334,23 @@ public final class AwakeningScreen extends Screen {
     private void card(GuiGraphics g) {
         ContinentRules r = ContinentRules.byNumber(picked);
         SystemUi.systemFrame(g, font, cardX, cardY, cardW, cardH, r.title().getString());
-        int x = cardX + 14, w = cardW - 28, y = cardY + 33, bottom = cardY + cardH - 38;
-        int ph = Math.min(w * 9 / 16, Math.max(0, cardH - 200));
-        if (ph > 24) {
-            picture(g, picked, x, y, w, ph);
-            y += ph + 7;
-        }
-        g.drawString(font, r.theme().getString().toUpperCase(Locale.ROOT), x, y, SystemUi.HIGHLIGHT, false);
-        y += 12;
+        int x = cardX + 14, w = cardW - 28, y = cardY + 32, bottom = cardY + cardH - 38;
+        // The view fills what the text leaves free, at least a strip of it.
+        int ph = Mth.clamp(cardH - 178, 34, w * 9 / 16);
+        picture(g, picked, x, y, w, ph);
+        g.fillGradient(x + 1, y + ph - 22, x + w - 1, y + ph - 1, 0x00040A14, 0xE8040A14);
+        g.drawString(font, r.theme().getString().toUpperCase(Locale.ROOT), x + 5, y + ph - 11, SystemUi.HIGHLIGHT, true);
+        y += ph + 4;
         int cx = x + SystemUi.chip(g, font, x, y, levels(r).getString(), 0xFFFFD34D) + 4;
         SystemUi.chip(g, font, cx, y, Component.translatable("screen.projectzero.awakening." + (picked == 1 ? "gentle" : "harder")).getString(),
                 picked == 1 ? 0xFF66E0A0 : 0xFFFF7A6A);
-        y += 15;
-        y = text(g, r.trait().text().getString(), x, y, w, bottom, picked == 1 ? 0xFF66E0A0 : 0xFFFFB080);
-        y = text(g, r.trait().description().getString(), x, y, w, bottom, 0xFFD5DEE8) + 3;
+        y += 13;
+        y = text(g, r.trait().text(), x, y, w, bottom, picked == 1 ? 0xFF66E0A0 : 0xFFFFB080);
+        y = text(g, r.trait().description(), x, y, w, bottom, 0xFFD5DEE8) + 3;
         for (String part : new String[]{"lands", "people"}) {
-            if (y + 19 > bottom) break;
-            g.drawString(font, Component.translatable("screen.projectzero.awakening." + part).getString().toUpperCase(Locale.ROOT), x, y, SystemUi.LABEL, false);
-            y = text(g, Component.translatable("continent.projectzero." + picked + "." + part).getString(), x, y + 10, w, bottom, 0xFFD5DEE8) + 3;
+            var line = Component.translatable("screen.projectzero.awakening." + part).withColor(SystemUi.LABEL & 0xFFFFFF).append(" ")
+                    .append(Component.translatable("continent.projectzero." + picked + "." + part).withColor(0xD5DEE8));
+            y = text(g, line, x, y, w, bottom, 0xFFD5DEE8) + 3;
         }
         SystemUi.divider(g, cardX + 12, cardY + cardH - 38, cardW - 24);
     }
@@ -360,8 +359,8 @@ public final class AwakeningScreen extends Screen {
         return Component.translatable("screen.projectzero.awakening.levels", r.band());
     }
 
-    private int text(GuiGraphics g, String s, int x, int y, int w, int bottom, int color) {
-        for (var l : font.split(Component.literal(s), w)) {
+    private int text(GuiGraphics g, Component s, int x, int y, int w, int bottom, int color) {
+        for (var l : font.split(s, w)) {
             if (y + 9 > bottom) return y;
             g.drawString(font, l, x, y, color, false);
             y += 10;

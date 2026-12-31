@@ -161,12 +161,19 @@ public final class WorldChart {
                 float py = cy + Mth.clamp((float) mc.player.getZ() / (N * ContinentChart.STEP), -0.46F, 0.46F) * size;
                 HudShapes.arrow(g, px, py, (float) Math.toRadians(mc.player.getYRot() - 180F), 4.5F, 0xFF3FD0FF, 0xFFFFFFFF, 0x90000000);
             }
-            int ty = cy + size / 2 + 2;
-            plate(g, font, (reached ? r.theme() : r.title()).getString().toUpperCase(Locale.ROOT), cx, ty, reached ? 0xFFEAF7FF : 0xFF8FA6BC);
+            if (over) tip = tell(r, e);
+        }
+        for (int c = 0; c < 4; c++) { // the names last, so that no land covers them
+            ContinentRules r = ContinentRules.byNumber(c + 1);
+            SyncContinentsPacket.Entry e = ClientContinents.of(c + 1);
+            boolean reached = e != null && e.reached();
+            String name = (reached ? r.theme() : r.title()).getString().toUpperCase(Locale.ROOT);
+            int half = font.width(name) / 2 + 5, cx = Mth.clamp(x + Math.round(AT[c][0] * w), x + half, x + w - half);
+            int ty = y + Math.round(AT[c][1] * h) - 6 + size / 2 + 2;
+            plate(g, font, name, cx, ty, reached ? 0xFFEAF7FF : 0xFF8FA6BC);
             String lv = Component.translatable("screen.projectzero.world_map.chart.level", r.band()).getString();
             plate(g, font, lv, cx, ty + 11, bandColor(r));
             if (e != null && e.seal()) seal(g, cx - font.width(lv) / 2F - 9, ty + 15);
-            if (over) tip = tell(r, e);
         }
         return tip;
     }
