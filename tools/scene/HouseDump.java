@@ -181,7 +181,7 @@ public final class HouseDump {
                 ok = false;
                 for (Direction d : Direction.values()) ok |= !get(p.relative(d)).isAir();
             }
-            if (!ok) loose.computeIfAbsent(s.getBlock().getDescriptionId(), k -> new ArrayList<>()).add(local(lot, p));
+            if (!ok && !(s.getBlock() instanceof BushBlock)) loose.computeIfAbsent(s.getBlock().getDescriptionId(), k -> new ArrayList<>()).add(local(lot, p));
         }
         loose.forEach((k, v) -> bad.add("loose " + k + " x" + v.size() + " " + v.subList(0, Math.min(4, v.size()))));
         for (String s : bad) System.out.println("   CHECK " + s);

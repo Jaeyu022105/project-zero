@@ -161,7 +161,7 @@ final class HouseSketch {
 
     static BlockState slab(Block b, boolean top) { return b.defaultBlockState().setValue(SlabBlock.TYPE, top ? SlabType.TOP : SlabType.BOTTOM); }
 
-    static BlockState along(BlockState log, Direction d) { return log.setValue(RotatedPillarBlock.AXIS, d.getAxis()); }
+    static BlockState along(BlockState log, Direction d) { return log.hasProperty(RotatedPillarBlock.AXIS) ? log.setValue(RotatedPillarBlock.AXIS, d.getAxis()) : log; }
 
     /** A trapdoor standing open flat against the block behind it; {@code out} points away from that block. */
     BlockState flap(Direction out) { return look.trapdoor.defaultBlockState().setValue(TrapDoorBlock.FACING, out).setValue(TrapDoorBlock.OPEN, true); }
@@ -517,7 +517,7 @@ final class HouseSketch {
             for (int i = from; i < from + wide; i++) for (int q = k; q < k + high; q++) {
                 int x = alongX ? i : line, z = alongX ? line : i, y = s.y0 + q;
                 BlockState here = get(x, y, z), above = get(x, y + 1, z);
-                if (here == null || here.isAir() || !here.isSolid() || above == null || above.isAir() || !free(x + out.getStepX(), y, z + out.getStepZ())
+                if (here == null || here.isAir() || !here.isSolid() || here.getBlock() instanceof DoorBlock || doorBy(x, y, z) || indoors(x + out.getStepX(), y, z + out.getStepZ()) || above == null || above.isAir() || !free(x + out.getStepX(), y, z + out.getStepZ())
                         || !free(x - out.getStepX(), y, z - out.getStepZ())) ok = false;
             }
             if (ok) {
@@ -526,6 +526,19 @@ final class HouseSketch {
             }
             u += run;
         }
+    }
+
+    boolean indoors(int x, int y, int z) {
+        for (Storey t : storeys) if (t.style != Style.OPEN && t.shape.in(x, z) && y > t.y0 && y <= t.top(x, z)) return true;
+        return false;
+    }
+
+    private boolean doorBy(int x, int y, int z) {
+        for (Direction d : new Direction[]{N, E, S, W}) for (int k = -2; k <= 0; k++) {
+            BlockState s = get(x + d.getStepX(), y + k, z + d.getStepZ());
+            if (s != null && s.getBlock() instanceof DoorBlock) return true;
+        }
+        return false;
     }
 
     private static boolean postAt(Storey s, int x, int z) { return post(s, x, z); }
@@ -592,8 +605,9 @@ final class HouseSketch {
             int first = Math.floorMod((near - from) * turn, 8);
             for (int y = y0 + 1; y < y1; y++) set(x, y, z, AIR);
             for (int i = first; i <= n; i += 8) {
-                if (i > n - 6 && i < n) set(x, y1, z, AIR);
-                if (i > 0) set(x, y0 + (i + 1) / 2, z, slab(look.slab, (i & 1) == 0));
+                boolean near1 = Math.abs(x - cx) <= 1 && Math.abs(z - cz) <= 1;
+                if (i > n - 6 && i < n && near1) set(x, y1, z, AIR);
+                if (i > 0 && (near1 || i < n - 1)) set(x, y0 + (i + 1) / 2, z, slab(look.slab, (i & 1) == 0));
             }
         }
     }
@@ -788,6 +802,12 @@ final class HouseSketch {
         return s != null && s.isSolid();
     }
 
+    /** A whole block, which ivy can hold on to. */
+    boolean full(int x, int y, int z) {
+        BlockState s = get(x, y, z);
+        return s != null && s.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+    }
+
     private boolean nearDoor(int x, int z) {
         for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) for (int y = 1; y <= 3; y++) {
             BlockState s = get(x + a, y, z + b);
@@ -815,7 +835,7 @@ final class HouseSketch {
     /** Ivy down a wall from (x, y): {@code out} away from it. */
     void ivy(int x, int y, int z, Direction out, int len) {
         for (int k = 0; k < len; k++) {
-            if (!free(x, y - k, z) || !solid(x - out.getStepX(), y - k, z - out.getStepZ())) return;
+            if (!free(x, y - k, z) || !full(x - out.getStepX(), y - k, z - out.getStepZ())) return;
             set(x, y - k, z, Blocks.VINE.defaultBlockState().setValue(VineBlock.getPropertyForFace(out.getOpposite()), true));
         }
     }

@@ -71,19 +71,20 @@ final class HouseFittings {
         Set<Cell> left = new HashSet<>(open);
         for (Cell c : take) left.remove(c);
         if (left.isEmpty()) return false;
+        // no taken cell may split the floor it stood on: all that is left beside it stays one piece
         Set<Cell> seen = new HashSet<>();
         ArrayDeque<Cell> todo = new ArrayDeque<>();
-        List<Cell> from = new ArrayList<>(keep);
-        if (from.isEmpty()) from.add(left.iterator().next());
-        for (Cell c : from) if (seen.add(c)) todo.add(c);
+        Set<Cell> beside = new HashSet<>();
+        for (Cell c : take) for (Direction d : ROUND) if (left.contains(c.to(d))) beside.add(c.to(d));
+        if (beside.isEmpty()) return false;
+        Cell first = beside.iterator().next();
+        seen.add(first);
+        todo.add(first);
         while (!todo.isEmpty()) {
             Cell c = todo.poll();
             for (Direction d : ROUND) if (left.contains(c.to(d)) && seen.add(c.to(d))) todo.add(c.to(d));
         }
-        if (seen.size() != left.size()) return false;
-        boolean reach = false;
-        for (Cell c : take) for (Direction d : ROUND) if (seen.contains(c.to(d))) reach = true;
-        return reach;
+        return seen.containsAll(beside);
     }
 
     private void take(Cell... cells) { for (Cell c : cells) open.remove(c); }

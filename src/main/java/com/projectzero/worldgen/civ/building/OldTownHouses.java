@@ -151,7 +151,7 @@ public final class OldTownHouses {
             double p = h.patch(x, 0, z, 2.4, 271);
             if (p < 1 - much) continue;
             int y = Math.min(top, 4 + (int) (h.hash(x, 0, z, 273) * (top - 3)));
-            while (y > 2 && !(h.free(x, y, z) && h.solid(x - out.getStepX(), y, z - out.getStepZ()))) y--;
+            while (y > 2 && !(h.free(x, y, z) && h.full(x - out.getStepX(), y, z - out.getStepZ()))) y--;
             if (y > 2) h.ivy(x, y, z, out, 1 + (int) (h.hash(x, 1, z, 277) * 6));
         }
     }
@@ -236,7 +236,7 @@ public final class OldTownHouses {
         h.chimney(6, 13, 2, 0, 26);
         h.chimney(6, 12, 2, 0, 6);
         h.hearth(7, 2, 10, N, 7);
-        h.flight(5, 5 + 1, S, 2, 5);
+        h.flight(5, 7, S, 2, 5);
         h.flight(12, 8, W, 7, 5);
         h.flight(3, 8, E, 12, 5);
         HouseFittings.furnish(h, hall, Kind.HALL, 0);
