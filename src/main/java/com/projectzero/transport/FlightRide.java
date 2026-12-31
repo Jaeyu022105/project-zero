@@ -76,6 +76,7 @@ final class FlightRide {
         final List<Rider> riders = new ArrayList<>();
         final List<Cloud> clouds = new ArrayList<>();
         final RandomSource rng = RandomSource.create();
+        final Takeover.State air = new Takeover.State();
     }
 
     // ------------------------------------------------------------------ start
@@ -121,6 +122,25 @@ final class FlightRide {
         return true;
     }
 
+    /** A flight as {@link Takeover} sees it. */
+    record Flight(BlockPos origin, Takeover.State state) {}
+
+    static @org.jetbrains.annotations.Nullable Flight flightOf(ServerPlayer p) {
+        for (Session s : SESSIONS) if (p.level() == s.journey && s.riders.stream().anyMatch(r -> r.id().equals(p.getUUID()))) return new Flight(s.origin, s.air);
+        return null;
+    }
+
+    /** Where this passenger was bound for, taken off them: they are not going there any more. */
+    static CompoundTag takeDest(ServerPlayer p) {
+        CompoundTag dest = p.getPersistentData().getCompound(TAG_DEST);
+        p.getPersistentData().remove(TAG_DEST);
+        return dest;
+    }
+
+    static void fade(ServerPlayer p, String title, String label) {
+        ModNetwork.sendToPlayer(p, new TrainFadePacket(title, label, TrainRules.FADE_TICKS));
+    }
+
     private static void fade(ServerPlayer p, Session s, String label) {
         ModNetwork.sendToPlayer(p, new TrainFadePacket(s.to.townName(), label, TrainRules.FADE_TICKS));
     }
@@ -156,7 +176,7 @@ final class FlightRide {
         Cloud c = new Cloud();
         for (int side = -1; side <= 1; side++) {
             double z = side * 70 + s.rng.nextDouble() * 50 - 25;
-            double y = -34 - s.rng.nextDouble() * 8;
+            double y = -34 - s.rng.nextDouble() * 8 - s.air.above();
             double w = 26 + s.rng.nextDouble() * 26, d = 30 + s.rng.nextDouble() * 34;
             box(s, c, x, y, z, w, 5, d);
             box(s, c, x + 4, y + 4.5, z + 5, w * 0.6, 3 + s.rng.nextDouble() * 3, d * 0.6);
@@ -167,7 +187,7 @@ final class FlightRide {
     /** A small cloud at the plane's own height, always clear of the wing tips. */
     private static void near(Session s, double x, long now) {
         Cloud c = new Cloud();
-        double z = (s.rng.nextBoolean() ? 1 : -1) * (34 + s.rng.nextDouble() * 40), y = -10 + s.rng.nextDouble() * 22;
+        double z = (s.rng.nextBoolean() ? 1 : -1) * (34 + s.rng.nextDouble() * 40), y = -10 + s.rng.nextDouble() * 22 - s.air.above() * 0.8;
         for (int i = 0; i < 3; i++) {
             double w = 14 - i * 3 + s.rng.nextDouble() * 4;
             box(s, c, x + s.rng.nextDouble() * 6 - 3, y + i * 1.8, z + s.rng.nextDouble() * 4 - 2, w, 2.4, w * 0.7);
@@ -205,6 +225,7 @@ final class FlightRide {
         if (!s.boarded) {
             s.boarded = true;
             board(server, s);
+            Takeover.crew(s.journey, s.origin, s.air);
         }
         for (Iterator<Cloud> it = s.clouds.iterator(); it.hasNext(); ) {
             Cloud c = it.next();
@@ -235,11 +256,15 @@ final class FlightRide {
                 p.playNotifySound(SoundEvents.ELYTRA_FLYING, SoundSource.AMBIENT, 0.12F, 0.5F);
             }
             BlockPos aisle = s.origin.offset(0, Airliner.FLOOR + 1, 0);
+            if (Takeover.outside(p, s.origin, s.air)) continue;
             if (p.getY() < s.origin.getY() - 2 || p.blockPosition().distSqr(aisle) > 26 * 26) {
                 p.teleportTo(s.journey, aisle.getX() + 0.5, aisle.getY(), aisle.getZ() + 0.5, p.getYRot(), p.getXRot());
             }
         }
+        aboard = aboard(server, s);
         if (aboard.isEmpty()) return true;
+        if (s.endAt < 0 && Takeover.tick(s.journey, s.origin, s.air, now, aboard)) return true;
+        if (s.air.astray()) return false;
         if (s.endAt < 0) {
             boolean ready = airportReady(s);
             if (now >= s.earliest && (ready || now >= s.latest)) {
@@ -313,6 +338,7 @@ final class FlightRide {
                 putInLounge(p, s.there, FlightService.lounge(s.to), hint++);
             }
             p.getPersistentData().remove(TAG_DEST);
+            com.projectzero.reach.ReachProgress.count(p, "flights", com.projectzero.reach.ReachProgress.count(p, "flights") + 1);
             SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.flight.arrived", s.to.townName(),
                     Component.translatable("continent.projectzero." + s.to.continent())));
         }
@@ -325,6 +351,7 @@ final class FlightRide {
     }
 
     private static void cleanup(Session s) {
+        s.air.crew.forEach(net.minecraft.world.entity.Entity::discard);
         for (Cloud c : s.clouds) c.parts.forEach(Display.BlockDisplay::discard);
         s.clouds.clear();
         List<BlockPos> cells = new ArrayList<>(Airliner.flying().keySet());

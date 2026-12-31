@@ -152,8 +152,11 @@ public final class Airliner {
         for (int z = -1; z <= 1; z++) m.put(new BlockPos(16, FLOOR + 3, z), window);
         for (int side = -3; side <= 3; side += 6) for (int x = 14; x <= 15; x++) m.put(new BlockPos(x, FLOOR + 2, side), window);
 
+        Takeover.yokes(m);
+
         // Doors.
-        if (!inFlight) {
+        if (inFlight) Takeover.fit(m);
+        else {
             for (int y = FLOOR + 1; y <= FLOOR + 2; y++) {
                 for (int x = DOOR_X0; x <= DOOR_X1; x++) m.put(new BlockPos(x, y, DOOR_Z), air);
                 for (int x = REAR_X0; x <= REAR_X1; x++) m.put(new BlockPos(x, y, DOOR_Z), air);

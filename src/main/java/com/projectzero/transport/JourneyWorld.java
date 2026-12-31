@@ -40,7 +40,7 @@ final class JourneyWorld {
         boolean seatBlock = st.getBlock() instanceof StairBlock
                 || (st.getBlock() instanceof TrainPartBlock tp && tp.kind() == TrainPartBlock.Kind.SEAT);
         if (!seatBlock || !player.level().getBlockState(pos.above()).isAir()) return false;
-        if (TrainPersonEntity.seatTaken(player.level(), pos)) return false;
+        if (TrainPersonEntity.seatTaken(player.level(), pos) || Takeover.seatTaken(player.serverLevel(), pos)) return false;
         float yaw = st.hasProperty(TrainPartBlock.FACING) ? st.getValue(TrainPartBlock.FACING).toYRot() : player.getYRot();
         if (st.getBlock() instanceof StairBlock) yaw = st.getValue(StairBlock.FACING).getOpposite().toYRot();
         TrainSeatEntity e = TrainSeatEntity.createAt(player.level(), pos, yaw, "", 1);
