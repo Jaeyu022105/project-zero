@@ -9619,8 +9619,8 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - `NpcAnimController.onDialogueLine` takes the text of the line. `PROTOCOL_VERSION` 87.
 
 **Verification Executed** (cloud, real game client and server, flat world with a town)
-- Every gesture and walk on screen in third person, gestures in first person, limp when hurt, looking at people, a conversation with a farmer, people chatting on the plaza.
-- Not tested: two players at once, custom player skins from the network, the ticket stops with their new gestures in play, shader packs, frame rate in a big city.
+- Every gesture and walk on screen in third person, gestures in first person, limp when hurt, looking at people, a conversation with a farmer, people chatting on the plaza, a ticket stop at the halt (palm up, then talking hands).
+- Not tested: two players at once, custom player skins from the network, shader packs, frame rate in a big city.
 
 **Remaining Recommendations**
 - The plain walk (style Normal) still lifts both feet at full stride, as vanilla does.

@@ -72,7 +72,11 @@ public final class NpcAnimController {
         tr.talkMood = mood;
         tr.talkRemaining = NpcTalk.sayingTicks(line);
         tr.nextListenAt = tr.talkRemaining + 60 + mob.getRandom().nextInt(80);
-        anim.playTimedAnim(NpcTalk.gesture(mood, mob.getRandom(), anim.syncedAnim()), NpcTalk.ticks(mob.getRandom()));
+        // A gesture that came with the line (a palm up, a stamp, a nod) is played out first.
+        NpcAnimId now = anim.syncedAnim();
+        if (mob.tickCount - anim.syncedAnimStartTick() <= 2 && tr.timedRemaining > 0
+                && (now.isClip() && !now.talking() || now == NpcAnimId.WORK_RECEPTION_STAMP)) return;
+        anim.playTimedAnim(NpcTalk.gesture(mood, mob.getRandom(), now), NpcTalk.ticks(mob.getRandom()));
     }
 
     /** Triggers a hurt flinch reaction on any {@link AnimatedNpc}. */
@@ -133,7 +137,7 @@ public final class NpcAnimController {
             tr.timedRemaining--;
             if (tr.talkRemaining > 0) tr.talkRemaining--;
             if (tr.nextListenAt > 0) tr.nextListenAt--;
-            if (tr.timedRemaining == 0 && tr.talkRemaining > 12 && anim.syncedAnim().talking() && DialogueService.isEntityTalking(mob)) {
+            if (tr.timedRemaining == 0 && tr.talkRemaining > 12 && !anim.syncedAnim().isMomentPhase() && DialogueService.isEntityTalking(mob)) {
                 anim.playTimedAnim(NpcTalk.gesture(tr.talkMood, mob.getRandom(), anim.syncedAnim()), NpcTalk.ticks(mob.getRandom()));
             } else if (tr.timedRemaining == 0 && !anim.syncedAnim().isMomentPhase()) {
                 anim.setSyncedAnim(NpcAnimId.NONE);
