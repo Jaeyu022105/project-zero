@@ -530,14 +530,14 @@ public class AncientDragonEntity extends AbstractWyrmEntity implements BossHitPa
         touchedDown = true;
         ground();
         this.setDeltaMovement(Vec3.ZERO);
-        shake(level, AncientDragonRules.DIVE_RADIUS + 3);
+        shake(level, AncientDragonRules.DIVE_RADIUS + 3, 0);
         burst(level, this.position().add(0, 0.6, 0), 140, 5.0);
         level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 1, this.getZ(), 7, 3, 0.5, 3, 0);
         level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 4.0F, 0.5F);
         for (LivingEntity v : near(level, this.position(), AncientDragonRules.DIVE_RADIUS, 3.5)) {
             // a jump clears the shock at the rim, not the claws in the middle
             if (v.distanceToSqr(this.position()) > 36 && !v.onGround()) continue;
-            land(level, atk, v, 1F, this.position(), 40, 0.45);
+            land(level, atk, v, 1F, this.position(), 40, 0.3);
         }
         if (bossPhase() >= 2) leavePool(floorAt(level, this.position()), AncientDragonRules.POOL_RADIUS * 1.6);
     }
@@ -870,7 +870,9 @@ public class AncientDragonEntity extends AbstractWyrmEntity implements BossHitPa
     }
 
     /** Its weight on the ground, or the wind of its wings: dust thrown out in rings, and everyone close pushed back. */
-    private void shake(ServerLevel level, double r) {
+    private void shake(ServerLevel level, double r) { shake(level, r, 0.6); }
+
+    private void shake(ServerLevel level, double r, double push) {
         BlockState under = level.getBlockState(this.blockPosition().below());
         BlockParticleOption dust = new BlockParticleOption(ParticleTypes.BLOCK, under.isAir() ? debris() : under);
         double share = Math.max(0.35, bodyShare());
@@ -881,9 +883,9 @@ public class AncientDragonEntity extends AbstractWyrmEntity implements BossHitPa
                 level.sendParticles(dust, this.getX() + Math.cos(a) * d * share, this.getY() + 0.2, this.getZ() + Math.sin(a) * d * share, 3, 0.3, 0.15, 0.3, 0.12);
             }
         }
-        if (!isRaised()) for (LivingEntity v : near(level, this.position(), r, 4)) {
+        if (!isRaised() && push > 0) for (LivingEntity v : near(level, this.position(), r, 4)) {
             Vec3 away = v.position().subtract(this.position()).multiply(1, 0, 1).normalize();
-            v.push(away.x * 0.6, 0.15, away.z * 0.6);
+            v.push(away.x * push, 0.15, away.z * push);
             v.hurtMarked = true;
         }
         level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 4.0F, 0.4F);

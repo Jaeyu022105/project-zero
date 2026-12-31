@@ -40,7 +40,8 @@ public class WyrmRenderer extends MobRenderer<AbstractWyrmEntity, WyrmModel> {
                 }
             }
         });
-        this.addLayer(new WyrmMarksLayer(this, rig.id()));
+        com.projectzero.mobs.drake.WyrmKind kind = com.projectzero.mobs.drake.WyrmKind.byId(rig.id());
+        if (kind == null || !kind.isAncient()) this.addLayer(new WyrmMarksLayer(this, rig.id()));   // there is only one of each ancient dragon
         this.addLayer(new EyesLayer<>(this) {
             @Override
             public RenderType renderType() {

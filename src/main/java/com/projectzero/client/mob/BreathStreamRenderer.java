@@ -324,7 +324,7 @@ public final class BreathStreamRenderer {
         int age = (int) (k * AGES);
         float u = age / (float) AGES, v = t.shape / (float) SHAPES;
         // right in the rider's face it would hide the target, so it thins out next to the camera
-        float near = Mth.clamp(((float) at.length() - 1.2F) / 3F, 0F, 1F);
+        float near = Mth.clamp(((float) at.length() - 1.2F) / Math.max(3F, size * 1.6F), 0F, 1F);
         quad(vc, pose, at, across, along, size, size * (1F + 1.3F * seen), u, v, u + 1F / AGES, v + 1F / SHAPES,
                 1F, 1F, 1F, near * (k > 0.8F ? (1F - k) * 5F : 1F));
     }

@@ -273,6 +273,14 @@ def g_feather(m, a, v):
     _d(a).line([(1, 15), (12, 3)], fill=1)
 
 
+def g_wing(m, a, v):
+    """A dragon's wing, spread: arm, three fingers, scalloped skin between them."""
+    _d(m).polygon([(1, 14), (2, 7), (6, 1), (15, 3), (12, 6), (14, 10), (10, 9), (9, 14), (6, 10)], fill=1)
+    d = _d(a)
+    for tip in ((14, 3), (13, 9), (9, 13)):
+        d.line([(6, 2), tip], fill=1)
+
+
 def g_root(m, a, v):
     d = _d(m)
     d.line([(8, 0), (8, 8)], fill=1, width=2)
@@ -798,7 +806,7 @@ ICONS = {
     "still_water_breath": ("still_water", "mist", ""),
     # gods (§36q)
     "tidecall": ("wave", "storm", ""), "stormfall": ("nova", "storm", ""), "warcry": ("howl", "ember", "m"), "gravecall": ("reap", "soul", ""),
-    "rouse": ("crown", "shadow", ""), "muster": ("hand_ghost", "shadow", ""),
+    "rouse": ("crown", "shadow", ""), "muster": ("hand_ghost", "shadow", ""), "wings_of_the_fallen": ("wing", "shadow", ""),
     # the other Monarchs (§24c)
     "high_noon": ("sun", "gold", "r"), "sunlance": ("spear", "ember", ""), "still_edge": ("blade_rain", "steel", "r"), "ten_paces": ("cleave", "steel", ""),
     "evensong": ("bell", "gold", ""), "kindly_light": ("lantern", "gold", ""), "red_tithe": ("tether", "blood", ""), "blood_price": ("pact", "blood", ""),
