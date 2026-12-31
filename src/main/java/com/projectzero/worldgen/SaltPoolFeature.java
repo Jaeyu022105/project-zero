@@ -29,6 +29,14 @@ public class SaltPoolFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos o = ctx.origin();
         int h = o.getY();
         double rad = 7 + r.nextDouble() * (REACH - 7);
+        // a sheet of water needs a flat: on a hillside every step would hold a strip of it, and the hill would look striped from afar
+        int even = 0, all = 0;
+        for (int dx = -REACH + 1; dx < REACH; dx += 3) for (int dz = -REACH + 1; dz < REACH; dz += 3) {
+            if (dx * dx + dz * dz > rad * rad) continue;
+            all++;
+            if (Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, o.getX() + dx, o.getZ() + dz) - h) <= 1) even++;
+        }
+        if (even < all * 0.8) return false;
         boolean any = false;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dx = -REACH; dx <= REACH; dx++) for (int dz = -REACH; dz <= REACH; dz++) {
