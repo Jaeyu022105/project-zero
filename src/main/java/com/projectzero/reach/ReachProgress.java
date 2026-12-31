@@ -22,8 +22,8 @@ public final class ReachProgress {
 
     /** The live tag; write into it directly. */
     public static CompoundTag data(Player p) {
-        CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
-        if (!p.getPersistentData().contains(Player.PERSISTED_NBT_TAG)) p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
+        CompoundTag kept = p.getPersistentData().getCompound(ServerPlayer.PERSISTED_NBT_TAG);
+        if (!p.getPersistentData().contains(ServerPlayer.PERSISTED_NBT_TAG)) p.getPersistentData().put(ServerPlayer.PERSISTED_NBT_TAG, kept);
         if (!kept.contains(KEY)) kept.put(KEY, new CompoundTag());
         return kept.getCompound(KEY);
     }
