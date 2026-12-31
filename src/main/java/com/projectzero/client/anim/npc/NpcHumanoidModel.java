@@ -150,7 +150,7 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
         float lKnee = locoJoints[3];
 
         // 4. Blend the keyframed animation / Life Moment pose over locomotion.
-        // An everyday gesture (§47) only holds the parts it uses: the other arm keeps swinging.
+        // An everyday gesture (§48) only holds the parts it uses: the other arm keeps swinging.
         if (anim != NpcAnimId.NONE) st.parts = HumanClips.of(anim) != null ? HumanClips.of(anim).parts : HumanClips.ALL;
         float since = Float.isNaN(st.lastAge) ? 100F : Mth.clamp(ageInTicks - st.lastAge, 0F, 20F);
         st.lastAge = ageInTicks;
@@ -208,7 +208,7 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
             }
         }
 
-        // Small habits while nothing else is going on (§47).
+        // Small habits while nothing else is going on (§48).
         boolean busyHands = !entity.getMainHandItem().isEmpty() || !entity.getOffhandItem().isEmpty();
         float[] bends = {rElbow, lElbow, rKnee, lKnee};
         boolean idle = anim == NpcAnimId.NONE && limbSwingAmount < 0.05F && !inEnemyAttackPhase && !entity.isPassenger();
@@ -420,7 +420,7 @@ public class NpcHumanoidModel<T extends PathfinderMob> extends PlayerModel<T> {
             head.zRot -= weightShift * 0.020F * calmScale;
         }
 
-        // The eyes, and a head that turns to a player who looks straight at them (§47).
+        // The eyes, and a head that turns to a player who looks straight at them (§48).
         if (Minecraft.getInstance().getEntityRenderDispatcher().distanceToSqr(entity) < 30 * 30) {
             Gaze gaze = Gaze.of(entity);
             gaze.update(entity, age, temp, anim, entity.yBodyRot + head.yRot * Mth.RAD_TO_DEG, head.xRot * Mth.RAD_TO_DEG);

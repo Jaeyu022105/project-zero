@@ -10,7 +10,9 @@ public enum NpcSchedule {
     ASSOCIATION_DAY_STAFF,
     ASSOCIATION_NIGHT_CLERK,
     YSOLDE,
-    STATION_STAFF;
+    STATION_STAFF,
+    /** Stands at their post day and night. */
+    ALWAYS_ON_DUTY;
 
     public ScheduleBlock blockAt(long fullDayTime) {
         long t = Math.floorMod(fullDayTime, 24000L);
@@ -44,6 +46,7 @@ public enum NpcSchedule {
                 }
                 yield ScheduleBlock.WANDER;
             }
+            case ALWAYS_ON_DUTY -> ScheduleBlock.WORK;
             case STATION_STAFF -> {
                 // Open 06:00 (0) to 22:00 (16000); closed at night
                 yield (t <= 16000L) ? ScheduleBlock.WORK : ScheduleBlock.SLEEP;
@@ -59,7 +62,7 @@ public enum NpcSchedule {
             case LEISURE -> NpcActivity.SIT_TAVERN;
             case WANDER -> NpcActivity.CHAT_NEIGHBOR;
             case WORK -> switch (this) {
-                case TAVERNKEEP, ASSOCIATION_DAY_STAFF, ASSOCIATION_NIGHT_CLERK, STATION_STAFF -> NpcActivity.STAND_COUNTER;
+                case TAVERNKEEP, ASSOCIATION_DAY_STAFF, ASSOCIATION_NIGHT_CLERK, STATION_STAFF, ALWAYS_ON_DUTY -> NpcActivity.STAND_COUNTER;
                 case YSOLDE -> t < ScheduleRules.DAWN_END ? NpcActivity.DRILL_YARD : NpcActivity.NONE;
                 case TOWNSFOLK -> NpcActivity.TEND_WORKPLACE;
             };

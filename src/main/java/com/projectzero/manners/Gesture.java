@@ -2,7 +2,7 @@ package com.projectzero.manners;
 
 import com.projectzero.npc.anim.NpcAnimId;
 
-/** A short everyday gesture anybody can make, townsperson or player (§47). The ordinal goes over the network. */
+/** A short everyday gesture anybody can make, townsperson or player (§48). The ordinal goes over the network. */
 public enum Gesture {
     WAVE(NpcAnimId.GESTURE_WAVE, 44, true),
     NOD(NpcAnimId.GESTURE_NOD, 30, true),

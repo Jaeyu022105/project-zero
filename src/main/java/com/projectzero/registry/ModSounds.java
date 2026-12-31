@@ -57,6 +57,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> SEA_LAMPSNUFFER_PULSE = reg("sea.lampsnuffer_pulse");
     public static final RegistryObject<SoundEvent> TRAIN_HORN = reg("train.horn");
     public static final RegistryObject<SoundEvent> TRAIN_WHISTLE = reg("train.whistle");
+    /** A guard's pea whistle (tools/sounds/guard_whistle.py). */
+    public static final RegistryObject<SoundEvent> GUARD_WHISTLE = reg("guard.whistle");
     private static final RegistryObject<SoundEvent> BREATH_FIRE = reg("wyrm.breath_fire");
     private static final RegistryObject<SoundEvent> BREATH_FROST = reg("wyrm.breath_frost");
     private static final RegistryObject<SoundEvent> BREATH_VENOM = reg("wyrm.breath_venom");

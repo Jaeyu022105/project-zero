@@ -39,7 +39,7 @@ public class DialogueScreen extends Screen {
     private static final int CHOICE_H = 18;
     private static final int CHOICE_GAP = 3;
     private static final int CHOICE_MIN_W = 150;
-    private static final int CHOICE_MAX_W = 240;
+    private static final int CHOICE_MAX_W = 320;
 
     private DialogueView view;
     private String fullLine = "";

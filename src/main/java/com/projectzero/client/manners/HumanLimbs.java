@@ -5,7 +5,7 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 
-/** Lays an everyday pose over whatever a jointed person is doing already (§47). */
+/** Lays an everyday pose over whatever a jointed person is doing already (§48). */
 public final class HumanLimbs {
     private HumanLimbs() {}
 

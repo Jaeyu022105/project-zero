@@ -218,7 +218,7 @@ public final class PlayerAnimEvents {
         ClientSkillVisuals.Visual v = ClientSkillVisuals.find(player.getId(), ClientSkillVisuals.Kind.ANIM);
         boolean weaponAnimation = MeleeAttackClient.isWeaponAnimation(v);
         PlayerAnim activeAnim = v == null ? null : PlayerAnim.byId(v.rgb);
-        // A gesture (§47): empty hands make it themselves, a held item only goes along with it.
+        // A gesture (§48): empty hands make it themselves, a held item only goes along with it.
         var doing = com.projectzero.client.manners.FirstPersonManners.doing(player, player.tickCount + partial);
         if (doing != null && (activeAnim != null || player.swinging || player.isUsingItem())) {
             com.projectzero.client.manners.PlayerManners.drop(player);
@@ -573,7 +573,7 @@ public final class PlayerAnimEvents {
         float lag = Mth.clamp(turn, -30F, 30F);
         tx -= lag * 0.005F;
         float ry = -lag * 0.52F;
-        // Your own way of walking (§47).
+        // Your own way of walking (§48).
         float[] style = com.projectzero.client.manners.FirstPersonManners.walk(p, phase, speed * (1F - 0.5F * sprint) * (1F - crouch), i);
         tx += style[0];
         ty += style[1];

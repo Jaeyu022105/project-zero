@@ -9,7 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 
 /**
- * The one place to make a person gesture (§47), called on the server. Works for every {@link AnimatedNpc} and for
+ * The one place to make a person gesture (§48), called on the server. Works for every {@link AnimatedNpc} and for
  * players. Gestures play over the walk: legs, and any arm the gesture doesn't need, keep moving.
  */
 public final class Gestures {

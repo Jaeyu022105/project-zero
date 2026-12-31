@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 
-/** Eyes that move and blink, and a mouth that moves with the words, drawn over the skin's own face (§47). */
+/** Eyes that move and blink, and a mouth that moves with the words, drawn over the skin's own face (§48). */
 public class FaceLayer<T extends LivingEntity, M extends PlayerModel<T>> extends RenderLayer<T, M> {
     private static final RenderType PLAIN = RenderType.entityCutoutNoCull(ResourceLocation.withDefaultNamespace("textures/misc/white.png"));
     /** Past this the pixels are too small to tell. */

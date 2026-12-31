@@ -11,7 +11,7 @@ import net.minecraft.world.level.biome.Biome;
 import java.util.Random;
 
 /**
- * One person's fidgeting (§47): now and then a small habit, chosen by their nature, the cold, the heat and the rain.
+ * One person's fidgeting (§48): now and then a small habit, chosen by their nature, the cold, the heat and the rain.
  * Purely what this client draws, so it costs the server nothing.
  */
 public final class IdleHabits {

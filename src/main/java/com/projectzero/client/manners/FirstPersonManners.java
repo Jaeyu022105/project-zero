@@ -6,7 +6,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
-/** Your own gestures and walk as you see them from your own eyes (§47). */
+/** Your own gestures and walk as you see them from your own eyes (§48). */
 public final class FirstPersonManners {
     private FirstPersonManners() {}
 

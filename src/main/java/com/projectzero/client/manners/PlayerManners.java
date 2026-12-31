@@ -10,7 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** What this client knows of the players' manners: the gesture they are making and how they walk (§47). */
+/** What this client knows of the players' manners: the gesture they are making and how they walk (§48). */
 public final class PlayerManners {
     private PlayerManners() {}
 

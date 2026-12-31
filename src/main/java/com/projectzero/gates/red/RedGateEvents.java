@@ -203,6 +203,7 @@ public final class RedGateEvents {
             RedGateService.onHunterDiedInside(sp);
             return;
         }
+        if (sLevel.dimension().equals(RedGateService.RED_GATE)) RedGateService.onRulerSlain(sLevel, event.getEntity());
         RedGateService.onRedBreakMobKilled(sLevel, event.getEntity());
     }
 
@@ -223,6 +224,7 @@ public final class RedGateEvents {
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_EXHAUSTION.remove(event.getEntity().getUUID());
         STARVE_TICKS.remove(event.getEntity().getUUID());
+        RedHazards.forget(event.getEntity().getUUID());
     }
 
     private static void syncIfInsideOrClear(ServerPlayer sp) {
@@ -233,6 +235,7 @@ public final class RedGateEvents {
                 return;
             }
         }
+        RedHazards.forget(sp.getUUID());
         com.projectzero.network.ModNetwork.sendToPlayer(sp,
                 com.projectzero.network.SyncRedGateClockPacket.inactive());
     }

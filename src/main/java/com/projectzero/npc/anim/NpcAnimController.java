@@ -61,7 +61,7 @@ public final class NpcAnimController {
         TRACKERS.clear();
     }
 
-    /** Starts the hands moving for a dialogue line; they go on for as long as {@code line} takes to say (§47). */
+    /** Starts the hands moving for a dialogue line; they go on for as long as {@code line} takes to say (§48). */
     public static void onDialogueLine(PathfinderMob mob, DialogueMood mood, @Nullable String line) {
         if (!(mob instanceof AnimatedNpc anim)) return;
         if (anim.isForcedAnim()) return;
@@ -267,6 +267,9 @@ public final class NpcAnimController {
                 if (mob instanceof TownsfolkEntity folk && folk.job() == TownJob.TAVERNKEEP) {
                     yield NpcAnimId.WORK_TAVERN_WIPE;
                 }
+                if (mob instanceof TownsfolkEntity folk && (folk.job() == TownJob.STATION_GUARD || folk.job() == TownJob.BORDER_OFFICER)) {
+                    yield NpcAnimId.IDLE_HANDS_BEHIND_BACK;
+                }
                 yield NpcAnimId.WORK_SHOPKEEP_ARRANGE;
             }
             case TEND_WORKPLACE -> {
@@ -282,8 +285,8 @@ public final class NpcAnimController {
                         case TANNER -> NpcAnimId.WORK_TANNER_SCRAPE;
                         case SHOPKEEP -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
                         case TAVERNKEEP -> NpcAnimId.WORK_TAVERN_WIPE;
-                        case GUARD, STATION_GUARD -> NpcAnimId.IDLE_HANDS_BEHIND_BACK;
-                        case TICKET_MASTER -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
+                        case GUARD, STATION_GUARD, BORDER_OFFICER -> NpcAnimId.IDLE_HANDS_BEHIND_BACK;
+                        case TICKET_MASTER, CHECK_IN_CLERK -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
                         case PRIEST -> NpcAnimId.WORK_PRIEST_PRAY;
                         case ALCHEMIST -> (mob.tickCount / 160) % 2 == 0 ? NpcAnimId.WORK_TAVERN_POUR : NpcAnimId.WORK_APPRAISER_WEIGH;
                         case HEALER -> (mob.tickCount / 200) % 2 == 0 ? NpcAnimId.WORK_RECEPTION_WRITE : NpcAnimId.WORK_APPRAISER_WEIGH;
