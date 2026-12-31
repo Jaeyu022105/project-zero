@@ -3225,3 +3225,23 @@ The owner: *"some structures are too common when in fact should be rare. some ar
 - **The Tethered Stacks** (`tethered_stacks`, all continents with cool shores): three stacks off a headland joined by rope bridges, a stair in a cleft, a turf-roofed keeper's hut with a chest, a bell frame with a signal fire. Idea from stills of the owner's flying clip (waves cut a cliff into a row, people span the gaps); shape, rock and huts are ours.
 - **Tools:** `/pz wild census [radius]` lists every site and whether it stands, in `<world>/pz_terrain/wild_<dimension>.csv`.
 - A new structure of the wild must extend `WildBuild`; if it fits nearly anywhere, add its set to `COMMON`.
+
+## 48. Old houses in the first continent's towns (owner, 2026-12-30) **[Built 2026-12-31, not yet seen by the owner]**
+
+The owner sent pictures of medieval houses: *"learn from this the best you can"*. What they share, and what our houses took from them: a stone foot, timber floors that lean out over it, a steep roof laid in several layers with other blocks showing through, dormers, tall chimneys, one tower or odd limb that makes the outline, and green creeping up. Designs, plans and names are our own.
+
+| House | What it is | Where |
+| --- | --- | --- |
+| Lanternstair, Broadeave, Crookridge, Threeskirt, Mosswain | family houses of 3 or 4 beds | every tier |
+| Underway | a gate tower with a road under it between two houses | tier 2 and up |
+| Rimehearth | a snowed-in lodge | towns in the taiga only |
+| Threshwick, Rushwater | a windmill with a gallery, a water mill between two houses; farmers work there | "farms" district |
+| Twinspire, Gildenmoor | a double tower on a rock, a manor | tier 2 and up |
+| Whitlow | a white mansion with a garden and fountain | the royal capital, now and then a ducal city |
+
+- **How many:** `old_house`, `old_mill` and `old_manor` in the four `tierN_*.json` building mixes of the first continent. One or two houses in a frontier town, four to six in a market town, a few more in the cities. They take the place of ordinary houses; the number of buildings stays about the same.
+- **How it works.** `HouseSketch` is a drawing board: rooms, attics, roofs, dormers, stairs, yards. `OldTownHouses` draws a whole house on it once and every chunk piece lays its part. `HouseFittings` furnishes the rooms and never blocks a way, a bed or a chest. Half the houses are mirrored. Wood, stone and plaster follow the town's biome.
+- **The sails and the wheel turn** (`MillWheelBlock`, drawn by `MillWheelClient`). Both are blocks a player can craft and place; the hub is the block, the rest is only drawn.
+- **Checking:** `tools/scene/HouseDump.java` builds the houses without the game and walks through them. 300 versions (12 designs, 5 biomes, 5 seeds, all facings, by chunk pieces too) had every bed and waypoint stone within reach.
+- **Open:** a mill that grinds, sails that follow the wind, the same care for the ordinary houses.
+

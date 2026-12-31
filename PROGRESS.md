@@ -4,12 +4,13 @@ Where the project stands against the plan, in one page. `DESIGN-DOCUMENT.md` is 
 
 **Every agent keeps this file current** (AGENTS.md §3): when you finish or start a piece of work, move it between the lists below, and when the owner adds to the plan, add a line to the plan log at the bottom in the same commit as the design doc change.
 
-Last updated: **2026-12-28**
+Last updated: **2026-12-31**
 
 ---
 
 ## Done
 
+- **Old houses from the owner's medieval pictures (2026-12-31, §48):** twelve designs of our own in the first continent's towns, from small jettied houses to a white mansion, with a windmill and a water wheel that turn. New worlds only. Waiting for the owner's look.
 - **Sky Pillars with depth (2026-12-28):** shelves, overhangs, cracks, broken tops and rubble in new land; far cliffs show their rock bands and shadows in every world. Waiting for the owner's look.
 - **Distance haze and no striped mountains (2026-12-31, §43):** far land fades into grey towards the horizon, less so from high up; sand and salt no longer climb mountains and salt pools lie on level ground (new land only).
 - **Far view with villages, fewer faces and no holes (2026-12-28, §43):** the game's own villages show from afar, floating islands have air under them, waterfalls fall, the far sea has the near sea's colour, holes in woods and beside ponds are gone. About a third of the faces in woods, and finished land is kept on disk. Existing worlds too. Waiting for the owner's look and a new frame rate measurement.

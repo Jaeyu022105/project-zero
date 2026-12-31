@@ -9587,3 +9587,14 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 
 **Remaining Recommendations**
 - Steep slopes still look like square columns up close, and woods still end sharply where their biome ends. Both are how the land is, not faults of the far view.
+
+### Session Log — 2026-12-31 (Claude: old houses from the medieval pictures)
+
+**Done:** twelve house designs (DESIGN §48) stand in the first continent's towns; `ModMill` adds windmill sails and a water wheel that turn; `tools/scene/HouseDump.java` builds and walks the houses offline; `scene_preview.py` draws loose models from `@` lines; `CityDump -Dlots=true` counts a plan's buildings.
+
+**Checked:** compiled with Gradle. 300 house versions walked offline. Plans of tiers 1 to 3 compared before and after on four seeds: only ordinary houses gave way, though in tier 3 there were also fewer extra department stores, stables and guild halls. On a real server: towns of tier 1 and 2 built, `/pz town audit` run (what is left for these houses is garden fences that stand alone or against a slope). In the game client: the houses in a tier 2 town, and both wheels turning.
+
+**Not checked:** the windmill and Whitlow standing in a town in the game, tier 3 and 4 in the game, residents using the houses over a day, two players, shader packs, a real graphics card.
+
+**Notes:** a house is a pure function of type, seed and palette; keep it so, because every chunk piece draws it anew. New types go between `LANTERNSTAIR` and `WHITLOW` in `BuildingType`, since `OldTownHouses.is` reads the order.
+
