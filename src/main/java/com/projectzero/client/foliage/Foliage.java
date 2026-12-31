@@ -190,6 +190,7 @@ public final class Foliage {
             CoverMesh old = MESHES.put(d.key, new CoverMesh(d.ground, d.built));
             if (old != null) old.close();
         }
+        com.projectzero.client.FrameTimer.mark("mod: before the grass");
         VertexBuffer.unbind();
         ShaderInstance s = shader;
         Minecraft mc = Minecraft.getInstance();
@@ -229,6 +230,7 @@ public final class Foliage {
         VertexBuffer.unbind();
         RenderSystem.enableCull();
         mc.gameRenderer.lightTexture().turnOffLightLayer();
+        com.projectzero.client.FrameTimer.mark("mod: grass");
     }
 
     /** Which way the wind blows, for all plants. */

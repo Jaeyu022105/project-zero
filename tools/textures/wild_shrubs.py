@@ -159,7 +159,7 @@ if __name__ == "__main__":
     dump(D / "projectzero/tags/worldgen/biome/has_wild_shrubs.json", {"replace": False, "values": everywhere})
     dump(D / "projectzero/worldgen/configured_feature/wild_shrubs.json", {"type": P + "wild_shrubs", "config": {}})
     dump(D / "projectzero/worldgen/placed_feature/wild_shrubs.json", {"feature": P + "wild_shrubs", "placement": [
-        {"type": "minecraft:count", "count": 2}, {"type": "minecraft:in_square"}, {"type": "minecraft:surface_water_depth_filter", "max_water_depth": 0},
+        {"type": "minecraft:count", "count": 3}, {"type": "minecraft:in_square"}, {"type": "minecraft:surface_water_depth_filter", "max_water_depth": 0},
         {"type": "minecraft:heightmap", "heightmap": "MOTION_BLOCKING"}, {"type": "minecraft:biome"}]})
     dump(D / "projectzero/forge/biome_modifier/wild_shrubs.json", {"type": "forge:add_features", "biomes": "#projectzero:has_wild_shrubs", "features": P + "wild_shrubs", "step": "vegetal_decoration"})
     if lang != before: lang_f.write_text(json.dumps(lang, indent=2, ensure_ascii=False) + "\n")
