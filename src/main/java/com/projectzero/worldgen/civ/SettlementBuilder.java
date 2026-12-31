@@ -580,7 +580,7 @@ public final class SettlementBuilder {
             case FISH_MARKET -> workplaces.get(TownJob.FISHMONGER).add(spot);
             case GRANARY, WAREHOUSE, QUAY, TRAIN_HALT, TRAIN_STATION, SUBWAY_ENTRANCE, AIRPORT, AIRSHIP_DOCK, FERRY_DOCK, CABLE_STATION ->
                     workplaces.get(TownJob.CARTER).add(spot);
-            case FARMHOUSE_BARN, WATERMILL -> workplaces.get(TownJob.FARMER).add(spot);
+            case FARMHOUSE_BARN, WATERMILL, THRESHWICK, RUSHWATER -> workplaces.get(TownJob.FARMER).add(spot);
             default -> {}
         }
     }
@@ -604,6 +604,11 @@ public final class SettlementBuilder {
         for (SettlementPlan.BuildingLot lot : plan.lots) {
             BuildingKit.LotMarkers m = new BuildingKit.LotMarkers();
             int w = lot.width(), d = lot.depth();
+            if (com.projectzero.worldgen.civ.building.OldTownHouses.is(lot.type())) {
+                com.projectzero.worldgen.civ.building.OldTownHouses.mark(lot, plan.palette(), m);
+                out.put(lot, m);
+                continue;
+            }
             switch (lot.type()) {
                 case SHABBY_SHED -> m.waypoints.add(lot.toWorld(1, 1, 1));
                 case YSOLDE_COTTAGE -> {
@@ -790,6 +795,18 @@ public final class SettlementBuilder {
             case GRAND_HQ -> "Association Grand HQ";
             case CATHEDRAL -> "Cathedral";
             case RESEARCH_INSTITUTE -> "Mana Research Institute";
+            case LANTERNSTAIR -> "Lanternstair House";
+            case BROADEAVE -> "Broadeave Lodge";
+            case CROOKRIDGE -> "Crookridge House";
+            case THREESKIRT -> "Threeskirt Hall";
+            case MOSSWAIN -> "Mosswain Lodge";
+            case THRESHWICK -> "Threshwick Mill";
+            case RUSHWATER -> "Rushwater House";
+            case UNDERWAY -> "Underway House";
+            case RIMEHEARTH -> "Rimehearth Lodge";
+            case TWINSPIRE -> "Twinspire Perch";
+            case GILDENMOOR -> "Gildenmoor Manor";
+            case WHITLOW -> "Whitlow House";
             default -> "Cottage";
         };
     }

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    "minecraft:river",
+    "projectzero:sunken_marsh",
+    "projectzero:lotus_mere",
+    "projectzero:drowned_grove",
+    "projectzero:crater_lake",
+    "projectzero:elderwood"
+  ]
+}

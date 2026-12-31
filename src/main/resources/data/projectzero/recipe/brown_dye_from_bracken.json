@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "projectzero:bracken"
+    },
+    {
+      "item": "projectzero:bracken"
+    },
+    {
+      "item": "projectzero:bracken"
+    }
+  ],
+  "result": {
+    "id": "minecraft:brown_dye",
+    "count": 1
+  }
+}

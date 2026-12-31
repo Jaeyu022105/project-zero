@@ -1,0 +1,13 @@
+{
+  "id": "projectzero:meridian_monarch",
+  "rarity": "legendary",
+  "advanced_from": "projectzero:sunbreaker",
+  "monarch": true,
+  "no_ceiling": true,
+  "stat_bonuses": {
+    "strength": 12,
+    "vitality": 8,
+    "agility": 4,
+    "sense": 4
+  }
+}

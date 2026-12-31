@@ -37,6 +37,8 @@
     "farms"
   ],
   "building_mix": {
+    "old_house": { "min": 1, "max": 2 },
+    "old_mill": { "min": 0, "max": 1 },
     "association_office": { "min": 1, "max": 1 },
     "inn_tavern": { "min": 1, "max": 1 },
     "market_stall": { "min": 4, "max": 5 },

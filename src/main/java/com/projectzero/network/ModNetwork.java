@@ -78,8 +78,10 @@ public final class ModNetwork {
     // 82: Whirlpools (WhirlPacket, §36o).
     // 84: Layers in the far view's tiles, and its landmarks (FarMarksPacket, §43).
     // 86: Several red gate worlds (which world, its size and how far its hazard has come in SyncRedGateClockPacket, §9).
-    // 87: The continents: progress, the starting choice and the world chart (SyncContinents-, OpenAwakening-, ChooseStart-, RequestChart- and ContinentChartPacket, §16k).
-    private static final int PROTOCOL_VERSION = 87;
+    // 90: The Monarchs' crown window (OpenCrownPacket, CrownActionPacket, §24c).
+    // 91: gestures and walking styles (GesturePacket, WalkStylePacket, both ways, §49).
+    // 92: The continents: progress, the starting choice and the world chart (SyncContinents-, OpenAwakening-, ChooseStart-, RequestChart- and ContinentChartPacket, §16k).
+    private static final int PROTOCOL_VERSION = 92;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))
@@ -446,6 +448,18 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(CableLinesPacket.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(CableLinesPacket::encode).decoder(CableLinesPacket::decode)
                 .consumerMainThread(CableLinesPacket::handle).add();
+        CHANNEL.messageBuilder(OpenCrownPacket.class, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(OpenCrownPacket::encode).decoder(OpenCrownPacket::decode)
+                .consumerMainThread(OpenCrownPacket::handle).add();
+        CHANNEL.messageBuilder(CrownActionPacket.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CrownActionPacket::encode).decoder(CrownActionPacket::decode)
+                .consumerMainThread(CrownActionPacket::handle).add();
+        CHANNEL.messageBuilder(GesturePacket.class)
+                .encoder(GesturePacket::encode).decoder(GesturePacket::decode)
+                .consumerMainThread(GesturePacket::handle).add();
+        CHANNEL.messageBuilder(WalkStylePacket.class)
+                .encoder(WalkStylePacket::encode).decoder(WalkStylePacket::decode)
+                .consumerMainThread(WalkStylePacket::handle).add();
     }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {

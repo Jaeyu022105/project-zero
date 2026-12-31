@@ -24,6 +24,8 @@ public final class ClientEvents {
         ClientCompanionsCache.reset();
         VisionOverlayState.reset();
         ClientWornGear.clear();
+        com.projectzero.client.manners.PlayerManners.clear();
+        com.projectzero.client.manners.FaceMap.clear();
         ClientSkillVisuals.clear();
         SystemNoticeOverlay.clear();
         ClientStandingCache.clear();
