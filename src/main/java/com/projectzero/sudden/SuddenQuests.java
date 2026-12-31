@@ -44,7 +44,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Sudden Quests (DESIGN-DOCUMENT.md §24g): the System names a goal and a clock out of nowhere. Doing it pays; letting the clock
+ * Sudden Quests (DESIGN-DOCUMENT.md §51b): the System names a goal and a clock out of nowhere. Doing it pays; letting the clock
  * run out costs nothing. One at a time for each hunter, gone when they log out.
  */
 public final class SuddenQuests {

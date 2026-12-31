@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 /**
- * Gates opened with a Rift Key (DESIGN-DOCUMENT.md §9i): an ordinary dungeon behind a rift that belongs to one hunter.
+ * Gates opened with a Rift Key (DESIGN-DOCUMENT.md §51a): an ordinary dungeon behind a rift that belongs to one hunter.
  * It never grows stronger and never breaks. It shuts when its boss falls, or after a day with nobody inside.
  */
 public final class KeyGateService {

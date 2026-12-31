@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** What the System sells and pays (DESIGN-DOCUMENT.md §17g). Handy everywhere, and dearer than any town for it. */
+/** What the System sells and pays (DESIGN-DOCUMENT.md §51c). Handy everywhere, and dearer than any town for it. */
 public final class StoreRules {
     private StoreRules() {}
 

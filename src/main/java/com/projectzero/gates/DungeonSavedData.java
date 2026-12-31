@@ -49,7 +49,7 @@ public class DungeonSavedData extends SavedData {
         public boolean proving;
         /** Owner UUID of a scripted story gate (nullable for normal gates). */
         public @Nullable java.util.UUID storyOwner;
-        /** Whoever opened this gate with a Rift Key; null for every other gate (§9i). */
+        /** Whoever opened this gate with a Rift Key; null for every other gate (§51a). */
         public @Nullable java.util.UUID keyOwner;
         /** Those who stood beside the owner when the key turned: they may follow. */
         public final List<java.util.UUID> keyGuests = new ArrayList<>();

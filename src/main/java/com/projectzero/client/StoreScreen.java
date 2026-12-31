@@ -16,7 +16,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
-/** The System store: today's eight wares as cards to buy, and the pack to sell from (DESIGN-DOCUMENT.md §17g). */
+/** The System store: today's eight wares as cards to buy, and the pack to sell from (DESIGN-DOCUMENT.md §51c). */
 public class StoreScreen extends Screen {
     private static final int W = 372, H = 224;
     private static final int CARD_W = 84, CARD_H = 72, CARD_X = 12, CARD_Y = 52, GAP = 4;

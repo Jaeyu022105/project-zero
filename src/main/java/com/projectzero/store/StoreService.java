@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/** The System's own store: open anywhere, from the status window (DESIGN-DOCUMENT.md §17g). */
+/** The System's own store: open anywhere, from the status window (DESIGN-DOCUMENT.md §51c). */
 public final class StoreService {
     private StoreService() {}
 

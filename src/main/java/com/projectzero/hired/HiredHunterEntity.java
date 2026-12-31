@@ -52,7 +52,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * A hunter on contract (DESIGN-DOCUMENT.md §23e). A tank draws the monsters, a striker cuts from behind, a healer mends and a
+ * A hunter on contract (DESIGN-DOCUMENT.md §51d). A tank draws the monsters, a striker cuts from behind, a healer mends and a
  * mage throws from the back. Never saved: {@link HiredTeams} keeps the team and puts its members beside whoever pays them.
  */
 public class HiredHunterEntity extends PathfinderMob implements DialogueSpeaker, AnimatedNpc {

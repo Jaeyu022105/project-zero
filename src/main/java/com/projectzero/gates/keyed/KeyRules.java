@@ -4,7 +4,7 @@ import com.projectzero.gates.GateRank;
 import com.projectzero.gates.GateSize;
 import net.minecraft.util.RandomSource;
 
-/** Numbers for gates opened with a Rift Key (DESIGN-DOCUMENT.md §9i). */
+/** Numbers for gates opened with a Rift Key (DESIGN-DOCUMENT.md §51a). */
 public final class KeyRules {
     private KeyRules() {}
 

@@ -1,6 +1,6 @@
 package com.projectzero.sudden;
 
-/** Numbers for Sudden Quests (DESIGN-DOCUMENT.md §24g). Meant to come up about once an hour of play in the wild. */
+/** Numbers for Sudden Quests (DESIGN-DOCUMENT.md §51b). Meant to come up about once an hour of play in the wild. */
 public final class SuddenRules {
     private SuddenRules() {}
 

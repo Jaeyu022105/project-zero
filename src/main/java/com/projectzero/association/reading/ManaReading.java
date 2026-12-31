@@ -38,7 +38,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The Association's mana reading (DESIGN-DOCUMENT.md §16j): the Receptionist asks a hunter to stand still, circles rise round them for
+ * The Association's mana reading (DESIGN-DOCUMENT.md §51e): the Receptionist asks a hunter to stand still, circles rise round them for
  * as long as their mana lets them, and the figure is read out. The first reading at each rank pays; the first S is told to everybody.
  */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)

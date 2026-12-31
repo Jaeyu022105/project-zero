@@ -2,7 +2,7 @@ package com.projectzero.sudden;
 
 import com.projectzero.gates.GateSize;
 
-/** The kinds of Sudden Quest the System springs on a hunter (DESIGN-DOCUMENT.md §24g). */
+/** The kinds of Sudden Quest the System springs on a hunter (DESIGN-DOCUMENT.md §51b). */
 public enum SuddenKind {
     /** Something out in the wild means the hunter harm: put all of it down. */
     AMBUSH("ambush", 1, 180),

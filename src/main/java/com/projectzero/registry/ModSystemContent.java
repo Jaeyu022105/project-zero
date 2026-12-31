@@ -19,7 +19,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** What the System itself hands out: Rift Keys, its two caskets, and the hunters one can hire (DESIGN-DOCUMENT.md §9i, §17g, §23e). */
+/** What the System itself hands out: Rift Keys, its two caskets, and the hunters one can hire (DESIGN-DOCUMENT.md §51a, §51c, §51d). */
 @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class ModSystemContent {
     private ModSystemContent() {}

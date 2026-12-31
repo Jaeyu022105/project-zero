@@ -41,7 +41,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Contracts with hired hunters (DESIGN-DOCUMENT.md §23e): one team for each player, kept with the world. Its members follow into gates,
+ * Contracts with hired hunters (DESIGN-DOCUMENT.md §51d): one team for each player, kept with the world. Its members follow into gates,
  * dig in the boss's cave once it has fallen and then go home. Now and then the whole team belongs to the Ashen Hand.
  */
 public final class HiredTeams extends SavedData {

@@ -2,7 +2,7 @@ package com.projectzero.hired;
 
 import com.projectzero.gates.GateRank;
 
-/** Numbers for hired hunters (DESIGN-DOCUMENT.md §23e). They help; the one who pays still wins the fight. */
+/** Numbers for hired hunters (DESIGN-DOCUMENT.md §51d). They help; the one who pays still wins the fight. */
 public final class HireRules {
     private HireRules() {}
 

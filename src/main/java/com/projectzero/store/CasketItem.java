@@ -163,8 +163,8 @@ public class CasketItem extends Item {
     /** A skill they do not know yet and any hunter may learn; a shard when they know them all. */
     private static ItemStack book(ServerPlayer p) {
         var known = SkillService.get(p);
-        List<Skill> open = SkillRegistry.all().stream().filter(s -> !s.isSpell() && s.job().isEmpty() && !known.hasLearned(s.id())
-                && s.source() == com.projectzero.skills.SkillSource.SKILLBOOK).toList();
+        int tier = com.projectzero.magic.MagicLessons.maxTierFor(rank(p));
+        List<Skill> open = SkillRegistry.all().stream().filter(s -> com.projectzero.magic.MagicLessons.droppable(s, tier) && !known.hasLearned(s.id())).toList();
         return open.isEmpty() ? ShardVesselService.createShardStack(1, 1) : SkillbookItem.createFor(open.get(p.getRandom().nextInt(open.size())).id());
     }
 

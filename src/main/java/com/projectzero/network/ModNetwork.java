@@ -80,7 +80,7 @@ public final class ModNetwork {
     // 86: Several red gate worlds (which world, its size and how far its hazard has come in SyncRedGateClockPacket, §9).
     // 90: The Monarchs' crown window (OpenCrownPacket, CrownActionPacket, §24c).
     // 91: gestures and walking styles (GesturePacket, WalkStylePacket, both ways, §49).
-    // 92: The System store and the sudden quests (SyncSuddenPacket, SyncStorePacket, StoreActionPacket, §24g).
+    // 92: The System store and the sudden quests (SyncSuddenPacket, SyncStorePacket, StoreActionPacket, §51).
     private static final int PROTOCOL_VERSION = 92;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
