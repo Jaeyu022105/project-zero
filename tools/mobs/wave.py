@@ -2805,6 +2805,9 @@ def main():
     import lords   # the lords of the wild, one for each great biome (§22j)
     if lords.MOBS[0] not in MOBS:
         MOBS.extend(lords.MOBS)
+    import red_beasts   # the later red gate worlds (§28b, §29f)
+    if red_beasts.MOBS[0] not in MOBS:
+        MOBS.extend(red_beasts.MOBS)
     entries = []
     for i, (mid, build, (tw, th), rift, scale, cy) in enumerate(MOBS):
         root = build()
