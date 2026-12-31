@@ -140,7 +140,7 @@ public final class FolkTrials {
     // ------------------------------------------------------------------ asking for a path
 
     /** What stands between a player and a people's path, or null. Called by GrandmasterService.validateStart. */
-    public static @Nullable String startRequirement(ServerPlayer player, String pathId) {
+    public static @Nullable Component startRequirement(ServerPlayer player, String pathId) {
         People people = ELVES.equals(pathId) ? People.ELVES : DWARVES.equals(pathId) ? People.DWARVES : null;
         if (people == null) return null;
         if (StandingService.band(player, people.faction()) != StandingBand.EXALTED) return say("need.standing", people.displayName());
@@ -151,7 +151,13 @@ public final class FolkTrials {
         return null;
     }
 
-    private static String say(String key, Object... args) { return FolkDialogue.tr("trial." + key, args).getString(); }
+    private static Component say(String key, Object... args) { return FolkDialogue.tr("trial." + key, args); }
+
+    /** Why somebody may not start now, in words the player's own game translates. */
+    private static Component refusal(ServerPlayer p, String path, String err) {
+        Component need = startRequirement(p, path);
+        return need == null ? Component.literal(err) : need;
+    }
 
     private static String path(FolkEntity folk) { return folk.people() == People.ELVES ? ELVES : DWARVES; }
 
@@ -174,7 +180,7 @@ public final class FolkTrials {
         PlayerGrandmaster d = GrandmasterService.get(player);
         if (id.equals("gm_ask")) {
             String err = GrandmasterService.validateStart(player, path);
-            if (err != null) return answer(folk, Component.literal(err));
+            if (err != null) return answer(folk, refusal(player, path, err));
             List<DialogueOption> opts = new ArrayList<>();
             opts.add(FolkDialogue.act("gm_begin", FolkDialogue.tr("trial.option.begin")));
             opts.add(FolkDialogue.bye());
@@ -182,7 +188,7 @@ public final class FolkTrials {
         }
         if (id.equals("gm_begin")) {
             String err = GrandmasterService.startPath(player, path, false);
-            return answer(folk, err != null ? Component.literal(err) : FolkDialogue.tr("trial." + path + ".1.told"));
+            return answer(folk, err != null ? refusal(player, path, err) : FolkDialogue.tr("trial." + path + ".1.told"));
         }
         if (!path.equals(d.activePathId())) return null;
         if (id.startsWith("gm_q_")) return question(folk, player, id);
@@ -358,8 +364,10 @@ public final class FolkTrials {
             if (hits >= FolkRules.SEED_HITS) { fail(p, "elves.2.out"); return; }
             if (age > FolkRules.SEED_TICKS) { fail(p, "elves.2.late"); return; }
             if (p.isPassenger() || p.isFallFlying() || p.getAbilities().flying && !p.isCreative()) { fail(p, "elves.2.flew"); return; }
-            Vec3 hand = p.position().add(p.getLookAngle().multiply(0.6, 0, 0.6)).add(0, 1.3, 0);
-            if (age % 2 == 0) puff(p.serverLevel(), hits == 0 ? ParticleTypes.END_ROD : hits == 1 ? ParticleTypes.GLOW : ParticleTypes.SMALL_FLAME, hand, 1, 0.08);
+            // carried low and to the left, so that it lights the way and does not blind
+            Vec3 ahead = Vec3.directionFromRotation(0, p.getYRot());
+            Vec3 hand = p.position().add(ahead.scale(1.3)).add(ahead.yRot((float) Math.PI / 2).scale(0.7)).add(0, 0.9, 0);
+            if (age % 4 == 0) puff(p.serverLevel(), hits == 0 ? ParticleTypes.END_ROD : hits == 1 ? ParticleTypes.GLOW : ParticleTypes.SMALL_FLAME, hand, 1, 0.04);
             int down = centre.getY() - p.blockPosition().getY();
             if (age % 20 == 0) bar(p, "elves.2.bar", Math.max(0, FolkRules.SEED_DEPTH - down), FolkRules.SEED_HITS - hits, (FolkRules.SEED_TICKS - age) / 20);
             if (age > 60 && age % FolkRules.SEED_FOE_EVERY == 0 && foes.size() < FolkRules.SEED_FOES)
@@ -546,7 +554,7 @@ public final class FolkTrials {
         private final String path;
         private final double hp, attack, armor;
         private @Nullable Vec3 circle;
-        private int circleIn;
+        private int circleIn, outs;
 
         Duel(ServerPlayer p, FolkEntity folk, BlockPos ring) {
             super(p, folk, ring);
@@ -588,7 +596,17 @@ public final class FolkTrials {
         @Override
         void tick(ServerPlayer p) {
             if (!(p.serverLevel().getEntity(folk) instanceof FolkEntity master) || !master.isAlive()) { failDay(p, "duel.gone"); return; }
-            if (Math.sqrt(p.distanceToSqr(Vec3.atBottomCenterOf(centre))) > FolkRules.DUEL_RADIUS + 4 || p.getY() < centre.getY() - 4) { fail(p, "duel.left"); return; }
+            if (Math.sqrt(p.distanceToSqr(Vec3.atBottomCenterOf(centre))) > FolkRules.DUEL_RADIUS + 3 || p.getY() < centre.getY() - 3) {
+                // thrown or stepped over the edge: twice the master lets it pass, the third time the duel is over
+                if (++outs > FolkRules.DUEL_OUTS) { fail(p, "duel.left"); return; }
+                Vec3 away = p.position().subtract(Vec3.atBottomCenterOf(centre)).multiply(1, 0, 1).normalize().scale(FolkRules.DUEL_RADIUS * 0.6);
+                BlockPos back = NpcFooting.nearestStandable(p.serverLevel(), BlockPos.containing(centre.getX() + 0.5 + away.x, centre.getY(), centre.getZ() + 0.5 + away.z), 4);
+                if (back == null) back = centre;
+                p.setDeltaMovement(Vec3.ZERO);
+                p.fallDistance = 0;
+                p.teleportTo(p.serverLevel(), back.getX() + 0.5, back.getY(), back.getZ() + 0.5, p.getYRot(), p.getXRot());
+                notice(p, NoticeType.WARNING, "duel.back", FolkRules.DUEL_OUTS + 1 - outs);
+            }
             if (master.getY() < centre.getY() - 4) master.teleportTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5);
             if (master.getTarget() != p) master.setTarget(p);
             bars.tick(p.serverLevel(), List.of(p));
@@ -618,7 +636,7 @@ public final class FolkTrials {
             if (Math.hypot(p.getX() - circle.x, p.getZ() - circle.z) < FolkRules.CIRCLE_RADIUS && Math.abs(p.getY() - circle.y) < 2.5
                     && level.getEntity(folk) instanceof FolkEntity master) {
                 p.hurt(p.damageSources().indirectMagic(master, master), FolkRules.CIRCLE_DAMAGE);
-                p.push(0, elves ? 0.45 : 0.6, 0);
+                p.push(0, elves ? 0.3 : 0.4, 0);
                 p.hurtMarked = true;
             }
             circle = null;

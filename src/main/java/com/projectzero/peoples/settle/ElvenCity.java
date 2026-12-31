@@ -442,19 +442,22 @@ public final class ElvenCity extends ElvenBuild {
         // homes: three with two beds each, the rest with a trade under the same roof
         String[][] shared = {{"warden", "bladesinger"}, {"warden", "villager"}, {"villager", "villager"}};
         BlockPos[] posts = {at(bridgeAngle(1), 57, l1 + 1), arena, at(foot, 31, l1 + 1), at(foot + 2.5, 26, l2 + 1), at(bridgeAngle(4), 64, l1 + 1), at(foot + 3.4, 26, l1 + 1)};
-        int n = 0;
+        // the bladesinger lives in the house nearest the ring
+        List<Built> plain = new ArrayList<>();
+        for (int i = 0; i < homes.size(); i++) if (kindsOf.get(i) == House.HOME) plain.add(homes.get(i));
+        plain.sort(java.util.Comparator.comparingDouble(b -> b.stones.get(0).distSqr(arena)));
         for (int i = 0; i < homes.size(); i++) {
             Built b = homes.get(i);
             if (kindsOf.get(i) != House.HOME) {
                 folk(b.stones.get(0), kindsOf.get(i).name().toLowerCase(java.util.Locale.ROOT), b.beds.isEmpty() ? null : b.beds.get(0), b.work, tea, tea, null, b.yaw);
                 continue;
             }
+            int n = plain.indexOf(b);
             for (int k = 0; k < 2 && k < b.beds.size(); k++) {
                 BlockPos post = posts[Math.min(n * 2 + k, posts.length - 1)];
                 BlockPos stone = b.stones.get(k == 0 ? 0 : b.stones.size() - 1);
                 folk(stone, shared[Math.min(n, 2)][k], b.beds.get(k), post == null ? tea : post, tea, tea, null, out);
             }
-            n++;
         }
     }
 }

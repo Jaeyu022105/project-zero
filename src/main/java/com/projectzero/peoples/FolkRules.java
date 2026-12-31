@@ -29,7 +29,7 @@ public final class FolkRules {
     public static final double LINE_RADIUS = 9;
 
     // both duels
-    public static final int DUEL_BARS = 3;
+    public static final int DUEL_BARS = 3, DUEL_OUTS = 2;
     public static final double DUEL_RADIUS = 14, DUEL_HP = 280, DUEL_ATTACK = 15, DUEL_ARMOR = 12;
     public static final float DUEL_YIELD = 0.15F;
     /** Circles that bloom (elves) or burst with fire (dwarves) under the challenger from the second bar on. */

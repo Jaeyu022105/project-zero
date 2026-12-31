@@ -244,7 +244,8 @@ public final class GrandmasterService {
                 return "Requires defeating the Ape King Houzhan.";
             }
         }
-        return com.projectzero.peoples.FolkTrials.startRequirement(player, path.id());
+        Component need = com.projectzero.peoples.FolkTrials.startRequirement(player, path.id());
+        return need == null ? null : need.getString();
     }
 
     /** Starts a grandmaster path. If switching from another path, resets the old stat and applies switch cooldown. */
