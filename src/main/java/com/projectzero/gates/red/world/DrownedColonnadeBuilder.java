@@ -12,7 +12,6 @@ import com.projectzero.gates.red.mob.GullWraithEntity;
 import com.projectzero.gates.red.mob.HollowChoristerEntity;
 import com.projectzero.gates.red.mob.LastMagistrateEntity;
 import com.projectzero.registry.ModEntities;
-import com.projectzero.story.Act3RedGateController;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -110,10 +109,7 @@ public final class DrownedColonnadeBuilder {
      * while keeping C-rank combat scaling so Act III stays fair at its intended player levels.
      */
     public static GateRank combatRankFor(RedGateSavedData.RedGateRecord rec) {
-        if (Act3RedGateController.STORY_RED_GATE_ID.equals(rec.storyId)) {
-            return GateRank.C;
-        }
-        return rec.rank;
+        return com.projectzero.gates.red.RedWorld.combatRankFor(rec);
     }
 
     /**

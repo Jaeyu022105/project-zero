@@ -2802,6 +2802,9 @@ def main():
     import gods   # the gods of the Nordic islands and their idols (§36q)
     if gods.MOBS[0] not in MOBS:
         MOBS.extend(gods.MOBS)
+    import red_beasts   # the later red gate worlds (§28b, §29f)
+    if red_beasts.MOBS[0] not in MOBS:
+        MOBS.extend(red_beasts.MOBS)
     import giants   # the giants and the Cyclops of the same islands (§36r)
     if giants.MOBS[0] not in MOBS:
         MOBS.extend(giants.MOBS)

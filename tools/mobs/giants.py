@@ -320,3 +320,172 @@ MOBS = [
     ("fire_giant", fire_giant, (256, 128), False, 5, -4),
     ("polyphemus", polyphemus, (256, 128), False, 5, -4),
 ]
+
+
+# ----------------------------------------------------------------------------------------------- Kronos, the chained titan
+W.MATS.update({
+    "ti_skin": ((126, 116, 104), (166, 156, 140), (84, 76, 70), "rock", False),
+    "ti_deep": ((92, 84, 78), (124, 114, 104), (60, 54, 52), "rock", False),
+    "ti_plate": ((104, 98, 92), (146, 138, 128), (66, 62, 60), "metal", False),
+    "ti_bronze": ((122, 106, 66), (176, 156, 100), (74, 92, 74), "metal", False),
+    "ti_iron": ((62, 58, 58), (100, 94, 92), (36, 34, 36), "metal", False),
+    "ti_gold": ((236, 180, 62), (255, 236, 150), (190, 124, 30), "metal", True),
+    "ti_sand": ((255, 206, 96), (255, 244, 190), (224, 150, 44), "flame", True),
+    "ti_beard": ((168, 160, 146), (206, 198, 184), (118, 110, 100), "grain", False),
+    "ti_moss": ((84, 104, 58), (120, 142, 80), (52, 68, 38), "moss", False),
+})
+
+
+def kronos():
+    """Eight bones in the places TitanRig.java gives them: x to his left, y up and z ahead of each joint in the numbers
+    below, turned into the model's own axes by b(). Skin like a cliff, the cracks full of glowing sand, a beard of
+    dripstone, chains torn from their anchors, a crown that is a broken sundial, and three golden seals nailed into him."""
+    root = Part("root", (0, 0, 0))
+    skin, deep, plate, bronze, iron, gold, sand, beard, moss = "ti_skin", "ti_deep", "ti_plate", "ti_bronze", "ti_iron", "ti_gold", "ti_sand", "ti_beard", "ti_moss"
+
+    def b(p, m, x0, y0, z0, x1, y1, z1):
+        p.box(m, min(x0, x1), -max(y0, y1), -max(z0, z1), abs(x1 - x0), abs(y1 - y0), abs(z1 - z0))
+
+    def k(p, x, y, z, rot=(0, 0, 0)):
+        return kid(p, (x, -y, -z), rot)
+
+    def crack(p, x, y, z, l, r, flat=0.0):
+        """A split full of sand on a face that looks ahead (or back); it turns a corner half way."""
+        q = k(p, x, y, z, (flat, 0, r))
+        q.box(sand, -0.45, 0, -0.35, 0.9, l, 0.7)
+        kid(q, (0, l, 0), (0, 0, -r * 1.9)).box(sand, -0.35, -0.2, -0.3, 0.7, l * 0.7, 0.6)
+
+    # ---- torso
+    t = root.add(Part("torso", (0, 24, 0)))
+    b(t, deep, -14, -8, -9, 14, 16, 9)
+    for i in range(4):                                                        # belly muscles
+        for s in (-1, 1):
+            b(t, skin, s * 0.6, 0.6 + i * 4.2, 8.4, s * (8.2 - i * 0.4), 4.2 + i * 4.2, 10.2 - (i == 0) * 0.6)
+    for s in (-1, 1):
+        b(t, skin, s * 9, 1, 4, s * 15, 13, 9.2)
+        q = k(t, s * 12, 15, 0, (0, 0, s * -0.16))
+        q.box(skin, -5, -16, -9.6, 10, 19, 19.2)
+    b(t, skin, -19, 17, -10, 19, 42, 8)
+    for s in (-1, 1):                                                         # breast plates of rock, shoulder blades
+        q = k(t, s * 9.4, 33, 8.4, (0.10, s * -0.10, s * 0.06))
+        q.box(skin, -9, -7, -2.6, 18, 13, 4)
+        q.box(deep, -8.2, 5.6, -2.0, 16.4, 1.6, 3)
+        q = k(t, s * 10, 30, -10, (-0.12, s * 0.12, s * 0.10))
+        q.box(skin, -7, -9, -1, 14, 16, 3)
+    b(t, skin, -16, 40, -11.5, 16, 47, 3.5)
+    b(t, deep, -8, 41, -4, 8, 48.4, 8)
+    for i in range(8):                                                        # the spine
+        y = 44 - i * 5.4
+        q = k(t, 0, y, -11.6 + (2.4 if i > 4 else 0), (0.2, 0, 0))
+        q.box(deep, -2.4, -1.6, -1.4, 4.8, 3.6, 2.8)
+        A.shard(q, plate, (0, 0, 1.2), (-1.1, 0, 0), 2.6, 4.2 - i * 0.2, skin)
+    for x, y, z, l, r in ((-13, 39, 10.2, 7, 0.5), (12, 37, 10.2, 8, -0.4), (2, 34, 9.2, 6, 0.3), (-7, 25, 9.2, 5, -0.6), (8, 13, 10.4, 6, 0.5),
+                          (-9, 9, 10.2, 5, 0.2), (-13, 36, -11.6, 8, 0.4), (12, 28, -11.6, 7, -0.5), (6, 19, -10.4, 6, 0.6)):
+        crack(t, x, y, z, l, r)
+    for s in (-1, 1):                                                         # moss and grass where the rain stays
+        for i in range(9):
+            lock(t, moss, (s * (5 + i * 1.5), -47.4 + abs(i - 4) * 0.3, -2.8 + (i * 5 % 7)), (-0.1, 0, s * -0.3), 2.2, 3.0 + (i * 3 % 4), 0.8)
+        for i in range(5):
+            lock(t, moss, (s * (3 + i * 2.8), -46.6, 11.6), (0.12, 0, 0), 2.6, 5 + (i * 4 % 5), 0.8)
+    A.belt(t, iron, bronze, 30, 20.6, -4.0, 4.0)
+    for i in range(6):                                                        # a collar of links, one end torn off
+        a = -1.25 + i * 0.5
+        q = k(t, math.sin(a) * 15.4, 40.6 - math.cos(a) * 4.2, 9.6 + math.cos(a) * 1.4, (0, 0, a))
+        q.box(iron, -2.6, -1.2, -1, 5.2, 2.4, 2)
+    A.drape(k(t, -2, -2, 10.6, (-0.08, 0, 0)), "gi_red", 16, 12, 6, alt=W.dk("gi_red"), t=0.8, rag=0.4, seed=31, fold=0.8)
+    for n, (x, y, z, rx, s) in {"seal_l": (13, 47.4, -4, 0, 1), "seal_r": (-13, 47.4, -4, 0, -1), "seal_nape": (0, 44, -13.4, 1.571, 0)}.items():
+        q = t.add(Part(n, (x, -y, -z), (rx, 0, s * 0.10)))
+        A.drum(q, bronze, 4.4, -1.4, 2.0)
+        A.drum(q, gold, 3.4, -2.2, 1.2)
+        for i in range(8):
+            a = i * math.pi / 4
+            kid(q, (math.sin(a) * 4.0, -1.0, math.cos(a) * 4.0), (0, a, 0)).box(iron, -0.6, -1.6, -0.6, 1.2, 2.6, 1.2)
+        q.box(sand, -0.5, -2.8, -2.6, 1, 0.9, 2.8)                               # clock hands
+        q.box(sand, -0.4, -2.8, -0.4, 2.4, 0.9, 0.8)
+
+    # ---- head
+    h = root.add(Part("head", (0, -20, -5)))
+    b(h, skin, -8.6, -1, -7.6, 8.6, 18, 7.4)
+    b(h, deep, -7, 0, -9, 7, 14, -7)
+    b(h, skin, -7.6, 17.4, -6.4, 7.6, 20, 5.6)
+    b(h, deep, -5.6, -7, -5, 5.6, 0, 3)
+    A.human_face(h, {"skin": skin, "dark": deep, "socket": "socket", "eye": sand, "lip": deep, "brow": beard, "tooth": "gi_tusk"}, 17.2, 16.6, 15, z=-7.5, nose=3.6,
+                 tilt=0.22, eye_w=3.2, eye_h=1.6, ears=2.6)
+    for s in (-1, 1):
+        q = k(h, s * 4.6, 12.0, 7.8, (0.14, s * -0.08, s * 0.16))
+        q.box(skin, -4.6, -1.4, -2.4, 9.2, 2.8, 3)
+        q = k(h, s * 6.4, 5.4, 6.4, (0, s * -0.4, 0))
+        q.box(skin, -2.4, -2, -1.6, 4.8, 4, 3)
+    jaw = h.add(Part("jaw", (0, -1.0, -5.4)))
+    jaw.box(skin, -6.4, -0.6, -3.0, 12.8, 4.4, 8)
+    for r, (n, l, zz) in enumerate(((11, 13, 1.4), (9, 16, -0.6), (7, 13, -2.4))):
+        for i in range(n):
+            o = i - (n - 1) / 2
+            lock(jaw, beard if (i + r) % 3 else W.dk(beard), (o * 1.55, 1.6 - abs(o) * 0.8, zz + abs(o) * 0.5), (-0.16, 0, -o * 0.05), 2.3, l * (1 - 0.09 * abs(o)), 1.7, tip=skin)
+    for i in range(13):                                                       # hair down the back of the skull
+        a = (i - 6) * 0.3
+        lock(h, beard if i % 3 else W.dk(beard), (math.sin(a) * 8.4, -17, math.cos(a) * 6.8 + 0.6), (0.24, 0, -a * 0.16), 3.0, 14 + (i * 5 % 4), 1.6)
+    ring(kid(h, (0, -17.6, 0.6)), bronze, 9.4, 14, (4.6, 2.6, 1.6))
+    for i in range(12):                                                       # the hours: twelve spikes, some gone
+        if i in (4, 7):
+            continue
+        a = i * math.pi / 6
+        A.shard(h, bronze, (math.sin(a) * 9.4, -18.4, -math.cos(a) * 9.4 + 0.6), (math.cos(a) * 0.30, 0, math.sin(a) * 0.30), 2.0, 9 if i % 3 == 0 else 5.6, gold if i % 3 == 0 else plate)
+    brow = h.add(Part("brow", (0, -14.6, -8.2)))
+    A.drum(kid(brow, (0, 0, 0), (1.571, 0, 0)), sand, 2.6, -0.6, 1.6)
+    brow.box("eye_black", -0.6, -1.8, -1.4, 1.2, 3.6, 0.5)
+    cap = h.add(Part("cap", (0, -14.6, -9.4)))
+    cap.box(plate, -4, -2.6, -0.4, 8, 5.2, 1.4)
+    for x in (-3.2, 3.2):
+        for y in (-1.8, 1.8):
+            cap.box(gold, x - 0.5, y - 0.5, -0.9, 1, 1, 0.7)
+
+    # ---- arms: the bone hangs down, elbow and wrist 26 below each joint
+    for n, s in (("l", 1), ("r", -1)):
+        u = root.add(Part(f"upper_{n}", (s * 24, -14, 0)))
+        b(u, skin, -6.6, -26, -5.6, 6.6, 4, 5.6)
+        blob(u, skin, 0, 0.5, 0, 7.6)
+        b(u, skin, -7.2, -18, -4.4, 7.2, -6, 6.4)
+        b(u, deep, -5.6, -29, -5.8, 5.6, -23, 5.8)
+        for i in range(3):
+            A.rock(k(u, s * (2 + i), 5.4 - i * 2.8, 0, (0, 0, s * (0.2 + i * 0.25))), plate if i % 2 else skin, -5.6 + i * 0.6, -2, -6.2 + i * 0.6, 11.2 - i * 1.2, 4, 12.4 - i * 1.2, 0.2)
+        crack(u, s * 2, -5, 6.6, 7, s * 0.4)
+        crack(u, s * -3, -12, -5.9, 6, s * -0.5)
+        for i in range(4):
+            lock(u, moss, (s * (3 + i * 1.2), -4.6 + i * 1.2, -4 + i * 2.6), (0, 0, s * -0.3), 2.2, 4 + i % 3, 0.8)
+        f = root.add(Part(f"fore_{n}", (s * 24, 12, 0)))
+        b(f, skin, -6.8, -17, -6.4, 6.8, 1, 6.4)
+        b(f, skin, -5.6, -26, -5.4, 5.6, -16, 5.4)
+        A.rock(f, plate, -4, -3, 4.4, 8, 6, 3.4, 0.2)                          # the point of the elbow
+        for y in (-19.4, -24.6):                                               # the shackle and what is left of the chain
+            b(f, iron, -7.2, y, -7, 7.2, y + 3.4, 7)
+        b(f, bronze, -6.9, -21.4, -6.7, 6.9, -19.2, 6.7)
+        c = k(f, s * 7.4, -21, 0, (0, 0, s * -0.5))
+        for i in range(5):
+            q = kid(c, (0, i * 3.6, 0), (0.1 * (-1) ** i, 0.785 * (i % 2) * 2, 0.12))
+            for x in (-1.7, 1.1):
+                q.box(iron, x, 0, -0.7, 0.8, 4.4, 1.4)
+            q.box(iron, -1.7, 0, -0.7, 3.4, 0.9, 1.4)
+            q.box(iron, -1.7, 3.6, -0.7, 3.4, 0.9, 1.4)
+        crack(f, s * -2, -4, 6.6, 8, s * 0.3)
+        crack(f, s * 3, -6, -6.7, 6, s * 0.5)
+        g = root.add(Part(f"hand_{n}", (s * 24, 38, 0)))
+        b(g, skin, -7.6, -7.4, -3.4, 7.6, 1, 3.4)
+        b(g, deep, -6.6, -6.8, -4.0, 6.6, -1, -3)                               # the palm looks back
+        for i in range(4):
+            x = -5.7 + i * 3.8
+            l = 5.0 if i in (1, 2) else 4.2
+            q = k(g, x, -7.0, 0.2, (0.10, 0, (i - 1.5) * -0.05))
+            q.box(skin, -1.7, 0, -2.2, 3.4, l, 4.4)
+            j = kid(q, (0, l - 0.2, 0), (0.22, 0, 0))
+            j.box(skin, -1.55, 0, -2.0, 3.1, l * 0.92, 4.0)
+            j.box(plate, -1.2, l * 0.4, -2.4, 2.4, l * 0.6, 0.8)
+            q.box(deep, -1.8, -0.8, -2.8, 3.6, 1.8, 1.4)
+        q = k(g, s * -7.0, -2.4, -0.6, (0.3, 0, s * 0.75))
+        q.box(skin, -1.9, 0, -2.2, 3.8, 5.6, 4.4)
+        kid(q, (0, 5.2, 0), (0.2, 0, s * -0.35)).box(skin, -1.6, 0, -1.9, 3.2, 4.4, 3.8)
+        crack(g, s * 2, -1.4, 3.6, 4, s * 0.5)
+    return root
+
+
+MOBS.append(("kronos", kronos, (512, 256), False, 4, -10))
