@@ -239,7 +239,7 @@ public final class WaveLayers {
         JOINTS.put("fire_giant", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
         PATHS.put("polyphemus", new String[]{"body", "body/head", "body/head/core", "body/head/jaw", "body/head/mane", "body/head/f2_bandage", "body/arm_l", "body/arm_l/arm_l_j1", "body/arm_l/arm_l_j1/arm_l_j2", "body/arm_r", "body/arm_r/arm_r_j1", "body/arm_r/arm_r_j1/arm_r_j2", "body/arm_r/arm_r_j1/arm_r_j2/hand_r", "leg_l", "leg_l/leg_l_j1", "leg_l/leg_l_j1/leg_l_j2", "leg_r", "leg_r/leg_r_j1", "leg_r/leg_r_j1/leg_r_j2"});
         JOINTS.put("polyphemus", new String[]{"arm_l:arm_l_j1,arm_l_j2", "arm_r:arm_r_j1,arm_r_j2", "leg_l:leg_l_j1,leg_l_j2", "leg_r:leg_r_j1,leg_r_j2"});
-        PATHS.put("kronos", new String[]{"torso", "torso/seal_l", "torso/seal_r", "torso/seal_nape", "head", "head/jaw", "head/brow", "head/cap", "upper_l", "fore_l", "hand_l", "upper_r", "fore_r", "hand_r"});
+        PATHS.put("kronos", new String[]{"torso", "torso/seal_l", "torso/seal_r", "torso/seal_nape", "head", "head/jaw", "head/brow", "head/cap", "upper_l", "fore_l", "fore_l/chain_l", "hand_l", "upper_r", "fore_r", "fore_r/chain_r", "hand_r"});
     }
 
     public static LayerDefinition inkling() {

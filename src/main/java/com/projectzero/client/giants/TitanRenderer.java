@@ -15,8 +15,10 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Draws the titan bone by bone where {@link TitanRig} puts them (model: tools/mobs/giants.py, {@code kronos}). */
 public class TitanRenderer extends EntityRenderer<TitanEntity> {
@@ -26,6 +28,7 @@ public class TitanRenderer extends EntityRenderer<TitanEntity> {
     private final ModelPart[] bones = new ModelPart[TitanRig.BONES];
     private final ModelPart[] seals;
     private final ModelPart cap, brow, jaw;
+    private final ModelPart[] chains;
 
     public TitanRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -39,6 +42,7 @@ public class TitanRenderer extends EntityRenderer<TitanEntity> {
         cap = head.getChild("cap");
         brow = head.getChild("brow");
         jaw = head.getChild("jaw");
+        chains = new ModelPart[]{bones[TitanRig.FORE_L].getChild("chain_l"), bones[TitanRig.FORE_R].getChild("chain_r")};
         shadowRadius = 0;
     }
 
@@ -50,6 +54,14 @@ public class TitanRenderer extends EntityRenderer<TitanEntity> {
         brow.xScale = brow.yScale = brow.zScale = pulse;
         jaw.xRot = e.asleep() ? 0.05F : 0.10F + 0.08F * Mth.sin(t * 0.06F) + (e.hurtTime > 0 ? 0.25F : 0);
         Matrix4f[] at = e.bones(partial);
+        for (int i = 0; i < 2; i++) {                                  // the torn chains hang, and swing a little behind the arm
+            Matrix4f arm = at[i == 0 ? TitanRig.FORE_L : TitanRig.FORE_R];
+            Vector3f down = arm.normal(new Matrix3f()).invert().transform(new Vector3f(0.12F * Mth.sin(t * 0.09F + i), -1, 0.1F * Mth.cos(t * 0.07F))).normalize();
+            Vector3f turn = new Quaternionf().rotationTo(new Vector3f(0, 1, 0), down.mul(1, -1, -1)).getEulerAnglesZYX(new Vector3f());
+            chains[i].xRot = turn.x;
+            chains[i].yRot = turn.y;
+            chains[i].zRot = turn.z;
+        }
         int over = OverlayTexture.pack(0F, e.hurtTime > 0 && e.open());
         pose.pushPose();
         pose.mulPose(new Quaternionf().rotationY(-e.turn(partial) * Mth.DEG_TO_RAD));

@@ -64,7 +64,8 @@ public final class GiantCommands {
         GodHalls.find(level, ResourceKey.create(Registries.STRUCTURE, ProjectZero.id(structure)), from, p -> {
             player.sendSystemMessage(Component.literal(p == null ? "No " + structure + " in reach" : structure + ": " + p.toShortString()));
             if (p == null || !go) return;
-            int z = p.getZ() - 34;
+            int z = p.getZ() - 49;
+            level.getChunk(p.getX() >> 4, z >> 4);   // the height is only known once the land is there
             player.teleportTo(level, p.getX() + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), z) + 1, z + 0.5, 0, 0);
         });
         return 1;

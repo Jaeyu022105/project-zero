@@ -331,7 +331,7 @@ W.MATS.update({
     "ti_iron": ((62, 58, 58), (100, 94, 92), (36, 34, 36), "metal", False),
     "ti_gold": ((236, 180, 62), (255, 236, 150), (190, 124, 30), "metal", True),
     "ti_sand": ((255, 206, 96), (255, 244, 190), (224, 150, 44), "flame", True),
-    "ti_beard": ((168, 160, 146), (206, 198, 184), (118, 110, 100), "grain", False),
+    "ti_beard": ((206, 198, 180), (238, 232, 216), (146, 136, 120), "grain", False),
     "ti_moss": ((84, 104, 58), (120, 142, 80), (52, 68, 38), "moss", False),
 })
 
@@ -425,7 +425,9 @@ def kronos():
     for i in range(13):                                                       # hair down the back of the skull
         a = (i - 6) * 0.3
         lock(h, beard if i % 3 else W.dk(beard), (math.sin(a) * 8.4, -17, math.cos(a) * 6.8 + 0.6), (0.24, 0, -a * 0.16), 3.0, 14 + (i * 5 % 4), 1.6)
-    ring(kid(h, (0, -17.6, 0.6)), bronze, 9.4, 14, (4.6, 2.6, 1.6))
+    ring(h, bronze, 9.4, 14, (4.6, 2.6, 1.6), y=-17.6, z=0.6, axis="y")
+    for s in (-1, 1):                                                         # the eyes burn under the ridge of the brow
+        b(h, sand, s * 2.6, 8.8, 7.4, s * 6.4, 10.5, 9.4)
     for i in range(12):                                                       # the hours: twelve spikes, some gone
         if i in (4, 7):
             continue
@@ -460,7 +462,7 @@ def kronos():
         for y in (-19.4, -24.6):                                               # the shackle and what is left of the chain
             b(f, iron, -7.2, y, -7, 7.2, y + 3.4, 7)
         b(f, bronze, -6.9, -21.4, -6.7, 6.9, -19.2, 6.7)
-        c = k(f, s * 7.4, -21, 0, (0, 0, s * -0.5))
+        c = f.add(Part(f"chain_{n}", (s * 7.6, 21, 0)))                             # hangs straight down whatever the arm does (TitanRenderer)
         for i in range(5):
             q = kid(c, (0, i * 3.6, 0), (0.1 * (-1) ** i, 0.785 * (i % 2) * 2, 0.12))
             for x in (-1.7, 1.1):
