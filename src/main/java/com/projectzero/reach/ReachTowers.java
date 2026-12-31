@@ -97,6 +97,9 @@ public final class ReachTowers {
             if (keeper == null) continue;
             keeper.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 90F, 0);
             keeper.yBodyRot = keeper.yHeadRot = 90F;
+            com.projectzero.gates.MobScaling.apply(keeper, com.projectzero.gates.GateRank.S, 108 + (cell & 3) * 4);
+            keeper.setCustomName(null);
+            keeper.setPersistenceRequired();
             l.addFreshEntity(keeper);
         }
     }
@@ -114,7 +117,19 @@ public final class ReachTowers {
             // Floors count in order, so someone who was carried up here gets this one only when the ones before are done.
             if (ReachProgress.floor(p, r) == k) ReachProgress.conquer(p, r, k + 1);
             if (first && ReachProgress.floor(p, r) == k + 1) com.projectzero.standing.StandingService.addStanding(p, r.faction, 40 + 20 * k);
+            if (first && keeper instanceof VeilkeeperEntity) theSeventhHour(p);
         }
+    }
+
+    /** What the judge leaves to whoever ends his watch, and the first true words of the one who bound him. */
+    private static void theSeventhHour(ServerPlayer p) {
+        for (var item : List.of(ReachItems.SEVENTH_HOUR.get(), ReachItems.TWELFTH_HAND.get())) {
+            var stack = new net.minecraft.world.item.ItemStack(item);
+            item.verifyComponentsAfterLoad(stack);
+            if (!p.getInventory().add(stack)) p.drop(stack, false);
+        }
+        com.projectzero.story.StoryService.setFlag(p, "weaver_first_words");
+        com.projectzero.story.StoryVoiceQueue.enqueueLines(p, List.of("weaver.projectzero.reach.1", "weaver.projectzero.reach.2", "weaver.projectzero.reach.3", "weaver.projectzero.reach.4"), true);
     }
 
     static void clear() { FELL.clear(); }

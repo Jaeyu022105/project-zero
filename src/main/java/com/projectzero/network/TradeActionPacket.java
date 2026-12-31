@@ -74,6 +74,16 @@ public record TradeActionPacket(int entityId, int action, int index, int count) 
             }
             return bought;
         }
+        if (target instanceof com.projectzero.reach.folk.ReachFolkEntity seller && seller.isAlive() && seller.role().trader() && seller.role().realm != null) {
+            if (seller.distanceToSqr(player) > AssociationRules.TRADE_MAX_DISTANCE_SQR || action != ACTION_BUY) return false;
+            List<ShopOffer> raw = com.projectzero.reach.folk.ReachShop.offers(seller.role().realm);
+            if (index < 0 || index >= raw.size() || raw.get(index).minStanding() != null && !raw.get(index).minStanding().isMet(player)) return false;
+            String people = seller.role().realm.faction;
+            boolean bought = handleListBuy(player, seller, com.projectzero.reach.folk.ReachShop.id(seller.role().realm),
+                    com.projectzero.standing.StandingService.adjustShopOffers(player, people, raw), index, count);
+            if (bought) com.projectzero.standing.StandingService.onTrade(player, people, com.projectzero.standing.StandingRules.TRADE_BUY_GAIN);
+            return bought;
+        }
         if (target instanceof com.projectzero.sect.SectMemberEntity member && member.isAlive()
                 && member.role() == com.projectzero.sect.SectRole.HERBALIST) {
             if (member.distanceToSqr(player) > AssociationRules.TRADE_MAX_DISTANCE_SQR) return false;

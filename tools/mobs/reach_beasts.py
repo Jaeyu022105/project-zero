@@ -635,33 +635,38 @@ def veilkeeper():
         lo = body.add(Part(f"f2_loose_{side}", (s * 6.4, -15, 4.6), (0.5, 0, s * -0.5)))
         chain(lo, st, (0, 0, 0), (0, 0, 0), 16, 1.6, curl=0.045)
     # the clock
-    dial = root.add(Part("dial", (0, -6.0, 13.0)))
-    R = 25.0
-    ring(dial, m, R, 36, (2 * math.pi * R / 36 * 1.05, 4.2, 3.0), axis="z", alt=DK(m, 0.18))
-    ring(dial, v, R + 2.3, 36, (2 * math.pi * (R + 2.3) / 36 * 1.04, 1.0, 1.8), axis="z")
-    ring(dial, "rb_brass", R - 2.3, 36, (2 * math.pi * (R - 2.3) / 36 * 1.05, 0.9, 3.6), axis="z")
-    ring(dial, "rb_brass", 9.0, 20, (3.0, 1.2, 1.6), axis="z")
-    ring(dial, v, 6.4, 16, (2.7, 0.7, 1.2), axis="z")
+    dial = root.add(Part("dial", (0, -38.0, 15.0)))
+    R = 58.0
+    ring(dial, m, R, 48, (2 * math.pi * R / 48 * 1.05, 6.0, 4.0), axis="z", alt=DK(m, 0.18))
+    ring(dial, v, R + 3.4, 48, (2 * math.pi * (R + 3.4) / 48 * 1.04, 1.4, 2.6), axis="z")
+    ring(dial, "rb_brass", R - 3.4, 48, (2 * math.pi * (R - 3.4) / 48 * 1.05, 1.2, 4.8), axis="z")
+    ring(dial, "rb_brass", 17.0, 24, (4.7, 1.6, 2.2), axis="z")
+    ring(dial, v, 12.6, 20, (4.1, 1.0, 1.6), axis="z")
     for i in range(6):
-        t = kid(dial, (0, 0, 0.6), (0, 0, i * math.pi / 3 + math.pi / 12))
-        t.box("rb_brass", -0.6, -R + 2.4, -0.5, 1.2, R - 12, 1.0)
-        t.box(v, -1.1, -16.4, -0.7, 2.2, 1.8, 1.4)
+        t = kid(dial, (0, 0, 1.4), (0, 0, i * math.pi / 3 + math.pi / 12))
+        t.box("rb_brass", -0.8, -R + 3.4, -0.7, 1.6, R - 20, 1.4)
+        for y in (-24, -33, -42):
+            t.box(v, -1.5, y, -1.0, 3.0, 2.2, 2.0)
     for i in range(12):
         a = i * math.pi / 6
         t = kid(dial, (math.sin(a) * R, -math.cos(a) * R, 0), (0, 0, a))
-        t.box("rb_brass", -2.2, -2.8, -2.3, 4.4, 5.6, 0.9)                         # the hour's plate, with its strokes
+        t.box("rb_brass", -3.6, -4.2, -3.0, 7.2, 8.4, 1.1)                         # the hour's plate, with its strokes
+        t.box(m, -2.9, -3.5, -3.3, 5.8, 7.0, 0.5)
         for k in range(1 + i % 4):
-            t.box("rb_halo", -1.5 + k * 0.9, -1.8, -2.5, 0.45, 3.6, 0.3)
-        h = dial.add(Part(f"hour_{12 if i == 0 else i}", (math.sin(a) * (R - 3.4), -math.cos(a) * (R - 3.4), -2.6), (0, 0, a)))
-        h.box("rb_brass", -0.7, -7.4, -0.7, 1.4, 5.4, 1.4)                         # grip outward, point to the middle
-        blob(h, v, 0, -8.0, 0, 1.2)
-        h.box(v, -4.0, -2.4, -0.9, 8.0, 1.5, 1.8)
+            t.box("rb_halo", -2.3 + k * 1.35, -2.6, -3.5, 0.7, 5.2, 0.4)
+        h = dial.add(Part(f"hour_{12 if i == 0 else i}", (math.sin(a) * (R - 5), -math.cos(a) * (R - 5), -4.0), (0, 0, a)))
+        h.box("rb_brass", -0.9, -10.0, -0.9, 1.8, 7.4, 1.8)                        # grip outward, point to the middle
+        for k in range(3):
+            h.box("rb_blue", -1.1, -9.0 + k * 2.2, -1.1, 2.2, 1.0, 2.2)
+        blob(h, v, 0, -10.8, 0, 1.6)
+        h.box(v, -5.6, -3.0, -1.2, 11.2, 2.0, 2.4)
         for s in (1, -1):
-            kid(h, (s * 4.0, -1.6, 0), (0, 0, s * -0.5)).box(v, -0.7, -1.2, -0.7, 1.4, 2.6, 1.4)
-        h.box(st, -1.5, -1.2, -0.45, 3.0, 12.6, 0.9)
-        h.box("rb_vein" if i % 3 else "rb_halo", -0.35, -0.8, -0.6, 0.7, 10.6, 1.2)
-        h.box(st, -1.0, 11.2, -0.4, 2.0, 3.4, 0.8)
-        h.box(st, -0.5, 14.4, -0.3, 1.0, 2.4, 0.6)
+            kid(h, (s * 5.6, -2.0, 0), (0, 0, s * -0.5)).box(v, -0.9, -1.6, -0.9, 1.8, 3.6, 1.8)
+        h.box(st, -2.0, -1.4, -0.6, 4.0, 18.0, 1.2)
+        h.box("rb_vein" if i % 3 else "rb_halo", -0.45, -1.0, -0.8, 0.9, 15.4, 1.6)
+        h.box(st, -1.5, 16.4, -0.5, 3.0, 5.0, 1.0)
+        h.box(st, -0.9, 21.2, -0.4, 1.8, 2.6, 0.8)
+        h.box(st, -0.4, 23.6, -0.3, 0.8, 1.6, 0.6)
     arm_of(body, "r").rot, arm_of(body, "l").rot = (-0.12, 0, 0.42), (-0.12, 0, -0.42)
     return root
 
@@ -672,7 +677,7 @@ MOBS = [
     ("ashlistener", ashlistener, (128, 64), 10, 12), ("chainhaul", chainhaul, (128, 128), 8, 6), ("cinderwing", cinderwing, (128, 64), 9, 14),
     ("dawnhart", dawnhart, (128, 128), 5, -6), ("stillwader", stillwader, (128, 128), 5, -4), ("stormwright", stormwright, (128, 128), 5.5, -4),
     ("cairnback", cairnback, (128, 128), 5.5, 8), ("slagwarden", slagwarden, (128, 128), 6, 0), ("gloamgullet", gloamgullet, (128, 128), 6, 6),
-    ("veilkeeper", veilkeeper, (256, 256), 4.4, -6),
+    ("veilkeeper", veilkeeper, (256, 256), 2.6, -26),
 ]
 JAVA = W.ROOT / "src/main/java/com/projectzero/client/reach"
 

@@ -26,7 +26,9 @@ public record FactionDefinition(
         Set<ResourceLocation> entityTypes,
         List<ResourceLocation> entityTags,
         Map<ResourceLocation, Integer> gifts,
-        Map<StandingBand, String> bandUnlockKeys
+        Map<StandingBand, String> bandUnlockKeys,
+        /** Factions that take it amiss when standing is gained here, and like it when it is lost: id to the share of the change (§16h). */
+        Map<String, Double> rivals
 ) {
     public Component displayName() {
         return Component.translatable(displayNameKey);

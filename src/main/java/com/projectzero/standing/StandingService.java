@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Server-authoritative faction standing service (DESIGN-DOCUMENT.md §22i, ROADMAP item 43).
@@ -82,6 +83,20 @@ public final class StandingService {
         int oldVal = tag.getInt("Standing");
         int newVal = Mth.clamp(oldVal + delta, StandingRules.MIN_STANDING, StandingRules.MAX_STANDING);
         applyNewValue(player, factionId, tag, oldVal, newVal);
+        tellRivals(player, factionId, newVal - oldVal);
+    }
+
+    /** What a people's rivals make of it (§16h): they mind the share of a gain that their entry names, and like a small part of a loss. */
+    private static void tellRivals(ServerPlayer player, String factionId, int change) {
+        FactionDefinition def = FactionRegistry.get(factionId);
+        if (def == null || change == 0) return;
+        for (Map.Entry<String, Double> r : def.rivals().entrySet()) {
+            int delta = change > 0 ? -(int) Math.round(change * r.getValue()) : (int) Math.round(-change * r.getValue() * 0.3);
+            if (delta == 0) continue;
+            CompoundTag tag = factionTag(player, r.getKey());
+            int old = tag.getInt("Standing");
+            applyNewValue(player, r.getKey(), tag, old, Mth.clamp(old + delta, StandingRules.MIN_STANDING, StandingRules.MAX_STANDING));
+        }
     }
 
     /** Sets standing directly (used by {@code /pz standing <faction> set <value>}). */
@@ -165,6 +180,7 @@ public final class StandingService {
         // Preserve sect's floor-at-0? No, §22i explicitly adds Hostile/Wary bands below 0 when attacking/stealing!
         int newVal = Mth.clamp(oldVal - penalty, StandingRules.MIN_STANDING, StandingRules.MAX_STANDING);
         applyNewValue(player, factionId, tag, oldVal, newVal);
+        tellRivals(player, factionId, newVal - oldVal);
     }
 
     /** Records stealing from a container near faction NPCs (debounced). */

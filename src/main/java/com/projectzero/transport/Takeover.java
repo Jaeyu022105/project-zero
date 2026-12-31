@@ -227,6 +227,15 @@ public final class Takeover {
         return true;
     }
 
+    /** For testing: puts the plane at this share of the climb. False if there is no flight. */
+    public static boolean lift(ServerPlayer p, double share) {
+        FlightRide.Flight f = FlightRide.flightOf(p);
+        if (f == null) return false;
+        f.state().crewOut = f.state().doorOpen = true;
+        f.state().height = share;
+        return true;
+    }
+
     // ------------------------------------------------------------------ parts of the model
 
     /** The parts that only a plane in the air has: a shut cockpit, its controls and the hatch by the front door. */

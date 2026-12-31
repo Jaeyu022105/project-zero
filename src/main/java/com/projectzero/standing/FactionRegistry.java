@@ -123,8 +123,13 @@ public final class FactionRegistry extends SimpleJsonResourceReloadListener {
             }
         }
 
+        Map<String, Double> rivals = new HashMap<>();
+        if (root.has("rivals") && root.get("rivals").isJsonObject()) {
+            for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("rivals").entrySet()) rivals.put(e.getKey(), Math.clamp(e.getValue().getAsDouble(), 0, 1));
+        }
+
         return new FactionDefinition(id, nameKey, descKey,
                 Set.copyOf(speakerFactions), Set.copyOf(entityTypes), List.copyOf(entityTags),
-                Map.copyOf(gifts), Map.copyOf(unlocks));
+                Map.copyOf(gifts), Map.copyOf(unlocks), Map.copyOf(rivals));
     }
 }

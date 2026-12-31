@@ -56,6 +56,22 @@ public final class EnemyReactions {
         // TODO(claude-art): give Riftbound Sentinel its own crystal-tinted stone chip blood color if desired.
         if (e instanceof com.projectzero.mobs.sentinel.RiftboundSentinelEntity) return Blood.STONE;
         if (e instanceof com.projectzero.mobs.ruinhorn.RuinhornEntity) return Blood.VOID;
+        // §16h: what stands guard above is stone and light, what lives below bleeds, and iron only chips.
+        if (e instanceof com.projectzero.reach.mob.VeilkeeperEntity) return Blood.STONE;
+        if (e instanceof com.projectzero.reach.mob.FloorKeeperEntity k) return switch (k.enemyMobKey()) {
+            case "stormwright", "slagwarden" -> Blood.STONE;
+            case "dawnhart" -> Blood.ICHOR;
+            case "stillwader" -> Blood.SNOW;
+            case "gloamgullet" -> Blood.VOID;
+            default -> Blood.RED;
+        };
+        if (e instanceof com.projectzero.reach.mob.ReachBeastEntity b) return switch (b.enemyMobKey()) {
+            case "plumb_warden" -> Blood.STONE;
+            case "vigil_lion" -> Blood.ICHOR;
+            case "ashlistener" -> Blood.BONE;
+            default -> Blood.RED;
+        };
+        if (e instanceof com.projectzero.reach.mob.ReachFlyerEntity b) return b.enemyMobKey().equals("watchwheel") ? Blood.STONE : Blood.RED;
         if (e instanceof com.projectzero.mobs.varghast.VarghastEntity) return Blood.RED;
         if (e instanceof com.projectzero.mobs.trimaw.TrimawEntity) return Blood.RED;
         if (e instanceof com.projectzero.mobs.nithrak.NithrakEntity) return Blood.STONE;

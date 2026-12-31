@@ -62,6 +62,10 @@ public final class ProjectZero {
         com.projectzero.den.DenEntities.register(modBus);
         com.projectzero.mobs.siren.SirenEffects.init();
         com.projectzero.gods.GodContent.init();
+        com.projectzero.reach.ReachBlocks.init();
+        com.projectzero.reach.ReachItems.init();
+        com.projectzero.reach.ReachContent.init();
+        com.projectzero.reach.world.ReachGenerator.GENERATORS.register(modBus);
         com.projectzero.myth.MythEffects.register(modBus);
         ModMenus.MENUS.register(modBus);
         ModLootModifiers.LOOT_MODIFIERS.register(modBus);

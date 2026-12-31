@@ -318,6 +318,8 @@ public final class ModCreativeTabs {
                         output.accept(com.projectzero.gods.GodContent.WAR_GODS_SPEARHEAD.get());
                         output.accept(com.projectzero.gods.GodContent.HELS_HALF_MASK.get());
                         output.accept(com.projectzero.gods.GodContent.OATH_SEAT_ITEM.get());
+                        com.projectzero.reach.ReachBlocks.items().forEach(output::accept);
+                        com.projectzero.reach.ReachItems.all().forEach(output::accept);
                         output.accept(ModItems.ELDER_HYDRA_EYE.get());
                         output.accept(ModItems.HYDRA_BRAZIER.get());
                         output.accept(ModItems.HYDRA_CAPSTONE.get());
@@ -407,6 +409,7 @@ public final class ModCreativeTabs {
                             output.accept(egg.get());
                         }
                         com.projectzero.gods.GodContent.eggs().forEach(output::accept);
+                        com.projectzero.reach.ReachContent.eggs().forEach(output::accept);
                         output.accept(com.projectzero.koi.KoiContent.KOI_SPAWN_EGG.get());
                     })
                     .build());
