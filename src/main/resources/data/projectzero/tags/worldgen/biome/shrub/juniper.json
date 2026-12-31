@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:is_taiga",
+    "minecraft:snowy_taiga",
+    "minecraft:grove",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_hills",
+    "projectzero:greyfell",
+    "projectzero:pinefell",
+    "projectzero:palefir_wilds",
+    "projectzero:frostpine_heights",
+    "projectzero:fjord",
+    "projectzero:stillsnow_plateau",
+    "projectzero:cloud_sea_peaks",
+    "projectzero:sky_pillars",
+    "projectzero:whitefell"
+  ]
+}
