@@ -6,6 +6,7 @@ import com.projectzero.ProjectZero;
 import com.projectzero.client.GlowType;
 import com.projectzero.giants.titan.TitanEntity;
 import com.projectzero.giants.titan.TitanRig;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -29,6 +31,7 @@ public class TitanRenderer extends EntityRenderer<TitanEntity> {
     private final ModelPart[] seals;
     private final ModelPart cap, brow, jaw;
     private final ModelPart[] chains;
+    private int hidden;
 
     public TitanRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -62,6 +65,18 @@ public class TitanRenderer extends EntityRenderer<TitanEntity> {
             chains[i].yRot = turn.y;
             chains[i].zRot = turn.z;
         }
+        hidden = 0;
+        var me = Minecraft.getInstance().player;
+        if (me != null && me.getVehicle() == e && !Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+            // whatever of him stands between the view and the climber is left out, or the climber would be lost behind it
+            Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), him = e.getPosition(partial), to = me.getEyePosition(partial);
+            float a = e.turn(partial) * Mth.DEG_TO_RAD, c = Mth.cos(a), n = Mth.sin(a);
+            for (int i = 0; i < 6; i++) {
+                Vec3 q = eye.lerp(to, i * 0.15).subtract(him);
+                TitanRig.Hold at1 = TitanRig.nearest(at, new Vector3f((float) (q.x * c + q.z * n), (float) q.y, (float) (-q.x * n + q.z * c)));
+                if (at1.distance() < 0.12F) hidden |= 1 << at1.bone();
+            }
+        }
         int over = OverlayTexture.pack(0F, e.hurtTime > 0 && e.open());
         pose.pushPose();
         pose.mulPose(new Quaternionf().rotationY(-e.turn(partial) * Mth.DEG_TO_RAD));
@@ -76,6 +91,7 @@ public class TitanRenderer extends EntityRenderer<TitanEntity> {
 
     private void draw(Matrix4f[] at, PoseStack pose, VertexConsumer to, int light, int over, int color) {
         for (int i = 0; i < bones.length; i++) {
+            if ((hidden >> i & 1) != 0) continue;
             pose.pushPose();
             pose.mulPose(at[i]);
             pose.mulPose(new Quaternionf().rotationX(Mth.PI));          // the model looks along -z with y down

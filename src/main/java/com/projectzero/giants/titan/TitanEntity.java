@@ -474,7 +474,7 @@ public class TitanEntity extends DenBossEntity {
     public boolean canPickAttack(EnemyAttack attack, LivingEntity target) {
         boolean climbed = target.getVehicle() == this;
         return switch (attack.id()) {
-            case "shake", "swat" -> climbed;
+            case "shake", "swat" -> climbed && grips.containsKey(target.getId()) && grips.get(target.getId()).held > GiantRules.CLIMB_GRACE;
             case "palm_slam", "arm_sweep", "both_palms" -> !climbed && target.getY() < getY() + 9;
             default -> !climbed;
         };

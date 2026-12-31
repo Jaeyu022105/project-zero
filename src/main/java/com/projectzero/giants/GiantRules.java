@@ -58,6 +58,8 @@ public final class GiantRules {
     public static final float GRIP_COST = 3F, SHAKE_COST = 16F;
     /** Stamina for a blow struck while hanging on. */
     public static final float BLOW_COST = 8;
+    /** Ticks a new climber has before he shakes or reaches for them. */
+    public static final int CLIMB_GRACE = 70;
     public static final double CLIMB_SPEED = 0.13;
     public static final int HAND_STAYS = 80;
     /** A fall off him never takes more than this share of a climber's health. */
