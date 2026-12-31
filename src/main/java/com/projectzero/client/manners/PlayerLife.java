@@ -25,8 +25,15 @@ public final class PlayerLife {
 
     private static final Map<AbstractClientPlayer, State> STATES = new WeakHashMap<>();
 
+    public static boolean previewing() { return MannersScreen.previewStyle != null; }
+    public static float previewStride() { return MannersScreen.previewStride; }
+
     public static void walk(AnimatedPlayerModel m, float[] j, AbstractClientPlayer p, float limbSwing, float amount,
                             float age, float pt) {
+        if (previewing()) {
+            WalkStyles.apply(m, j, MannersScreen.previewStyle, limbSwing * 0.6662F, 1F, age, 1F, 1F);
+            return;
+        }
         State st = STATES.computeIfAbsent(p, k -> new State());
         MoveState ms = MoveState.of(p);
         WalkStyle want = p.getHealth() <= p.getMaxHealth() * 0.25F && p.isAlive() ? WalkStyle.HURT : PlayerManners.walk(p);
@@ -46,6 +53,7 @@ public final class PlayerLife {
     }
 
     public static void gestures(AnimatedPlayerModel m, float[] j, AbstractClientPlayer p, boolean busy, float age, float pt) {
+        if (previewing()) return;
         State st = STATES.computeIfAbsent(p, k -> new State());
         if (busy || p.isUsingItem() || p.isSleeping() || p.isSwimming() || p.isFallFlying()) {
             PlayerManners.drop(p);

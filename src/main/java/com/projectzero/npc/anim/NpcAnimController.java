@@ -45,6 +45,9 @@ public final class NpcAnimController {
         public int idleQuietTicks = 0;
         public int nextIdleVariantAt = 240;
         public boolean wasSleeping = false;
+        /** The line being said: its mood, how much of it is left, and when the speaker next shows they listen. */
+        DialogueMood talkMood = DialogueMood.NEUTRAL;
+        int talkRemaining, nextListenAt;
         public final Map<UUID, Long> lastGreetedPlayer = new ConcurrentHashMap<>();
     }
 
@@ -58,26 +61,18 @@ public final class NpcAnimController {
         TRACKERS.clear();
     }
 
-    /** Picks and plays a mood-appropriate talk gesture on an NPC when a dialogue line opens/advances. */
-    public static void onDialogueLine(PathfinderMob mob, DialogueMood mood) {
+    /** Starts the hands moving for a dialogue line; they go on for as long as {@code line} takes to say (§47). */
+    public static void onDialogueLine(PathfinderMob mob, DialogueMood mood, @Nullable String line) {
         if (!(mob instanceof AnimatedNpc anim)) return;
         if (anim.isForcedAnim()) return;
         if (anim.syncedAnim().isMomentPhase()) {
             anim.clearSyncedMoment();
         }
-        NpcAnimId gesture = switch (mood) {
-            case HAPPY -> mob.getRandom().nextBoolean() ? NpcAnimId.TALK_HAPPY : NpcAnimId.TALK_NOD;
-            case WORRIED -> mob.getRandom().nextBoolean() ? NpcAnimId.TALK_WORRIED : NpcAnimId.TALK_HEAD_SHAKE;
-            case ANGRY -> mob.getRandom().nextBoolean() ? NpcAnimId.TALK_ANGRY : NpcAnimId.TALK_POINT;
-            case NEUTRAL -> switch (mob.getRandom().nextInt(5)) {
-                case 0 -> NpcAnimId.TALK_OPEN_HAND;
-                case 1 -> NpcAnimId.TALK_POINT;
-                case 2 -> NpcAnimId.TALK_SHRUG;
-                case 3 -> NpcAnimId.TALK_NOD;
-                default -> NpcAnimId.TALK_HEAD_SHAKE;
-            };
-        };
-        anim.playTimedAnim(gesture, NpcAnimRules.TALK_GESTURE_TICKS);
+        Tracker tr = trackerOf(mob.getUUID());
+        tr.talkMood = mood;
+        tr.talkRemaining = NpcTalk.sayingTicks(line);
+        tr.nextListenAt = tr.talkRemaining + 60 + mob.getRandom().nextInt(80);
+        anim.playTimedAnim(NpcTalk.gesture(mood, mob.getRandom(), anim.syncedAnim()), NpcTalk.ticks(mob.getRandom()));
     }
 
     /** Triggers a hurt flinch reaction on any {@link AnimatedNpc}. */
@@ -136,7 +131,11 @@ public final class NpcAnimController {
         // 3. Tick down timed one-shot animations (talk gestures, greets, stamp, pour, flinch, toast, laugh).
         if (tr.timedRemaining > 0) {
             tr.timedRemaining--;
-            if (tr.timedRemaining == 0 && !anim.syncedAnim().isMomentPhase()) {
+            if (tr.talkRemaining > 0) tr.talkRemaining--;
+            if (tr.nextListenAt > 0) tr.nextListenAt--;
+            if (tr.timedRemaining == 0 && tr.talkRemaining > 12 && anim.syncedAnim().talking() && DialogueService.isEntityTalking(mob)) {
+                anim.playTimedAnim(NpcTalk.gesture(tr.talkMood, mob.getRandom(), anim.syncedAnim()), NpcTalk.ticks(mob.getRandom()));
+            } else if (tr.timedRemaining == 0 && !anim.syncedAnim().isMomentPhase()) {
                 anim.setSyncedAnim(NpcAnimId.NONE);
             }
             return;
@@ -144,7 +143,14 @@ public final class NpcAnimController {
 
         // 4. Do not override active Life Moments or active dialogue!
         if (anim.syncedAnim().isMomentPhase()) return;
-        if (DialogueService.isEntityTalking(mob)) return;
+        if (DialogueService.isEntityTalking(mob)) {
+            tr.talkRemaining = 0;
+            if (--tr.nextListenAt <= 0) {
+                tr.nextListenAt = 110 + mob.getRandom().nextInt(120);
+                if (anim.syncedAnim() == NpcAnimId.NONE) anim.playTimedAnim(NpcTalk.listening(mob.getRandom()), 44);
+            }
+            return;
+        }
 
         // 5. Run lightweight ambient checks every REACTION_CHECK_INTERVAL ticks (staggered by entity id).
         if ((mob.tickCount + mob.getId()) % NpcAnimRules.REACTION_CHECK_INTERVAL != 0) return;
@@ -190,6 +196,14 @@ public final class NpcAnimController {
 
         // 5d. Schedule / role-driven activity loops when standing at their station!
         if (!moving && mob instanceof ScheduledNpc sched) {
+            if (sched.currentNpcActivity() == NpcActivity.CHAT_NEIGHBOR) {
+                PathfinderMob peer = findChatPartner(level, mob);
+                if (peer != null) {
+                    tr.idleQuietTicks = 0;
+                    NpcTalk.chat(mob, anim, peer);
+                    return;
+                }
+            }
             NpcAnimId desired = resolveActivityAnim(level, mob, sched.currentNpcActivity());
             if (desired != NpcAnimId.NONE) {
                 // Tavern social sparkles: occasional toast or laugh with a neighbor!
@@ -241,7 +255,7 @@ public final class NpcAnimController {
             case SWEEP -> NpcAnimId.SECT_SWEEP_BROOM;
             case DRILL_YARD -> NpcAnimId.COMBAT_READY;
             case SIT_TAVERN -> NpcAnimId.EAT_DRINK;
-            case CHAT_NEIGHBOR -> NpcAnimId.TALK_OPEN_HAND;
+            case CHAT_NEIGHBOR -> NpcAnimId.NONE;     // nobody to talk to yet
             case STAND_COUNTER -> {
                 if (mob instanceof AssociationStaffEntity staff) {
                     yield switch (staff.role()) {
@@ -363,6 +377,22 @@ public final class NpcAnimController {
             }
         }
         return closest;
+    }
+
+    /** The nearest neighbour who is out for a chat as well and not walking off. */
+    private static @Nullable PathfinderMob findChatPartner(ServerLevel level, PathfinderMob self) {
+        PathfinderMob best = null;
+        double near = 1.0E9;
+        for (PathfinderMob peer : level.getEntitiesOfClass(PathfinderMob.class, self.getBoundingBox().inflate(4.0, 1.5, 4.0),
+                m -> m != self && m.isAlive() && !m.isSleeping() && NpcTalk.chatting(m)
+                        && m.getDeltaMovement().horizontalDistanceSqr() < 0.0008)) {
+            double d = peer.distanceToSqr(self);
+            if (d < near) {
+                near = d;
+                best = peer;
+            }
+        }
+        return best;
     }
 
     private static @Nullable PathfinderMob findNearbySocialPeer(ServerLevel level, PathfinderMob self, double radius) {

@@ -68,7 +68,7 @@ public final class PlayerManners {
 
     public static WalkStyle walk(Player player) { return WALKS.getOrDefault(player.getId(), WalkStyle.NORMAL); }
 
-    static void clear() {
+    public static void clear() {
         DOING.clear();
         WALKS.clear();
     }

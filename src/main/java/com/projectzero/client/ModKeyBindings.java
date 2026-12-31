@@ -143,6 +143,13 @@ public final class ModKeyBindings {
             GLFW.GLFW_KEY_L,
             CATEGORY);
 
+    /** Walking styles and gestures (§47). */
+    public static final KeyMapping OPEN_MANNERS = new KeyMapping(
+            "key." + ProjectZero.MOD_ID + ".manners",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_I,
+            CATEGORY);
+
     public static final KeyMapping[] SKILL_KEYS = {SKILL_1, SKILL_2, SKILL_3, SKILL_4};
 
     @Mod.EventBusSubscriber(modid = ProjectZero.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -164,6 +171,7 @@ public final class ModKeyBindings {
             event.register(TOGGLE_QUEST_TRACKER);
             event.register(MOUNT_FIREBALL);
             event.register(OPEN_STORY);
+            event.register(OPEN_MANNERS);
             for (KeyMapping key : SKILL_KEYS) {
                 event.register(key);
             }
@@ -243,6 +251,9 @@ public final class ModKeyBindings {
                         mc.setScreen(new com.projectzero.client.story.StoryScreen());
                     }
                 } else if (mc.screen instanceof com.projectzero.client.story.StoryScreen) mc.setScreen(null);
+            }
+            while (OPEN_MANNERS.consumeClick()) {
+                if (mc.player != null && mc.screen == null) mc.setScreen(new com.projectzero.client.manners.MannersScreen());
             }
             while (TOGGLE_QUEST_TRACKER.consumeClick()) {
                 if (mc.player != null && mc.screen == null) MinimapOverlay.toggleQuestTracker();

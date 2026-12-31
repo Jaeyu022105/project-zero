@@ -43,6 +43,10 @@ public class AnimatedPlayerModel extends PlayerModel<AbstractClientPlayer> {
     @Override
     public void setupAnim(AbstractClientPlayer player, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
+        if (com.projectzero.client.manners.PlayerLife.previewing()) {      // the figure in the Manners window walks on the spot
+            limbSwing = com.projectzero.client.manners.PlayerLife.previewStride();
+            limbSwingAmount = 0.75F;
+        }
         super.setupAnim(player, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         head.zRot = 0F;       // vanilla never puts these back
         body.zRot = 0F;
