@@ -756,7 +756,7 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
         // ---- wings: fold into front legs on the ground, open and beat in the air
         float flapSpeed = 0.32F;
         // the beat runs faster the harder the wings work, and its size winds up and down with the effort
-        float p = open > 0.05F ? aero.phase(partial) : ageInTicks * flapSpeed;
+        float p = open > 0.05F ? Wingbeat.phase(aero.phase(partial)) : ageInTicks * flapSpeed;
         float flap = Mth.sin(p);
         float stroke = Mth.cos(p);                      // > 0 on the downstroke
         float flapAmp = open * Mth.lerp(effort, 0.07F, 0.66F) * (1F - dive * 0.85F) * (1F - flare * 0.3F);
@@ -781,10 +781,11 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
             // biased down: the downstroke is the power stroke; working hard, the wings all but meet over the back
             w.arm.zRot += s * (flap + 0.25F) * flapAmp * (1F + 0.45F * effort);
             // on the way up the wrist folds and the tips trail, so the wing slips through the air it just pushed
-            float up1 = Math.max(0F, -Mth.cos(p - 0.35F)) * flapAmp;
-            w.arm.yRot -= s * up1 * 0.18F;
-            w.forearm.yRot -= s * up1 * 0.50F;
-            w.hand.yRot += s * up1 * 0.62F;
+            float elbow = Wingbeat.elbow(p) * flapAmp, wrist = Wingbeat.wrist(p) * flapAmp;
+            w.arm.yRot -= s * elbow * 0.30F;
+            w.forearm.yRot -= s * elbow * 0.95F;
+            w.hand.yRot += s * wrist * 1.45F;
+            w.hand.zRot += s * wrist * 0.35F;
             w.forearm.zRot += s * Mth.sin(p - 0.7F) * flapAmp * 0.6F;
             w.hand.zRot += s * Mth.sin(p - 1.3F) * flapAmp * 0.45F;
             for (int k = 0; k < 4; k++) {
@@ -1050,7 +1051,7 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
         if (open <= 0.1F) return 0F;
         com.projectzero.mobs.flight.AeroState aero = entity.aero();
         float flapAmp = open * Mth.lerp(aero.effort(partialTick), 0.07F, 0.66F) * (1F - aero.tuck(partialTick) * 0.85F);
-        float stroke = Math.max(0F, Mth.cos(aero.phase(partialTick)));
+        float stroke = Math.max(0F, Mth.cos(Wingbeat.phase(aero.phase(partialTick))));
         return Mth.clamp(stroke * (flapAmp / 0.6F), 0F, 1F);
     }
 }

@@ -291,7 +291,7 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
         float aSlip = aero.slip(partial), aGust = aero.gust(partial), gear = aero.gear(partial);
         float kick = aero.kick(partial), impact = aero.impact(partial);
         float beatScale = rig.drake() ? 0.8F : 1F;           // heavy drakes beat slower and deeper
-        float p = open > 0.05F ? aero.phase(partial) * beatScale : ageInTicks * (rig.drake() ? 0.26F : 0.32F);
+        float p = open > 0.05F ? Wingbeat.phase(aero.phase(partial) * beatScale) : ageInTicks * (rig.drake() ? 0.26F : 0.32F);
         float flapAmp = open * Mth.lerp(effort, 0.06F, 0.64F) * (1F - dive * 0.85F) * (1F - flare * 0.3F) + open * kick * 0.25F;
         body.y += impact * 1.6F * fold;
         body.xRot -= flare * 0.35F * (1F - (e.isFreeFlying() ? 1F : 0F));
@@ -319,10 +319,11 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
             // working hard, the wings all but meet over the back before the drive down
             w.arm.zRot += s * (Mth.sin(p) + 0.25F) * flapAmp * (0.8F + 0.45F * effort);
             // on the way up the wrist folds and the tips trail, so the wing slips through the air it just pushed
-            float up1 = Math.max(0F, -Mth.cos(p - 0.35F)) * flapAmp;
-            w.arm.yRot -= s * up1 * 0.18F;
-            w.forearm.yRot -= s * up1 * 0.50F;
-            w.hand.yRot += s * up1 * 0.62F;
+            float elbow = Wingbeat.elbow(p) * flapAmp, wrist = Wingbeat.wrist(p) * flapAmp;
+            w.arm.yRot -= s * elbow * 0.30F;
+            w.forearm.yRot -= s * elbow * 0.95F;
+            w.hand.yRot += s * wrist * 1.45F;
+            w.hand.zRot += s * wrist * 0.35F;
             w.arm2.zRot += s * Mth.sin(p - 0.35F) * flapAmp * 0.25F;
             w.forearm.zRot += s * Mth.sin(p - 0.7F) * flapAmp * 0.4F;
             w.fore2.zRot += s * Mth.sin(p - 1.0F) * flapAmp * 0.25F;
@@ -393,6 +394,8 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
                 w.arm.zRot += s * (Mth.sin(rp) + 0.2F) * rAmp * 0.8F;
                 w.forearm.zRot += s * Mth.sin(rp - 0.7F) * rAmp * 0.4F;
                 w.hand.zRot += s * Mth.sin(rp - 1.3F) * rAmp * 0.4F;
+                w.forearm.yRot -= s * Wingbeat.elbow(rp) * rAmp * 0.8F;
+                w.hand.yRot += s * Wingbeat.wrist(rp) * rAmp * 1.2F;
                 for (int k = 0; k < w.fingers.length; k++) {
                     w.fingers[k].zRot += s * Mth.sin(rp - 1.6F - k * 0.3F) * rAmp * 0.12F;
                 }
