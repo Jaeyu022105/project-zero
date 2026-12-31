@@ -309,7 +309,7 @@ public final class FlightService {
             ContinentRules need = ContinentRules.byNumber(to - 1);
             int[] at = ContinentProgress.progress(player, need);
             return Component.translatable(need.bossTypes().isEmpty() ? "dialogue.projectzero.flight.need_seal_gates" : "dialogue.projectzero.flight.need_seal",
-                    need.name(), at[0], at[1]);
+                    need.title(), at[0], at[1]);
         }
         HunterRank rank = AssociationService.rank(player);
         return rank.ordinal() >= OUTBOUND_RANK.ordinal() ? null

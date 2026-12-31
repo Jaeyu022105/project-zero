@@ -108,7 +108,7 @@ public enum ContinentRules {
         return null;
     }
 
-    public Component name() { return Component.translatable(continent.translationKey()); }
+    public Component title() { return Component.translatable(continent.translationKey()); }
     public Component theme() { return Component.translatable("continent.projectzero." + number() + ".theme"); }
     /** "45-80", or "100+" for the last one. */
     public String band() { return this == FOUR ? minLevel + "+" : minLevel + "-" + maxLevel; }

@@ -96,8 +96,8 @@ public final class ContinentProgress {
         ContinentRules r = ContinentRules.of(c);
         sync(p);
         if (c.number() == start(p)) return;
-        SystemNotices.system(p, NoticeType.QUEST, r.name(), Component.translatable("notice.projectzero.continent.band", r.band()),
-                Component.translatable("notice.projectzero.continent.entered", r.name(), r.band()));
+        SystemNotices.system(p, NoticeType.QUEST, r.title(), Component.translatable("notice.projectzero.continent.band", r.band()),
+                Component.translatable("notice.projectzero.continent.entered", r.title(), r.band()));
         if (r.trait() != HostileTrait.NONE && p.serverLevel().getGameRules().getBoolean(ContinentRules.RULE_HOSTILE_LANDS)) {
             Component line = Component.translatable("notice.projectzero.continent.trait", r.trait().text(), r.trait().description(), r.trait().counter());
             SystemNotices.system(p, NoticeType.WARNING, r.trait().text(), r.trait().description(), line);
@@ -156,7 +156,7 @@ public final class ContinentProgress {
         int[] at = progress(p, r);
         if (at[0] >= at[1]) grant(p, r);
         else {
-            SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.seal.progress", by, r.name(), at[0], at[1]));
+            SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.seal.progress", by, r.title(), at[0], at[1]));
             sync(p);
         }
     }
@@ -165,10 +165,10 @@ public final class ContinentProgress {
         if (!set(p, SEALS, r.number())) return;
         sync(p);
         SystemNotices.system(p, NoticeType.TITLE, Component.translatable("notice.projectzero.seal.title"),
-                Component.translatable("notice.projectzero.seal.earned", r.name()), Component.translatable("notice.projectzero.seal.earned", r.name()));
+                Component.translatable("notice.projectzero.seal.earned", r.title()), Component.translatable("notice.projectzero.seal.earned", r.title()));
         if (r.number() < Continent.values().length) {
             ContinentRules next = ContinentRules.byNumber(r.number() + 1);
-            SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.seal.opens", next.name(), next.band(), next.trait().text()));
+            SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.seal.opens", next.title(), next.band(), next.trait().text()));
         }
         p.level().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 0.85F);
     }

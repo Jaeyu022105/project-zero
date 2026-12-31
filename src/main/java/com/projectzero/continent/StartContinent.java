@@ -93,7 +93,7 @@ public final class StartContinent {
         if (!kept(p).getBoolean(ASKED) || Continent.byNumber(continent) == null) return;
         kept(p).remove(ASKED);
         SystemNotices.system(p, NoticeType.STORY, Component.translatable("notice.projectzero.awakening.registered"),
-                Component.translatable("notice.projectzero.awakening.chosen", ContinentRules.byNumber(continent).name()), null);
+                Component.translatable("notice.projectzero.awakening.chosen", ContinentRules.byNumber(continent).title()), null);
         if (continent == 1) return;
         kept(p).putInt(CHOSEN, continent);
         begin(p, continent);
@@ -111,7 +111,7 @@ public final class StartContinent {
             arrive(p, there, continent);
             return;
         }
-        SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.awakening.preparing", ContinentRules.of(c).name()));
+        SystemNotices.system(p, NoticeType.QUEST, Component.translatable("notice.projectzero.awakening.preparing", ContinentRules.of(c).title()));
         if (WORK.containsKey(c)) return;
         Work w = new Work();
         WORK.put(c, w);

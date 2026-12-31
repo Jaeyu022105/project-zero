@@ -74,7 +74,7 @@ public final class BossLock {
         if (told != null && now - told < NOTICE_EVERY && now >= told) return;
         TOLD.put(by.getUUID(), now);
         SystemNotices.system(by, NoticeType.WARNING, Component.translatable("notice.projectzero.seal.boss_locked",
-                boss.getType().getDescription(), ContinentRules.byNumber(r.number() - 1).name()));
+                boss.getType().getDescription(), ContinentRules.byNumber(r.number() - 1).title()));
         boss.level().playSound(null, boss.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.5F, 0.6F);
     }
 

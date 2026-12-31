@@ -162,7 +162,7 @@ public final class WorldChart {
                 HudShapes.arrow(g, px, py, (float) Math.toRadians(mc.player.getYRot() - 180F), 4.5F, 0xFF3FD0FF, 0xFFFFFFFF, 0x90000000);
             }
             int ty = cy + size / 2 + 2;
-            plate(g, font, (reached ? r.theme() : r.name()).getString().toUpperCase(Locale.ROOT), cx, ty, reached ? 0xFFEAF7FF : 0xFF8FA6BC);
+            plate(g, font, (reached ? r.theme() : r.title()).getString().toUpperCase(Locale.ROOT), cx, ty, reached ? 0xFFEAF7FF : 0xFF8FA6BC);
             String lv = Component.translatable("screen.projectzero.world_map.chart.level", r.band()).getString();
             plate(g, font, lv, cx, ty + 11, bandColor(r));
             if (e != null && e.seal()) seal(g, cx - font.width(lv) / 2F - 9, ty + 15);
@@ -240,7 +240,7 @@ public final class WorldChart {
 
     private static List<Component> tell(ContinentRules r, SyncContinentsPacket.Entry e) {
         List<Component> l = new ArrayList<>();
-        l.add(r.name().copy().withStyle(ChatFormatting.AQUA));
+        l.add(r.title().copy().withStyle(ChatFormatting.AQUA));
         if (e == null || !e.reached()) l.add(Component.translatable("screen.projectzero.world_map.chart.unseen").withStyle(ChatFormatting.DARK_GRAY));
         else l.add(r.theme().copy().withStyle(ChatFormatting.WHITE));
         l.add(Component.translatable("screen.projectzero.world_map.chart.level", r.band()).withStyle(ChatFormatting.GOLD));
@@ -261,7 +261,7 @@ public final class WorldChart {
             l.add(Component.literal(beaten ? "  + " : "  - ").append(beaten ? b.getDescription() : Component.literal("???"))
                     .withStyle(beaten ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
         }
-        if (!e.open()) l.add(Component.translatable("screen.projectzero.world_map.chart.closed", ContinentRules.byNumber(r.number() - 1).name()).withStyle(ChatFormatting.RED));
+        if (!e.open()) l.add(Component.translatable("screen.projectzero.world_map.chart.closed", ContinentRules.byNumber(r.number() - 1).title()).withStyle(ChatFormatting.RED));
         return l;
     }
 
