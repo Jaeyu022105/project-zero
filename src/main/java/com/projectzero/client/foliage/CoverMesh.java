@@ -139,13 +139,13 @@ final class CoverMesh implements AutoCloseable {
                 pen.color(g.color[i], 0.88F + r.nextFloat() * 0.24F);
                 int picture = p.pictures()[r.nextInt(p.pictures().length)];
                 float x = lx + 0.2F + r.nextFloat() * 0.6F, z = lz + 0.2F + r.nextFloat() * 0.6F, turn = r.nextFloat() * Mth.PI;
-                float h = p.height() * (0.8F + r.nextFloat() * 0.35F) * room;
+                float h = p.height() * (0.68F + r.nextFloat() * 0.3F) * room;
                 // leaves lean out all round their root, a flower stands as a cross
                 boolean leaves = picture >= GroundCover.FERN && picture <= GroundCover.NETTLE;
-                int n1 = leaves ? 3 : 2;
+                int n1 = leaves ? 4 : 2;
                 for (int k = 0; k < n1; k++) {
-                    float a = turn + k * Mth.PI * (leaves ? 2F / 3F : 0.5F);
-                    pen.stand(x, ly, z, a, 0.5F * p.width(), h, leaves ? 0.42F + r.nextFloat() * 0.25F : 0.06F, picture);
+                    float a = turn + k * Mth.PI * 0.5F;
+                    pen.stand(x, ly, z, a, 0.31F * p.width(), h, leaves ? 0.40F + r.nextFloat() * 0.25F : 0.06F, picture);
                 }
                 return;
             }
@@ -154,13 +154,13 @@ final class CoverMesh implements AutoCloseable {
         if (r.nextFloat() > thick) return;
         // high grass and low grass lie in wide patches, with single tufts of either in the other
         float tall = GroundCover.noise(wx, wz, 17, 42) * 0.65F + GroundCover.noise(wx, wz, 4, 43) * 0.35F;
-        float h = cover.height() * room * (0.50F + tall * 0.75F) * (0.78F + r.nextFloat() * 0.44F);
+        float h = cover.height() * room * (0.42F + tall * 0.58F) * (0.78F + r.nextFloat() * 0.44F);   // never so high that a small foe is lost in it
         float dryness = GroundCover.noise(wx, wz, 23, 44) - 0.5F;
         pen.color(g.color[i], 0.90F + r.nextFloat() * 0.22F);
         pen.red *= 1F + dryness * 0.22F;
         pen.blue *= 1F - Math.max(0F, dryness) * 0.4F;
         int picture = cover.grass()[r.nextInt(cover.grass().length)];
-        pen.stand(lx + r.nextFloat(), ly, lz + r.nextFloat(), r.nextFloat() * Mth.TWO_PI, 0.40F + r.nextFloat() * 0.22F, h, 0.12F + r.nextFloat() * 0.42F, picture);
+        pen.stand(lx + r.nextFloat(), ly, lz + r.nextFloat(), r.nextFloat() * Mth.TWO_PI, 0.27F + r.nextFloat() * 0.13F, h, 0.12F + r.nextFloat() * 0.42F, picture);
     }
 
     /** Puts pictures into the mesh. */

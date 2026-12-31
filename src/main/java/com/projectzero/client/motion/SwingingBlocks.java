@@ -73,8 +73,12 @@ public final class SwingingBlocks {
     private static final class Swing {
         final BlockPos pos;
         final BlockState to;
-        final double start, from;
-        volatile double back = -1;
+        final double from;
+        volatile double start, back = -1;
+        /** The land's mesh as it was when the change showed, and when the block went back in: until it is another, that one is on the screen. */
+        volatile @Nullable Object before, last;
+        /** The mesh on the screen has no such block any more, so it is drawn here. */
+        volatile boolean away;
         boolean asked;
 
         /** @param from how far it had come already, 0 for a block that stood still. */
@@ -141,7 +145,11 @@ public final class SwingingBlocks {
             BooleanProperty p = property(state);
             if (was != null && was != state && was.is(state.getBlock()) && was.setValue(p, state.getValue(p)).getValue(p) == state.getValue(p) && was.getValue(p) != state.getValue(p)) {
                 // turned round half way, it goes back from where it is
-                s = new Swing(pos.immutable(), state, s != null && !s.over() ? Mth.clamp(1 - s.way(), 0, 1) : 0);
+                boolean midway = s != null && s.away && s.back < 0;
+                double from = midway && !s.over() ? Mth.clamp(1 - s.way(), 0, 1) : 0;
+                s = new Swing(pos.immutable(), state, from);
+                s.away = midway;
+                s.before = mesh(pos);
                 SWINGS.put(key, s);
             }
             if (s == null || s.back >= 0) return d;
@@ -149,7 +157,8 @@ public final class SwingingBlocks {
                 SWINGS.remove(key);
                 return d;
             }
-            if (s.over()) {
+            if (s.away && s.over()) {
+                s.last = mesh(pos);
                 s.back = now();
                 return d;
             }
@@ -160,6 +169,28 @@ public final class SwingingBlocks {
         public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource rand,
                                                  @NotNull ModelData data, @Nullable RenderType type) {
             return data.get(AWAY) != null ? List.of() : super.getQuads(state, side, rand, data, type);
+        }
+    }
+
+    private static @Nullable java.lang.reflect.Field area;
+    private static @Nullable java.lang.reflect.Method sectionAt;
+
+    /** The mesh now on the screen for this place; null if there is none or the game keeps it elsewhere. */
+    private static @Nullable Object mesh(BlockPos pos) {
+        try {
+            if (area == null || sectionAt == null) {
+                java.lang.reflect.Method m = net.minecraft.client.renderer.ViewArea.class.getDeclaredMethod("getRenderSectionAt", BlockPos.class);
+                m.setAccessible(true);
+                java.lang.reflect.Field f = LevelRenderer.class.getDeclaredField("viewArea");
+                f.setAccessible(true);
+                sectionAt = m;
+                area = f;
+            }
+            Object in = area.get(Minecraft.getInstance().levelRenderer);
+            Object section = in == null ? null : sectionAt.invoke(in, pos);
+            return section instanceof net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection r ? r.getCompiled() : null;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
         }
     }
 
@@ -188,8 +219,13 @@ public final class SwingingBlocks {
             MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
             PoseStack pose = new PoseStack();
             for (Swing s : SWINGS.values()) {
-                // once the mesh has it again, it is drawn a moment longer, until that mesh is on the screen
-                if (s.back >= 0 && now() - s.back > 0.25 || now() - s.start > LONGEST || !level.getBlockState(s.pos).is(s.to.getBlock())) {
+                // the old mesh stays on the screen for a few frames: the swing waits for the new one, and so does its end
+                if (!s.away) {
+                    if (mesh(s.pos) != s.before || now() - s.start > 0.5) s.away = true;
+                    else continue;
+                    s.start = now();
+                }
+                if (s.back >= 0 && (mesh(s.pos) != s.last || now() - s.back > 1.0) || now() - s.start > LONGEST || !level.getBlockState(s.pos).is(s.to.getBlock())) {
                     SWINGS.remove(s.pos.asLong(), s);
                     if (s.back < 0) mc.levelRenderer.setSectionDirty(SectionPos.blockToSectionCoord(s.pos.getX()), SectionPos.blockToSectionCoord(s.pos.getY()), SectionPos.blockToSectionCoord(s.pos.getZ()));
                     continue;
