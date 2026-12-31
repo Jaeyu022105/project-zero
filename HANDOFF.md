@@ -9670,8 +9670,8 @@ Owner 2026-12-22, with a shot of a Bracken Doe: "why are our horns always go tow
 - `registry/ModSystemContent`, `PROTOCOL_VERSION` 92. A guild message no longer shows a raw translation key.
 
 **Verification Executed**
-- Compiled, and run as a real server and client in the cloud: opening and entering a private gate, refusal of a second key, shutting after a day, cull, unbroken, ambush and betrayal, hiring at the lounge, fighting, crystals, talk, buying, selling, both caskets, the mana reading. `/pz blocks audit`: 0 with problems.
-- Not run: a stranger being turned away at a private gate (one player only), swift and hold, the S rank message, balance.
+- Compiled, and run as a real server and client in the cloud: opening and entering a private gate, refusal of a second key, shutting after a day, cull, swift, unbroken, ambush and betrayal, hiring at the lounge, fighting, crystals, talk, buying, selling, both caskets, the mana reading. `/pz blocks audit`: 0 with problems.
+- Not run: a stranger being turned away at a private gate (one player only), hold, the S rank message, balance.
 
 **Remaining Recommendations**
 1. The owner's playtest. 2. Prices and rewards in the coming balance pass. 3. A test with two players.
