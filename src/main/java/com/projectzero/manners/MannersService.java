@@ -29,14 +29,14 @@ public final class MannersService {
     private static final Map<UUID, Long> LAST = new ConcurrentHashMap<>();
 
     public static WalkStyle walk(Player player) {
-        return WalkStyle.byId(player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getInt(KEY));
+        return WalkStyle.byId(player.getPersistentData().getCompound(ServerPlayer.PERSISTED_NBT_TAG).getInt(KEY));
     }
 
     public static void setWalk(ServerPlayer player, WalkStyle style) {
         if (style == WalkStyle.HURT) return;
-        CompoundTag kept = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        CompoundTag kept = player.getPersistentData().getCompound(ServerPlayer.PERSISTED_NBT_TAG);
         kept.putInt(KEY, style.ordinal());
-        player.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
+        player.getPersistentData().put(ServerPlayer.PERSISTED_NBT_TAG, kept);
         ModNetwork.sendToTrackingAndSelf(player, new WalkStylePacket(player.getId(), style.ordinal()));
     }
 
