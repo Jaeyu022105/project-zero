@@ -261,7 +261,7 @@ public final class LandService {
     /** A town of an older world: its plan follows from the seed, but takes long to work out, so off this thread. */
     private static void findHalls(ServerLevel level, LandData data, TownSavedData.TownRecord town, TownLand land) {
         SettlementPlan cached = SettlementPlanner.findCachedPlanCovering(Continent.orFirst(level), town.center().getX(), town.center().getZ());
-        if (cached != null) {
+        if (cached != null && cached.squareCenter.closerThan(town.center(), 48)) {
             readPlan(land, cached);
             data.setDirty();
             return;

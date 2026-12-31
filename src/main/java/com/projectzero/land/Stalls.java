@@ -47,14 +47,16 @@ public final class Stalls {
             SettlementPlan.TILE_QUAY_PROMENADE);
 
     /** Whether a stall fits with its counter's middle on this ground block. Nothing is changed. */
-    static boolean fits(ServerLevel level, LandData data, BlockPos base, Direction facing) {
+    static boolean fits(ServerLevel level, LandData data, BlockPos base, Direction facing, BlockPos square) {
         SettlementPlan plan = SettlementPlanner.findCachedPlanCovering(Continent.orFirst(level), base.getX(), base.getZ());
+        if (plan != null && !plan.squareCenter.closerThan(square, 48)) plan = null; // of another town
+        boolean onSquare = base.closerThan(square, 26);
         for (int x = 0; x < W; x++) {
             for (int z = 0; z < D; z++) {
                 BlockPos p = at(base, facing, x, 0, z);
                 // earth under it, not somebody's roof or a cellar
                 for (int y = 1; y <= 4; y++) if (!level.isLoaded(p) || level.getBlockState(p.below(y)).isAir()) return false;
-                if (plan != null ? !ROOM.contains(plan.tileAt(p.getX(), p.getZ())) : !PlotSurvey.natural(level.getBlockState(p))) return false;
+                if (plan != null ? !ROOM.contains(plan.tileAt(p.getX(), p.getZ())) : !onSquare && !PlotSurvey.natural(level.getBlockState(p))) return false;
                 if (plan != null) for (SettlementPlan.BuildingLot lot : plan.lots) {
                     BoundingBox b = lot.worldBounds();
                     if (p.getX() >= b.minX() && p.getX() <= b.maxX() && p.getZ() >= b.minZ() && p.getZ() <= b.maxZ()) return false;
@@ -81,7 +83,7 @@ public final class Stalls {
     static @Nullable Direction roomAt(ServerLevel level, LandData data, BlockPos ground, BlockPos square) {
         Direction toward = Direction.getNearest(square.getX() - ground.getX(), 0, square.getZ() - ground.getZ());
         if (toward.getAxis() == Direction.Axis.Y) toward = Direction.SOUTH;
-        for (Direction d : new Direction[]{toward, toward.getClockWise(), toward.getCounterClockWise()}) if (fits(level, data, ground, d)) return d;
+        for (Direction d : new Direction[]{toward, toward.getClockWise(), toward.getCounterClockWise()}) if (fits(level, data, ground, d, square)) return d;
         return null;
     }
 
