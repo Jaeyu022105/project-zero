@@ -15,8 +15,12 @@ public enum NpcSchedule {
     CITY_OFFICE,
     /** Trades of a city: open later and longer, closed on the rest day. */
     CITY_SHOP,
-    /** Guards who sleep by day. */
-    NIGHT_WATCH;
+    /** Town guards of the night shift; they sleep by day. */
+    TOWN_WATCH,
+    /** Watch over an elven or dwarven settlement: up from the afternoon until dawn, asleep in the morning. */
+    NIGHT_WATCH,
+    /** Stands at their post day and night. */
+    ALWAYS_ON_DUTY;
 
     public ScheduleBlock blockAt(long fullDayTime) {
         long t = Math.floorMod(fullDayTime, 24000L);
@@ -50,14 +54,20 @@ public enum NpcSchedule {
                 }
                 yield ScheduleBlock.WANDER;
             }
+            case ALWAYS_ON_DUTY -> ScheduleBlock.WORK;
             case STATION_STAFF -> {
                 // Open 06:00 (0) to 22:00 (16000); closed at night
                 yield (t <= 16000L) ? ScheduleBlock.WORK : ScheduleBlock.SLEEP;
             }
             case CITY_OFFICE -> city(fullDayTime, t, ScheduleRules.OFFICE_START, ScheduleRules.OFFICE_END);
             case CITY_SHOP -> city(fullDayTime, t, ScheduleRules.SHOP_START, ScheduleRules.SHOP_END);
-            case NIGHT_WATCH -> t >= ScheduleRules.NIGHT_WATCH_START || t < ScheduleRules.NIGHT_WATCH_END
+            case TOWN_WATCH -> t >= ScheduleRules.NIGHT_WATCH_START || t < ScheduleRules.NIGHT_WATCH_END
                     ? ScheduleBlock.WORK : ScheduleBlock.SLEEP;
+            case NIGHT_WATCH -> {
+                if (t < ScheduleRules.WORK_START || t >= ScheduleRules.WORK_END) yield ScheduleBlock.WORK;
+                if (t >= ScheduleRules.WORK_END - 1500L) yield ScheduleBlock.LEISURE;
+                yield ScheduleBlock.SLEEP;
+            }
         };
     }
 
@@ -77,10 +87,11 @@ public enum NpcSchedule {
             case LEISURE -> NpcActivity.SIT_TAVERN;
             case WANDER -> NpcActivity.CHAT_NEIGHBOR;
             case WORK -> switch (this) {
-                case TAVERNKEEP, ASSOCIATION_DAY_STAFF, ASSOCIATION_NIGHT_CLERK, STATION_STAFF -> NpcActivity.STAND_COUNTER;
+                case TAVERNKEEP, ASSOCIATION_DAY_STAFF, ASSOCIATION_NIGHT_CLERK, STATION_STAFF, ALWAYS_ON_DUTY -> NpcActivity.STAND_COUNTER;
                 case YSOLDE -> t < ScheduleRules.DAWN_END ? NpcActivity.DRILL_YARD : NpcActivity.NONE;
                 case TOWNSFOLK, CITY_OFFICE, CITY_SHOP -> NpcActivity.TEND_WORKPLACE;
-                case NIGHT_WATCH -> NpcActivity.PATROL;
+                case TOWN_WATCH -> NpcActivity.PATROL;
+                case NIGHT_WATCH -> NpcActivity.DRILL_YARD;
             };
         };
     }

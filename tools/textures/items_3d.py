@@ -2836,6 +2836,92 @@ def koi_bucket(n):
     return k
 
 
+# ================================================================ what the System hands out (§51)
+
+def _rift_key(n, rank, c):
+    """A gate key as long as a hand: a small rift turning in a square gold bow, more teeth, collars and points by rank."""
+    metal = (0xB9A27A, 0xC9A050, 0xD8A83C, 0xE0A834, 0xF0B030, 0xF6BC38)[rank]
+    dim = sum(int(((c >> s) & 255) * 0.36) << s for s in (16, 8, 0))
+    k = Kit(n, a=(metal, "metal"), d=(0x6E4A1C, "worn"), l=(0xFFE6A0, "metal"), v=(dim, "gem"), r=(c, "glow"), w=(0xFFFFFF, "glow"))
+    # the bow, corners cut, with the rift in it
+    k.box(6, 9, 7, 10, 10, 9, "a").box(6, 14, 7, 10, 15, 9, "l").box(5, 10, 7, 6, 14, 9, "a").box(10, 10, 7, 11, 14, 9, "a")
+    k.box(6, 10, 7.4, 10, 14, 8.6, "v", glow=True).box(7, 10.5, 7.1, 9, 13.5, 8.9, "r", glow=True).box(7.5, 11.5, 6.9, 8.5, 12.5, 9.1, "w", glow=True)
+    # collars, shank, foot
+    k.box(6.5, 8, 6.5, 9.5, 9, 9.5, "l").box(7, 7, 7, 9, 8, 9, "d").box(7.5, 1, 7.5, 8.5, 7, 8.5, "a").box(7, 0, 7, 9, 1, 9, "l")
+    # teeth: one more every other rank
+    k.box(8.5, 1, 7.5, 11.5, 2, 8.5, "a").box(10.5, 2, 7.5, 11.5, 3, 8.5, "a").box(8.5, 3, 7.5, 10.5, 4, 8.5, "a")
+    if rank >= 1:
+        k.box(7, 5, 7, 9, 5.6, 9, "l")
+    if rank >= 2:
+        k.box(4.5, 1, 7.5, 7.5, 2, 8.5, "a").box(4.5, 2, 7.5, 5.5, 3, 8.5, "a")
+    if rank >= 3:
+        k.box(5.5, 3, 7.5, 7.5, 4, 8.5, "a").box(4, 11.5, 7.5, 5, 12.5, 8.5, "r", glow=True).box(11, 11.5, 7.5, 12, 12.5, 8.5, "r", glow=True)
+    if rank >= 4:
+        k.box(7.5, 15, 7.5, 8.5, 17, 8.5, "r", glow=True).box(5.5, 14.5, 7.5, 6.5, 16, 8.5, "l").box(9.5, 14.5, 7.5, 10.5, 16, 8.5, "l")
+    if rank >= 5:
+        k.box(4, 13.5, 7.5, 5, 16, 8.5, "a").box(11, 13.5, 7.5, 12, 16, 8.5, "a").box(4, 9.5, 7.5, 5, 10.5, 8.5, "a").box(11, 9.5, 7.5, 12, 10.5, 8.5, "a").box(7.5, 17, 7.5, 8.5, 18, 8.5, "w", glow=True)
+    return k
+
+
+for _i, (_r, _c) in enumerate((("e", 0x4CA8FF), ("d", 0x55E075), ("c", 0xFFE04D), ("b", 0xFF9A3C), ("a", 0xC060FF), ("s", 0xFF4545))):
+    ITEMS[f"rift_key_{_r}"] = lambda n, i=_i, c=_c: _rift_key(n, i, c)
+
+
+def _lid(k, lid, y, parts):
+    """Hinges the lid's cubes at the back edge: shut, ajar or thrown open."""
+    angle = (0, -22.5, -45)[lid]
+    for x0, y0, z0, x1, y1, z1, p, g in parts:
+        k.box(x0, y0, z0, x1, y1, z1, p, ("x", angle, (8, y, 3)) if angle else None, g)
+
+
+def _kind_casket(n, lid):
+    """A jade box with ivory corners, a woven panel on each side and a round clasp; what waits inside is a soft light."""
+    k = Kit(n, a=(0x5FB8A4, "stone"), b=(0x3E8C82, "stone"), d=(0x2A625E, "stone"), g=(0xE8D9A0, "bone"), c=(0x9FE8D4, "cloth"), f=(0xFFFFF0, "glow"), r=(0x8CF0D4, "glow"))
+    k.box(3, 1, 3, 13, 2, 13, "d").box(3, 2, 3, 13, 7, 4, "b").box(3, 2, 12, 13, 7, 13, "b").box(3, 2, 4, 4, 7, 12, "b").box(12, 2, 4, 13, 7, 12, "b")
+    for x in (2.5, 11.5):
+        for z in (2.5, 11.5):
+            k.box(x, 0, z, x + 2, 3, z + 2, "g").box(x + 0.25, 6, z + 0.25, x + 1.75, 7.1, z + 1.75, "g")
+    k.box(5, 3, 12.6, 11, 6, 13.4, "c").box(5, 3, 2.6, 11, 6, 3.4, "c").box(2.6, 3, 5, 3.4, 6, 11, "c").box(12.6, 3, 5, 13.4, 6, 11, "c")
+    k.box(4, 2, 4, 12, 5.5, 12, "r", glow=True)
+    if lid:
+        k.box(6, 5.5, 6, 10, 7 + lid, 10, "f", glow=True).box(4.5, 6 + lid, 7, 5.5, 7 + lid, 8, "f", glow=True).box(10, 7 + lid, 8.5, 11, 8 + lid, 9.5, "f", glow=True)
+    _lid(k, lid, 7, [(2.5, 7, 2.5, 13.5, 9, 13.5, "a", False), (3.5, 9, 3.5, 12.5, 10, 12.5, "a", False), (5, 10, 5, 11, 10.7, 11, "c", False),
+                     (7, 7, 13.2, 9, 9.2, 14, "g", False), (7.5, 7.5, 13.8, 8.5, 8.5, 14.3, "f", True), (2.2, 7, 7, 3, 9.2, 9, "g", False), (13, 7, 7, 13.8, 9.2, 9, "g", False)])
+    return k
+
+
+def _grim_casket(n, lid):
+    """A black iron box on claws, chained crosswise, spikes round its lid and one eye for a lock. It looks shut for a reason."""
+    k = Kit(n, a=(0x4A2A60, "worn"), b=(0x33203F, "worn"), d=(0x1C1026, "metal"), m=(0x8A8494, "metal"), e=(0xC04AE8, "glow"), p=(0x120A18, "ink"), r=(0xA030D8, "glow"), t=(0xD8CFC0, "bone"))
+    k.box(3, 2, 3, 13, 3, 13, "d").box(3, 3, 3, 13, 8, 4, "b").box(3, 3, 12, 13, 8, 13, "b").box(3, 3, 4, 4, 8, 12, "b").box(12, 3, 4, 13, 8, 12, "b")
+    for x, s in ((2.5, -1), (11.5, 1)):
+        for z in (2.5, 11.5):
+            k.box(x, 1, z, x + 2, 4, z + 2, "d").box(x + 0.5 + s * 0.7, 0, z + 0.5, x + 1.5 + s * 0.7, 1.5, z + 1.5, "t")
+    k.box(4, 3, 4, 12, 6, 12, "r", glow=True)
+    # chains, link by link, crossing on the front; they hang loose once it opens
+    for i in range(5):
+        for s in (-1, 1):
+            if lid and i > 2:
+                continue
+            k.c(8 + s * (4.4 - i * 1.0), 3.4 + i * 0.95, 13.35, 1.1, 0.8, 0.7, "m", ("z", s * -45))
+    for y in (3.5, 5, 6.5):
+        k.c(2.7, y, 8, 0.7, 1.1, 1.1 if y != 5 else 1.7, "m").c(13.3, y, 8, 0.7, 1.1, 1.1 if y != 5 else 1.7, "m")
+    if lid:
+        k.box(5, 6, 7, 6, 8 + lid * 2, 8, "e", glow=True).box(9.5, 6, 6, 10.5, 9 + lid * 2, 7, "e", glow=True).box(7.5, 6, 9, 8.5, 7.5 + lid * 1.5, 10, "p")
+    lidparts = [(2.5, 8, 2.5, 13.5, 10, 13.5, "a", False), (3.5, 10, 3.5, 12.5, 11, 12.5, "b", False), (2.2, 8.5, 7, 13.8, 9.5, 9, "m", False), (7, 10, 2.2, 9, 11.4, 13.8, "m", False),
+                (6, 7.4, 13.2, 10, 10.4, 14, "d", False), (6.5, 8, 13.8, 9.5, 9.8, 14.3, "e", True), (7.6, 7.8, 14.1, 8.4, 10, 14.6, "p", False)]
+    for x in (3, 12):
+        for z in (3, 7.5, 12):
+            lidparts.append((x, 10, z, x + 1, 12.5 if z != 7.5 else 11.8, z + 1, "t", False))
+    _lid(k, lid, 8, lidparts)
+    return k
+
+
+for _i, _s in enumerate(("", "_ajar", "_open")):
+    ITEMS["kind_casket" + _s] = lambda n, i=_i: _kind_casket(n, i)
+    ITEMS["grim_casket" + _s] = lambda n, i=_i: _grim_casket(n, i)
+
+
 ICONLESS = {n for n in ITEMS if n.endswith("_egg")} | {"drake_scale", "serpent_scale", "koi_pellet"}
 
 

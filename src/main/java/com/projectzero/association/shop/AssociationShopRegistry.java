@@ -27,7 +27,10 @@ public final class AssociationShopRegistry {
             "town_general", "town_alchemist", "town_scholar", "town_fish", "town_artisan",
             // Bigger Association halls, by hall tier (HallServices)
             "hunter_store_2", "hunter_store_3", "hunter_store_4",
-            "material_exchange_2", "material_exchange_3", "material_exchange_4"
+            "material_exchange_2", "material_exchange_3", "material_exchange_4",
+            // Elves and dwarves (peoples/FolkRole)
+            "elf_lore", "elf_bowyer", "elf_herbs", "elf_weaver", "elf_tea",
+            "dwarf_smithy", "dwarf_brewhall", "dwarf_mason", "dwarf_gems", "dwarf_hearth", "dwarf_lore"
     ).collect(java.util.stream.Collectors.toUnmodifiableMap(id -> id, AssociationShopRegistry::load));
 
     public static List<ShopOffer> offers(String shopId) {

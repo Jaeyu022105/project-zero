@@ -36,6 +36,9 @@ public enum TownJob {
     /** People aboard the trains (transport/TrainCrew); they never live in a town. */
     CONDUCTOR("conductor", "Conductor", NpcSchedule.STATION_STAFF, NpcActivity.NONE, 4),
     TRAIN_DRIVER("train_driver", "Train Driver", NpcSchedule.STATION_STAFF, NpcActivity.NONE, 3),
+    /** Airport staff (transport/BorderControl); they never live in a town either. */
+    BORDER_OFFICER("border_officer", "Border Officer", NpcSchedule.ALWAYS_ON_DUTY, NpcActivity.STAND_COUNTER, 3),
+    CHECK_IN_CLERK("check_in_clerk", "Check-in Clerk", NpcSchedule.ALWAYS_ON_DUTY, NpcActivity.STAND_COUNTER, 3),
     TRAVELLER("traveller", "Traveller", NpcSchedule.TOWNSFOLK, NpcActivity.NONE, 3),
     COMMUTER("commuter", "Commuter", NpcSchedule.TOWNSFOLK, NpcActivity.NONE, 3),
     /** Makes tools, furniture and accessories, some to order (ArtisanOrders). */
@@ -99,7 +102,7 @@ public enum TownJob {
             case SCHOLAR -> new ItemStack(Items.BOOK);
             case FISHMONGER -> new ItemStack(Items.COD);
             case ARTISAN -> new ItemStack(Items.SHEARS);
-            case CONDUCTOR -> new ItemStack(Items.PAPER);
+            case CONDUCTOR, BORDER_OFFICER, CHECK_IN_CLERK -> new ItemStack(Items.PAPER);
             case TRAIN_DRIVER, TRAVELLER, COMMUTER -> ItemStack.EMPTY;
         };
     }

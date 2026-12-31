@@ -1,0 +1,44 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/moorbell",
+        "weight": 3
+      },
+      {
+        "model": "projectzero:block/moorbell",
+        "weight": 3,
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/moorbell",
+        "weight": 3,
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/moorbell",
+        "weight": 3,
+        "y": 270
+      },
+      {
+        "model": "projectzero:block/moorbell_small",
+        "weight": 2
+      },
+      {
+        "model": "projectzero:block/moorbell_small",
+        "weight": 2,
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/moorbell_small",
+        "weight": 2,
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/moorbell_small",
+        "weight": 2,
+        "y": 270
+      }
+    ]
+  }
+}

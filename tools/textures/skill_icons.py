@@ -799,6 +799,9 @@ ICONS = {
     # gods (§36q)
     "tidecall": ("wave", "storm", ""), "stormfall": ("nova", "storm", ""), "warcry": ("howl", "ember", "m"), "gravecall": ("reap", "soul", ""),
     "rouse": ("crown", "shadow", ""), "muster": ("hand_ghost", "shadow", ""),
+    # the other Monarchs (§24c)
+    "high_noon": ("sun", "gold", "r"), "sunlance": ("spear", "ember", ""), "still_edge": ("blade_rain", "steel", "r"), "ten_paces": ("cleave", "steel", ""),
+    "evensong": ("bell", "gold", ""), "kindly_light": ("lantern", "gold", ""), "red_tithe": ("tether", "blood", ""), "blood_price": ("pact", "blood", ""),
 }
 
 

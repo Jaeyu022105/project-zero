@@ -1,0 +1,13 @@
+{
+  "id": "projectzero:vesper_monarch",
+  "rarity": "legendary",
+  "advanced_from": "projectzero:hallowed",
+  "monarch": true,
+  "no_ceiling": true,
+  "stat_bonuses": {
+    "sense": 10,
+    "vitality": 8,
+    "intelligence": 8,
+    "strength": 2
+  }
+}

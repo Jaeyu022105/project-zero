@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:elven_hamlet",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 24,
+    "separation": 12,
+    "salt": 481516233
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "id": "elf_lore",
+  "offers": [
+    {
+      "item": "minecraft:book",
+      "count": 2,
+      "price": 30,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:paper",
+      "count": 12,
+      "price": 18,
+      "stock_per_day": 10,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:experience_bottle",
+      "count": 2,
+      "price": 90,
+      "stock_per_day": 6,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:mana_crystal_shard",
+      "count": 4,
+      "price": 60,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "minecraft:lapis_lazuli",
+      "count": 6,
+      "price": 48,
+      "stock_per_day": 8,
+      "minimum_rank": "E"
+    },
+    {
+      "item": "projectzero:school_rune",
+      "count": 1,
+      "price": 900,
+      "stock_per_day": 1,
+      "minimum_rank": "C",
+      "min_standing": {
+        "faction": "elves",
+        "band": "honored"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:frozen_peaks",
+    "minecraft:jagged_peaks",
+    "minecraft:snowy_slopes",
+    "minecraft:grove",
+    "minecraft:stony_peaks",
+    {
+      "id": "projectzero:frostpine_heights",
+      "required": false
+    },
+    {
+      "id": "projectzero:greywind_heights",
+      "required": false
+    },
+    {
+      "id": "projectzero:mistpine_slopes",
+      "required": false
+    },
+    {
+      "id": "projectzero:cloud_sea_peaks",
+      "required": false
+    },
+    {
+      "id": "projectzero:cloud_columns",
+      "required": false
+    },
+    {
+      "id": "projectzero:stillsnow_plateau",
+      "required": false
+    }
+  ]
+}

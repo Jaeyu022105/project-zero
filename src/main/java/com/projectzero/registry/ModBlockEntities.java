@@ -37,6 +37,11 @@ public final class ModBlockEntities {
                             ModBlocks.BOUNTY_BOARD.get()).build(null));
 
     @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.projectzero.peoples.FolkMarkerBlockEntity>> NAME_STONE =
+            BLOCK_ENTITIES.register("name_stone",
+                    () -> BlockEntityType.Builder.of(com.projectzero.peoples.FolkMarkerBlockEntity::new, ModBlocks.NAME_STONE.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.projectzero.sect.SectPostBlockEntity>> SECT_POST =
             BLOCK_ENTITIES.register("sect_post",
                     () -> BlockEntityType.Builder.of(

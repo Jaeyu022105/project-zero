@@ -173,6 +173,8 @@ public final class ModItems {
             () -> new com.projectzero.association.hall.WrappedCarcassItem(new Item.Properties().stacksTo(8)));
 
     // ---- Hanging Mist Sect Post & Herbalist Pills ----
+    public static final RegistryObject<Item> NAME_STONE = ITEMS.register("name_stone",
+            () -> new BlockItem(ModBlocks.NAME_STONE.get(), new Item.Properties()));
     public static final RegistryObject<Item> SECT_POST = ITEMS.register("sect_post",
             () -> new BlockItem(ModBlocks.SECT_POST.get(), new Item.Properties()));
     public static final RegistryObject<Item> CLEAR_BREATH_PILL = ITEMS.register("clear_breath_pill",

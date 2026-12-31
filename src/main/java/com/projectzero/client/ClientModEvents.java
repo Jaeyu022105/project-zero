@@ -63,9 +63,11 @@ public final class ClientModEvents {
                 });
         for (var staff : ModEntities.ASSOCIATION_STAFF) event.registerEntityRenderer(staff.get(), AssociationStaffRenderer::new);
         event.registerEntityRenderer(ModEntities.TOWNSFOLK.get(), TownsfolkRenderer::new);
+        event.registerEntityRenderer(ModEntities.FOLK.get(), com.projectzero.client.peoples.FolkRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_PERSON.get(), TownsfolkRenderer::new);
         event.registerEntityRenderer(ModEntities.ESCORT_CLIENT.get(), TownsfolkRenderer::new);
         event.registerEntityRenderer(ModEntities.MENTOR.get(), MentorRenderer::new);
+        event.registerEntityRenderer(com.projectzero.registry.ModSystemContent.HIRED_HUNTER.get(), HiredHunterRenderer::new);
         event.registerEntityRenderer(ModEntities.STORY_HUNTER.get(), StoryHunterRenderer::new);
         event.registerEntityRenderer(ModEntities.NPC_GUILD_MEMBER.get(), NpcGuildMemberRenderer::new);
         event.registerEntityRenderer(ModEntities.ASHEN_ROGUE.get(), AshenRogueRenderer::new);
@@ -232,6 +234,7 @@ public final class ClientModEvents {
     public static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(GauntletLayer.WIDE, () -> GauntletLayer.create(false));
         event.registerLayerDefinition(GauntletLayer.SLIM, () -> GauntletLayer.create(true));
+        com.projectzero.client.peoples.FolkRenderer.layers(event);
         event.registerLayerDefinition(BackpackLayer.WIDE, () -> BackpackLayer.create(false));
         event.registerLayerDefinition(BackpackLayer.SLIM, () -> BackpackLayer.create(true));
         event.registerLayerDefinition(com.projectzero.client.anim.Joints.PLAYER, () -> com.projectzero.client.anim.Joints.player(false));
@@ -394,6 +397,7 @@ public final class ClientModEvents {
                 if (!com.projectzero.client.anim.PlayerAnimEvents.addLayerBeforeArmor(renderer, gauntlets)) {
                     renderer.addLayer(gauntlets);
                 }
+                renderer.addLayer(new com.projectzero.client.manners.FaceLayer<>(renderer));
                 renderer.addLayer(new BackpackLayer(renderer, event.getEntityModels(), skin == PlayerSkin.Model.SLIM));
                 renderer.addLayer(new com.projectzero.client.magic.MageGarbLayer(renderer, event.getEntityModels()));
             }
@@ -421,6 +425,9 @@ public final class ClientModEvents {
                 });
             }
             // Charged shards: tier / 10. Picks awakening_shard_t<tier>.
+            for (var casket : java.util.List.of(com.projectzero.registry.ModSystemContent.KIND_CASKET, com.projectzero.registry.ModSystemContent.GRIM_CASKET)) {
+                ItemProperties.register(casket.get(), ProjectZero.id("lid"), (stack, level, entity, seed) -> com.projectzero.store.CasketItem.lid(stack, entity));
+            }
             ItemProperties.register(ModItems.AWAKENING_SHARD.get(), ProjectZero.id("tier"), (stack, level, entity, seed) -> {
                 Integer tier = stack.get(ModDataComponents.SHARD_CHARGE_TIER.get());
                 return tier == null ? 0F : tier / 10F;

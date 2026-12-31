@@ -432,6 +432,9 @@ public final class NpcPoses {
             return sampleMoment(momentId, anim, elapsedTicks, temperament, seedHash);
         }
 
+        com.projectzero.client.manners.HumanClips.Clip clip = com.projectzero.client.manners.HumanClips.of(anim);
+        if (clip != null) return clip.sample(elapsedTicks);
+
         // Per-entity tempo variation (0.88..1.14) * temperament tempo so peers never synchronize.
         float seedTempo = 0.88F + (Math.floorMod(seedHash, 27) / 100.0F);
         float tempo = temperament.tempo() * seedTempo;
@@ -541,8 +544,9 @@ public final class NpcPoses {
     private static Key[] selectCombatKeys(String attackId) {
         if (attackId == null) return COMBAT_ATTACK_SWORD;
         return switch (attackId) {
-            case "low_sweep", "twin_strike_2", "heavy_cleave" -> COMBAT_ATTACK_HEAVY;
-            case "fist_combo", "iron_palm" -> COMBAT_ATTACK_FIST;
+            case "low_sweep", "twin_strike_2", "heavy_cleave",
+                 "thane_hammer_fall", "thane_mountain_blow", "thane_broad_swing", "thane_back_swing", "thane_two_strokes" -> COMBAT_ATTACK_HEAVY;
+            case "fist_combo", "iron_palm", "thane_shoulder" -> COMBAT_ATTACK_FIST;
             case "bow_shot" -> COMBAT_ATTACK_BOW;
             default -> COMBAT_ATTACK_SWORD;
         };

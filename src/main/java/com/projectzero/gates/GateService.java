@@ -790,6 +790,7 @@ public final class GateService {
         DungeonSavedData.DungeonRecord rec = ensureRecord(player.serverLevel(), anchorBe, state);
         if (rec == null) return;
 
+        if (rec.keyOwner != null && !com.projectzero.gates.keyed.KeyGateService.mayEnter(player, rec)) return;
         if (rec.cleared) {
             SystemNotices.system(player, NoticeType.WARNING,
                     Component.literal("This gate has already collapsed.").withStyle(ChatFormatting.GRAY));
@@ -1102,7 +1103,7 @@ public final class GateService {
         ServerLevel dungeonLevel = server.getLevel(DUNGEON);
         if (dungeonLevel != null) {
             for (DungeonSavedData.DungeonRecord rec : DungeonSavedData.get(dungeonLevel).records()) {
-                if (rec.cleared || rec.hidden || rec.proving) continue;
+                if (rec.cleared || rec.hidden || rec.proving || rec.keyOwner != null) continue;
                 if (!dimId.equals(rec.originDim)) continue;
                 if (level.isLoaded(rec.gateAnchor)
                         && !level.getBlockState(rec.gateAnchor).is(ModBlocks.GATE_PORTAL.get())) {
@@ -1298,7 +1299,7 @@ public final class GateService {
      * or more than {@link GateRules#PORTAL_MAX_BLOCKED_SHARE} of its frame is solid (hill, tree).
      * The rift stands on the highest ground under it, so it never cuts into the land.
      */
-    static @Nullable BlockPos fitLandPortal(ServerLevel level, int gx, int gz, GateSize size, boolean alongX) {
+    public static @Nullable BlockPos fitLandPortal(ServerLevel level, int gx, int gz, GateSize size, boolean alongX) {
         int pw = size.portalWidth();
         int ph = size.portalHeight();
         int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;

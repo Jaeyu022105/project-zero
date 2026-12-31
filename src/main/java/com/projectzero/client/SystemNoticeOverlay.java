@@ -47,10 +47,17 @@ public final class SystemNoticeOverlay {
     private static final int VALUE_RGB = 0xFFFFFF;
 
     private static final int PANEL_W = 166;
+    /** Whole messages are shown: the chat copy is off by default, so what is cut off here would be lost. */
+    private static final int MAX_LINES = 5;
     private static final int GAP = 4;
     private static final int MARGIN = 6;
 
     private static final class ActiveNotice {
+        /** Extra ticks on screen for a body longer than two lines: two seconds a line. */
+        int longer() {
+            return Math.max(0, Math.min(MAX_LINES, Minecraft.getInstance().font.split(body, PANEL_W - 12).size()) - 2) * 40;
+        }
+
         final NoticeType type;
         final String header;
         final Component body;
@@ -125,7 +132,7 @@ public final class SystemNoticeOverlay {
             while (it.hasNext()) {
                 ActiveNotice n = it.next();
                 n.age++;
-                if (n.age >= NoticeRules.TOTAL_TICKS) {
+                if (n.age >= NoticeRules.TOTAL_TICKS + n.longer()) {
                     it.remove();
                 }
             }
@@ -180,7 +187,7 @@ public final class SystemNoticeOverlay {
         for (int i = ACTIVE.size() - 1; i >= 0; i--) {
             ActiveNotice n = ACTIVE.get(i);
             List<FormattedCharSequence> lines = mc.font.split(n.body, PANEL_W - 12);
-            int lineCount = Math.min(2, Math.max(1, lines.size()));
+            int lineCount = Math.min(MAX_LINES, Math.max(1, lines.size()));
             int panelH = 16 + lineCount * 9 + 4;
 
             int targetY = cursorBottom - panelH;
@@ -196,7 +203,7 @@ public final class SystemNoticeOverlay {
             float easeOut = 1F - (1F - slideFrac) * (1F - slideFrac);
             float slideOffsetX = (1F - easeOut) * (PANEL_W + MARGIN + 6);
 
-            int fadeStart = NoticeRules.SLIDE_IN_TICKS + NoticeRules.HOLD_TICKS;
+            int fadeStart = NoticeRules.SLIDE_IN_TICKS + NoticeRules.HOLD_TICKS + n.longer();
             float alpha = age <= fadeStart
                     ? Mth.clamp(0.35F + 0.65F * easeOut, 0F, 1F)
                     : Mth.clamp(1F - (age - fadeStart) / NoticeRules.FADE_OUT_TICKS, 0F, 1F);

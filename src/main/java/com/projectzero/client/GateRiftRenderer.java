@@ -45,6 +45,8 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
     /** Crimson palette for Red Gate rifts (§9). TODO(claude-art): bespoke red-gate rift textures/FX. */
     private static final int RED_GATE_COLOR = 0xE6222E;
     /** White-edged palette for solo Proving Gate rifts (§5). TODO(claude-art): bespoke white-edged rift VFX. */
+    /** A gate opened with a Rift Key: gold streams run into it. */
+    private static final int KEYED_COLOR = 0xFFC64A;
     private static final int PROVING_GATE_COLOR = 0xEEF6FF;
 
     /** Last game tick each rift spawned its inflow motes (one batch per tick, not per frame). */
@@ -92,7 +94,7 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
         GateRank rank = state.getValue(GateBlock.RANK);
         int rgb = exit ? EXIT_COLOR : proving ? PROVING_GATE_COLOR : red ? RED_GATE_COLOR : rank.argb() & 0xFFFFFF;
         float r = ((rgb >> 16) & 0xFF) / 255F, g = ((rgb >> 8) & 0xFF) / 255F, b = (rgb & 0xFF) / 255F;
-        int flowRgb = proving ? PROVING_GATE_COLOR : red ? RED_GATE_COLOR : sea ? SEA_COLOR : broken ? BROKEN_COLOR : rgb;
+        int flowRgb = be.keyOwner() != null ? KEYED_COLOR : proving ? PROVING_GATE_COLOR : red ? RED_GATE_COLOR : sea ? SEA_COLOR : broken ? BROKEN_COLOR : rgb;
         float sr = ((flowRgb >> 16) & 0xFF) / 255F, sg = ((flowRgb >> 8) & 0xFF) / 255F, sb = (flowRgb & 0xFF) / 255F;
 
         float radius = shape.radius();
@@ -134,6 +136,8 @@ public class GateRiftRenderer implements BlockEntityRenderer<GateBlockEntity> {
         suctionStreams(pose, buffers.getBuffer(RenderType.eyes(STREAM)), radius, t, sr, sg, sb, broken);
         if (!ancient) {
             disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * breathe, 0F, r * 0.5F + 0.5F, g * 0.5F + 0.5F, b * 0.5F + 0.5F, 0.015F);
+            // a second, golden lip turning the other way: this rift was opened with a key
+            if (be.keyOwner() != null) disc(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * (1.16F + 0.02F * (float) Math.sin(t * 3F)), t * -12F, sr, sg, sb, 0.02F);
         }
         // Three dimensional toroidal lips catch light at different depths.
         tubeRing(pose, buffers.getBuffer(RenderType.eyes(RING)), radius * 0.98F * (ancient ? 1F : breathe),

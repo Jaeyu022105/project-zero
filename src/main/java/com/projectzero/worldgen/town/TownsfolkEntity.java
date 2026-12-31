@@ -74,9 +74,9 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     };
     private static final Map<UUID, Integer> AMBIENT_CURSOR = new ConcurrentHashMap<>();
 
-    private NpcPlaces places = new NpcPlaces();
-    private ScheduleBlock currentBlock = ScheduleBlock.WANDER;
-    private NpcActivity currentActivity = NpcActivity.NONE;
+    protected NpcPlaces places = new NpcPlaces();
+    protected ScheduleBlock currentBlock = ScheduleBlock.WANDER;
+    protected NpcActivity currentActivity = NpcActivity.NONE;
     private String folkName = "";
     /** Size of the town they live in: better work, city hours and city uniforms. 0 = not looked up yet. */
     private int townTier = 0;
@@ -148,7 +148,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     @Override
     public float mindMinNerve() {
         TownJob j = job();
-        if (j == TownJob.GUARD || j == TownJob.STATION_GUARD) return com.projectzero.npc.mind.MindRules.GUARD_MIN_NERVE;
+        if (j == TownJob.GUARD || j == TownJob.STATION_GUARD || j == TownJob.BORDER_OFFICER) return com.projectzero.npc.mind.MindRules.GUARD_MIN_NERVE;
         if (j == TownJob.SMITH_HELPER) return com.projectzero.npc.mind.MindRules.SMITH_MIN_NERVE;
         return -1.0F;
     }
@@ -234,8 +234,18 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         folkName();
     }
 
+    /** What this person holds during a part of the day. */
+    protected ItemStack propFor(ScheduleBlock block) {
+        return block == ScheduleBlock.WORK ? job().workProp() : ItemStack.EMPTY;
+    }
+
+    /** The shop list this person sells from, or null. */
+    public @Nullable String shopId() {
+        return TownServices.shopFor(job());
+    }
+
     private void syncWorkProp(ScheduleBlock block) {
-        ItemStack desired = (block == ScheduleBlock.WORK) ? job().workProp() : ItemStack.EMPTY;
+        ItemStack desired = propFor(block);
         if (!ItemStack.isSameItem(desired, getMainHandItem())) {
             setItemSlot(EquipmentSlot.MAINHAND, desired);
         }
@@ -254,6 +264,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new com.projectzero.transport.DutyGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         this.goalSelector.addGoal(2, new com.projectzero.npc.mind.MindGoal<>(this));
         this.goalSelector.addGoal(2, new GuardDutyGoal(this));
@@ -268,7 +279,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         super.aiStep();
         if (!this.level().isClientSide()) {
             com.projectzero.npc.anim.NpcAnimController.serverTick(this);
-            if ((this.tickCount + this.getId()) % 20 == 0) {
+            if ((this.tickCount + this.getId()) % 20 == 0 && !com.projectzero.transport.DutyGoal.onDuty(this)) {
                 com.projectzero.npc.schedule.NpcFooting.unstickIfInWall(this);
                 com.projectzero.npc.schedule.NpcFooting.watchdog(this,
                         this.resolveDestination(this.currentBlock, this.level().getDayTime()));
@@ -357,6 +368,8 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
                 com.projectzero.transport.TrainService.onInteractTicketMaster(sp, this);
             } else if (j == TownJob.STATION_GUARD) {
                 com.projectzero.transport.TrainService.onInteractStationGuard(sp, this);
+            } else if (j == TownJob.BORDER_OFFICER || j == TownJob.CHECK_IN_CLERK) {
+                com.projectzero.transport.BorderControl.onInteract(sp, this);
             } else {
                 DialogueService.open(this, sp);
             }
@@ -376,13 +389,18 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
         }
         if (!this.level().isClientSide() && source.getEntity() instanceof ServerPlayer attacker) {
             com.projectzero.standing.StandingService.onHostileAttempt(
-                    attacker, com.projectzero.standing.StandingService.FACTION_FRONTIER_TOWNS);
+                    attacker, factionId());
             com.projectzero.npc.mind.NpcMind.recordHurt(this, attacker);
             com.projectzero.npc.anim.NpcAnimController.onNpcHurt(this);
         } else if (!this.level().isClientSide() && isGuard() && source.getEntity() instanceof net.minecraft.world.entity.monster.Monster) {
             takeBeating(amount);
         }
         return false;
+    }
+
+    /** Past the rule that nobody can hurt townsfolk: for the masters of the Grandmaster duels. */
+    protected final boolean hurtForReal(DamageSource source, float amount) {
+        return super.hurt(source, amount);
     }
 
     @Override
@@ -400,7 +418,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     @Override
     public NpcSchedule npcSchedule() {
         TownJob j = job();
-        if (j == TownJob.GUARD && nightWatch) return NpcSchedule.NIGHT_WATCH;
+        if (j == TownJob.GUARD && nightWatch) return NpcSchedule.TOWN_WATCH;
         if (j.schedule() != NpcSchedule.TOWNSFOLK || townTier() < TownWeek.CITY_TIER) return j.schedule();
         return switch (j) {
             case CLERK, SCHOLAR -> NpcSchedule.CITY_OFFICE;
@@ -503,7 +521,7 @@ public class TownsfolkEntity extends PathfinderMob implements ScheduledNpc, Dial
     public @Nullable DialogueView choose(ServerPlayer player, String optionId) {
         if ("bye".equals(optionId)) return null;
         if (currentBlock != ScheduleBlock.SLEEP || job() == TownJob.TAVERNKEEP) {
-            if ("trade".equals(optionId) && TownServices.shopFor(job()) != null) {
+            if ("trade".equals(optionId) && shopId() != null) {
                 TownServices.openShop(player, this);
                 return null;
             }

@@ -80,7 +80,7 @@ public final class TavernGossipService {
             double bestSq = ScheduleRules.NEARBY_GATE_RUMOR_RADIUS * ScheduleRules.NEARBY_GATE_RUMOR_RADIUS;
             DungeonSavedData.DungeonRecord nearest = null;
             for (DungeonSavedData.DungeonRecord rec : data.records()) {
-                if (rec.cleared || rec.hidden || rec.proving) continue;
+                if (rec.cleared || rec.hidden || rec.proving || rec.keyOwner != null) continue;
                 if (!rec.originDim.equals(level.dimension().location())) continue;
                 double sq = rec.gateAnchor.distSqr(npcPos);
                 if (sq < bestSq) {

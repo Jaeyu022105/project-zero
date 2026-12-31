@@ -1,0 +1,15 @@
+{
+  "id": "projectzero:high_noon",
+  "type": "active",
+  "source": "job",
+  "job": "projectzero:meridian_monarch",
+  "mana_cost": 90,
+  "cooldown_ticks": 900,
+  "unlock_level": 1,
+  "behavior": "projectzero:high_noon",
+  "params": {
+    "radius": 13,
+    "power": 0.6,
+    "duration_ticks": 240
+  }
+}

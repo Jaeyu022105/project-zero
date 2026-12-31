@@ -119,6 +119,8 @@ public final class BuildingRecipes {
             }
             case LOTUS_PARK -> ModernBuildings.lotusPark(ctx);
             case KOI_GARDEN -> KoiGarden.build(ctx);
+            case LANTERNSTAIR, BROADEAVE, CROOKRIDGE, THREESKIRT, MOSSWAIN, THRESHWICK, RUSHWATER, UNDERWAY, RIMEHEARTH, TWINSPIRE, GILDENMOOR, WHITLOW ->
+                    OldTownHouses.build(ctx);
         }
         ctx.finish();
         return ctx.markers;

@@ -891,6 +891,15 @@ public final class ModEntities {
                             .clientTrackingRange(20)
                             .build("skyridge_colossus"));
 
+    /** Elves and dwarves of the settlements (peoples/, §52); the role says which. */
+    public static final RegistryObject<EntityType<com.projectzero.peoples.FolkEntity>> FOLK =
+            ENTITIES.register("folk",
+                    () -> EntityType.Builder.<com.projectzero.peoples.FolkEntity>of(
+                                    com.projectzero.peoples.FolkEntity::new, MobCategory.CREATURE)
+                            .sized(0.6F, 1.95F)
+                            .clientTrackingRange(10)
+                            .build("folk"));
+
     // ---- Frontier Town residents & Story Mentor (§16a, §24b) ----
     public static final RegistryObject<EntityType<com.projectzero.worldgen.town.TownsfolkEntity>> TOWNSFOLK =
             ENTITIES.register("townsfolk",
@@ -1107,6 +1116,7 @@ public final class ModEntities {
         event.put(MIRE_HYDRA.get(), com.projectzero.mobs.hydra.MireHydraEntity.createAttributes().build());
         event.put(MONOLITH_GIANT.get(), com.projectzero.mobs.giant.MonolithGiantEntity.createAttributes().build());
         event.put(SKYRIDGE_COLOSSUS.get(), com.projectzero.mobs.giant.SkyridgeColossusEntity.createAttributes().build());
+        event.put(FOLK.get(), com.projectzero.peoples.FolkEntity.createAttributes().build());
         event.put(TOWNSFOLK.get(), com.projectzero.worldgen.town.TownsfolkEntity.createAttributes().build());
         event.put(ESCORT_CLIENT.get(), com.projectzero.association.escort.EscortClientEntity.createAttributes().build());
         event.put(TRAIN_PERSON.get(), com.projectzero.worldgen.town.TownsfolkEntity.createAttributes().build());

@@ -45,6 +45,9 @@ public final class NpcAnimController {
         public int idleQuietTicks = 0;
         public int nextIdleVariantAt = 240;
         public boolean wasSleeping = false;
+        /** The line being said: its mood, how much of it is left, and when the speaker next shows they listen. */
+        DialogueMood talkMood = DialogueMood.NEUTRAL;
+        int talkRemaining, nextListenAt;
         public final Map<UUID, Long> lastGreetedPlayer = new ConcurrentHashMap<>();
     }
 
@@ -58,26 +61,22 @@ public final class NpcAnimController {
         TRACKERS.clear();
     }
 
-    /** Picks and plays a mood-appropriate talk gesture on an NPC when a dialogue line opens/advances. */
-    public static void onDialogueLine(PathfinderMob mob, DialogueMood mood) {
+    /** Starts the hands moving for a dialogue line; they go on for as long as {@code line} takes to say (§49). */
+    public static void onDialogueLine(PathfinderMob mob, DialogueMood mood, @Nullable String line) {
         if (!(mob instanceof AnimatedNpc anim)) return;
         if (anim.isForcedAnim()) return;
         if (anim.syncedAnim().isMomentPhase()) {
             anim.clearSyncedMoment();
         }
-        NpcAnimId gesture = switch (mood) {
-            case HAPPY -> mob.getRandom().nextBoolean() ? NpcAnimId.TALK_HAPPY : NpcAnimId.TALK_NOD;
-            case WORRIED -> mob.getRandom().nextBoolean() ? NpcAnimId.TALK_WORRIED : NpcAnimId.TALK_HEAD_SHAKE;
-            case ANGRY -> mob.getRandom().nextBoolean() ? NpcAnimId.TALK_ANGRY : NpcAnimId.TALK_POINT;
-            case NEUTRAL -> switch (mob.getRandom().nextInt(5)) {
-                case 0 -> NpcAnimId.TALK_OPEN_HAND;
-                case 1 -> NpcAnimId.TALK_POINT;
-                case 2 -> NpcAnimId.TALK_SHRUG;
-                case 3 -> NpcAnimId.TALK_NOD;
-                default -> NpcAnimId.TALK_HEAD_SHAKE;
-            };
-        };
-        anim.playTimedAnim(gesture, NpcAnimRules.TALK_GESTURE_TICKS);
+        Tracker tr = trackerOf(mob.getUUID());
+        tr.talkMood = mood;
+        tr.talkRemaining = NpcTalk.sayingTicks(line);
+        tr.nextListenAt = tr.talkRemaining + 60 + mob.getRandom().nextInt(80);
+        // A gesture that came with the line (a palm up, a stamp, a nod) is played out first.
+        NpcAnimId now = anim.syncedAnim();
+        if (mob.tickCount - anim.syncedAnimStartTick() <= 2 && tr.timedRemaining > 0
+                && (now.isClip() && !now.talking() || now == NpcAnimId.WORK_RECEPTION_STAMP)) return;
+        anim.playTimedAnim(NpcTalk.gesture(mood, mob.getRandom(), now), NpcTalk.ticks(mob.getRandom()));
     }
 
     /** Triggers a hurt flinch reaction on any {@link AnimatedNpc}. */
@@ -136,7 +135,11 @@ public final class NpcAnimController {
         // 3. Tick down timed one-shot animations (talk gestures, greets, stamp, pour, flinch, toast, laugh).
         if (tr.timedRemaining > 0) {
             tr.timedRemaining--;
-            if (tr.timedRemaining == 0 && !anim.syncedAnim().isMomentPhase()) {
+            if (tr.talkRemaining > 0) tr.talkRemaining--;
+            if (tr.nextListenAt > 0) tr.nextListenAt--;
+            if (tr.timedRemaining == 0 && tr.talkRemaining > 12 && !anim.syncedAnim().isMomentPhase() && DialogueService.isEntityTalking(mob)) {
+                anim.playTimedAnim(NpcTalk.gesture(tr.talkMood, mob.getRandom(), anim.syncedAnim()), NpcTalk.ticks(mob.getRandom()));
+            } else if (tr.timedRemaining == 0 && !anim.syncedAnim().isMomentPhase()) {
                 anim.setSyncedAnim(NpcAnimId.NONE);
             }
             return;
@@ -144,7 +147,14 @@ public final class NpcAnimController {
 
         // 4. Do not override active Life Moments or active dialogue!
         if (anim.syncedAnim().isMomentPhase()) return;
-        if (DialogueService.isEntityTalking(mob)) return;
+        if (DialogueService.isEntityTalking(mob)) {
+            tr.talkRemaining = 0;
+            if (--tr.nextListenAt <= 0) {
+                tr.nextListenAt = 110 + mob.getRandom().nextInt(120);
+                if (anim.syncedAnim() == NpcAnimId.NONE) anim.playTimedAnim(NpcTalk.listening(mob.getRandom()), 44);
+            }
+            return;
+        }
 
         // 5. Run lightweight ambient checks every REACTION_CHECK_INTERVAL ticks (staggered by entity id).
         if ((mob.tickCount + mob.getId()) % NpcAnimRules.REACTION_CHECK_INTERVAL != 0) return;
@@ -190,6 +200,12 @@ public final class NpcAnimController {
 
         // 5d. Schedule / role-driven activity loops when standing at their station!
         if (!moving && mob instanceof ScheduledNpc sched) {
+            PathfinderMob partner = NpcTalk.partner(mob);
+            if (partner != null) {
+                tr.idleQuietTicks = 0;
+                NpcTalk.chat(mob, anim, partner);
+                return;
+            }
             NpcAnimId desired = resolveActivityAnim(level, mob, sched.currentNpcActivity());
             if (desired != NpcAnimId.NONE) {
                 // Tavern social sparkles: occasional toast or laugh with a neighbor!
@@ -242,7 +258,7 @@ public final class NpcAnimController {
             case DRILL_YARD -> NpcAnimId.COMBAT_READY;
             case PATROL -> NpcAnimId.IDLE_HANDS_BEHIND_BACK;
             case SIT_TAVERN -> NpcAnimId.EAT_DRINK;
-            case CHAT_NEIGHBOR -> NpcAnimId.TALK_OPEN_HAND;
+            case CHAT_NEIGHBOR -> NpcAnimId.NONE;     // nobody to talk to yet
             case STAND_COUNTER -> {
                 if (mob instanceof AssociationStaffEntity staff) {
                     yield switch (staff.role()) {
@@ -259,6 +275,9 @@ public final class NpcAnimController {
                 if (mob instanceof TownsfolkEntity folk && folk.job() == TownJob.TAVERNKEEP) {
                     yield NpcAnimId.WORK_TAVERN_WIPE;
                 }
+                if (mob instanceof TownsfolkEntity folk && (folk.job() == TownJob.STATION_GUARD || folk.job() == TownJob.BORDER_OFFICER)) {
+                    yield NpcAnimId.IDLE_HANDS_BEHIND_BACK;
+                }
                 yield NpcAnimId.WORK_SHOPKEEP_ARRANGE;
             }
             case TEND_WORKPLACE -> {
@@ -274,8 +293,8 @@ public final class NpcAnimController {
                         case TANNER -> NpcAnimId.WORK_TANNER_SCRAPE;
                         case SHOPKEEP -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
                         case TAVERNKEEP -> NpcAnimId.WORK_TAVERN_WIPE;
-                        case GUARD, STATION_GUARD -> NpcAnimId.IDLE_HANDS_BEHIND_BACK;
-                        case TICKET_MASTER -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
+                        case GUARD, STATION_GUARD, BORDER_OFFICER -> NpcAnimId.IDLE_HANDS_BEHIND_BACK;
+                        case TICKET_MASTER, CHECK_IN_CLERK -> NpcAnimId.WORK_SHOPKEEP_ARRANGE;
                         case PRIEST -> NpcAnimId.WORK_PRIEST_PRAY;
                         case ALCHEMIST -> (mob.tickCount / 160) % 2 == 0 ? NpcAnimId.WORK_TAVERN_POUR : NpcAnimId.WORK_APPRAISER_WEIGH;
                         case HEALER -> (mob.tickCount / 200) % 2 == 0 ? NpcAnimId.WORK_RECEPTION_WRITE : NpcAnimId.WORK_APPRAISER_WEIGH;
