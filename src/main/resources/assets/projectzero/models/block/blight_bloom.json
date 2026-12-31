@@ -1,0 +1,463 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "cap": "projectzero:block/blight_cap",
+    "stem": "projectzero:block/blight_stem",
+    "gill": "projectzero:block/blight_gill",
+    "particle": "projectzero:block/blight_cap"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        0,
+        6
+      ],
+      "to": [
+        10,
+        8,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stem"
+        },
+        "south": {
+          "texture": "#stem"
+        },
+        "east": {
+          "texture": "#stem"
+        },
+        "west": {
+          "texture": "#stem"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        11,
+        1.5,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stem"
+        },
+        "south": {
+          "texture": "#stem"
+        },
+        "east": {
+          "texture": "#stem"
+        },
+        "west": {
+          "texture": "#stem"
+        },
+        "up": {
+          "texture": "#stem"
+        },
+        "down": {
+          "texture": "#stem"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        8,
+        2
+      ],
+      "to": [
+        14,
+        11,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cap"
+        },
+        "south": {
+          "texture": "#cap"
+        },
+        "east": {
+          "texture": "#cap"
+        },
+        "west": {
+          "texture": "#cap"
+        },
+        "up": {
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        7.98,
+        2
+      ],
+      "to": [
+        14,
+        8,
+        14
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gill"
+        }
+      },
+      "forge_data": {
+        "block_light": 8,
+        "sky_light": 8
+      }
+    },
+    {
+      "from": [
+        4.28,
+        11,
+        4.28
+      ],
+      "to": [
+        11.719999999999999,
+        13.1,
+        11.719999999999999
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cap"
+        },
+        "south": {
+          "texture": "#cap"
+        },
+        "east": {
+          "texture": "#cap"
+        },
+        "west": {
+          "texture": "#cap"
+        },
+        "up": {
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "from": [
+        2.2,
+        0,
+        10.2
+      ],
+      "to": [
+        4.2,
+        4,
+        12.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stem"
+        },
+        "south": {
+          "texture": "#stem"
+        },
+        "east": {
+          "texture": "#stem"
+        },
+        "west": {
+          "texture": "#stem"
+        }
+      }
+    },
+    {
+      "from": [
+        0.8000000000000003,
+        4,
+        8.799999999999999
+      ],
+      "to": [
+        5.6,
+        5.4,
+        13.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cap"
+        },
+        "south": {
+          "texture": "#cap"
+        },
+        "east": {
+          "texture": "#cap"
+        },
+        "west": {
+          "texture": "#cap"
+        },
+        "up": {
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "from": [
+        0.8000000000000003,
+        3.98,
+        8.799999999999999
+      ],
+      "to": [
+        5.6,
+        4,
+        13.6
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gill"
+        }
+      },
+      "forge_data": {
+        "block_light": 8,
+        "sky_light": 8
+      }
+    },
+    {
+      "from": [
+        1.7120000000000002,
+        5.4,
+        9.712
+      ],
+      "to": [
+        4.688000000000001,
+        6.38,
+        12.687999999999999
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cap"
+        },
+        "south": {
+          "texture": "#cap"
+        },
+        "east": {
+          "texture": "#cap"
+        },
+        "west": {
+          "texture": "#cap"
+        },
+        "up": {
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "from": [
+        11.4,
+        0,
+        2.6
+      ],
+      "to": [
+        13,
+        5.4,
+        4.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stem"
+        },
+        "south": {
+          "texture": "#stem"
+        },
+        "east": {
+          "texture": "#stem"
+        },
+        "west": {
+          "texture": "#stem"
+        }
+      }
+    },
+    {
+      "from": [
+        9.6,
+        5.4,
+        0.7999999999999998
+      ],
+      "to": [
+        14.799999999999999,
+        6.7,
+        6.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cap"
+        },
+        "south": {
+          "texture": "#cap"
+        },
+        "east": {
+          "texture": "#cap"
+        },
+        "west": {
+          "texture": "#cap"
+        },
+        "up": {
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "from": [
+        9.6,
+        5.380000000000001,
+        0.7999999999999998
+      ],
+      "to": [
+        14.799999999999999,
+        5.4,
+        6.0
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gill"
+        }
+      },
+      "forge_data": {
+        "block_light": 8,
+        "sky_light": 8
+      }
+    },
+    {
+      "from": [
+        10.588,
+        6.7,
+        1.7879999999999998
+      ],
+      "to": [
+        13.812,
+        7.61,
+        5.0120000000000005
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cap"
+        },
+        "south": {
+          "texture": "#cap"
+        },
+        "east": {
+          "texture": "#cap"
+        },
+        "west": {
+          "texture": "#cap"
+        },
+        "up": {
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        0,
+        11.6
+      ],
+      "to": [
+        12.4,
+        2.6,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stem"
+        },
+        "south": {
+          "texture": "#stem"
+        },
+        "east": {
+          "texture": "#stem"
+        },
+        "west": {
+          "texture": "#stem"
+        }
+      }
+    },
+    {
+      "from": [
+        10.0,
+        2.6,
+        10.600000000000001
+      ],
+      "to": [
+        13.399999999999999,
+        3.7,
+        14.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cap"
+        },
+        "south": {
+          "texture": "#cap"
+        },
+        "east": {
+          "texture": "#cap"
+        },
+        "west": {
+          "texture": "#cap"
+        },
+        "up": {
+          "texture": "#cap"
+        }
+      }
+    },
+    {
+      "from": [
+        10.0,
+        2.58,
+        10.600000000000001
+      ],
+      "to": [
+        13.399999999999999,
+        2.6,
+        14.0
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gill"
+        }
+      },
+      "forge_data": {
+        "block_light": 8,
+        "sky_light": 8
+      }
+    },
+    {
+      "from": [
+        10.645999999999999,
+        3.7,
+        11.246
+      ],
+      "to": [
+        12.754,
+        4.470000000000001,
+        13.354000000000001
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cap"
+        },
+        "south": {
+          "texture": "#cap"
+        },
+        "east": {
+          "texture": "#cap"
+        },
+        "west": {
+          "texture": "#cap"
+        },
+        "up": {
+          "texture": "#cap"
+        }
+      }
+    }
+  ]
+}

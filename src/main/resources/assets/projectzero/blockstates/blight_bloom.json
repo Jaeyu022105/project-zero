@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/blight_bloom"
+      },
+      {
+        "model": "projectzero:block/blight_bloom",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/blight_bloom",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/blight_bloom",
+        "y": 270
+      }
+    ]
+  }
+}

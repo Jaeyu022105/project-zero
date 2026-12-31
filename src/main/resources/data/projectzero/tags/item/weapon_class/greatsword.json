@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "projectzero:wyvern_bone_greatsword",
-    "projectzero:iron_greatsword"
+    "projectzero:iron_greatsword",
+    "projectzero:graveborn_edge",
+    "projectzero:unclaimed_blade"
   ]
 }

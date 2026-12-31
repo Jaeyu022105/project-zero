@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "projectzero:block/gate_seed"
+      },
+      {
+        "model": "projectzero:block/gate_seed",
+        "y": 90
+      },
+      {
+        "model": "projectzero:block/gate_seed",
+        "y": 180
+      },
+      {
+        "model": "projectzero:block/gate_seed",
+        "y": 270
+      }
+    ]
+  }
+}

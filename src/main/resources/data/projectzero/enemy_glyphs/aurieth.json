@@ -1,0 +1,39 @@
+{
+  "style": "starchart",
+  "core": "FFF6D8",
+  "edge": "F0B848",
+  "attacks": {
+    "light_lances": [
+      {
+        "at": "fan",
+        "radius": 0.9,
+        "count": 3,
+        "dist": 3.4
+      }
+    ],
+    "feather_fan": [
+      {
+        "at": "back",
+        "radius": 3.0
+      }
+    ],
+    "halo_rain": [
+      {
+        "at": "overhead",
+        "radius": 5.4,
+        "height": 3.0,
+        "hold": 60
+      },
+      {
+        "at": "feet",
+        "radius": 3.6
+      }
+    ],
+    "closing_hands": [
+      {
+        "at": "feet",
+        "radius": 4.0
+      }
+    ]
+  }
+}

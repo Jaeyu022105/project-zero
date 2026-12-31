@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,guardian=moss_shell_sleeper": {
+      "model": "projectzero:block/guardian_heart_moss"
+    },
+    "facing=east,guardian=moss_shell_sleeper": {
+      "model": "projectzero:block/guardian_heart_moss",
+      "y": 90
+    },
+    "facing=south,guardian=moss_shell_sleeper": {
+      "model": "projectzero:block/guardian_heart_moss",
+      "y": 180
+    },
+    "facing=west,guardian=moss_shell_sleeper": {
+      "model": "projectzero:block/guardian_heart_moss",
+      "y": 270
+    },
+    "facing=north,guardian=lanternwhale": {
+      "model": "projectzero:block/guardian_heart_whale"
+    },
+    "facing=east,guardian=lanternwhale": {
+      "model": "projectzero:block/guardian_heart_whale",
+      "y": 90
+    },
+    "facing=south,guardian=lanternwhale": {
+      "model": "projectzero:block/guardian_heart_whale",
+      "y": 180
+    },
+    "facing=west,guardian=lanternwhale": {
+      "model": "projectzero:block/guardian_heart_whale",
+      "y": 270
+    },
+    "facing=north,guardian=hoarfang": {
+      "model": "projectzero:block/guardian_heart_cloud"
+    },
+    "facing=east,guardian=hoarfang": {
+      "model": "projectzero:block/guardian_heart_cloud",
+      "y": 90
+    },
+    "facing=south,guardian=hoarfang": {
+      "model": "projectzero:block/guardian_heart_cloud",
+      "y": 180
+    },
+    "facing=west,guardian=hoarfang": {
+      "model": "projectzero:block/guardian_heart_cloud",
+      "y": 270
+    }
+  }
+}
