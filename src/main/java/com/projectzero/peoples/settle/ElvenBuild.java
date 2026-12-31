@@ -85,7 +85,8 @@ abstract class ElvenBuild extends Draw {
         for (int k = 1; k <= 7; k++) {
             double rr = 7.0 - k * 0.86;
             int y = deck - k;
-            ring(cx, cz, k < 3 ? rr - 1.6 : -1, rr, (x, z, r, a) -> bp.put(x, y, z, k == 1 ? trim : hash(x >> 1, y >> 1, z >> 1) % 5 == 0 ? st(Blocks.STRIPPED_BIRCH_LOG) : POST, Mode.SOFT));
+            boolean top = k == 1;
+            ring(cx, cz, k < 3 ? rr - 1.6 : -1, rr, (x, z, r, a) -> bp.put(x, y, z, top ? trim : hash(x >> 1, y >> 1, z >> 1) % 5 == 0 ? st(Blocks.STRIPPED_BIRCH_LOG) : POST, Mode.SOFT));
         }
         // walls: posts, planks, a band of windows
         Room room = new Room(cx, cz, f, 4.6);

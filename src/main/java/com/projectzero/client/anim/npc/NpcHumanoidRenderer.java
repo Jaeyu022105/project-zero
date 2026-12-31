@@ -39,10 +39,15 @@ public abstract class NpcHumanoidRenderer<T extends PathfinderMob>
         return this.model == this.slimModel;
     }
 
+    /** The body somebody is drawn with, for peoples that are not built like humans. */
+    protected NpcHumanoidModel<T> modelFor(T entity) {
+        return isSlim(entity) ? slimModel : wideModel;
+    }
+
     @Override
     public void render(T entity, float yaw, float partialTicks, PoseStack pose,
                        MultiBufferSource buffers, int light) {
-        this.model = isSlim(entity) ? slimModel : wideModel;
+        this.model = modelFor(entity);
         super.render(entity, yaw, partialTicks, pose, buffers, light);
     }
 
