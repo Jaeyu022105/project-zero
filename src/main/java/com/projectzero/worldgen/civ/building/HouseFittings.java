@@ -237,7 +237,7 @@ final class HouseFittings {
             if (y - s.y0 < 4 || y >= s.y0 + 12 || pass == 0 && !(open.contains(c.to(ROUND[0])) && open.contains(c.to(ROUND[1])) && open.contains(c.to(ROUND[2])) && open.contains(c.to(ROUND[3])))) continue;
             boolean near = false;
             for (Cell o : hung) near |= Math.abs(o.x - c.x) + Math.abs(o.z - c.z) < 5;
-            if (near || h.get(c.x, y, c.z) == null) continue;
+            if (near || !h.full(c.x, y, c.z)) continue;
             h.lamp(c.x, Math.min(y - 1, s.y0 + 5), c.z);
             hung.add(c);
         }

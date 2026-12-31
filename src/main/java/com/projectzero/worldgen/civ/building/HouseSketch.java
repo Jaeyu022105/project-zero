@@ -86,8 +86,8 @@ final class HouseSketch {
             Block beam = dry ? Blocks.STRIPPED_ACACIA_LOG : dark ? Blocks.STRIPPED_DARK_OAK_LOG : Blocks.STRIPPED_SPRUCE_LOG;
             BlockState[] stone = dry ? of(Blocks.MUD_BRICKS, Blocks.PACKED_MUD, Blocks.SMOOTH_SANDSTONE)
                     : p.isKingdom() ? of(Blocks.STONE_BRICKS, Blocks.ANDESITE, Blocks.STONE) : of(Blocks.STONE_BRICKS, Blocks.COBBLESTONE, Blocks.ANDESITE);
-            BlockState[] plaster = dry ? of(Blocks.SMOOTH_SANDSTONE, Blocks.WHITE_TERRACOTTA, Blocks.SMOOTH_SANDSTONE)
-                    : (seed >> 3 & 3) == 0 ? of(Blocks.CALCITE, Blocks.DIORITE, Blocks.CALCITE) : of(Blocks.WHITE_TERRACOTTA, Blocks.SMOOTH_SANDSTONE, Blocks.CALCITE);
+            BlockState[] plaster = dry ? of(Blocks.SMOOTH_SANDSTONE, Blocks.CUT_SANDSTONE, Blocks.SMOOTH_SANDSTONE)
+                    : (seed >> 3 & 1) == 0 ? of(Blocks.SMOOTH_QUARTZ, Blocks.CALCITE, Blocks.SMOOTH_QUARTZ) : of(Blocks.SMOOTH_SANDSTONE, Blocks.SMOOTH_QUARTZ, Blocks.SMOOTH_SANDSTONE);
             return new Look(post.defaultBlockState(), beam.defaultBlockState(),
                     (dry ? Blocks.ACACIA_PLANKS : dark ? Blocks.DARK_OAK_PLANKS : Blocks.SPRUCE_PLANKS).defaultBlockState(),
                     dry ? Blocks.ACACIA_STAIRS : dark ? Blocks.DARK_OAK_STAIRS : Blocks.SPRUCE_STAIRS,
@@ -328,20 +328,26 @@ final class HouseSketch {
 
         private @Nullable Roof best(int x, int z) {
             Roof b = null;
-            for (Roof r : roofs) if (r.has(x, z) && (b == null || r.high(x, z) > b.high(x, z))) b = r;
+            for (Roof r : roofs) if (!r.rides && r.has(x, z) && (b == null || r.high(x, z) > b.high(x, z))) b = r;
             return b;
         }
 
         private void draw() {
             for (int x = -PAD; x < w + PAD; x++) for (int z = -PAD; z < d + PAD; z++) {
                 Roof r = best(x, z);
-                if (r == null) continue;
+                if (r != null) draw(r, x, z);
+                for (Roof o : roofs) if (o.rides && o.has(x, z) && (r == null || o.high(x, z) > r.high(x, z))) draw(o, x, z);
+            }
+        }
+
+        private void draw(Roof r, int x, int z) {
+            {
                 int hi = r.high(x, z), low = r.low(x, z), yt = r.topCell(x, z), yb = Math.min(yt, r.bottom(x, z));
                 Direction up = r.up(x, z);
                 Cover c = coverAt(x, yt, z);
                 set(x, yt, z, (hi & 1) == 1 ? slab(c.slab, false) : hi - low >= 2 && up != null ? stair(c.stairs, up, false) : c.full);
                 for (int y = yt - 1; y > yb; y--) set(x, y, z, coverAt(x, y, z).full);
-                if (yb < yt) set(x, yb, z, look.board);
+                if (yb < yt) set(x, yb, z, (low & 1) == 0 ? look.board : coverAt(x, yb, z).full); // hidden behind the course below, or not
                 // the barge board: a dark timber edge under the roof at a gable end
                 if (r.trim(x, z) && up != null) {
                     int y = yb - 1;
@@ -362,6 +368,8 @@ final class HouseSketch {
         private final int[] hi, low;
         private final Direction[] up;
         private final boolean[] trim, eave;
+        /** A dormer's roof: it stands on the slope of the others, which goes on under its eaves. */
+        boolean rides;
 
         private Roof(int x0, int z0, int x1, int z1) {
             this.x0 = x0; this.z0 = z0; nx = x1 - x0 + 1; nz = z1 - z0 + 1;
@@ -418,6 +426,7 @@ final class HouseSketch {
                 return 0;
             });
             for (Storey s : storeys) if (s.rank == rank && s.floor) each(s, (x, z) -> {
+                if (s.under != null && s.under.has(x, z) && s.y0 >= s.under.bottom(x, z)) return 0; // the slope covers it
                 boolean edge = s.edge(x, z), stony = s.style == Style.STONE || s.style == Style.WORN || s.style == Style.GLASS || s.y0 < 2;
                 Direction run = runOf(s, x, z);
                 set(x, s.y0, z, s.floorOf != null && !edge ? s.floorOf : edge ? stony || s.round && s.style == Style.PLASTER ? stone(x, s.y0, z)
@@ -458,8 +467,8 @@ final class HouseSketch {
     }
 
     private static boolean post(Storey s, int x, int z) {
+        if (s.round) return corner(s, x, z) && Math.min(Math.abs(2 * x - s.x0 - s.x1), Math.abs(2 * z - s.z0 - s.z1)) == 2;
         if (corner(s, x, z)) return true;
-        if (s.round) return false;
         int u = runOf(s, x, z) == E ? Math.min(x - s.x0, s.x1 - x) : Math.min(z - s.z0, s.z1 - z);
         return u % 4 == 0;
     }
@@ -468,7 +477,7 @@ final class HouseSketch {
         boolean post = post(s, x, z);
         int k = y - s.y0;
         return switch (s.style) {
-            case OPEN -> corner(s, x, z) || post ? look.post : null;
+            case OPEN -> post ? look.post : null;
             case STONE -> stone(x, y, z);
             case BOARDS -> post ? look.post : look.board;
             case FRAME -> post ? look.post : s.under != null && k % 4 == 0 ? along(look.beam, runOf(s, x, z)) : plaster(x, y, z);
@@ -673,6 +682,7 @@ final class HouseSketch {
         int x0 = Math.min(fx, bx) - (alongX ? 0 : 2), x1 = Math.max(fx, bx) + (alongX ? 0 : 2);
         int z0 = Math.min(fz, bz) - (alongX ? 2 : 0), z1 = Math.max(fz, bz) + (alongX ? 2 : 0);
         Roof r = l.gable(x0, z0, x1, z1, y + 3, alongX, new int[]{2, 2, 2}, 0);
+        r.rides = true;
         attic(alongX ? Math.min(x, bx) : x - 1, alongX ? z - 1 : Math.min(z, bz), alongX ? Math.max(x, bx) : x + 1, alongX ? z + 1 : Math.max(z, bz),
                 y, r, Style.FRAME, rank).noFloor().joined();
         dormers.add(new int[]{x, y, z, out.get2DDataValue()});

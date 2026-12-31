@@ -308,11 +308,11 @@ public final class OldTownHouses {
         Layer first = h.new Layer(h.look.slate()), second = h.new Layer(h.look.slate()), top = h.new Layer(h.look.slate()), porch = h.new Layer(h.look.slate());
         Storey hall = h.room(4, 4, 16, 16, 1, 5, Style.PLASTER, 0);
         Storey mid = h.room(6, 6, 14, 14, 6, 6, Style.FRAME, 1);
-        Storey high = h.room(7, 7, 13, 13, 12, 6, Style.FRAME, 1);
+        Storey high = h.room(6, 6, 14, 14, 12, 6, Style.FRAME, 1);
         first.hip(2, 2, 18, 18, 6, SKIRT, 4);
-        second.hip(4, 4, 16, 16, 12, SKIRT, 3);
+        second.hip(4, 4, 16, 16, 12, SKIRT, 2);
         Roof r = top.gable(5, 5, 15, 15, 18, true, TALL, 2);
-        Storey attic = h.attic(7, 6, 13, 14, 18, r, Style.BOARDS, 1);
+        Storey attic = h.attic(6, 6, 14, 14, 18, r, Style.BOARDS, 1);
         Roof p = porch.gable(7, 0, 13, 4, 5, false, HOUSE, 0);
         h.attic(8, 1, 12, 3, 4, p, Style.OPEN, 0).noFloor();
         h.raise();
@@ -329,13 +329,13 @@ public final class OldTownHouses {
         glazeAll(h, mid, 4, 2, false, false);
         glazeAll(h, high, 3, 2, false, false);
         h.window(9, 20, 6, N, 3, 2, false, false);
-        h.window(13, 20, 10, E, 1, 2, false, false);
-        h.window(7, 20, 10, W, 1, 2, false, false);
+        h.window(14, 20, 10, E, 1, 2, false, false);
+        h.window(6, 20, 10, W, 1, 2, false, false);
         h.chimney(4, 9, 2, 0, 24);
         h.hearth(6, 1, 9, E, 6);
         h.flight(13, 7, S, 1, 5);
-        h.flight(12, 13, W, 6, 6);
-        h.flight(8, 8, E, 12, 6);
+        h.flight(13, 13, W, 6, 6);
+        h.flight(7, 8, E, 12, 6);
         HouseFittings.furnish(h, hall, Kind.HALL, 0, 5, 5, 11, 15);
         HouseFittings.furnish(h, hall, Kind.KITCHEN, 0, 12, 5, 15, 15);
         HouseFittings.furnish(h, mid, Kind.BEDS, 2);
@@ -777,21 +777,21 @@ public final class OldTownHouses {
 
     /** White and even, with a glasshouse at one end and a garden of hedges round a fountain before it. */
     private static void whitlow(HouseSketch h) {
-        BlockState[] white = {Blocks.CALCITE.defaultBlockState(), Blocks.CALCITE.defaultBlockState(), Blocks.DIORITE.defaultBlockState()};
-        BlockState[] base = {Blocks.POLISHED_DIORITE.defaultBlockState(), Blocks.DIORITE.defaultBlockState(), Blocks.CALCITE.defaultBlockState()};
+        BlockState[] white = {Blocks.SMOOTH_QUARTZ.defaultBlockState(), Blocks.CALCITE.defaultBlockState(), Blocks.SMOOTH_QUARTZ.defaultBlockState()};
+        BlockState[] base = {Blocks.POLISHED_DIORITE.defaultBlockState(), Blocks.POLISHED_DIORITE.defaultBlockState(), Blocks.CALCITE.defaultBlockState()};
         Look l = h.look;
         h.look = new Look(Blocks.QUARTZ_PILLAR.defaultBlockState(), Blocks.QUARTZ_BRICKS.defaultBlockState(), Blocks.SMOOTH_QUARTZ.defaultBlockState(), Blocks.QUARTZ_STAIRS,
                 Blocks.QUARTZ_SLAB, Blocks.DARK_OAK_FENCE, Blocks.DARK_OAK_TRAPDOOR, Blocks.DARK_OAK_DOOR, l.floor(), white, base, Blocks.QUARTZ_STAIRS, Blocks.QUARTZ_SLAB,
                 Blocks.DIORITE_WALL, l.slate(), l.clay(), l.damp(), l.bush(), l.flowerA(), l.flowerB(), l.grass());
         Layer main = h.new Layer(h.look.slate()), west = h.new Layer(h.look.slate()), cone = h.new Layer(h.look.slate());
         int[] mansard = {1, 3, 4, 4, 4, 2, 1};
-        Storey hall = h.room(11, 20, 29, 31, 2, 6, Style.PLASTER, 0), up = h.room(11, 20, 29, 31, 8, 5, Style.PLASTER, 0);
+        Storey hall = h.room(11, 20, 29, 31, 2, 6, Style.BOARDS, 0), up = h.room(11, 20, 29, 31, 8, 5, Style.BOARDS, 0);
         Roof r = main.hip(10, 19, 30, 32, 13, mansard);
         Storey attic = h.attic(11, 20, 29, 31, 13, r, Style.PLASTER, 0);
         Storey porch = h.room(17, 18, 23, 21, 2, 6, Style.PLASTER, 1).joined(), porchUp = h.room(17, 18, 23, 21, 8, 5, Style.PLASTER, 1).joined();
         Roof pr = main.gable(16, 17, 24, 25, 13, false, new int[]{3, 3, 3, 3}, 0);
         Storey porchTop = h.attic(17, 18, 23, 24, 13, pr, Style.PLASTER, 1).joined();
-        Storey wing = h.room(2, 19, 11, 29, 2, 6, Style.PLASTER, 0), wingUp = h.room(2, 19, 11, 29, 8, 4, Style.PLASTER, 0);
+        Storey wing = h.room(2, 19, 11, 29, 2, 6, Style.BOARDS, 0), wingUp = h.room(2, 19, 11, 29, 8, 4, Style.BOARDS, 0);
         west.hip(1, 18, 11, 30, 12, EVEN);
         Storey glass = h.room(29, 22, 38, 29, 2, 5, Style.GLASS, 0);
         Storey tower = h.round(37, 20, 3.3, 2, 6, Style.PLASTER, 2, null), towerUp = h.round(37, 20, 3.3, 8, 5, Style.PLASTER, 2, null);
@@ -812,13 +812,20 @@ public final class OldTownHouses {
         for (int x = 18; x <= 22; x++) h.doorway(x, 2, 20);
         h.doorway(11, 2, 24);
         h.doorway(11, 2, 25);
-        h.doorway(11, 8, 24);
+        h.doorway(11, 8, 22);
         h.doorway(29, 2, 25);
         h.doorway(29, 2, 26);
         h.doorway(36, 2, 23);
         h.doorway(37, 2, 23);
         h.door(20, 2, 31, S);
         h.steps(20, 31, S, 2);
+        // a balcony on columns over the front steps
+        h.door(20, 8, 18, N);
+        for (int x : new int[]{17, 23}) h.box(x, 1, 15, x, 7, 15, h.look.post());
+        for (int x = 16; x <= 24; x++) for (int z = 15; z <= 17; z++) h.set(x, 8, z, h.look.board());
+        for (int x = 16; x <= 24; x++) for (int z = 15; z <= 17; z++) if (z == 15 || x == 16 || x == 24) h.set(x, 9, z, Blocks.DIORITE_WALL.defaultBlockState());
+        for (int x : new int[]{16, 24}) h.set(x, 10, 15, Blocks.LANTERN.defaultBlockState());
+        h.lamp(20, 7, 16);
         for (Storey s : new Storey[]{hall, wing, porch}) glazeAll(h, s, 2, 3, false, false);
         for (Storey s : new Storey[]{up, wingUp, porchUp}) glazeAll(h, s, 2, 2, false, true);
         h.window(20, 15, 18, N, 1, 3, false, false);
