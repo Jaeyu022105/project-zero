@@ -32,6 +32,7 @@ public abstract class NpcHumanoidRenderer<T extends PathfinderMob>
             this.wideModel = this.model;
             this.slimModel = new NpcHumanoidModel<>(ctx.bakeLayer(Joints.PLAYER_SLIM), true);
         }
+        addLayer(new com.projectzero.client.manners.FaceLayer<>(this));
     }
 
     /** Override to return true for slim-armed NPCs (e.g., Ysolde, Receptionist, Tamsin). */
