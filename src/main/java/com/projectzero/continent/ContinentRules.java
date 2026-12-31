@@ -122,10 +122,10 @@ public enum ContinentRules {
     /** The rank a wild monster gets here, or null on a continent that leaves them as they are. */
     public @Nullable GateRank wildRank(RandomSource random) { return wild == null ? null : roll(wild, random); }
 
-    /** A level of that rank inside the band. */
+    /** A level of that rank inside the band, or as near below it as the rank goes. */
     public int level(GateRank rank, RandomSource random) {
         int lo = Math.max(minLevel, rank.minLevel()), hi = Math.min(maxLevel, this == FOUR ? 110 : rank.maxLevel());
-        if (hi < lo) return rank.randomLevel(random);
+        if (hi < lo) return hi - random.nextInt(6); // a rank that ends below the band: its strongest
         return lo + random.nextInt(hi - lo + 1);
     }
 

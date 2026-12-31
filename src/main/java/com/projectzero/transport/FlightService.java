@@ -316,6 +316,9 @@ public final class FlightService {
                 : Component.translatable("dialogue.projectzero.flight.rank_too_low", OUTBOUND_RANK.name(), rank.name());
     }
 
+    /** What an airport here would say to this player about flying to a continent, alone; null when they may. */
+    public static @Nullable Component seal(ServerPlayer player, int to) { return barred(player, player.serverLevel(), to, List.of(player)); }
+
     /** A guest may fly along with somebody who has earned the way (§16i); the bosses there stay locked to them. */
     private static boolean withSomebody(List<ServerPlayer> company, int to) {
         for (ServerPlayer p : company) if (ContinentProgress.open(p, to)) return true;

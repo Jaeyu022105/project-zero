@@ -28,10 +28,16 @@ public final class ContinentCommands {
                                         + (ContinentProgress.start(p) == r.number() ? ", awakened here" : "");
                                 ctx.getSource().sendSuccess(() -> Component.literal(line), false);
                             }
+                            for (int n = 2; n <= ContinentRules.values().length; n++) {
+                                Component no = com.projectzero.transport.FlightService.seal(p, n);
+                                String to = "Flight to " + n + ": ";
+                                ctx.getSource().sendSuccess(() -> Component.literal(to).append(no == null ? Component.literal("allowed") : no), false);
+                            }
                             return 1;
                         }))
                         .then(Commands.literal("seal").then(Commands.argument("seal", IntegerArgumentType.integer(1, 4)).executes(ctx -> {
                             ContinentProgress.grant(ctx.getSource().getPlayerOrException(), ContinentRules.byNumber(IntegerArgumentType.getInteger(ctx, "seal")));
+                            ctx.getSource().sendSuccess(() -> Component.literal("Seal granted."), false);
                             return 1;
                         })))
                         .then(Commands.literal("reset").executes(ctx -> {
