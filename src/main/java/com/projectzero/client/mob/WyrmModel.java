@@ -320,9 +320,9 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
             w.arm.zRot += s * (Mth.sin(p) + 0.25F) * flapAmp * (0.8F + 0.45F * effort);
             // on the way up the wrist folds and the tips trail, so the wing slips through the air it just pushed
             float elbow = Wingbeat.elbow(p) * flapAmp, wrist = Wingbeat.wrist(p) * flapAmp;
-            w.arm.yRot -= s * elbow * 0.30F;
-            w.forearm.yRot -= s * elbow * 0.95F;
-            w.hand.yRot += s * wrist * 1.45F;
+            w.arm.yRot -= s * elbow * 0.70F;         // the elbow back, the wrist forward, the fingers back: the M
+            w.forearm.yRot += s * elbow * 1.15F;
+            w.hand.yRot -= s * wrist * 1.75F;
             w.hand.zRot += s * wrist * 0.35F;
             w.arm2.zRot += s * Mth.sin(p - 0.35F) * flapAmp * 0.25F;
             w.forearm.zRot += s * Mth.sin(p - 0.7F) * flapAmp * 0.4F;
@@ -394,8 +394,9 @@ public class WyrmModel extends HierarchicalModel<AbstractWyrmEntity> {
                 w.arm.zRot += s * (Mth.sin(rp) + 0.2F) * rAmp * 0.8F;
                 w.forearm.zRot += s * Mth.sin(rp - 0.7F) * rAmp * 0.4F;
                 w.hand.zRot += s * Mth.sin(rp - 1.3F) * rAmp * 0.4F;
-                w.forearm.yRot -= s * Wingbeat.elbow(rp) * rAmp * 0.8F;
-                w.hand.yRot += s * Wingbeat.wrist(rp) * rAmp * 1.2F;
+                w.arm.yRot -= s * Wingbeat.elbow(rp) * rAmp * 0.5F;
+                w.forearm.yRot += s * Wingbeat.elbow(rp) * rAmp * 0.9F;
+                w.hand.yRot -= s * Wingbeat.wrist(rp) * rAmp * 1.4F;
                 for (int k = 0; k < w.fingers.length; k++) {
                     w.fingers[k].zRot += s * Mth.sin(rp - 1.6F - k * 0.3F) * rAmp * 0.12F;
                 }

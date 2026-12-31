@@ -782,9 +782,9 @@ public class YoungWyvernModel extends HierarchicalModel<YoungWyvernEntity> {
             w.arm.zRot += s * (flap + 0.25F) * flapAmp * (1F + 0.45F * effort);
             // on the way up the wrist folds and the tips trail, so the wing slips through the air it just pushed
             float elbow = Wingbeat.elbow(p) * flapAmp, wrist = Wingbeat.wrist(p) * flapAmp;
-            w.arm.yRot -= s * elbow * 0.30F;
-            w.forearm.yRot -= s * elbow * 0.95F;
-            w.hand.yRot += s * wrist * 1.45F;
+            w.arm.yRot -= s * elbow * 0.70F;         // the elbow back, the wrist forward, the fingers back: the M
+            w.forearm.yRot += s * elbow * 1.15F;
+            w.hand.yRot -= s * wrist * 1.75F;
             w.hand.zRot += s * wrist * 0.35F;
             w.forearm.zRot += s * Mth.sin(p - 0.7F) * flapAmp * 0.6F;
             w.hand.zRot += s * Mth.sin(p - 1.3F) * flapAmp * 0.45F;

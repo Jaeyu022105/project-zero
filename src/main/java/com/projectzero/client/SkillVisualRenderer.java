@@ -236,7 +236,7 @@ public final class SkillVisualRenderer {
         }
         for (int i = 0; i < seg; i++) {
             float[] m = at[i], n = at[i + 1];
-            float[][] q = {{m[0] * m[2], m[1] * m[2], m[3], 0}, {n[0] * n[2], n[1] * n[2], n[3], 0},
+            float[][] q = {{m[0] * m[2], m[1] * m[2], m[3], 0.55F * m[3]}, {n[0] * n[2], n[1] * n[2], n[3], 0.55F * n[3]},
                            {n[0] * outer, n[1] * outer, n[3], 1}, {m[0] * outer, m[1] * outer, m[3], 1}};
             for (int side = 0; side < 2; side++) {
                 for (int j = 0; j < 4; j++) {
