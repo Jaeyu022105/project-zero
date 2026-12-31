@@ -83,6 +83,14 @@ public final class LandData extends SavedData {
         return t;
     }
 
+    /** Starts a town's survey over: unsold plots go, sold ones stay. Its old stalls and keepers are left standing. */
+    public void restart(String townId) {
+        plots.values().removeIf(p -> p.townId.equals(townId) && p.owner == null);
+        byChunk.values().forEach(l -> l.removeIf(p -> p.townId.equals(townId) && p.owner == null));
+        towns.remove(townId);
+        setDirty();
+    }
+
     public List<Plot> of(UUID owner) { return plots.values().stream().filter(p -> owner.equals(p.owner)).toList(); }
     public List<Plot> in(String townId) { return plots.values().stream().filter(p -> p.townId.equals(townId)).toList(); }
 

@@ -19,9 +19,9 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.Arrays;
 
 /**
- * Op commands for land and builders: {@code /pz land list}, {@code own <plot>} (yours, free),
- * {@code show <plot>}, {@code schematic <house> [style]}, {@code place <x y z> <turns>} and {@code finish} (fills your
- * sites' crates and hurries their crews).
+ * Op commands for land and builders: {@code /pz land list}, {@code restart <town>} (survey it again), {@code own <plot>} (yours, free),
+ * {@code show <plot>}, {@code schematic <house> [style]}, {@code place <x y z> <turns>} {@code supply} (fills the crates
+ * of all sites) and {@code finish} (and hurries their crews).
  */
 public final class LandCommands {
     private LandCommands() {}
@@ -29,6 +29,15 @@ public final class LandCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("pz").requires(s -> s.hasPermission(2)).then(Commands.literal("land")
                 .then(Commands.literal("list").executes(c -> list(c.getSource())))
+                .then(Commands.literal("restart").then(Commands.argument("town", StringArgumentType.greedyString()).executes(c -> {
+                    LandData data = LandData.get(c.getSource().getLevel());
+                    for (TownSavedData.TownRecord t : TownSavedData.get(c.getSource().getLevel()).all()) {
+                        if (!t.name().equalsIgnoreCase(StringArgumentType.getString(c, "town"))) continue;
+                        data.restart(t.id());
+                        return 1;
+                    }
+                    return 0;
+                })))
                 .then(Commands.literal("own").then(Commands.argument("plot", IntegerArgumentType.integer(1)).executes(c -> own(c.getSource(), IntegerArgumentType.getInteger(c, "plot")))))
                 .then(Commands.literal("show").then(Commands.argument("plot", IntegerArgumentType.integer(1)).executes(c -> {
                     Plot p = LandData.get(c.getSource().getLevel()).plot(IntegerArgumentType.getInteger(c, "plot"));
@@ -46,8 +55,9 @@ public final class LandCommands {
                                     IntegerArgumentType.getInteger(c, "turns"));
                             return 1;
                         }))))
+                .then(Commands.literal("supply").executes(c -> BuildSiteService.supply(c.getSource().getLevel(), false)))
                 .then(Commands.literal("finish").executes(c -> {
-                    int n = BuildSiteService.hurry(c.getSource().getLevel());
+                    int n = BuildSiteService.supply(c.getSource().getLevel(), true);
                     c.getSource().sendSuccess(() -> Component.literal(n + " sites supplied"), true);
                     return n;
                 }))));

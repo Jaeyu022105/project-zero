@@ -2,6 +2,9 @@ package com.projectzero.land;
 
 import com.projectzero.worldgen.QuietBuild;
 import com.projectzero.worldgen.civ.BiomeCivPalette;
+import com.projectzero.worldgen.civ.SettlementPlan;
+import com.projectzero.worldgen.civ.SettlementPlanner;
+import com.projectzero.worldgen.continent.Continent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +17,7 @@ import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -38,8 +42,25 @@ public final class Stalls {
         return at(base, Direction.from2DDataValue(facing), i == 0 ? 2 : 4, 1, 1);
     }
 
+    /** What a stall may stand on: squares, the promenade and unused ground, never a street. */
+    private static final java.util.Set<Byte> ROOM = java.util.Set.of(SettlementPlan.TILE_NONE, SettlementPlan.TILE_SQUARE, SettlementPlan.TILE_CRAFT_SQUARE,
+            SettlementPlan.TILE_QUAY_PROMENADE);
+
     /** Whether a stall fits with its counter's middle on this ground block. Nothing is changed. */
     static boolean fits(ServerLevel level, LandData data, BlockPos base, Direction facing) {
+        SettlementPlan plan = SettlementPlanner.findCachedPlanCovering(Continent.orFirst(level), base.getX(), base.getZ());
+        for (int x = 0; x < W; x++) {
+            for (int z = 0; z < D; z++) {
+                BlockPos p = at(base, facing, x, 0, z);
+                // earth under it, not somebody's roof or a cellar
+                for (int y = 1; y <= 4; y++) if (!level.isLoaded(p) || level.getBlockState(p.below(y)).isAir()) return false;
+                if (plan != null ? !ROOM.contains(plan.tileAt(p.getX(), p.getZ())) : !PlotSurvey.natural(level.getBlockState(p))) return false;
+                if (plan != null) for (SettlementPlan.BuildingLot lot : plan.lots) {
+                    BoundingBox b = lot.worldBounds();
+                    if (p.getX() >= b.minX() && p.getX() <= b.maxX() && p.getZ() >= b.minZ() && p.getZ() <= b.maxZ()) return false;
+                }
+            }
+        }
         for (int x = -CLEAR; x < W + CLEAR; x++) {
             for (int z = -CLEAR - 1; z < D + CLEAR; z++) {
                 BlockPos p = at(base, facing, x, 0, z);
