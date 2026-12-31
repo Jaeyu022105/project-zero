@@ -134,7 +134,7 @@ final class FarMesher {
         int col = colors.top(c.groundBlock[k], c.biome[k]);
         if (c.depth[k] > 0) {
             // a pool one block deep is as pale as its floor, like near by
-            col = (c.depth[k] < 5 ? colors.seaColor(c.biome[k], c.depth[k]) : col) & 0xFFFFFF | wet(k);
+            col = (c.depth[k] < 5 ? FarColors.mix(colors.seaColor(c.biome[k], c.depth[k]), 0x5FB2CC, 0.5 - 0.1 * c.depth[k]) : col) & 0xFFFFFF | wet(k);
             // in few steps, or no two squares would be of one colour
             return sea[k] <= 0 ? col : FarColors.mix(col, colors.seaColor(c.biome[k], c.depth[k]), Math.round(sea[k] * 5) / 5.0);
         }

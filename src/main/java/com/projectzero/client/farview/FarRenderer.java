@@ -125,7 +125,7 @@ public final class FarRenderer {
 
     /** Blocks over which the air at sea level takes most of the colour out of the land. */
     public static float haze() {
-        float h = Mth.lerp(SkyState.dusk, 3200F, 2700F);
+        float h = Mth.lerp(SkyState.dusk, 2600F, 2200F);
         h = Mth.lerp(SkyState.rain, h, 1000F);
         return Mth.lerp(SkyState.thunder, h, 600F) / Math.max(0.05F, ClientConfig.FAR_VIEW_HAZE.get().floatValue());
     }
