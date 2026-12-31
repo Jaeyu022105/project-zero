@@ -1,8 +1,9 @@
 package com.projectzero.client;
 
 import com.projectzero.grandmaster.GrandmasterRules;
+import com.projectzero.peoples.FolkRules;
 
-/** Client-side mirror of the local player's Grandmaster Path & 6th stat (Martial Sum, §22i). */
+/** Client-side mirror of the local player's Grandmaster Path & 6th stat (§22i, §48). */
 public final class ClientGrandmasterCache {
     private ClientGrandmasterCache() {}
 
@@ -37,6 +38,22 @@ public final class ClientGrandmasterCache {
     public static boolean hasSpecialStat() {
         return !masteredPathId.isEmpty() && specialStatValue > 0;
     }
+
+    /** Which sixth stat the mastered path gives; names its text and its icon. */
+    public static String specialStatId() { return GrandmasterRules.statOf(masteredPathId); }
+
+    /** What the sixth stat gives now, in whole percents, in the order its description names them. */
+    public static Object[] specialStatPercents() {
+        int v = specialStatValue;
+        return switch (specialStatId()) {
+            case "spirit_affinity" -> new Object[]{percent(v * FolkRules.SPIRIT_MAGIC)};
+            case "anvil_heart" -> new Object[]{percent(v * FolkRules.HEART_DAMAGE), percent(Math.min(FolkRules.HEART_GUARD_MAX, v * FolkRules.HEART_GUARD))};
+            default -> new Object[]{percent(v * GrandmasterRules.UNARMED_STAFF_DAMAGE_PER_POINT), percent(v * GrandmasterRules.POISE_DAMAGE_PER_POINT),
+                    percent(v * GrandmasterRules.SECT_TECHNIQUE_STRENGTH_PER_POINT)};
+        };
+    }
+
+    private static long percent(double part) { return Math.round(part * 100); }
 
     public static boolean holdsMartialSum() {
         return GrandmasterRules.PATH_HANGING_MIST.equals(masteredPathId) && specialStatValue > 0;
