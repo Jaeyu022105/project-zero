@@ -120,11 +120,21 @@ public final class LandService {
         int[] s = PlotSurvey.spot(land.cursor);
         int step = LandRules.SURVEY_STEP;
         if (s[2] * step > town.radius() + LandRules.OUTSKIRTS) {
+            // round again for the spots nobody was near enough to
+            if (land.looked.nextClearBit(0) < land.cursor) {
+                land.cursor = 0;
+                return;
+            }
             land.surveyed = true;
+            land.looked.clear();
             data.setDirty();
             ProjectZero.LOGGER.info("Land survey of {}: {} plots, {} flats", town.name(),
                     data.in(town.id()).stream().filter(p -> p.kind == Plot.Kind.LAND).count(),
                     data.in(town.id()).stream().filter(p -> p.kind == Plot.Kind.APARTMENT).count());
+            return;
+        }
+        if (land.looked.get(land.cursor)) {
+            land.cursor++;
             return;
         }
         int cx = town.center().getX() + s[0] * step, cz = town.center().getZ() + s[1] * step;
@@ -138,7 +148,10 @@ public final class LandService {
             if (s[2] * step - size / 2 < LandRules.SQUARE_KEEP) continue;
             int x0 = cx - size / 2, z0 = cz - size / 2;
             int y = PlotSurvey.look(level, data, x0, z0, size);
-            if (y == PlotSurvey.UNLOADED) return; // wait here until somebody comes closer
+            if (y == PlotSurvey.UNLOADED) {
+                land.cursor++;
+                return;
+            }
             if (y == PlotSurvey.UNFIT || inPark(level, x0, z0, size) || onRailway(level, cx, cz, size)) continue;
             Plot p = new Plot(data.takeId(), town.id(), town.name(), town.tier(), Plot.Kind.LAND,
                     new BoundingBox(x0, level.getMinBuildHeight(), z0, x0 + size - 1, level.getMaxBuildHeight(), z0 + size - 1),
@@ -146,8 +159,8 @@ public final class LandService {
             data.add(p);
             break;
         }
-        land.cursor++;
-        if (full) land.cursor = Integer.MAX_VALUE / 2;
+        land.looked.set(land.cursor++);
+        if (full) land.surveyed = true;
         data.setDirty();
     }
 

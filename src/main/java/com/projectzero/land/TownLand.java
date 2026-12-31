@@ -15,6 +15,8 @@ public final class TownLand {
     /** Index of the next spot to look at; the spots themselves follow from the town ({@link PlotSurvey#spot}). */
     public int cursor;
     public boolean surveyed;
+    /** Spots already looked at; the others were out of reach and get another round. */
+    public java.util.BitSet looked = new java.util.BitSet();
     /** Stalls: the land office, and the curio stall of bigger towns. Packed positions, 0 while not built. */
     public final long[] stalls = new long[2];
     /** Which way each stall's counter looks (2D direction index). */
@@ -41,6 +43,7 @@ public final class TownLand {
         t.putString("town", townId);
         t.putInt("cursor", cursor);
         t.putBoolean("surveyed", surveyed);
+        if (!surveyed) t.putLongArray("looked", looked.toLongArray());
         t.putLongArray("stalls", stalls);
         t.putIntArray("facing", stallFacing);
         t.putInt("staffed", staffed);
@@ -69,6 +72,7 @@ public final class TownLand {
         TownLand l = new TownLand(t.getString("town"));
         l.cursor = t.getInt("cursor");
         l.surveyed = t.getBoolean("surveyed");
+        l.looked = java.util.BitSet.valueOf(t.getLongArray("looked"));
         long[] s = t.getLongArray("stalls");
         System.arraycopy(s, 0, l.stalls, 0, Math.min(2, s.length));
         int[] sf = t.getIntArray("facing");
