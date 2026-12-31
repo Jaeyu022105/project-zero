@@ -110,6 +110,16 @@ public final class NpcScheduleGoal<T extends PathfinderMob & ScheduledNpc> exten
     }
 
     private void performActivity(ScheduleBlock block, NpcActivity activity, BlockPos anchor) {
+        // Having a word with a neighbour: stand still and turn to them (§48).
+        net.minecraft.world.entity.PathfinderMob partner = com.projectzero.npc.anim.NpcTalk.partner(npc);
+        if (partner != null) {
+            npc.getNavigation().stop();
+            npc.getLookControl().setLookAt(partner, 30.0F, 30.0F);
+            float yaw = (float) (net.minecraft.util.Mth.atan2(partner.getZ() - npc.getZ(), partner.getX() - npc.getX()) * 57.29578) - 90.0F;
+            npc.setYRot(yaw);
+            npc.setYBodyRot(yaw);
+            return;
+        }
         switch (activity) {
             case SLEEP_BED -> {
                 if (!npc.isSleeping()) {

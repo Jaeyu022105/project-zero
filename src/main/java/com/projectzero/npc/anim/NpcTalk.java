@@ -1,6 +1,7 @@
 package com.projectzero.npc.anim;
 
 import com.projectzero.npc.dialogue.DialogueMood;
+import com.projectzero.npc.dialogue.DialogueService;
 import com.projectzero.npc.schedule.NpcActivity;
 import com.projectzero.npc.schedule.ScheduledNpc;
 import net.minecraft.util.RandomSource;
@@ -11,11 +12,13 @@ import org.jetbrains.annotations.Nullable;
  * Hands and heads in a conversation (§48): the hands go on for as long as the line takes to say, then the speaker waits
  * and listens; two neighbours chatting take turns, one talking while the other nods along.
  */
-final class NpcTalk {
+public final class NpcTalk {
     private NpcTalk() {}
 
     /** One turn in a chat between neighbours. */
     private static final int TURN = 90;
+    /** How long two of them keep at it, or keep quiet. */
+    private static final int SPELL = 600;
 
     static NpcAnimId gesture(DialogueMood mood, RandomSource random, NpcAnimId last) {
         NpcAnimId pick = last;
@@ -56,9 +59,7 @@ final class NpcTalk {
     static void chat(PathfinderMob mob, AnimatedNpc anim, PathfinderMob peer) {
         mob.getLookControl().setLookAt(peer, 30F, 30F);
         long turn = mob.level().getGameTime() / TURN;
-        int pair = Math.min(mob.getId(), peer.getId()) * 31 + Math.max(mob.getId(), peer.getId());
-        int h = (int) (turn * 0x9E3779B9L) ^ pair * 0x85EBCA6B;
-        h ^= h >>> 13;
+        int h = mix(mob, peer, turn);
         boolean lowSpeaks = (h & 1) == 0;
         boolean speaks = lowSpeaks == mob.getId() < peer.getId();
         RandomSource random = mob.getRandom();
@@ -77,7 +78,37 @@ final class NpcTalk {
         }
     }
 
-    static boolean chatting(PathfinderMob mob) {
-        return mob instanceof ScheduledNpc s && s.currentNpcActivity() == NpcActivity.CHAT_NEIGHBOR;
+    /** How likely two neighbours fall into talk while both do this: always when out for a chat, now and then at work. */
+    private static int talkative(PathfinderMob mob) {
+        if (!(mob instanceof ScheduledNpc s) || mob.isSleeping()) return 0;
+        NpcActivity doing = s.currentNpcActivity();
+        return doing == NpcActivity.CHAT_NEIGHBOR ? 100 : doing == NpcActivity.SIT_TAVERN ? 65
+                : doing == NpcActivity.TEND_WORKPLACE || doing == NpcActivity.SWEEP ? 22 : 0;
+    }
+
+    /** The nearest neighbour this one is having a word with right now, or null. Both come to the same answer. */
+    public static @Nullable PathfinderMob partner(PathfinderMob mob) {
+        int mine = talkative(mob);
+        if (mine == 0 || DialogueService.isEntityTalking(mob)) return null;
+        PathfinderMob best = null;
+        double near = 1.0E9;
+        for (PathfinderMob peer : mob.level().getEntitiesOfClass(PathfinderMob.class, mob.getBoundingBox().inflate(3.2, 1.0, 3.2),
+                m -> m != mob && m instanceof AnimatedNpc && m.isAlive())) {
+            double d = peer.distanceToSqr(mob);
+            if (d >= near || d < 0.3) continue;
+            int chance = Math.min(mine, talkative(peer));
+            if (chance == 0 || Math.floorMod(mix(mob, peer, mob.level().getGameTime() / SPELL), 100) >= chance) continue;
+            near = d;
+            best = peer;
+        }
+        return best != null && !DialogueService.isEntityTalking(best) ? best : null;
+    }
+
+    private static int mix(PathfinderMob a, PathfinderMob b, long time) {
+        int pair = Math.min(a.getId(), b.getId()) * 31 + Math.max(a.getId(), b.getId());
+        int h = (int) (time * 0x9E3779B9L) ^ pair * 0x85EBCA6B;
+        h ^= h >>> 13;
+        h *= 0xC2B2AE35;
+        return h ^ h >>> 16;
     }
 }

@@ -196,13 +196,11 @@ public final class NpcAnimController {
 
         // 5d. Schedule / role-driven activity loops when standing at their station!
         if (!moving && mob instanceof ScheduledNpc sched) {
-            if (sched.currentNpcActivity() == NpcActivity.CHAT_NEIGHBOR) {
-                PathfinderMob peer = findChatPartner(level, mob);
-                if (peer != null) {
-                    tr.idleQuietTicks = 0;
-                    NpcTalk.chat(mob, anim, peer);
-                    return;
-                }
+            PathfinderMob partner = NpcTalk.partner(mob);
+            if (partner != null) {
+                tr.idleQuietTicks = 0;
+                NpcTalk.chat(mob, anim, partner);
+                return;
             }
             NpcAnimId desired = resolveActivityAnim(level, mob, sched.currentNpcActivity());
             if (desired != NpcAnimId.NONE) {
@@ -380,22 +378,6 @@ public final class NpcAnimController {
             }
         }
         return closest;
-    }
-
-    /** The nearest neighbour who is out for a chat as well and not walking off. */
-    private static @Nullable PathfinderMob findChatPartner(ServerLevel level, PathfinderMob self) {
-        PathfinderMob best = null;
-        double near = 1.0E9;
-        for (PathfinderMob peer : level.getEntitiesOfClass(PathfinderMob.class, self.getBoundingBox().inflate(4.0, 1.5, 4.0),
-                m -> m != self && m.isAlive() && !m.isSleeping() && NpcTalk.chatting(m)
-                        && m.getDeltaMovement().horizontalDistanceSqr() < 0.0008)) {
-            double d = peer.distanceToSqr(self);
-            if (d < near) {
-                near = d;
-                best = peer;
-            }
-        }
-        return best;
     }
 
     private static @Nullable PathfinderMob findNearbySocialPeer(ServerLevel level, PathfinderMob self, double radius) {
