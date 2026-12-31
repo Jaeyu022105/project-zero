@@ -1,0 +1,78 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "spar": "projectzero:block/windmill_spar",
+    "cloth": "projectzero:block/windmill_cloth",
+    "particle": "projectzero:block/windmill_spar"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        -4,
+        6.5
+      ],
+      "to": [
+        10,
+        20,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#spar",
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#spar",
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#spar",
+          "uv": [
+            0,
+            0,
+            3.0,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#spar",
+          "uv": [
+            0,
+            0,
+            3.0,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#spar",
+          "uv": [
+            0,
+            0,
+            4,
+            3.0
+          ]
+        },
+        "down": {
+          "texture": "#spar",
+          "uv": [
+            0,
+            0,
+            4,
+            3.0
+          ]
+        }
+      }
+    }
+  ]
+}
