@@ -263,7 +263,21 @@ public final class ModSurfaceRules {
                 ModBiomes.PAINTED_MESAS
         );
         SurfaceRules.RuleSource vanillaAlpine = SurfaceRules.ifTrue(SurfaceRules.not(skipAlpineBiomes), alpineCap());
-        return SurfaceRules.sequence(vanillaAlpine, vanillaCliffs);
+        return SurfaceRules.sequence(vanillaAlpine, vanillaCliffs, inland(74, SurfaceRules.isBiome(Biomes.BEACH, Biomes.SNOWY_BEACH)));
+    }
+
+    /**
+     * Where a shore or a salt flat climbs a mountain, sand and salt stay below: from {@code from} up there is rock on what is
+     * steep and grass on the rest. Else every step of the slope is a yellow or white line from afar (DESIGN-DOCUMENT §43).
+     */
+    private static SurfaceRules.RuleSource inland(int from, SurfaceRules.ConditionSource where) {
+        return SurfaceRules.ifTrue(where, SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
+                SurfaceRules.ifTrue(SurfaceRules.yStartCheck(VerticalAnchor.absolute(from), 1), SurfaceRules.sequence(
+                        cliffBands(),
+                        SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), SurfaceRules.sequence(
+                                SurfaceRules.ifTrue(SurfaceRules.noiseCondition(Noises.SURFACE, 0.45D), COARSE_DIRT),
+                                state(Blocks.GRASS_BLOCK)))),
+                        SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, state(Blocks.DIRT))))));
     }
 
     public static SurfaceRules.RuleSource rules() {
@@ -336,6 +350,6 @@ public final class ModSurfaceRules {
                 SurfaceRules.not(SurfaceRules.isBiome(ModBiomes.TSINGY, ModBiomes.SALT_FLATS, ModBiomes.ICE_CATHEDRAL, ModBiomes.MANA_WASTES, ModBiomes.SHATTERED_PLATEAU)),
                 cliffBands());
 
-        return SurfaceRules.sequence(tsingy, saltFlats, ice, mana, shattered, pzAlpine, pzCliffs, capwood, baobab, geyser, blood, marsh);
+        return SurfaceRules.sequence(tsingy, inland(104, SurfaceRules.isBiome(ModBiomes.SALT_FLATS)), saltFlats, ice, mana, shattered, pzAlpine, pzCliffs, capwood, baobab, geyser, blood, marsh);
     }
 }

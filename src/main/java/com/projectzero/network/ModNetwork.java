@@ -77,8 +77,9 @@ public final class ModNetwork {
     // 81: The far view starts at single blocks (every level one up, §43).
     // 82: Whirlpools (WhirlPacket, §36o).
     // 84: Layers in the far view's tiles, and its landmarks (FarMarksPacket, §43).
-    // 86: The continents: progress, the starting choice and the world chart (SyncContinents-, OpenAwakening-, ChooseStart-, RequestChart- and ContinentChartPacket, §16k).
-    private static final int PROTOCOL_VERSION = 86;
+    // 86: Several red gate worlds (which world, its size and how far its hazard has come in SyncRedGateClockPacket, §9).
+    // 87: The continents: progress, the starting choice and the world chart (SyncContinents-, OpenAwakening-, ChooseStart-, RequestChart- and ContinentChartPacket, §16k).
+    private static final int PROTOCOL_VERSION = 87;
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ProjectZero.id("main"))

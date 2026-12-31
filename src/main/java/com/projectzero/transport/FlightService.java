@@ -237,15 +237,17 @@ public final class FlightService {
             List<Way> ways = ways(level, a, List.of(player));
             if (ways.isEmpty()) return true;
             Way to = b != null ? b.to : ways.get(0);
-            Component refusal = refusal(player, level, to.continent(), seated(level, a));
+            Component refusal = refusal(player, level, a, to.continent(), company(level, a));
             if (refusal != null) {
                 SystemNotices.system(player, NoticeType.WARNING, refusal);
                 return true;
             }
+            if (BorderControl.refuseSeat(player, level, a)) return true;
             sit(player, level, pos, a.lot(), seatId(a), seat);
             if (b == null) BOARDING.put(key(level, a), new Boarding(to));
             findRoute(level, a, to);
-            SystemNotices.system(player, NoticeType.QUEST, Component.translatable("notice.projectzero.flight.boarded", seat + 1, FARE));
+            SystemNotices.system(player, NoticeType.QUEST, BorderControl.hasPass(player, a)
+                    ? Component.translatable("notice.projectzero.flight.boarded_pass", seat + 1) : Component.translatable("notice.projectzero.flight.boarded", seat + 1, FARE));
             if (to.strip()) {
                 SystemNotices.system(player, NoticeType.QUEST, Component.translatable("notice.projectzero.flight.to_strip",
                         Component.translatable("continent.projectzero." + to.continent())));
@@ -287,31 +289,59 @@ public final class FlightService {
     }
 
     /** Why this player may not fly from here, or null. Money is checked again when the plane leaves. */
-    private static @Nullable Component refusal(ServerPlayer player, ServerLevel level, int to, List<ServerPlayer> aboard) {
+    private static @Nullable Component refusal(ServerPlayer player, ServerLevel level, AirportSavedData.Airport from, int to, List<ServerPlayer> company) {
         if (player.isCreative()) return null;
         if (!AssociationService.registered(player) || !AssociationService.hasLicense(player)) {
             return Component.translatable("dialogue.projectzero.flight.need_license");
         }
-        boolean outbound = to > Continent.orFirst(level).number();
-        boolean seals = level.getGameRules().getBoolean(ContinentRules.RULE_SEALS);
-        if (outbound && seals && !ContinentProgress.open(player, to) && !withSomebody(aboard, to)) {
+        Component barred = barred(player, level, to, company);
+        if (barred != null) return barred;
+        // A boarding pass is paid for; without one the fare is taken in the plane, or the border officer steps in.
+        if (!BorderControl.hasPass(player, from) && BorderControl.officer(level, from) == null && WalletService.balance(player) < FARE) return Component.translatable("dialogue.projectzero.train.not_enough_marks", FARE);
+        return null;
+    }
+
+    /** What still keeps this player off the continent, whatever their money: the seal of the one before it (§16k), or a C rank where seals are off. */
+    private static @Nullable Component barred(ServerPlayer player, ServerLevel level, int to, List<ServerPlayer> company) {
+        if (to <= Continent.orFirst(level).number()) return null;
+        if (level.getGameRules().getBoolean(ContinentRules.RULE_SEALS)) {
+            if (ContinentProgress.open(player, to) || withSomebody(company, to)) return null;
             ContinentRules need = ContinentRules.byNumber(to - 1);
             int[] at = ContinentProgress.progress(player, need);
             return Component.translatable(need.bossTypes().isEmpty() ? "dialogue.projectzero.flight.need_seal_gates" : "dialogue.projectzero.flight.need_seal",
                     need.name(), at[0], at[1]);
         }
         HunterRank rank = AssociationService.rank(player);
-        if (outbound && !seals && rank.ordinal() < OUTBOUND_RANK.ordinal()) {
-            return Component.translatable("dialogue.projectzero.flight.rank_too_low", OUTBOUND_RANK.name(), rank.name());
-        }
-        if (WalletService.balance(player) < FARE) return Component.translatable("dialogue.projectzero.train.not_enough_marks", FARE);
-        return null;
+        return rank.ordinal() >= OUTBOUND_RANK.ordinal() ? null
+                : Component.translatable("dialogue.projectzero.flight.rank_too_low", OUTBOUND_RANK.name(), rank.name());
     }
 
-    /** A guest may fly along with somebody aboard who has earned the way (§16i); the bosses there stay locked to them. */
-    private static boolean withSomebody(List<ServerPlayer> aboard, int to) {
-        for (ServerPlayer p : aboard) if (ContinentProgress.open(p, to)) return true;
+    /** A guest may fly along with somebody who has earned the way (§16i); the bosses there stay locked to them. */
+    private static boolean withSomebody(List<ServerPlayer> company, int to) {
+        for (ServerPlayer p : company) if (ContinentProgress.open(p, to)) return true;
         return false;
+    }
+
+    /** The players at this airport, who may fly together. */
+    private static List<ServerPlayer> company(ServerLevel level, AirportSavedData.Airport a) {
+        BlockPos plane = a.lot().toWorld(Airport.PLANE_X, 2, Airport.PLANE_Z);
+        return level.getPlayers(p -> !p.isSpectator() && p.blockPosition().closerThan(plane, 96));
+    }
+
+    /** Why no plane from here takes this player, money aside, or null when one does. */
+    static @Nullable Component mayNotFly(ServerPlayer player, ServerLevel level, AirportSavedData.Airport a) {
+        if (player.isCreative()) return null;
+        if (!AssociationService.registered(player) || !AssociationService.hasLicense(player)) {
+            return Component.translatable("dialogue.projectzero.flight.need_license");
+        }
+        Component why = null;
+        List<ServerPlayer> company = company(level, a);
+        for (Way w : ways(level, a, List.of(player))) {
+            Component barred = barred(player, level, w.continent(), company);
+            if (barred == null) return null;
+            why = barred;
+        }
+        return why;
     }
 
     private static List<ServerPlayer> seated(ServerLevel level, AirportSavedData.Airport a) {
@@ -376,7 +406,7 @@ public final class FlightService {
         }
         List<ServerPlayer> flying = new ArrayList<>();
         for (ServerPlayer p : riders) {
-            Component refusal = b.free ? null : refusal(p, level, b.to.continent(), riders);
+            Component refusal = b.free ? null : refusal(p, level, a, b.to.continent(), riders);
             if (refusal != null) {
                 p.stopRiding();
                 SystemNotices.system(p, NoticeType.WARNING, refusal);
@@ -393,7 +423,7 @@ public final class FlightService {
             }
             return true;
         }
-        for (ServerPlayer p : flying) if (!b.free && !p.isCreative()) WalletService.charge(p, FARE);
+        for (ServerPlayer p : flying) if (!b.free && !p.isCreative() && !BorderControl.usePass(p, a)) WalletService.charge(p, FARE);
         level.playSound(null, planeToWorld(a.lot(), 0, 6, 0), SoundEvents.ELYTRA_FLYING, SoundSource.AMBIENT, 1.0F, 0.6F);
         return true;
     }

@@ -180,7 +180,7 @@ public final class WorldChart {
     /** Green while the player outlevels the land, then gold, then red. */
     private static int bandColor(ContinentRules r) {
         Minecraft mc = Minecraft.getInstance();
-        int level = mc.player == null ? 1 : com.projectzero.leveling.LevelingService.level(mc.player);
+        int level = mc.player == null ? 1 : com.projectzero.client.ClientStatsCache.get().level();
         return level >= r.maxLevel() ? 0xFF66E0A0 : level >= r.minLevel() ? 0xFFFFD34D : 0xFFE06060;
     }
 
