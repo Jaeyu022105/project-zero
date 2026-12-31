@@ -24,15 +24,26 @@ public record RedWorldDefinition(
         List<ResourceLocation> mobSet,
         ResourceLocation boss,
         GateRank lootTier,
-        HazardSpec hazard
+        HazardSpec hazard,
+        GateRank minRank,
+        GateRank maxRank
 ) {
     /**
      * Environmental survival hazard for a red world (§9, Red gate rules v2).
-     * {@code type}: {@code chill} (implemented), {@code heat} / {@code frost} (TODO), or {@code none}.
+     * {@code type}: {@code chill}, {@code heat} or {@code frost} (all in {@link RedHazards}), {@code none}, or the
+     * name of a hazard the world runs itself.
      * {@code active}: {@code night}, {@code day}, or {@code always}.
      */
     public record HazardSpec(String type, String active, float strength) {
         public static final HazardSpec NONE = new HazardSpec("none", "night", 0.0F);
+    }
+
+    /** Whether a gate of this rank can lead here. */
+    public boolean suits(GateRank rank) { return rank.ordinal() >= minRank.ordinal() && rank.ordinal() <= maxRank.ordinal(); }
+
+    private static GateRank rank(JsonObject o, String key, GateRank otherwise) {
+        GateRank r = o.has(key) ? GateRank.byName(o.get(key).getAsString()) : null;
+        return r == null ? otherwise : r;
     }
 
     public static RedWorldDefinition fromJson(String fallbackId, JsonObject o) {
@@ -67,6 +78,7 @@ public record RedWorldDefinition(
         }
 
         return new RedWorldDefinition(id, nameKey, civKey, palette, terrain, radius,
-                List.copyOf(ruins), List.copyOf(mobs), boss, loot, hazard);
+                List.copyOf(ruins), List.copyOf(mobs), boss, loot, hazard,
+                rank(o, "min_rank", GateRank.B), rank(o, "max_rank", GateRank.S));
     }
 }
