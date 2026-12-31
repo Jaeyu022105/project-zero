@@ -723,6 +723,7 @@ public final class RailNetwork {
         }
         if (name.endsWith("world_tree")) return deep ? com.projectzero.worldgen.WorldTreeShape.REACH + 12 : 0;
         if (name.equals("tiered_hollow")) return deep ? 126 : 0;
+        if (s instanceof com.projectzero.worldgen.DragonLairStructure lair) return deep ? lair.halfWidth() + 8 : 0;
         if (name.equals("glass_hollow") || name.equals("scalding_gate")) return deep ? 80 : 0;
         if (s.step() != net.minecraft.world.level.levelgen.GenerationStep.Decoration.SURFACE_STRUCTURES) return 0;
         if (name.startsWith("fernfall_gorge") || name.equals("chainpit") || name.equals("broken_span") || name.equals("thornkeep")) return deep ? 66 : 0;

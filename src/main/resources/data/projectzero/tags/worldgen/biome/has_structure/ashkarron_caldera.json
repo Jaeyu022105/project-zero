@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:badlands",
+    {
+      "id": "projectzero:bloodmoon_steppe",
+      "required": false
+    },
+    {
+      "id": "projectzero:mana_wastes",
+      "required": false
+    }
+  ]
+}

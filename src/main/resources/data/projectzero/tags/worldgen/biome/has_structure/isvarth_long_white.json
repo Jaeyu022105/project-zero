@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "projectzero:hoarcap",
+      "required": false
+    },
+    {
+      "id": "projectzero:whitefell",
+      "required": false
+    },
+    {
+      "id": "projectzero:greyfell",
+      "required": false
+    }
+  ]
+}

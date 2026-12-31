@@ -67,4 +67,7 @@ public final class AncientDragonRules {
     public static final int CALL_HEADROOM = 9;
 
     public static double raisedSize(ShadeRules.Grade grade) { return RAISED_SIZE + RAISED_PER_GRADE * grade.ordinal(); }
+
+    /** A body this long can be called from anywhere beside it, not only from its middle. */
+    public static final double BODY_REACH = 13;
 }

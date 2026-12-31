@@ -6,6 +6,7 @@ import com.projectzero.leveling.LevelingService;
 import com.projectzero.leveling.Stat;
 import com.projectzero.skills.Skill;
 import com.projectzero.mobs.elder.AncientDragonEntity;
+import com.projectzero.mobs.elder.AncientDragonRules;
 import com.projectzero.network.HostActionPacket;
 import com.projectzero.network.ModNetwork;
 import com.projectzero.network.SyncHostPacket;
@@ -49,7 +50,8 @@ public final class ShadeService {
     /** Rouse the Fallen: speaks to the closest boss and to every ordinary body around, all at once. */
     public static boolean castRouse(ServerPlayer player, Skill skill, JsonObject params) {
         if (!holds(player)) return false;
-        List<FallenBossEntity> bodies = player.serverLevel().getEntitiesOfClass(FallenBossEntity.class, player.getBoundingBox().inflate(ShadeRules.ROUSE_RANGE));
+        List<FallenBossEntity> bodies = player.serverLevel().getEntitiesOfClass(FallenBossEntity.class, player.getBoundingBox().inflate(ShadeRules.ROUSE_RANGE + AncientDragonRules.BODY_REACH),
+                b -> player.getBoundingBox().inflate(ShadeRules.ROUSE_RANGE + (AncientDragonEntity.isOne(b.bossType()) ? AncientDragonRules.BODY_REACH : 0)).intersects(b.getBoundingBox()));
         if (bodies.isEmpty()) return deny(player, Component.translatable("message.projectzero.shade.no_corpse"));
         List<ShadeEntry> host = host(player);
         FallenBossEntity boss = bodies.stream().filter(FallenBossEntity::isBoss).min(Comparator.comparingDouble(b -> b.distanceToSqr(player))).orElse(null);

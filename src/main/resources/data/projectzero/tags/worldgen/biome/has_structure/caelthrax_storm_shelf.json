@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "projectzero:stillsnow_plateau",
+      "required": false
+    },
+    {
+      "id": "projectzero:cloud_sea_peaks",
+      "required": false
+    },
+    {
+      "id": "projectzero:prayer_steppe",
+      "required": false
+    }
+  ]
+}

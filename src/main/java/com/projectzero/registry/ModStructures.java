@@ -43,6 +43,10 @@ public final class ModStructures {
             TYPES.register("glass_hollow", () -> () -> com.projectzero.worldgen.GlassHollowStructure.CODEC);
     public static final RegistryObject<StructurePieceType> GLASS_HOLLOW_PIECE =
             PIECES.register("glass_hollow", () -> (StructurePieceType) com.projectzero.worldgen.GlassHollowPiece::new);
+    public static final RegistryObject<StructureType<com.projectzero.worldgen.DragonLairStructure>> DRAGON_LAIR =
+            TYPES.register("dragon_lair", () -> () -> com.projectzero.worldgen.DragonLairStructure.CODEC);
+    public static final RegistryObject<StructurePieceType> DRAGON_LAIR_PIECE =
+            PIECES.register("dragon_lair", () -> (StructurePieceType) com.projectzero.worldgen.DragonLairPiece::new);
 
     public static final RegistryObject<StructureType<FrontierTownStructure>> FRONTIER_TOWN =
             TYPES.register("frontier_town", () -> () -> FrontierTownStructure.CODEC);

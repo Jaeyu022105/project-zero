@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:dragon_lair",
+  "dragon": "caelthrax",
+  "biomes": "#projectzero:has_structure/caelthrax_storm_shelf",
+  "step": "surface_structures",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "terrain_adaptation": "none"
+}

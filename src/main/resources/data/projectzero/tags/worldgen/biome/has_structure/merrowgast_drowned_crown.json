@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:swamp",
+    {
+      "id": "projectzero:drowned_grove",
+      "required": false
+    },
+    {
+      "id": "projectzero:gloamwood",
+      "required": false
+    },
+    {
+      "id": "projectzero:heather_moor",
+      "required": false
+    },
+    {
+      "id": "projectzero:palefir_wilds",
+      "required": false
+    }
+  ]
+}
