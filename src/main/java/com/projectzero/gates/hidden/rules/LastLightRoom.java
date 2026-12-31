@@ -63,7 +63,7 @@ public final class LastLightRoom implements HiddenRuleRoom {
     private static Vec3 light(HiddenDungeonSavedData.RoomInstance room, int t, int length) {
         double part = Math.min(t, WALK) / (WALK / 4.0), whole = Math.floor(part), in = Math.min(1, (part - whole) / 0.78);
         double along = Math.min(1, (whole + in) / 4);
-        return new Vec3(room.entryFloor.getX() + 0.5 + Math.sin(along * Math.PI * 3.5) * 3.6, room.entryFloor.getY() + 2.6,
+        return new Vec3(room.entryFloor.getX() + 0.5 + Math.sin(along * Math.PI * 3.5) * 3.6, room.entryFloor.getY() + 4.2,
                 room.entryFloor.getZ() + SAFE + 0.5 + along * (length - SAFE * 2 - 1));
     }
 
@@ -115,7 +115,7 @@ public final class LastLightRoom implements HiddenRuleRoom {
             if (level.getBlockState(old).isAir()) level.setBlock(old, lamp(), 3);
         }
         level.sendParticles(ParticleTypes.END_ROD, light.x, light.y, light.z, 2, 0.08, 0.08, 0.08, 0.004);
-        level.sendParticles(SkillFx.dust(0xFFE9B0, 2.2F), light.x, light.y, light.z, 3, 0.16, 0.16, 0.16, 0);
+        level.sendParticles(SkillFx.dust(0xFFE9B0, 1.5F), light.x, light.y, light.z, 2, 0.16, 0.16, 0.16, 0);
         if (level.getGameTime() % 5 == 0) SkillFx.ring(level, new Vec3(light.x, room.entryFloor.getY() + 1.08, light.z), RADIUS, SkillFx.dust(0xFFD98A, 1.1F));
         if (level.getGameTime() % 30 == 0) level.playSound(null, light.x, light.y, light.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7F, 1.6F);
     }
