@@ -10,6 +10,7 @@ Last updated: **2026-12-31**
 
 ## Done
 
+- **Old houses from the owner's medieval pictures (2026-12-31, §50):** twelve designs of our own in the first continent's towns, from small jettied houses to a white mansion, with a windmill and a water wheel that turn. New worlds only. Waiting for the owner's look.
 - **Living ground and motion (2026-12-31, §48):** grass that waves in the wind and parts where you walk, eight wild shrubs (new land only), doors, gates and levers that swing, dragon wings that fold on the way up, slashes with a bright edge and flying sparks. Waiting for the owner's look.
 - **Sky Pillars with depth (2026-12-28):** shelves, overhangs, cracks, broken tops and rubble in new land; far cliffs show their rock bands and shadows in every world. Waiting for the owner's look.
 - **Distance haze and no striped mountains (2026-12-31, §43):** far land fades into grey towards the horizon, less so from high up; sand and salt no longer climb mountains and salt pools lie on level ground (new land only).
