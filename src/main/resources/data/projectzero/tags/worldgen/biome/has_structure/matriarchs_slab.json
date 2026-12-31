@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "projectzero:shattered_plateau",
+      "required": false
+    }
+  ]
+}

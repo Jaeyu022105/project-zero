@@ -1,0 +1,14 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "spore_cavern"
+  ],
+  "base": "median",
+  "max_relief": 18,
+  "blend": 12,
+  "water_share": 6,
+  "biomes": "#projectzero:has_structure/spore_cavern",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

@@ -1,0 +1,14 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "jarls_hall"
+  ],
+  "base": "median",
+  "max_relief": 30,
+  "blend": 12,
+  "water_share": 6,
+  "biomes": "#projectzero:has_structure/jarls_hall",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

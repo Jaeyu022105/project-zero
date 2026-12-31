@@ -1,0 +1,14 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "needle_canyon"
+  ],
+  "base": "median",
+  "max_relief": 30,
+  "blend": 12,
+  "water_share": 4,
+  "biomes": "#projectzero:has_structure/needle_canyon",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

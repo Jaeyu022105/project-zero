@@ -66,7 +66,7 @@ ATTACKS = {
         "tail_smash": far(STONE, 20, 90, 28, 3, 9, hit=HEAVY),
         "tail_whirl": blow(STONE, 18, 6.6, 360, 1.0, 24, 110, 22, parry=False, push=1.6, recover=26),
         "spine_volley": far(STONE, 17, 80, 32, 7, 30, parry=True, hit="minecraft:item.trident.throw"),
-        "wall_run": far(STONE, 14, 260, 40, 4, 28, strike=16, end=60, recover=22),
+        "wall_run": far(STONE, 14, 260, 40, 4, 28, strike=16, end=2, recover=8),
         "spine_rain": far(STONE, 24, 220, 30, 0, 28, phase=2, hit="minecraft:item.trident.throw"),
     },
     "ninelamp": {

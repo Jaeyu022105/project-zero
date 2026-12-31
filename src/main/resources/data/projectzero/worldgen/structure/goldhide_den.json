@@ -1,0 +1,14 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "goldhide_den"
+  ],
+  "base": "median",
+  "max_relief": 18,
+  "blend": 12,
+  "water_share": 4,
+  "biomes": "#projectzero:has_structure/goldhide_den",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

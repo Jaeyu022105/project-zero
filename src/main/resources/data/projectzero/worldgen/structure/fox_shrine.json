@@ -1,0 +1,14 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "fox_shrine"
+  ],
+  "base": "median",
+  "max_relief": 24,
+  "blend": 12,
+  "water_share": 4,
+  "biomes": "#projectzero:has_structure/fox_shrine",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

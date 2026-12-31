@@ -39,11 +39,11 @@ public class RimeJarlEntity extends LordEntity {
     @Override
     protected String styleFor(String id) {
         return switch (id) {
-            case "club_sweep" -> "claw";
-            case "frozen_ground", "whiteout" -> "quake";
+            case "club_sweep" -> "clubsweep";
+            case "frozen_ground", "whiteout", "stamp" -> "quake";
             case "ice_throw" -> "invoke";
             case "hall_call" -> "call";
-            default -> "slam";
+            default -> "clubslam";
         };
     }
 

@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:fox_shrine",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 34,
+    "separation": 14,
+    "salt": 932374140
+  }
+}

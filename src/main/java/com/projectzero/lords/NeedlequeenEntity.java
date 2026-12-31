@@ -103,7 +103,7 @@ public class NeedlequeenEntity extends LordEntity {
             double far = hit.getLocation().distanceTo(from);
             if (far < 5 || far >= bestFar) continue;
             bestFar = far;
-            best = hit.getLocation().subtract(dir.scale(1.9)).add(0, -1.2, 0);
+            best = hit.getLocation().subtract(dir.scale(1.9)).add(0, 1.6, 0);
             wall = hit.getLocation();
         }
         return best;

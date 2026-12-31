@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "projectzero:bloodmoon_steppe",
+      "required": false
+    }
+  ]
+}

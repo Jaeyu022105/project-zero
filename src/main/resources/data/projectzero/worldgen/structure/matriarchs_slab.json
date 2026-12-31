@@ -1,0 +1,14 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "matriarchs_slab"
+  ],
+  "site": "sky",
+  "base": "plateau",
+  "hang": 30,
+  "max_relief": 400,
+  "biomes": "#projectzero:has_structure/matriarchs_slab",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

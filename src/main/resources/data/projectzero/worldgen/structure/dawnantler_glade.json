@@ -1,0 +1,14 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "dawnantler_glade"
+  ],
+  "base": "median",
+  "max_relief": 22,
+  "blend": 12,
+  "water_share": 4,
+  "biomes": "#projectzero:has_structure/dawnantler_glade",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

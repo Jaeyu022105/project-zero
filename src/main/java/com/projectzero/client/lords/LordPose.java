@@ -166,6 +166,23 @@ public final class LordPose {
                     if (tip != null) tip.xRot += 0.35F * throwK - 0.20F * k;
                 }
             }
+            case "clubslam" -> {
+                // both fists on the club, up behind the head, and down in front of his feet
+                ModelPart l = parts.get("arm_l"), r = parts.get("arm_r"), hand = parts.get("hand_r");
+                if (r != null) { r.xRot -= 2.75F * up + 0.75F * hit; r.zRot -= 0.12F * (up + hit); r.yRot -= 0.25F * hit; }
+                if (l != null) { l.xRot -= 2.65F * up + 0.95F * hit; l.zRot += 0.10F * (up + hit); l.yRot += 0.35F * hit; }
+                if (hand != null) hand.xRot -= 0.35F * up - 0.25F * hit;
+                if (body != null) { body.xRot -= 0.22F * up - 0.55F * hit; body.y += 1.5F * hit; }
+                if (head != null) head.xRot += 0.15F * up - 0.35F * hit;
+            }
+            case "clubsweep" -> {
+                // the club goes out wide on its own side and comes all the way across at knee height
+                ModelPart l = parts.get("arm_l"), r = parts.get("arm_r");
+                if (r != null) { r.xRot -= 1.05F * up + 0.85F * hit; r.zRot += 0.95F * up - 0.10F * hit; r.yRot += 0.30F * up - 0.80F * hit; }
+                if (l != null) { l.xRot -= 0.5F * up - 0.35F * hit; l.zRot -= 0.35F * (up + hit); }
+                if (body != null) { body.yRot += 0.55F * up - 0.70F * hit; body.xRot += 0.10F * up + 0.24F * hit; }
+                if (head != null) head.yRot -= 0.45F * up - 0.55F * hit;
+            }
             case "gust", "wingslam" -> {
                 if (body != null) { body.xRot -= 0.34F * up - 0.22F * hit; body.y -= 2F * up; }
                 if (neck != null) neck.xRot += 0.22F * up - 0.25F * hit;

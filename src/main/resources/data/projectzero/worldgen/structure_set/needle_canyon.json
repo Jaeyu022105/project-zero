@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "projectzero:needle_canyon",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 34,
+    "separation": 14,
+    "salt": 70733535
+  }
+}

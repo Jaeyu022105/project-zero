@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "mossback_hollow"
+  ],
+  "base": "low",
+  "max_relief": 26,
+  "blend": 12,
+  "biomes": "#projectzero:has_structure/mossback_hollow",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

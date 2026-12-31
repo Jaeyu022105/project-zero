@@ -1,0 +1,13 @@
+{
+  "type": "projectzero:landmark",
+  "templates": [
+    "roc_eyrie"
+  ],
+  "site": "sky",
+  "hang": 44,
+  "max_relief": 30,
+  "biomes": "#projectzero:has_structure/roc_eyrie",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}
