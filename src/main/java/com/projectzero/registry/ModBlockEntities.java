@@ -72,6 +72,10 @@ public final class ModBlockEntities {
                             ModBlocks.RIMECREST_WYVERN_EGG.get(),
                             ModBlocks.CRAGBACK_DRAKE_EGG.get(),
                             ModBlocks.CINDERHORN_DRAKE_EGG.get(),
+                            ModBlocks.SUNCOWL_DRAKE_EGG.get(),
+                            ModBlocks.BELLMANE_DRAKE_EGG.get(),
+                            ModBlocks.SKERRYFIN_DRAKE_EGG.get(),
+                            ModBlocks.KILNHEART_DRAKE_EGG.get(),
                             ModBlocks.STORMTHREAD_SERPENT_EGG.get(),
                             ModBlocks.HAILWING_DRAKE_EGG.get()).build(null));
 

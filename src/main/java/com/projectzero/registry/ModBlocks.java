@@ -258,6 +258,14 @@ public final class ModBlocks {
             () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.CRAGBACK_DRAKE));
     public static final RegistryObject<Block> CINDERHORN_DRAKE_EGG = BLOCKS.register("cinderhorn_drake_egg",
             () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.CINDERHORN_DRAKE));
+    public static final RegistryObject<Block> SUNCOWL_DRAKE_EGG = BLOCKS.register("suncowl_drake_egg",
+            () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.SUNCOWL_DRAKE));
+    public static final RegistryObject<Block> BELLMANE_DRAKE_EGG = BLOCKS.register("bellmane_drake_egg",
+            () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.BELLMANE_DRAKE));
+    public static final RegistryObject<Block> SKERRYFIN_DRAKE_EGG = BLOCKS.register("skerryfin_drake_egg",
+            () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.SKERRYFIN_DRAKE));
+    public static final RegistryObject<Block> KILNHEART_DRAKE_EGG = BLOCKS.register("kilnheart_drake_egg",
+            () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.KILNHEART_DRAKE));
     public static final RegistryObject<Block> STORMTHREAD_SERPENT_EGG = BLOCKS.register("stormthread_serpent_egg",
             () -> new com.projectzero.mobs.drake.WyrmEggBlock(com.projectzero.mobs.drake.WyrmKind.STORMTHREAD_SERPENT));
     public static final RegistryObject<Block> HAILWING_DRAKE_EGG = BLOCKS.register("hailwing_drake_egg",

@@ -169,6 +169,10 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.HAILWING_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.HAILWING_DRAKE));
         event.registerEntityRenderer(ModEntities.CRAGBACK_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.CRAGBACK_DRAKE));
         event.registerEntityRenderer(ModEntities.CINDERHORN_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.CINDERHORN_DRAKE));
+        event.registerEntityRenderer(ModEntities.SUNCOWL_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.SUNCOWL_DRAKE));
+        event.registerEntityRenderer(ModEntities.BELLMANE_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.BELLMANE_DRAKE));
+        event.registerEntityRenderer(ModEntities.SKERRYFIN_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.SKERRYFIN_DRAKE));
+        event.registerEntityRenderer(ModEntities.KILNHEART_DRAKE.get(), ctx -> new com.projectzero.client.mob.WyrmRenderer(ctx, com.projectzero.client.mob.WyrmRigs.KILNHEART_DRAKE));
         event.registerEntityRenderer(ModEntities.STORMTHREAD_SERPENT.get(), com.projectzero.client.mob.StormthreadSerpentRenderer::new);
         event.registerEntityRenderer(ModEntities.WYVERN_BOLT.get(), com.projectzero.client.mob.FlameBoltRenderer.wyvernFire());
         event.registerEntityRenderer(ModEntities.MONOLITH_GIANT.get(), com.projectzero.client.mob.MonolithGiantRenderer::new);
@@ -371,6 +375,10 @@ public final class ClientModEvents {
         event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.RIMECREST_WYVERN.layer(), com.projectzero.client.mob.WyrmRigs::createRimecrestWyvern);
         event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.CRAGBACK_DRAKE.layer(), com.projectzero.client.mob.WyrmRigs::createCragbackDrake);
         event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.CINDERHORN_DRAKE.layer(), com.projectzero.client.mob.WyrmRigs::createCinderhornDrake);
+        event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.SUNCOWL_DRAKE.layer(), com.projectzero.client.mob.WyrmRigs::createSuncowlDrake);
+        event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.BELLMANE_DRAKE.layer(), com.projectzero.client.mob.WyrmRigs::createBellmaneDrake);
+        event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.SKERRYFIN_DRAKE.layer(), com.projectzero.client.mob.WyrmRigs::createSkerryfinDrake);
+        event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.KILNHEART_DRAKE.layer(), com.projectzero.client.mob.WyrmRigs::createKilnheartDrake);
         event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.HAILWING_DRAKE.layer(), com.projectzero.client.mob.WyrmRigs::createHailwingDrake);
         event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.SERPENT_HEAD, com.projectzero.client.mob.WyrmRigs::createSerpentHead);
         event.registerLayerDefinition(com.projectzero.client.mob.WyrmRigs.SERPENT_SEGMENT, com.projectzero.client.mob.WyrmRigs::createSerpentSegment);

@@ -58,6 +58,14 @@ public final class ModFeatures {
             com.projectzero.mobs.drake.WyrmKind.CRAGBACK_DRAKE);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> CINDERHORN_DRAKE_NEST = nest("cinderhorn_drake_nest",
             com.projectzero.mobs.drake.WyrmKind.CINDERHORN_DRAKE);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> SUNCOWL_DRAKE_NEST = nest("suncowl_drake_nest",
+            com.projectzero.mobs.drake.WyrmKind.SUNCOWL_DRAKE);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> BELLMANE_DRAKE_NEST = nest("bellmane_drake_nest",
+            com.projectzero.mobs.drake.WyrmKind.BELLMANE_DRAKE);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> SKERRYFIN_DRAKE_NEST = nest("skerryfin_drake_nest",
+            com.projectzero.mobs.drake.WyrmKind.SKERRYFIN_DRAKE);
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> KILNHEART_DRAKE_NEST = nest("kilnheart_drake_nest",
+            com.projectzero.mobs.drake.WyrmKind.KILNHEART_DRAKE);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> STORMTHREAD_SERPENT_NEST = nest("stormthread_serpent_nest",
             com.projectzero.mobs.drake.WyrmKind.STORMTHREAD_SERPENT);
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> HAILWING_DRAKE_NEST = nest("hailwing_drake_nest",

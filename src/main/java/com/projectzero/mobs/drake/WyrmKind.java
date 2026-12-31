@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.function.Supplier;
 
 /**
- * Catalogue of the six new wyvern, drake, and sky-serpent kinds (DESIGN-DOCUMENT.md §26d).
+ * Catalogue of the wild wyvern, drake, and sky-serpent kinds (DESIGN-DOCUMENT.md §26d, §26h).
  * Excludes the existing Ember Wyvern ({@code young_wyvern}), which stays untouched.
  */
 public enum WyrmKind {
@@ -55,7 +55,32 @@ public enum WyrmKind {
             WyrmRules.HAILWING_WIDTH, WyrmRules.HAILWING_HEIGHT,
             WyrmRules.HAILWING_HP, WyrmRules.HAILWING_ATTACK, WyrmRules.HAILWING_ARMOR, WyrmRules.HAILWING_SPEED,
             false, true, false, 0.0F,
-            () -> ModEntities.HAILWING_DRAKE.get());
+            () -> ModEntities.HAILWING_DRAKE.get()),
+    // §26h (2026-12-30): one drake for each land that had none, and the ember drake of the Under Reach.
+    SUNCOWL_DRAKE(
+            "suncowl_drake", "Suncowl Drake", BodyPlan.DRAKE, GateRank.A,
+            WyrmRules.SUNCOWL_WIDTH, WyrmRules.SUNCOWL_HEIGHT,
+            WyrmRules.SUNCOWL_HP, WyrmRules.SUNCOWL_ATTACK, WyrmRules.SUNCOWL_ARMOR, WyrmRules.SUNCOWL_SPEED,
+            false, true, false, 0.0F,
+            () -> ModEntities.SUNCOWL_DRAKE.get()),
+    BELLMANE_DRAKE(
+            "bellmane_drake", "Bellmane Drake", BodyPlan.DRAKE, GateRank.A,
+            WyrmRules.BELLMANE_WIDTH, WyrmRules.BELLMANE_HEIGHT,
+            WyrmRules.BELLMANE_HP, WyrmRules.BELLMANE_ATTACK, WyrmRules.BELLMANE_ARMOR, WyrmRules.BELLMANE_SPEED,
+            false, true, false, 0.0F,
+            () -> ModEntities.BELLMANE_DRAKE.get()),
+    SKERRYFIN_DRAKE(
+            "skerryfin_drake", "Skerryfin Drake", BodyPlan.DRAKE, GateRank.A,
+            WyrmRules.SKERRYFIN_WIDTH, WyrmRules.SKERRYFIN_HEIGHT,
+            WyrmRules.SKERRYFIN_HP, WyrmRules.SKERRYFIN_ATTACK, WyrmRules.SKERRYFIN_ARMOR, WyrmRules.SKERRYFIN_SPEED,
+            false, true, true, 0.0F,
+            () -> ModEntities.SKERRYFIN_DRAKE.get()),
+    KILNHEART_DRAKE(
+            "kilnheart_drake", "Kilnheart Drake", BodyPlan.DRAKE, GateRank.A,
+            WyrmRules.KILNHEART_WIDTH, WyrmRules.KILNHEART_HEIGHT,
+            WyrmRules.KILNHEART_HP, WyrmRules.KILNHEART_ATTACK, WyrmRules.KILNHEART_ARMOR, WyrmRules.KILNHEART_SPEED,
+            false, true, false, 0.0F,
+            () -> ModEntities.KILNHEART_DRAKE.get());
 
     /** Structural anatomy read by placeholder renderers and Claude's upcoming 3D models. */
     public enum BodyPlan {

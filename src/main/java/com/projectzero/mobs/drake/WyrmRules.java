@@ -120,6 +120,43 @@ public final class WyrmRules {
         return kind == WyrmKind.HAILWING ? WyrmRiding.STAMINA_DRAIN_FLAP * HAILWING_FLAP_STAMINA_MULT : WyrmRiding.STAMINA_DRAIN_FLAP;
     }
 
+    // ---- The drakes of 2026-12-30 (DESIGN §26h) ----
+    public static final float SUNCOWL_WIDTH = 2.6F;
+    public static final float SUNCOWL_HEIGHT = 2.1F;
+    public static final double SUNCOWL_HP = 230.0;
+    public static final double SUNCOWL_ATTACK = 13.5;
+    public static final double SUNCOWL_ARMOR = 8.0;
+    public static final double SUNCOWL_SPEED = 0.36;
+    public static final float SUNCOWL_SIZE = 1.9F;
+    public static final double SUNCOWL_BREATH_RANGE = 9.0;
+    public static final float BELLMANE_WIDTH = 3.2F;
+    public static final float BELLMANE_HEIGHT = 2.3F;
+    public static final double BELLMANE_HP = 280.0;
+    public static final double BELLMANE_ATTACK = 14.5;
+    public static final double BELLMANE_ARMOR = 12.0;
+    public static final double BELLMANE_SPEED = 0.27;
+    public static final float BELLMANE_SIZE = 1.9F;
+    public static final float SKERRYFIN_WIDTH = 3.0F;
+    public static final float SKERRYFIN_HEIGHT = 2.3F;
+    public static final double SKERRYFIN_HP = 300.0;
+    public static final double SKERRYFIN_ATTACK = 14.5;
+    public static final double SKERRYFIN_ARMOR = 10.0;
+    public static final double SKERRYFIN_SPEED = 0.28;
+    public static final float SKERRYFIN_SIZE = 2.0F;
+    public static final double SKERRYFIN_BREATH_RANGE = 11.0;
+    public static final float KILNHEART_WIDTH = 3.8F;
+    public static final float KILNHEART_HEIGHT = 2.4F;
+    public static final double KILNHEART_HP = 380.0;
+    public static final double KILNHEART_ATTACK = 17.0;
+    public static final double KILNHEART_ARMOR = 14.0;
+    public static final double KILNHEART_SPEED = 0.25;
+    public static final float KILNHEART_SIZE = 2.1F;
+    public static final double KILNHEART_BREATH_RANGE = 12.0;
+    public static final int SUNCOWL_BLIND_TICKS = 40;
+    public static final int BELLMANE_DAZE_TICKS = 50;
+    public static final int SKERRYFIN_SOAK_TICKS = 60;
+    public static final int KILNHEART_BURN_SECONDS = 6;
+
     // ---- Adult size (owner 2026-12-14: "the scaling might be off; cave ones can be small").
     // A multiplier on the modelled body and hitbox above, applied through the SCALE attribute, so growth
     // stages (AbstractWyrmEntity.Growth) are fractions of these. Targets: wyverns 2.5-3 tall with a 9-11
@@ -141,6 +178,10 @@ public final class WyrmRules {
             case CINDERHORN_DRAKE -> CINDERHORN_SIZE;
             case STORMTHREAD_SERPENT -> SERPENT_SIZE;
             case HAILWING -> HAILWING_SIZE;
+            case SUNCOWL_DRAKE -> SUNCOWL_SIZE;
+            case BELLMANE_DRAKE -> BELLMANE_SIZE;
+            case SKERRYFIN_DRAKE -> SKERRYFIN_SIZE;
+            case KILNHEART_DRAKE -> KILNHEART_SIZE;
         };
     }
 
@@ -239,6 +280,10 @@ public final class WyrmRules {
             case CINDERHORN_DRAKE -> net.minecraft.world.item.Items.BEEF;
             case STORMTHREAD_SERPENT -> net.minecraft.world.item.Items.PHANTOM_MEMBRANE;
             case HAILWING -> net.minecraft.world.item.Items.COD;
+            case SUNCOWL_DRAKE -> net.minecraft.world.item.Items.MELON_SLICE;
+            case BELLMANE_DRAKE -> net.minecraft.world.item.Items.PUMPKIN_PIE;
+            case SKERRYFIN_DRAKE -> net.minecraft.world.item.Items.SALMON;
+            case KILNHEART_DRAKE -> net.minecraft.world.item.Items.MAGMA_CREAM;
         };
     }
 
@@ -253,6 +298,8 @@ public final class WyrmRules {
         if (kind == WyrmKind.HAILWING) {
             return stack.is(net.minecraft.world.item.Items.SALMON);
         }
+        if (kind == WyrmKind.SKERRYFIN_DRAKE) return stack.is(net.minecraft.world.item.Items.COD);
+        if (kind == WyrmKind.KILNHEART_DRAKE) return stack.is(net.minecraft.world.item.Items.BLAZE_POWDER);
         return false;
     }
 }

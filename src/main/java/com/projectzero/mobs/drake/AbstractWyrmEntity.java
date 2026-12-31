@@ -54,7 +54,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * Shared base class for all six wild wyvern, drake, and sky-serpent kinds (DESIGN-DOCUMENT.md §26d).
+ * Shared base class for all wild wyvern, drake, and sky-serpent kinds (DESIGN-DOCUMENT.md §26d).
  *
  * <p>Provides:
  * <ul>
@@ -907,6 +907,10 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             case CRAGBACK_DRAKE -> 0.187F;
             case CINDERHORN_DRAKE -> 0.272F;
             case HAILWING -> 0.14F;
+            case SUNCOWL_DRAKE -> 0.2F;
+            case BELLMANE_DRAKE -> 0.2F;
+            case SKERRYFIN_DRAKE -> 0.2F;
+            case KILNHEART_DRAKE -> 0.2F;
             default -> 0.0F;
         };
     }
@@ -956,7 +960,9 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
     @Override
     public @Nullable BreathStream.Element breathElement() {
         return switch (kind) {
-            case CINDERHORN_DRAKE -> BreathStream.Element.FIRE;
+            case CINDERHORN_DRAKE, KILNHEART_DRAKE -> BreathStream.Element.FIRE;
+            case SUNCOWL_DRAKE -> BreathStream.Element.DUST;
+            case SKERRYFIN_DRAKE -> BreathStream.Element.BRINE;
             case RIMECREST_WYVERN, HAILWING -> BreathStream.Element.FROST;
             case REEDMIRE_WYVERN -> BreathStream.Element.VENOM;
             default -> null;
@@ -996,6 +1002,9 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             case CINDERHORN_DRAKE -> "tail_slam";
             case STORMTHREAD_SERPENT -> "bite_dive";
             case HAILWING -> "wing_buffet";
+            case SUNCOWL_DRAKE -> "sprint_rake";
+            case BELLMANE_DRAKE, SKERRYFIN_DRAKE -> "claw_combo_1";
+            case KILNHEART_DRAKE -> "tail_slam";
         };
     }
 
@@ -1008,6 +1017,10 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
             case CINDERHORN_DRAKE -> "fire_breath";
             case STORMTHREAD_SERPENT -> "lightning_arcs";
             case HAILWING -> "frost_puff_breath";
+            case SUNCOWL_DRAKE -> "dust_breath";
+            case BELLMANE_DRAKE -> "bell_roar";
+            case SKERRYFIN_DRAKE -> "brine_breath";
+            case KILNHEART_DRAKE -> "fire_breath";
         };
     }
 
@@ -1046,6 +1059,11 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         loomWarnedId = candidate.getId();
         loomWarnedAt = now;
         return false;
+    }
+
+    /** Whether it can start one of its idle habits here: habits need the ground, except the serpent's. */
+    public boolean canIdleHabit() {
+        return true;
     }
 
     public WyrmHabit habit() { return WyrmHabit.byOrdinal(this.entityData.get(DATA_HABIT)); }
@@ -1284,7 +1302,13 @@ public abstract class AbstractWyrmEntity extends Monster implements EnemyAttackM
         Vec3 look = breathDirection();
         this.entityData.set(DATA_BREATH_PITCH, (float) (-Math.asin(Mth.clamp(look.y, -1.0, 1.0)) * Mth.RAD_TO_DEG));
         if (phase != EnemyAttackPhase.WINDUP && phase != EnemyAttackPhase.SIGNAL) return;
-        var spark = kind == WyrmKind.CINDERHORN_DRAKE ? ParticleTypes.FLAME : ParticleTypes.SNOWFLAKE;
+        var spark = breathElement() == null ? ParticleTypes.CLOUD : switch (breathElement()) {
+            case FIRE -> ParticleTypes.FLAME;
+            case FROST -> ParticleTypes.SNOWFLAKE;
+            case VENOM -> ParticleTypes.ITEM_SLIME;
+            case DUST -> ParticleTypes.WHITE_ASH;
+            case BRINE -> ParticleTypes.SPLASH;
+        };
         Vec3 mouth = this.getEyePosition().add(look.scale(this.getBbWidth() * 0.55));
         float k = phase == EnemyAttackPhase.SIGNAL ? 1F : Math.min(1F, attackController.phaseTick() / 10F);
         double r = 0.7 * (1.2 - k);

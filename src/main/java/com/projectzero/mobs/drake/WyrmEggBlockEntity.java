@@ -94,26 +94,30 @@ public class WyrmEggBlockEntity extends BlockEntity {
     /** Per-kind incubation requirement (DESIGN-DOCUMENT.md §26d Task 3). */
     public static boolean isIncubationConditionMet(ServerLevel level, BlockPos pos, WyrmKind kind) {
         return switch (kind) {
-            case CINDERHORN_DRAKE -> hasNearbyBlock(level, pos, 2, st ->
+            case CINDERHORN_DRAKE, KILNHEART_DRAKE -> hasNearbyBlock(level, pos, 2, st ->
                     st.is(BlockTags.FIRE) || st.is(BlockTags.CAMPFIRES)
                             || st.getFluidState().is(FluidTags.LAVA) || st.is(Blocks.MAGMA_BLOCK));
             case RIMECREST_WYVERN, HAILWING -> hasNearbyBlock(level, pos, 1, st ->
                     st.is(BlockTags.SNOW) || st.is(BlockTags.ICE));
-            case REEDMIRE_WYVERN -> level.isRainingAt(pos.above()) || hasNearbyBlock(level, pos, 2, st ->
+            case REEDMIRE_WYVERN, SKERRYFIN_DRAKE -> level.isRainingAt(pos.above()) || hasNearbyBlock(level, pos, 2, st ->
                     st.getFluidState().is(FluidTags.WATER));
             case GLOOMHOLLOW_WYVERN -> level.getMaxLocalRawBrightness(pos) <= 4;
             case CRAGBACK_DRAKE -> pos.getY() < 40 && isStoneFloor(level.getBlockState(pos.below()));
+            case SUNCOWL_DRAKE -> level.canSeeSky(pos) && hasNearbyBlock(level, pos, 1, st -> st.is(BlockTags.SAND) || st.is(BlockTags.TERRACOTTA));
+            case BELLMANE_DRAKE -> hasNearbyBlock(level, pos, 3, st -> st.is(Blocks.BELL));
             case STORMTHREAD_SERPENT -> pos.getY() > 120 && level.canSeeSky(pos);
         };
     }
 
     public static String conditionHint(WyrmKind kind) {
         return switch (kind) {
-            case CINDERHORN_DRAKE -> "needs fire or lava nearby";
+            case CINDERHORN_DRAKE, KILNHEART_DRAKE -> "needs fire or lava nearby";
             case RIMECREST_WYVERN, HAILWING -> "needs snow or ice";
-            case REEDMIRE_WYVERN -> "needs water nearby";
+            case REEDMIRE_WYVERN, SKERRYFIN_DRAKE -> "needs water nearby";
             case GLOOMHOLLOW_WYVERN -> "needs darkness (light <= 4)";
             case CRAGBACK_DRAKE -> "needs stone below y=40";
+            case SUNCOWL_DRAKE -> "needs sand or terracotta under open sky";
+            case BELLMANE_DRAKE -> "needs a bell within three blocks";
             case STORMTHREAD_SERPENT -> "needs open sky above y=120";
         };
     }

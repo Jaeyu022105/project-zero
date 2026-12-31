@@ -833,6 +833,43 @@ public final class ModEntities {
                             .clientTrackingRange(16)
                             .build("cinderhorn_drake"));
 
+    public static final RegistryObject<EntityType<com.projectzero.mobs.drake.SuncowlDrakeEntity>> SUNCOWL_DRAKE =
+            ENTITIES.register("suncowl_drake",
+                    () -> EntityType.Builder.<com.projectzero.mobs.drake.SuncowlDrakeEntity>of(
+                                    com.projectzero.mobs.drake.SuncowlDrakeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.drake.WyrmRules.SUNCOWL_WIDTH,
+                                    com.projectzero.mobs.drake.WyrmRules.SUNCOWL_HEIGHT)
+                            .clientTrackingRange(16)
+                            .build("suncowl_drake"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.drake.BellmaneDrakeEntity>> BELLMANE_DRAKE =
+            ENTITIES.register("bellmane_drake",
+                    () -> EntityType.Builder.<com.projectzero.mobs.drake.BellmaneDrakeEntity>of(
+                                    com.projectzero.mobs.drake.BellmaneDrakeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.drake.WyrmRules.BELLMANE_WIDTH,
+                                    com.projectzero.mobs.drake.WyrmRules.BELLMANE_HEIGHT)
+                            .clientTrackingRange(16)
+                            .build("bellmane_drake"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.drake.SkerryfinDrakeEntity>> SKERRYFIN_DRAKE =
+            ENTITIES.register("skerryfin_drake",
+                    () -> EntityType.Builder.<com.projectzero.mobs.drake.SkerryfinDrakeEntity>of(
+                                    com.projectzero.mobs.drake.SkerryfinDrakeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.drake.WyrmRules.SKERRYFIN_WIDTH,
+                                    com.projectzero.mobs.drake.WyrmRules.SKERRYFIN_HEIGHT)
+                            .clientTrackingRange(16)
+                            .build("skerryfin_drake"));
+
+    public static final RegistryObject<EntityType<com.projectzero.mobs.drake.KilnheartDrakeEntity>> KILNHEART_DRAKE =
+            ENTITIES.register("kilnheart_drake",
+                    () -> EntityType.Builder.<com.projectzero.mobs.drake.KilnheartDrakeEntity>of(
+                                    com.projectzero.mobs.drake.KilnheartDrakeEntity::new, MobCategory.MONSTER)
+                            .sized(com.projectzero.mobs.drake.WyrmRules.KILNHEART_WIDTH,
+                                    com.projectzero.mobs.drake.WyrmRules.KILNHEART_HEIGHT)
+                            .fireImmune()
+                            .clientTrackingRange(16)
+                            .build("kilnheart_drake"));
+
     public static final RegistryObject<EntityType<com.projectzero.mobs.drake.StormthreadSerpentEntity>> STORMTHREAD_SERPENT =
             ENTITIES.register("stormthread_serpent",
                     () -> EntityType.Builder.<com.projectzero.mobs.drake.StormthreadSerpentEntity>of(
@@ -1077,6 +1114,10 @@ public final class ModEntities {
         event.put(HAILWING_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.HAILWING).build());
         event.put(CRAGBACK_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.CRAGBACK_DRAKE).build());
         event.put(CINDERHORN_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.CINDERHORN_DRAKE).build());
+        event.put(SUNCOWL_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.SUNCOWL_DRAKE).build());
+        event.put(BELLMANE_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.BELLMANE_DRAKE).build());
+        event.put(SKERRYFIN_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.SKERRYFIN_DRAKE).build());
+        event.put(KILNHEART_DRAKE.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.KILNHEART_DRAKE).build());
         event.put(STORMTHREAD_SERPENT.get(), com.projectzero.mobs.drake.AbstractWyrmEntity.attributesFor(com.projectzero.mobs.drake.WyrmKind.STORMTHREAD_SERPENT).build());
         event.put(MIRE_HYDRA.get(), com.projectzero.mobs.hydra.MireHydraEntity.createAttributes().build());
         event.put(MONOLITH_GIANT.get(), com.projectzero.mobs.giant.MonolithGiantEntity.createAttributes().build());
@@ -1274,6 +1315,26 @@ public final class ModEntities {
                 net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 com.projectzero.mobs.drake.CinderhornDrakeEntity::canSpawnCinderhorn,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(SUNCOWL_DRAKE.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.projectzero.mobs.drake.SuncowlDrakeEntity::canSpawnSuncowl,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(BELLMANE_DRAKE.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.projectzero.mobs.drake.BellmaneDrakeEntity::canSpawnBellmane,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(SKERRYFIN_DRAKE.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.projectzero.mobs.drake.SkerryfinDrakeEntity::canSpawnSkerryfin,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(KILNHEART_DRAKE.get(),
+                net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.projectzero.mobs.drake.KilnheartDrakeEntity::canSpawnKilnheart,
                 net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(STORMTHREAD_SERPENT.get(),
                 net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,

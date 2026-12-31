@@ -79,6 +79,8 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.mobs.vowless.AbstractVowlessKnightEntity) return Blood.VOID;
         if (e instanceof com.projectzero.mobs.undead.RimeHuskEntity
                 || e instanceof com.projectzero.mobs.drake.HailwingDrakeEntity) return Blood.SNOW;
+        // The furnace drake bleeds sparks; the other drakes bleed red.
+        if (e instanceof com.projectzero.mobs.drake.KilnheartDrakeEntity) return Blood.EMBER;
         if (e instanceof com.projectzero.mobs.undead.SaltWalkerEntity) return Blood.BONE;
         if (e instanceof com.projectzero.mobs.goblin.AbstractGoblinEntity) return Blood.ICHOR;
         // TODO(claude-art): confirm hobgoblin blood color (currently RED).

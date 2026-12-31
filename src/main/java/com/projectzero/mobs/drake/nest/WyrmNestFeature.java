@@ -59,6 +59,14 @@ public class WyrmNestFeature extends Feature<NoneFeatureConfiguration> {
                     Blocks.WHITE_WOOL.defaultBlockState(), Blocks.BIRCH_LOG, Blocks.LIGHTNING_ROD.defaultBlockState(), 5);
             case HAILWING -> new Palette(Blocks.PACKED_ICE.defaultBlockState(), Blocks.BLUE_ICE.defaultBlockState(),
                     Blocks.SNOW_BLOCK.defaultBlockState(), Blocks.SPRUCE_LOG, Blocks.BLUE_ICE.defaultBlockState(), 6);
+            case SUNCOWL_DRAKE -> new Palette(Blocks.CUT_SANDSTONE.defaultBlockState(), Blocks.TERRACOTTA.defaultBlockState(),
+                    Blocks.SAND.defaultBlockState(), Blocks.ACACIA_LOG, Blocks.ORANGE_TERRACOTTA.defaultBlockState(), 6);
+            case BELLMANE_DRAKE -> new Palette(Blocks.STONE_BRICKS.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState(),
+                    Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.CHERRY_LOG, Blocks.CHISELED_STONE_BRICKS.defaultBlockState(), 6);
+            case SKERRYFIN_DRAKE -> new Palette(Blocks.BASALT.defaultBlockState(), Blocks.DRIED_KELP_BLOCK.defaultBlockState(),
+                    Blocks.GRAVEL.defaultBlockState(), Blocks.SPRUCE_LOG, Blocks.PRISMARINE.defaultBlockState(), 6);
+            case KILNHEART_DRAKE -> new Palette(Blocks.BASALT.defaultBlockState(), Blocks.BLACKSTONE.defaultBlockState(),
+                    Blocks.SMOOTH_BASALT.defaultBlockState(), Blocks.DARK_OAK_LOG, Blocks.MAGMA_BLOCK.defaultBlockState(), 7);
         };
     }
 
@@ -140,7 +148,7 @@ public class WyrmNestFeature extends Feature<NoneFeatureConfiguration> {
         // The kind's accent: cobwebs in the cave, kelp bales, ice spikes, rocks, a magma heart, lightning rods.
         for (int i = 0; i < 2 + r.nextInt(3); i++) {
             double a = r.nextDouble() * Mth.TWO_PI;
-            if (kind == WyrmKind.CINDERHORN_DRAKE && i == 0) {
+            if ((kind == WyrmKind.CINDERHORN_DRAKE || kind == WyrmKind.KILNHEART_DRAKE) && i == 0) {
                 level.setBlock(centre.below(), pal.accent(), 2);       // warm heart under the eggs
                 continue;
             }

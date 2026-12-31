@@ -398,6 +398,10 @@ public final class MaterialRules {
                 || type == com.projectzero.registry.ModEntities.RIMECREST_WYVERN.get()) return WYVERN_DROPS;
         if (type == com.projectzero.registry.ModEntities.CRAGBACK_DRAKE.get()
                 || type == com.projectzero.registry.ModEntities.CINDERHORN_DRAKE.get()
+                || type == com.projectzero.registry.ModEntities.SUNCOWL_DRAKE.get()
+                || type == com.projectzero.registry.ModEntities.BELLMANE_DRAKE.get()
+                || type == com.projectzero.registry.ModEntities.SKERRYFIN_DRAKE.get()
+                || type == com.projectzero.registry.ModEntities.KILNHEART_DRAKE.get()
                 || type == com.projectzero.registry.ModEntities.HAILWING_DRAKE.get()) return DRAKE_DROPS;
         if (type == com.projectzero.registry.ModEntities.STORMTHREAD_SERPENT.get()) return SERPENT_DROPS;
         if (type == com.projectzero.registry.ModEntities.BRIARHOLD.get()) return BRIARHOLD_DROPS;

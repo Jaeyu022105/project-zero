@@ -22,7 +22,9 @@ import net.minecraft.world.phys.Vec3;
 public final class BreathStream {
     /** What comes out, and what it does to whatever it touches. */
     public enum Element {
-        FIRE(DamageTag.SUN), FROST(DamageTag.FROST), VENOM(DamageTag.BLIGHT);
+        FIRE(DamageTag.SUN), FROST(DamageTag.FROST), VENOM(DamageTag.BLIGHT),
+        /** Hot sand (Suncowl) and cold sea (Skerryfin), DESIGN §26h. */
+        DUST(DamageTag.SUN), BRINE(DamageTag.FROST);
 
         public final DamageTag tag;
 

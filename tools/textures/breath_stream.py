@@ -1,4 +1,4 @@
-"""Tongues of the held dragon breath (BreathStreamRenderer): fire, frost, venom, and the soft glow behind them.
+"""Tongues of the held dragon breath (BreathStreamRenderer): fire, frost, venom, dust, brine, and the soft glow behind them.
 
 Each sheet is 8 ages across and 4 shapes down, 32x32 each: hard-edged pixels in a few flat colours. Young tongues are
 small, whole and pale-hot; old ones are wide, torn full of holes and dark. Needs numpy and Pillow.
@@ -17,6 +17,8 @@ PALETTE = {
     "fire": [(255, 250, 214), (255, 226, 112), (255, 186, 48), (247, 131, 24), (214, 74, 14), (140, 36, 14), (66, 30, 26)],
     "frost": [(255, 255, 255), (226, 248, 255), (178, 230, 252), (122, 200, 240), (82, 158, 218), (62, 112, 180), (70, 92, 140)],
     "venom": [(246, 255, 196), (214, 246, 110), (164, 222, 62), (110, 182, 40), (70, 138, 38), (44, 94, 38), (38, 62, 34)],
+    "dust": [(255, 248, 224), (250, 226, 170), (232, 192, 120), (204, 152, 82), (170, 112, 60), (126, 80, 48), (88, 62, 46)],
+    "brine": [(255, 255, 255), (214, 244, 244), (142, 218, 220), (74, 172, 188), (38, 122, 152), (26, 82, 116), (28, 58, 84)],
 }
 
 

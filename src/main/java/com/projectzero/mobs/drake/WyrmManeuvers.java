@@ -39,8 +39,8 @@ public final class WyrmManeuvers {
         LAND
     }
 
-    /** The attack ids this kind uses; {@code dive} may be null, and only a kind that {@code lands} fights on foot. */
-    public record Kit(String breath, @Nullable String dive, String close, double breathRange, double speed, boolean lands) {}
+    /** The attack ids this kind uses; {@code breath} and {@code dive} may be null, and only a kind that {@code lands} fights on foot. */
+    public record Kit(@Nullable String breath, @Nullable String dive, String close, double breathRange, double speed, boolean lands) {}
 
     private static final int CHOICES = Maneuver.values().length;
 
@@ -117,9 +117,9 @@ public final class WyrmManeuvers {
         double[] score = new double[CHOICES];
         score[Maneuver.CIRCLE.ordinal()] = 0.35 + (flat < 5 ? 0.2 : 0);
         // A standing breath is easy to shoot at, and good against a raised guard.
-        score[Maneuver.HOVER_BREATH.ordinal()] = 1.0 + (flat > 5 && flat < 16 ? 0.6 : 0) + (guarded ? 0.5 : 0) - (ranged ? 0.6 : 0);
+        score[Maneuver.HOVER_BREATH.ordinal()] = kit.breath() == null ? 0 : 1.0 + (flat > 5 && flat < 16 ? 0.6 : 0) + (guarded ? 0.5 : 0) - (ranged ? 0.6 : 0);
         // Keep moving against a shooter, and make use of a long way in.
-        score[Maneuver.STRAFE.ordinal()] = 0.9 + (ranged ? 0.8 : 0) + (flat > 12 ? 0.5 : 0);
+        score[Maneuver.STRAFE.ordinal()] = kit.breath() == null ? 0 : 0.9 + (ranged ? 0.8 : 0) + (flat > 12 ? 0.5 : 0);
         // Fall on someone who stands still, eats, draws a bow or cannot look up in time.
         score[Maneuver.DIVE.ordinal()] = kit.dive() == null ? 0 : (open ? 0.9 : 0.05) + (still ? 0.6 : 0) + (up > 7 ? 0.4 : 0);
         // Bold while healthy.

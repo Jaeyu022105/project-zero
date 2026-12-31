@@ -66,8 +66,8 @@ public final class ModSounds {
     public static RegistryObject<SoundEvent> breath(com.projectzero.mobs.flight.BreathStream.Element element) {
         return switch (element) {
             case FIRE -> BREATH_FIRE;
-            case FROST -> BREATH_FROST;
-            case VENOM -> BREATH_VENOM;
+            case FROST, DUST -> BREATH_FROST;
+            case VENOM, BRINE -> BREATH_VENOM;
         };
     }
 

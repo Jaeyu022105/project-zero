@@ -318,6 +318,14 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.CRAGBACK_DRAKE_EGG.get(), new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> CINDERHORN_DRAKE_EGG = ITEMS.register("cinderhorn_drake_egg",
             () -> new BlockItem(ModBlocks.CINDERHORN_DRAKE_EGG.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> SUNCOWL_DRAKE_EGG = ITEMS.register("suncowl_drake_egg",
+            () -> new BlockItem(ModBlocks.SUNCOWL_DRAKE_EGG.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> BELLMANE_DRAKE_EGG = ITEMS.register("bellmane_drake_egg",
+            () -> new BlockItem(ModBlocks.BELLMANE_DRAKE_EGG.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> SKERRYFIN_DRAKE_EGG = ITEMS.register("skerryfin_drake_egg",
+            () -> new BlockItem(ModBlocks.SKERRYFIN_DRAKE_EGG.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KILNHEART_DRAKE_EGG = ITEMS.register("kilnheart_drake_egg",
+            () -> new BlockItem(ModBlocks.KILNHEART_DRAKE_EGG.get(), new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> STORMTHREAD_SERPENT_EGG = ITEMS.register("stormthread_serpent_egg",
             () -> new BlockItem(ModBlocks.STORMTHREAD_SERPENT_EGG.get(), new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> HAILWING_DRAKE_EGG = ITEMS.register("hailwing_drake_egg",

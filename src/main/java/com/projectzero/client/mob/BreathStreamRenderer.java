@@ -247,6 +247,8 @@ public final class BreathStreamRenderer {
             case FIRE -> ParticleTypes.LAVA;
             case FROST -> ParticleTypes.SNOWFLAKE;
             case VENOM -> ParticleTypes.ITEM_SLIME;
+            case DUST -> ParticleTypes.WHITE_ASH;
+            case BRINE -> ParticleTypes.SPLASH;
         };
     }
 
@@ -333,15 +335,33 @@ public final class BreathStreamRenderer {
     }
 
     private static float red(BreathStream.Element e) {
-        return e == BreathStream.Element.FIRE ? 1F : e == BreathStream.Element.FROST ? 0.45F : 0.4F;
+        return switch (e) {
+            case FIRE -> 1F;
+            case FROST -> 0.45F;
+            case VENOM -> 0.4F;
+            case DUST -> 0.95F;
+            case BRINE -> 0.3F;
+        };
     }
 
     private static float green(BreathStream.Element e) {
-        return e == BreathStream.Element.FIRE ? 0.5F : e == BreathStream.Element.FROST ? 0.8F : 0.9F;
+        return switch (e) {
+            case FIRE -> 0.5F;
+            case FROST -> 0.8F;
+            case VENOM -> 0.9F;
+            case DUST -> 0.72F;
+            case BRINE -> 0.75F;
+        };
     }
 
     private static float blue(BreathStream.Element e) {
-        return e == BreathStream.Element.FIRE ? 0.14F : e == BreathStream.Element.FROST ? 1F : 0.2F;
+        return switch (e) {
+            case FIRE -> 0.14F;
+            case FROST -> 1F;
+            case VENOM -> 0.2F;
+            case DUST -> 0.35F;
+            case BRINE -> 0.85F;
+        };
     }
 
     private static void quad(VertexConsumer vc, PoseStack.Pose pose, Vec3 at, Vector3f across, Vector3f along, float w, float h,

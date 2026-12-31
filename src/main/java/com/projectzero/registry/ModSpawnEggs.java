@@ -90,6 +90,10 @@ public final class ModSpawnEggs {
     public static final RegistryObject<Item> RIMECREST_WYVERN_SPAWN_EGG = egg("rimecrest_wyvern", ModEntities.RIMECREST_WYVERN, 0xB8D8E8, 0x4A8BC8);
     public static final RegistryObject<Item> CRAGBACK_DRAKE_SPAWN_EGG = egg("cragback_drake", ModEntities.CRAGBACK_DRAKE, 0x565450, 0x9A8C72);
     public static final RegistryObject<Item> CINDERHORN_DRAKE_SPAWN_EGG = egg("cinderhorn_drake", ModEntities.CINDERHORN_DRAKE, 0x282020, 0xE65C1C);
+    public static final RegistryObject<Item> SUNCOWL_DRAKE_SPAWN_EGG = egg("suncowl_drake", ModEntities.SUNCOWL_DRAKE, 0xD8A878, 0x1F8F84);
+    public static final RegistryObject<Item> BELLMANE_DRAKE_SPAWN_EGG = egg("bellmane_drake", ModEntities.BELLMANE_DRAKE, 0xB8402A, 0x1E8A6E);
+    public static final RegistryObject<Item> SKERRYFIN_DRAKE_SPAWN_EGG = egg("skerryfin_drake", ModEntities.SKERRYFIN_DRAKE, 0x1C2E40, 0xE8ECEC);
+    public static final RegistryObject<Item> KILNHEART_DRAKE_SPAWN_EGG = egg("kilnheart_drake", ModEntities.KILNHEART_DRAKE, 0x4A4644, 0xF0902A);
     public static final RegistryObject<Item> STORMTHREAD_SERPENT_SPAWN_EGG = egg("stormthread_serpent", ModEntities.STORMTHREAD_SERPENT, 0x1E3A4C, 0x7CE8FF);
     public static final RegistryObject<Item> HAILWING_DRAKE_SPAWN_EGG = egg("hailwing_drake", ModEntities.HAILWING_DRAKE, 0xA8C0D0, 0xDCEEF8);
     public static final RegistryObject<Item> MONOLITH_GIANT_SPAWN_EGG = egg("monolith_giant", ModEntities.MONOLITH_GIANT, 0x6E6A62, 0xE0B050);
@@ -208,6 +212,10 @@ public final class ModSpawnEggs {
             RIMECREST_WYVERN_SPAWN_EGG::get,
             CRAGBACK_DRAKE_SPAWN_EGG::get,
             CINDERHORN_DRAKE_SPAWN_EGG::get,
+            SUNCOWL_DRAKE_SPAWN_EGG::get,
+            BELLMANE_DRAKE_SPAWN_EGG::get,
+            SKERRYFIN_DRAKE_SPAWN_EGG::get,
+            KILNHEART_DRAKE_SPAWN_EGG::get,
             STORMTHREAD_SERPENT_SPAWN_EGG::get,
             HAILWING_DRAKE_SPAWN_EGG::get,
             MONOLITH_GIANT_SPAWN_EGG::get,
