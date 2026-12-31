@@ -58,6 +58,7 @@ public final class ProjectZero {
         com.projectzero.sea.SeaEntities.register(modBus);
         com.projectzero.myth.MythEntities.register(modBus);
         com.projectzero.den.DenEntities.register(modBus);
+        com.projectzero.gates.red.RedEntities.register(modBus);
         com.projectzero.mobs.siren.SirenEffects.init();
         com.projectzero.gods.GodContent.init();
         com.projectzero.myth.MythEffects.register(modBus);

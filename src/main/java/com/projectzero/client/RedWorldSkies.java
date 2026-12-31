@@ -28,6 +28,10 @@ public record RedWorldSkies(int topDay, int topNight, int edgeDay, int edgeNight
 
     static {
         BY_WORLD.put(RedWorldRegistry.DROWNED_COLONNADE, COLONNADE);
+        // The Underside: no sun, only the grey between two cities.
+        BY_WORLD.put("underside", new RedWorldSkies(0x5C6066, 0x3C4046, 0x868A8E, 0x54585E, 0x7E8286, 0x4C5056, false, false, 14F, 138F, 0.44F, 0.72F));
+        // The Quiet After: a sky that has been left in the sun too long.
+        BY_WORLD.put("quiet_after", new RedWorldSkies(0xA8C4DC, 0x2A3048, 0xF0DEDA, 0x4A4860, 0xE8DEDC, 0x3C3E56, true, true, 40F, 230F, 0F, 0.3F));
     }
 
     public static RedWorldSkies current() {

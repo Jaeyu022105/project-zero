@@ -308,6 +308,11 @@ public final class RedGateSkyEffects extends DimensionSpecialEffects {
         if (sky.fogFar() > 0F) {
             far = Math.min(far, sky.fogFar());
             near = Math.min(near, sky.fogNear());
+            if ("fade".equals(ClientRedGateCache.hazardType())) {                                              // the Quiet After: less and less of it is left
+                float fade = ClientRedGateCache.hazardLevel((float) event.getPartialTick());
+                far = Mth.lerp(fade, far, 40F);
+                near = Mth.lerp(fade, near, 2F);
+            }
             changed = true;
         }
 

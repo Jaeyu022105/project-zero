@@ -175,6 +175,15 @@ public final class WaveClient {
         addSea(DenEntities.IZKARATH, "izkarath", WaveLayers::izkarath, new WaveRig(0.4F, 0.5F, 0.5F, 0.12F, 0.5F, 0.35F, 0F, false, 0.05F, 0F, false), 1.2F, 1.75F);
         // §24c, the Reckoning Ground (model: tools/mobs/den_beasts_6.py).
         addSea(DenEntities.TALLYBACK, "tallyback", WaveLayers::tallyback, new WaveRig(0.6F, 1.0F, 0.4F, 0.3F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 1.1F, 1.3F);
+        // The later red gate worlds (§28b, §29f)
+        addSea(com.projectzero.gates.red.RedEntities.LATTICE_HUSK, "lattice_husk", WaveLayers::lattice_husk, new WaveRig(0.55F, 0.6F, 0.4F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.5F, 1.15F);
+        addSea(com.projectzero.gates.red.RedEntities.LAMP_HUSK, "lamp_husk", WaveLayers::lamp_husk, new WaveRig(0.45F, 0.55F, 0.4F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.5F, 1.2F);
+        addSea(com.projectzero.gates.red.RedEntities.WIRE_CRAWLER, "wire_crawler", WaveLayers::wire_crawler, WaveRig.walker(0.6F, 0.2F, 0F), 0.7F, 1.1F);
+        addSea(com.projectzero.gates.red.RedEntities.SUSPENDED_SAINT, "suspended_saint", WaveLayers::suspended_saint, new WaveRig(0.3F, 0.35F, 0.2F, 0.1F, 0.9F, 0.9F, 0F, false, 0.03F, 0F, false), 1.6F, 2.9F);
+        addSea(com.projectzero.gates.red.RedEntities.PALE_WALKER, "pale_walker", WaveLayers::pale_walker, new WaveRig(0.5F, 0.5F, 0.4F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.5F, 1.1F);
+        addSea(com.projectzero.gates.red.RedEntities.WIRE_SHRIKE, "wire_shrike", WaveLayers::wire_shrike, WaveRig.bird(0.5F, 0.9F, 0.9F), 0.3F, 0.8F);
+        addSea(com.projectzero.gates.red.RedEntities.LAST_KEEPER, "last_keeper", WaveLayers::last_keeper, new WaveRig(0.45F, 0.42F, 0.3F, 0.1F, 0.9F, 0.9F, 0F, false, 0.05F, 0F, false), 1.1F, 1.9F);
+        addSea(com.projectzero.gates.red.RedEntities.LINGERING, "lingering", WaveLayers::lingering, new WaveRig(0.4F, 0.5F, 0.2F, 0.1F, 0.9F, 0.9F, 0F, false, 0.08F, 0F, false), 0.0F, 1.0F);
     }
 
     @SubscribeEvent
@@ -187,8 +196,10 @@ public final class WaveClient {
     public static void onRenderers(EntityRenderersEvent.RegisterRenderers e) {
         for (Entry entry : ENTRIES) {
             EntityType type = entry.type().get();
-            e.registerEntityRenderer(type, ctx -> new WaveRenderer(ctx, entry.location(), entry.id(), entry.rig(),
-                    entry.shadow(), entry.scale(), entry.alt()));
+            boolean hung = type == com.projectzero.gates.red.RedEntities.LATTICE_HUSK.get() || type == com.projectzero.gates.red.RedEntities.SUSPENDED_SAINT.get();
+            e.registerEntityRenderer(type, ctx -> hung
+                    ? new HungRenderer(ctx, entry.location(), entry.id(), entry.rig(), entry.shadow(), entry.scale(), entry.alt())
+                    : new WaveRenderer(ctx, entry.location(), entry.id(), entry.rig(), entry.shadow(), entry.scale(), entry.alt()));
         }
     }
 

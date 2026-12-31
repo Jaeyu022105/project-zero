@@ -469,6 +469,12 @@ public final class UndersideWorld extends ChunkedRedWorld {
             int rx = ax + (int) Math.round(Math.cos(a) * 17), rz = az + (int) Math.round(Math.sin(a) * 17);
             for (int y = 93; y <= CEILING; y++) c.fill(rx, y, rz, s(RedBlocks.HUNG_CABLE.get()));
         }
+        for (int i = 0; i < 4; i++) {                                                                            // where the Saint's own cables are made fast
+            BlockPos w = com.projectzero.gates.red.mob.SuspendedSaintEntity.winchSpot(i);
+            int wx = ax + w.getX(), wz = az + w.getZ();
+            c.box(wx - 1, 0, wz - 1, wx + 1, 0, wz + 1, s(Blocks.WAXED_CUT_COPPER));
+            c.set(wx, 1, wz, RedBlocks.CABLE_WINCH.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, w.getZ() > 0 ? Direction.NORTH : Direction.SOUTH));
+        }
         cache(c, ax - 40, 1, az, rank, true);
         cache(c, ax + 40, 1, az, rank, true);
     }

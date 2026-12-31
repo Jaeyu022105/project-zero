@@ -58,6 +58,7 @@ public final class RedGateClockOverlay {
         if (mc.player == null || mc.level == null || mc.options.hideGui) return;
         if (!mc.level.dimension().equals(RedGateService.RED_GATE) || !ClientRedGateCache.isInRedGate()) return;
 
+        RedWorldFx.renderHud(g, deltaTracker.getGameTimeDeltaPartialTick(false));
         String line = ClientRedGateCache.hudLine();
         String hazard = ClientRedGateCache.hazardType();
         float level = ClientRedGateCache.hazardLevel(deltaTracker.getGameTimeDeltaPartialTick(false));

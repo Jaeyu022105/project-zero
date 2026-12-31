@@ -1,6 +1,8 @@
 package com.projectzero.gates.red;
 
 import com.projectzero.gates.red.world.ColonnadeWorld;
+import com.projectzero.gates.red.world.QuietAfterWorld;
+import com.projectzero.gates.red.world.UndersideWorld;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,6 +16,8 @@ public final class RedWorlds {
 
     static {
         add(new ColonnadeWorld());
+        add(new UndersideWorld());
+        add(new QuietAfterWorld());
     }
 
     private static void add(RedWorld world) { BY_ID.put(world.id(), world); }

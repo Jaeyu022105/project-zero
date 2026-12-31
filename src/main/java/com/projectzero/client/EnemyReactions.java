@@ -120,6 +120,11 @@ public final class EnemyReactions {
         if (e instanceof com.projectzero.den.mob.PyreDemon) return Blood.EMBER;
         // §24c: the Tallyback is a bug, for all its size.
         if (e instanceof com.projectzero.den.mob.TallybackEntity) return Blood.ICHOR;
+        // §28b, §29f: wire and plate, straw and feathers, a lamp of glass.
+        if (e instanceof com.projectzero.gates.red.mob.SuspendedSaintEntity || e instanceof com.projectzero.gates.red.mob.LatticeHuskEntity
+                || e instanceof com.projectzero.gates.red.mob.LampHuskEntity || e instanceof com.projectzero.gates.red.mob.WireCrawlerEntity) return Blood.STONE;
+        if (e instanceof com.projectzero.gates.red.mob.PaleWalkerEntity) return Blood.STRAW;
+        if (e instanceof com.projectzero.gates.red.mob.LastKeeperEntity) return Blood.SNOW;
         // §33e Continent-1 myth beasts blood types.
         if (e instanceof com.projectzero.myth.marblewidow.MarblewidowEntity) return Blood.STONE;
         if (e instanceof com.projectzero.myth.mobs.AbstractStiffwalkerEntity
